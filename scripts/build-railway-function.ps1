@@ -42,9 +42,9 @@ for ($i = 0; $i -lt $gzLen; $i += 4) {
 }
 $s85 = $sb.ToString()
 
-# Split evenly into 16 env var chunks (MP_B1..MP_B16) so each stays ~8KB (<32KB and easy to pass via MCP)
-$chunkSize = [int][math]::Ceiling($s85.Length / 16.0)
-for ($k = 0; $k -lt 16; $k++) {
+# Split evenly into 36 env var chunks (MP_B1..MP_B36) so each stays ~3.7KB (safe for MCP tool serialization)
+$chunkSize = [int][math]::Ceiling($s85.Length / 36.0)
+for ($k = 0; $k -lt 36; $k++) {
   $start = $k * $chunkSize
   $len = [math]::Min($chunkSize, [math]::Max(0, $s85.Length - $start))
   $part = if ($len -gt 0) { $s85.Substring($start, $len) } else { "" }
@@ -57,7 +57,7 @@ const M = "\n/*__MP_SPLIT_V5__*/\n";
 const A85 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#%()*+,-.:;=?@[]^_{|}~";
 const M85 = new Int16Array(128).fill(-1);
 for (let i = 0; i < 85; i++) M85[A85.charCodeAt(i)] = i;
-const _mpParts = Array.from({length: 16}, (_, i) => Bun.env["MP_B" + (i + 1)] || "");
+const _mpParts = Array.from({length: 36}, (_, i) => Bun.env["MP_B" + (i + 1)] || "");
 console.log("MP_B lens:", _mpParts.map(p => p.length).join(","));
 const s85 = _mpParts.join("").replace(/\s+/g, "");
 const gzOut = new Uint8Array($gzLen);
