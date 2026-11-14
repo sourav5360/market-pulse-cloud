@@ -21,7 +21,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = Bun.env.BUILD_TAG || "v8-em-compare-pwa-alerts";
+const BUILD_TAG = Bun.env.BUILD_TAG || "v11-sync-bench-digest-csv";
 
 Bun.serve({
   port: Number(Bun.env.PORT || 8000),
@@ -89,6 +89,15 @@ Bun.serve({
             q.get("code"),
             req.method,
             req.method === "POST" ? await req.text() : undefined
+          ),
+        "/api/portfolio-bench": () =>
+          a.handlePortfolioBench(g("symbols"), g("weights"), g("period", "3mo"), f),
+        "/api/digest": async () =>
+          a.handleDigest(
+            q.get("code"),
+            req.method,
+            req.method === "POST" ? await req.text() : undefined,
+            g("action")
           ),
       };
 

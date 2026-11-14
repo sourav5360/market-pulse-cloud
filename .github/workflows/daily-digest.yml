@@ -1,0 +1,17 @@
+name: Daily Phone Digest
+
+on:
+  schedule:
+    # Mon-Fri 14:35 UTC (9:35 AM ET) & 21:05 UTC (4:05 PM ET)
+    - cron: "35 14 * * 1-5"
+    - cron: "5 21 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger MarketPulse Daily Digest & Alert Check
+        run: |
+          curl -fsS --max-time 30 "https://market-pulse-cloud.onrender.com/api/digest?code=${{ vars.MP_SYNC_CODE || 'LOCAL' }}&action=send"
+          curl -fsS --max-time 30 "https://market-pulse-cloud.onrender.com/api/alerts?code=${{ vars.MP_SYNC_CODE || 'LOCAL' }}&action=check"

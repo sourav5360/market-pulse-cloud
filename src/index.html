@@ -599,14 +599,24 @@
           </div>
           <p class="text-[11px] text-slate-500 mt-2">Free iOS/Android push in 30 seconds: install the free <b>ntfy</b> app, subscribe to any secret topic name (like <code>mp-yourname-99</code>), and type the same topic above.</p>
           <div class="flex flex-wrap items-center gap-2 mt-2.5">
+            <select id="pa-digest-sched" class="gf-in text-xs font-bold text-slate-700" title="Daily Digest Schedule">
+              <option value="off">Daily Digest: Off</option>
+              <option value="both">Daily Digest: Open &amp; Close (9:35 AM / 4:05 PM ET)</option>
+              <option value="open">Daily Digest: Morning Open (9:35 AM ET)</option>
+              <option value="close">Daily Digest: Market Close (4:05 PM ET)</option>
+            </select>
             <button id="pa-save-cfg-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-[#137333] text-white font-bold">Save Delivery Settings</button>
             <button id="pa-test-cfg-btn" type="button" class="px-3.5 py-1.5 rounded-full nt-pill font-bold">Send Test Message</button>
+            <button id="pa-digest-preview-btn" type="button" class="px-3.5 py-1.5 rounded-full bl-pill font-bold">Preview Digest</button>
+            <button id="pa-digest-send-btn" type="button" class="px-3.5 py-1.5 rounded-full am-pill font-bold">Send Daily Digest Now</button>
             <span id="pa-cfg-status" class="text-[11px] text-slate-500 font-semibold"></span>
           </div>
+          <div id="pa-digest-out" class="hidden mt-2.5 gf-card p-3 text-xs text-slate-700 whitespace-pre-line"></div>
         </details>
       </div>
 
       <div id="wl-xray-box" class="gf-card p-5 space-y-3"></div>
+      <div id="wl-bench-box" class="gf-card p-5 space-y-4"></div>
       <div id="wl-calendar-box" class="gf-card p-5 space-y-3"></div>
 
       <div id="sync-panel" class="gf-card p-5 space-y-3">
@@ -625,6 +635,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span id="sync-code-out" class="hidden num px-3 py-1.5 rounded-full bl-pill font-extrabold"></span>
+          <span id="sync-status-pill" class="px-2.5 py-1 rounded-full nt-pill font-bold text-[11px]">Local Only (Generate a Sync Code for Cloud)</span>
           <input id="sync-in" type="text" placeholder="Paste 6-char Sync Code (e.g. MP4K9T) or Sync Link..." class="gf-in flex-1 min-w-[220px]" />
           <button id="sync-load-btn" type="button" class="px-4 py-1.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold">Load Sync</button>
         </div>
@@ -667,7 +678,10 @@
           <select id="find-sort" class="gf-in text-xs font-bold text-slate-700"><option value="score">Best Score</option><option value="dividend">Top Dividend %</option><option value="dip">On Sale (Low RSI)</option><option value="gainers">Top Gainers</option></select>
           <input id="find-q" type="text" placeholder="Filter NVDA, bank, gold, ETF..." class="gf-in text-xs flex-1 min-w-[160px]" />
           <button type="button" id="find-go-btn" class="px-4 py-1.5 rounded-full bg-[#137333] hover:bg-[#0f5c29] text-white text-xs font-bold">Search</button>
+          <button type="button" id="find-save-preset-btn" class="px-3 py-1.5 rounded-full bl-pill text-xs font-bold">+ Save Preset</button>
+          <button type="button" id="find-export-csv-btn" class="px-3 py-1.5 rounded-full up-pill text-xs font-bold">Export CSV</button>
         </div>
+        <div id="find-presets-bar" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
         <div id="find-meta" class="text-xs text-slate-500 font-semibold">Loading sector picks...</div>
         <div id="find-results-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"><div class="col-span-full text-xs text-slate-500 py-6">Loading sector leaders...</div></div>
       </div>
@@ -1583,18 +1597,29 @@
         if (Array.isArray(payload.folders) && payload.folders.length) { st.folders = payload.folders; safeSave("mp_folders", st.folders); }
         if (payload.folderMap && typeof payload.folderMap === "object") { st.folderMap = payload.folderMap; safeSave("mp_fmap", st.folderMap); }
         if (Array.isArray(payload.alertRules)) { st.alertRules = payload.alertRules; safeSave("mp_prules", st.alertRules); }
+        if (Array.isArray(payload.screenerPresets)) { localStorage.setItem("mp_presets", JSON.stringify(payload.screenerPresets)); if (typeof window.__mpRenderPresets === "function") window.__mpRenderPresets(); }
+        if (typeof payload.ntfyTopic === "string" && document.getElementById("pa-ntfy-topic")) { document.getElementById("pa-ntfy-topic").value = payload.ntfyTopic; localStorage.setItem("mp_ntfy", payload.ntfyTopic); }
         rerenderAllCurrencyViews(); refreshTrackedQuotes(true); renderAlertRules();
         showToast(`${label}: Loaded ${st.watchlist.length} Watchlist & ${st.activeTrades.length} Holdings`);
       };
       window.__mpApplySync = applyImportedState;
+      const updateSyncStatusUi = (code) => {
+        const pill = document.getElementById("sync-status-pill");
+        const out = document.getElementById("sync-code-out");
+        if (code) {
+          if (out) { out.textContent = `Code: ${code}`; out.classList.remove("hidden"); }
+          if (pill) { pill.textContent = `Cloud Synced (${code})`; pill.className = "px-2.5 py-1 rounded-full up-pill font-bold text-[11px]"; }
+        }
+      };
+      try { const savedCode = localStorage.getItem("mp_sync_code"); if (savedCode) updateSyncStatusUi(savedCode); } catch (_) {}
 
       document.getElementById("sync-gen-btn").onclick = async () => {
-        const payload = { watchlist: st.watchlist, activeTrades: st.activeTrades, currency: st.currency, budget: st.budget, notes: st.notes, folders: st.folders, folderMap: st.folderMap, alertRules: st.alertRules };
+        const presets = (() => { try { return JSON.parse(localStorage.getItem("mp_presets") || "[]"); } catch { return []; } })();
+        const ntfyTopic = document.getElementById("pa-ntfy-topic")?.value?.trim() || localStorage.getItem("mp_ntfy") || "";
+        const payload = { code: localStorage.getItem("mp_sync_code") || "", watchlist: st.watchlist, activeTrades: st.activeTrades, currency: st.currency, budget: st.budget, notes: st.notes, folders: st.folders, folderMap: st.folderMap, alertRules: st.alertRules, screenerPresets: presets, ntfyTopic };
         let code = "LOCAL";
-        try { const res = await fetch("/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); if (res.ok) { const j = await res.json(); if (j.code) code = j.code; } } catch (_) {}
+        try { const res = await fetch("/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); if (res.ok) { const j = await res.json(); if (j.code) { code = j.code; localStorage.setItem("mp_sync_code", code); updateSyncStatusUi(code); } } } catch (_) {}
         const link = `${location.origin}${location.pathname}?sync=${encodeSyncToken(payload)}`;
-        const out = document.getElementById("sync-code-out");
-        if (out) { out.textContent = `Code: ${code}`; out.classList.remove("hidden"); }
         document.getElementById("sync-in").value = link;
         try { await navigator.clipboard.writeText(link); showToast(`Sync Code ${code} & Share Link copied!`); }
         catch (_) { showToast(`Sync Code ${code} ready — copy Share Link below.`); }
@@ -1610,9 +1635,10 @@
             const bin = atob(pad), bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
             applyImportedState(JSON.parse(new TextDecoder().decode(bytes)), "Share Link Synced"); return;
           }
-          const res = await fetch(`/api/sync?code=${encodeURIComponent(raw.toUpperCase())}`);
+          const cleanCode = raw.toUpperCase();
+          const res = await fetch(`/api/sync?code=${encodeURIComponent(cleanCode)}`);
           if (!res.ok) { showToast(`Sync code "${raw}" not found or expired — paste full Share Link.`, true); return; }
-          const j = await res.json(); applyImportedState(j.data, `Code ${j.code}`);
+          const j = await res.json(); localStorage.setItem("mp_sync_code", j.code); updateSyncStatusUi(j.code); applyImportedState(j.data, `Code ${j.code}`);
         } catch (_) { showToast("Could not decode Sync Code or Link.", true); }
       };
       document.getElementById("export-csv-btn").onclick = () => {
@@ -2130,6 +2156,7 @@
           `;
         }
       }
+      if (typeof window.__mpRenderBench === "function") window.__mpRenderBench();
       if (calBox) {
         const seen = new Set();
         const tracked = [];
@@ -2353,7 +2380,10 @@
       { cat: "Options, Futures & ETFs", term: "Implied Volatility (IV %)", eli5: "How big of a storm options traders are pricing in. High IV = expensive umbrellas because everyone expects thunder.", advantage: "When IV is super high (before earnings), buying options is pricey. Wait for calm IV or stick to shares." },
       { cat: "Options, Futures & ETFs", term: "Max Pain & Unusual Flow", eli5: "Max Pain is the price where the most option contracts expire worthless on Friday. Unusual Flow spots giant whale bets.", advantage: "Near Friday expiry, stocks sometimes drift toward Max Pain. Use Unusual Flow as a clue to research — never blindly copy a single trade." },
       { cat: "Options, Futures & ETFs", term: "Futures (ES, NQ, Gold, Oil) & VIX", eli5: "Futures are early morning previews showing whether markets, gold, or oil want to open green or red before 9:30 AM. VIX is the market's Fear Meter.", advantage: "VIX under 15 = calm skies; VIX over 25-30 = panic sale! Great investors look to buy quality stocks when VIX spikes and everyone else is scared." },
-      { cat: "Options, Futures & ETFs", term: "ETFs & Emerging Markets", eli5: "An ETF is a pre-packed fruit basket holding dozens or hundreds of stocks in one ticker (like VFV or XEQT). Emerging Markets are fast-growing countries like India, Brazil, Taiwan, and Korea.", advantage: "If picking single stocks feels stressful, a low-fee ETF gives instant diversification. Add 10%-20% Emerging Markets for global growth." }
+      { cat: "Options, Futures & ETFs", term: "ETFs & Emerging Markets", eli5: "An ETF is a pre-packed fruit basket holding dozens or hundreds of stocks in one ticker (like VFV or XEQT). Emerging Markets are fast-growing countries like India, Brazil, Taiwan, and Korea.", advantage: "If picking single stocks feels stressful, a low-fee ETF gives instant diversification. Add 10%-20% Emerging Markets for global growth." },
+      { cat: "Portfolio & Tools", term: "Portfolio vs SPY (Alpha)", eli5: "Comparing your basket of stocks against the S&P 500 (SPY) — the 500 biggest US companies. Alpha is how much extra return you beat (or trailed) SPY by.", advantage: "If your stock-picking trails SPY over time, shifting more money into low-fee index ETFs like SPY or VOO often gives higher returns with less stress." },
+      { cat: "Portfolio & Tools", term: "Correlation (Diversification Matrix)", eli5: "A score from -1 to +1 showing if two stocks dance to the same beat. +0.85 means they rise and crash together; 0.15 means they move independently.", advantage: "If all your stocks have 0.75+ correlation, one bad day hits everything at once. Mix in low-correlation sectors (like Gold, Utilities, or Dividend ETFs) to smooth crashes." },
+      { cat: "Portfolio & Tools", term: "Daily Digest & Screener Presets", eli5: "Daily Digest texts your phone a short morning/evening summary of your stocks. Screener Presets save your favorite stock-hunting filters as 1-click buttons.", advantage: "Combine a saved 'On Sale Quality' preset with Daily Digest so you spot bargains automatically without staring at charts all day." }
     ];
     let helpCat = "All";
     const renderHelp = () => {
@@ -2750,11 +2780,13 @@
         } catch (_) { showToast("Checked local rules."); }
       });
       document.getElementById("pa-save-cfg-btn")?.addEventListener("click", async () => {
-        const ntfyTopic = document.getElementById("pa-ntfy-topic")?.value?.trim() || "", webhookUrl = document.getElementById("pa-webhook-url")?.value?.trim() || "", tgBotToken = document.getElementById("pa-tg-token")?.value?.trim() || "", tgChatId = document.getElementById("pa-tg-chat")?.value?.trim() || "";
+        const ntfyTopic = document.getElementById("pa-ntfy-topic")?.value?.trim() || "", webhookUrl = document.getElementById("pa-webhook-url")?.value?.trim() || "", tgBotToken = document.getElementById("pa-tg-token")?.value?.trim() || "", tgChatId = document.getElementById("pa-tg-chat")?.value?.trim() || "", digestSchedule = document.getElementById("pa-digest-sched")?.value || "off";
+        if (ntfyTopic) try { localStorage.setItem("mp_ntfy", ntfyTopic); } catch (_) {}
         const stEl = document.getElementById("pa-cfg-status");
         try {
-          const r = await fetch("/api/alerts?code=LOCAL", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rules: st.alertRules, ntfyTopic, webhookUrl, tgBotToken, tgChatId }) });
-          if (r.ok && stEl) stEl.textContent = "Delivery settings saved ✓";
+          const code = localStorage.getItem("mp_sync_code") || "LOCAL";
+          const r = await fetch(`/api/alerts?code=${encodeURIComponent(code)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rules: st.alertRules, ntfyTopic, webhookUrl, tgBotToken, tgChatId, digestSchedule }) });
+          if (r.ok && stEl) stEl.textContent = "Delivery & Digest settings saved ✓";
         } catch (_) { if (stEl) stEl.textContent = "Saved locally"; }
       });
       document.getElementById("pa-test-cfg-btn")?.addEventListener("click", async () => {
@@ -2764,6 +2796,156 @@
           const j = await r.json();
           showToast(j.sent?.length ? `Test sent via ${j.sent.join(", ")}!` : "No ntfy/webhook/Telegram delivered — check topic, URL, or token.", !j.sent?.length);
         } catch (_) { showToast("Test failed — check topic/URL/token.", true); }
+      });
+      const runDigest = async (sendNow) => {
+        const out = document.getElementById("pa-digest-out");
+        const ntfyTopic = document.getElementById("pa-ntfy-topic")?.value?.trim() || localStorage.getItem("mp_ntfy") || "";
+        const webhookUrl = document.getElementById("pa-webhook-url")?.value?.trim() || "";
+        const tgBotToken = document.getElementById("pa-tg-token")?.value?.trim() || "";
+        const tgChatId = document.getElementById("pa-tg-chat")?.value?.trim() || "";
+        const symbols = [...new Set([...(st.activeTrades || []).map(t => t.symbol), ...(st.watchlist || []).map(w => w.symbol)])].slice(0, 10);
+        if (out) { out.classList.remove("hidden"); out.textContent = sendNow ? "Generating & sending Daily Digest..." : "Generating Daily Digest preview..."; }
+        try {
+          const code = localStorage.getItem("mp_sync_code") || "LOCAL";
+          const r = await fetch(`/api/digest?code=${encodeURIComponent(code)}${sendNow ? "&action=send" : ""}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ symbols, ntfyTopic, webhookUrl, tgBotToken, tgChatId })
+          });
+          const j = await r.json();
+          if (out) out.textContent = `${j.title || "Daily Digest"}\n${j.summary || ""}${sendNow ? (j.sent?.length ? `\n\nDelivered via: ${j.sent.join(", ")}` : "\n\n(Previewed — enter an ntfy.sh topic above to push to phone)") : ""}`;
+          if (sendNow) showToast(j.sent?.length ? `Daily Digest sent via ${j.sent.join(", ")}!` : "Digest generated (add ntfy.sh topic to push to phone).", !j.sent?.length);
+        } catch (_) { if (out) out.textContent = "Could not generate Daily Digest right now."; }
+      };
+      document.getElementById("pa-digest-preview-btn")?.addEventListener("click", () => runDigest(false));
+      document.getElementById("pa-digest-send-btn")?.addEventListener("click", () => runDigest(true));
+      try { const savedNtfy = localStorage.getItem("mp_ntfy"); if (savedNtfy && document.getElementById("pa-ntfy-topic") && !document.getElementById("pa-ntfy-topic").value) document.getElementById("pa-ntfy-topic").value = savedNtfy; } catch (_) {}
+
+      let lastBenchKey = "";
+      let lastBenchData = null;
+      const renderPortfolioBenchmark = async () => {
+        const box = document.getElementById("wl-bench-box");
+        if (!box) return;
+        const trades = Array.isArray(st.activeTrades) ? st.activeTrades : [];
+        const watch = Array.isArray(st.watchlist) ? st.watchlist : [];
+        const base = trades.length ? trades.map(t => ({ s: t.symbol, w: Math.max(1, (Number(t.shares) || 1) * (Number(t.buyPrice) || 1)) })) : watch.slice(0, 6).map(w => ({ s: w.symbol, w: 1 }));
+        if (!base.length) {
+          box.innerHTML = `<div class="text-xs text-slate-500">Add stocks to your Holdings or Watchlist to compare your 3-month return against the S&amp;P 500 (SPY) &amp; see your Correlation Heatmap.</div>`;
+          return;
+        }
+        const syms = base.map(x => x.s).slice(0, 8), ws = base.map(x => Math.round(x.w)).slice(0, 8);
+        const key = syms.join(",") + "|" + ws.join(",");
+        if (key !== lastBenchKey || !lastBenchData) {
+          lastBenchKey = key;
+          box.innerHTML = `<div class="text-xs text-slate-500">Comparing your portfolio vs. S&amp;P 500 (SPY) &amp; computing correlation matrix...</div>`;
+          try {
+            const r = await fetch(`/api/portfolio-bench?symbols=${encodeURIComponent(syms.join(","))}&weights=${encodeURIComponent(ws.join(","))}&period=3mo`);
+            lastBenchData = r.ok ? await r.json() : null;
+          } catch { lastBenchData = null; }
+        }
+        const b = lastBenchData;
+        if (!b || !b.ok || !Array.isArray(b.dates) || !b.dates.length) {
+          box.innerHTML = `<div class="text-xs text-slate-500">Could not load SPY benchmark comparison right now.</div>`;
+          return;
+        }
+        const allVals = [...b.portfolio, ...b.spy, ...b.qqq];
+        const minV = Math.min(...allVals, -2), maxV = Math.max(...allVals, 2), span = Math.max(1, maxV - minV);
+        const W = 560, H = 160, pad = 16;
+        const toPts = (arr) => arr.map((v, i) => {
+          const x = pad + (i / Math.max(1, arr.length - 1)) * (W - pad * 2);
+          const y = H - pad - ((v - minV) / span) * (H - pad * 2);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        const zeroY = (H - pad - ((0 - minV) / span) * (H - pad * 2)).toFixed(1);
+        const labels = b.corrMatrix?.labels || [], rows = b.corrMatrix?.rows || [];
+        const corrCell = (v) => v >= 0.7 ? "bg-rose-100 text-rose-800" : v >= 0.4 ? "bg-amber-50 text-amber-800" : "bg-emerald-100 text-emerald-800";
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5">Portfolio vs. S&amp;P 500 (SPY) &amp; Correlation Heatmap <button type="button" data-htip="Portfolio vs SPY" class="w-4 h-4 rounded-full bg-slate-200 hover:bg-[#1a73e8] hover:text-white text-[10px] font-extrabold leading-none">?</button></h3>
+              <p class="text-xs text-slate-500">3-Month normalized return (${esc(b.dates[0])} to ${esc(b.dates[b.dates.length - 1])}) • ${esc(b.diversificationVerdict)}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-bold num">
+              <span class="px-2.5 py-1 rounded-full ${b.portReturn >= 0 ? "up-pill" : "dn-pill"}">Portfolio: ${b.portReturn >= 0 ? "+" : ""}${b.portReturn}%</span>
+              <span class="px-2.5 py-1 rounded-full nt-pill">SPY: ${b.spyReturn >= 0 ? "+" : ""}${b.spyReturn}%</span>
+              <span class="px-2.5 py-1 rounded-full ${b.alphaVsSpy >= 0 ? "bl-pill" : "am-pill"}">Alpha vs SPY: ${b.alphaVsSpy >= 0 ? "+" : ""}${b.alphaVsSpy}%</span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 flex items-center gap-1">Avg Corr: ${b.avgCorr} <button type="button" data-htip="Correlation" class="w-3.5 h-3.5 rounded-full bg-slate-300 text-[9px] font-extrabold">?</button></span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <div class="gf-soft p-3 space-y-2">
+              <svg viewBox="0 0 ${W} ${H}" class="w-full h-40 overflow-visible">
+                <line x1="${pad}" y1="${zeroY}" x2="${W - pad}" y2="${zeroY}" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="1"/>
+                <polyline fill="none" stroke="#9333ea" stroke-width="1.6" stroke-dasharray="4,3" points="${toPts(b.qqq)}"/>
+                <polyline fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5,3" points="${toPts(b.spy)}"/>
+                <polyline fill="none" stroke="#137333" stroke-width="2.5" points="${toPts(b.portfolio)}"/>
+              </svg>
+              <div class="flex flex-wrap gap-4 text-[11px] font-bold text-slate-600">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-[#137333] inline-block rounded"></span>Your Portfolio (${b.portReturn >= 0 ? "+" : ""}${b.portReturn}%)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dashed border-slate-500 inline-block"></span>S&amp;P 500 SPY (${b.spyReturn >= 0 ? "+" : ""}${b.spyReturn}%)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dotted border-purple-600 inline-block"></span>Nasdaq QQQ (${b.qqqReturn >= 0 ? "+" : ""}${b.qqqReturn}%)</span>
+              </div>
+            </div>
+            <div class="gf-soft p-3 overflow-x-auto">
+              <div class="text-xs font-bold text-slate-700 mb-2">Correlation Matrix (Green = Diversifies Well, Red = Moves Together)</div>
+              ${labels.length >= 2 ? `<table class="w-full text-[11px] num text-center border-collapse">
+                <thead><tr><th class="p-1 text-left text-slate-500"></th>${labels.map(l => `<th class="p-1 font-extrabold text-slate-700">${esc(l)}</th>`).join("")}</tr></thead>
+                <tbody>${rows.map(r => `<tr><td class="p-1 text-left font-extrabold text-slate-700">${esc(r.symbol)}</td>${r.values.map((v, idx) => `<td class="p-1 rounded ${r.symbol === labels[idx] ? "bg-slate-200 text-slate-700 font-bold" : corrCell(v)}">${v.toFixed(2)}</td>`).join("")}</tr>`).join("")}</tbody>
+              </table>` : `<div class="text-xs text-slate-500">Add 2+ stocks to view pairwise correlation.</div>`}
+            </div>
+          </div>`;
+      };
+      window.__mpRenderBench = renderPortfolioBenchmark;
+      renderPortfolioBenchmark();
+
+      const BUILTIN_PRESETS = [
+        { name: "Safe Dividend Growers", ex: "ALL", sec: "ALL", sort: "dividend", q: "", builtin: true },
+        { name: "On-Sale Quality (Low RSI)", ex: "ALL", sec: "ALL", sort: "dip", q: "", builtin: true },
+        { name: "Tech Momentum Leaders", ex: "NASDAQ", sec: "TECH", sort: "gainers", q: "", builtin: true },
+      ];
+      const getCustomPresets = () => { try { return JSON.parse(localStorage.getItem("mp_presets") || "[]"); } catch { return []; } };
+      const renderScreenerPresets = () => {
+        const bar = document.getElementById("find-presets-bar");
+        if (!bar) return;
+        const all = [...BUILTIN_PRESETS, ...getCustomPresets()];
+        bar.innerHTML = `<span class="text-[11px] font-bold text-slate-500 mr-1">Presets:</span>` + all.map((p, idx) => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full ${p.builtin ? "bg-slate-100 text-slate-700" : "bl-pill"} font-bold">
+            <button type="button" data-preset-idx="${idx}" class="hover:underline">${esc(p.name)}</button>
+            ${!p.builtin ? `<button type="button" data-preset-del="${idx - BUILTIN_PRESETS.length}" class="text-[10px] opacity-70 hover:opacity-100 ml-0.5" title="Delete preset">&times;</button>` : ""}
+          </span>`).join("");
+        bar.querySelectorAll("[data-preset-idx]").forEach(b => b.addEventListener("click", () => {
+          const p = all[Number(b.getAttribute("data-preset-idx"))];
+          if (!p) return;
+          secUi.fEx = p.ex || "ALL"; secUi.fSec = p.sec || "ALL";
+          const sortEl = document.getElementById("find-sort"), qEl = document.getElementById("find-q");
+          if (sortEl) sortEl.value = p.sort || "score";
+          if (qEl) qEl.value = p.q || "";
+          paintSectorControls(); loadSecApi("find", false);
+        }));
+        bar.querySelectorAll("[data-preset-del]").forEach(b => b.addEventListener("click", () => {
+          const i = Number(b.getAttribute("data-preset-del")), cur = getCustomPresets();
+          cur.splice(i, 1); localStorage.setItem("mp_presets", JSON.stringify(cur)); renderScreenerPresets();
+        }));
+      };
+      window.__mpRenderPresets = renderScreenerPresets;
+      renderScreenerPresets();
+      document.getElementById("find-save-preset-btn")?.addEventListener("click", () => {
+        const sort = document.getElementById("find-sort")?.value || "score", q = document.getElementById("find-q")?.value?.trim() || "";
+        const defName = `${secUi.fEx}/${secUi.fSec} (${sort}${q ? ": " + q : ""})`;
+        const name = prompt("Name this Screener Preset:", defName);
+        if (!name || !name.trim()) return;
+        const cur = getCustomPresets();
+        cur.unshift({ name: name.trim().slice(0, 32), ex: secUi.fEx, sec: secUi.fSec, sort, q });
+        localStorage.setItem("mp_presets", JSON.stringify(cur.slice(0, 12)));
+        renderScreenerPresets(); showToast(`Saved preset "${name.trim()}"!`);
+      });
+      document.getElementById("find-export-csv-btn")?.addEventListener("click", () => {
+        const items = secUi.fItems || [];
+        if (!items.length) { showToast("Load screener results first before exporting.", true); return; }
+        const lines = ["Symbol,Name,Price,ChangePct,SafetyScore,Signal,DivYieldPct,RSI14,BuyZoneLow,BuyZoneHigh"];
+        items.forEach(it => lines.push(`${it.symbol},"${String(it.name || "").replace(/"/g, "'")}",${it.price || 0},${it.change_pct || 0},${it.conviction_score || 0},${it.signal || ""},${it.div_yield || 0},${it.rsi14 || 0},${it.buy_low || 0},${it.buy_high || 0}`));
+        const blob = new Blob([lines.join("\n")], { type: "text/csv" }), a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = `marketpulse-screener-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+        showToast(`Exported ${items.length} screener rows to CSV!`);
       });
 
       function showHelpTip(query) {

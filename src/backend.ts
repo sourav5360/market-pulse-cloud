@@ -1626,7 +1626,81 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
 }
 
 const SYNC_STORE = new Map<string, { ts: number; data: any }>();
+const ALERT_STORE = new Map<string, { rules: any[]; webhookUrl?: string; tgBotToken?: string; tgChatId?: string; ntfyTopic?: string; digestSchedule?: string; updatedAt: string }>();
+
+let persistLoaded = false;
+async function getPersistPath() {
+  const envPath = typeof Bun !== "undefined" ? Bun.env.MP_PERSIST_FILE : "";
+  if (envPath) return envPath;
+  return "/tmp/mp_persist.json";
+}
+
+async function kvMirror(key: string, value?: any) {
+  try {
+    const url = typeof Bun !== "undefined" ? (Bun.env.UPSTASH_REDIS_REST_URL || Bun.env.SYNC_KV_URL || "") : "";
+    const tok = typeof Bun !== "undefined" ? (Bun.env.UPSTASH_REDIS_REST_TOKEN || Bun.env.SYNC_KV_TOKEN || "") : "";
+    if (!url || !tok) return null;
+    if (value === undefined) {
+      const r = await fetch(`${url.replace(/\/+$/, "")}/get/${encodeURIComponent(key)}`, {
+        headers: { Authorization: `Bearer ${tok}` },
+        signal: AbortSignal.timeout(3500),
+      });
+      if (!r.ok) return null;
+      const j: any = await r.json();
+      return j?.result ? JSON.parse(j.result) : null;
+    }
+    await fetch(`${url.replace(/\/+$/, "")}/set/${encodeURIComponent(key)}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
+      body: JSON.stringify(value),
+      signal: AbortSignal.timeout(3500),
+    });
+  } catch {}
+  return null;
+}
+
+async function ensurePersistLoaded() {
+  if (persistLoaded) return;
+  persistLoaded = true;
+  try {
+    if (typeof Bun === "undefined") return;
+    for (const p of ["./data/mp_persist.json", await getPersistPath()]) {
+      try {
+        const f = Bun.file(p);
+        if (await f.exists()) {
+          const raw: any = await f.json();
+          if (raw?.sync && typeof raw.sync === "object") {
+            for (const [k, v] of Object.entries(raw.sync)) SYNC_STORE.set(k, v as any);
+          }
+          if (raw?.alerts && typeof raw.alerts === "object") {
+            for (const [k, v] of Object.entries(raw.alerts)) ALERT_STORE.set(k, v as any);
+          }
+          return;
+        }
+      } catch {}
+    }
+  } catch {}
+}
+
+async function savePersistStore() {
+  try {
+    if (typeof Bun === "undefined") return;
+    const payload = JSON.stringify({
+      sync: Object.fromEntries(SYNC_STORE.entries()),
+      alerts: Object.fromEntries(ALERT_STORE.entries()),
+      savedAt: new Date().toISOString(),
+    });
+    for (const p of ["./data/mp_persist.json", await getPersistPath()]) {
+      try {
+        await Bun.write(p, payload);
+        return;
+      } catch {}
+    }
+  } catch {}
+}
+
 async function handleSync(codeParam: string | null, method: string, bodyText?: string) {
+  await ensurePersistLoaded();
   if (method === "POST") {
     if (!bodyText || bodyText.length > 65_536) throw new Error("Sync payload invalid or too large");
     const parsed = JSON.parse(bodyText);
@@ -1649,13 +1723,24 @@ async function handleSync(codeParam: string | null, method: string, bodyText?: s
       folders: Array.isArray(parsed?.folders) ? parsed.folders.slice(0, 20) : ["Long-Term", "Dividends", "Waiting for Dip"],
       folderMap: parsed?.folderMap && typeof parsed.folderMap === "object" ? parsed.folderMap : {},
       alertRules: Array.isArray(parsed?.alertRules) ? parsed.alertRules.slice(0, 40) : [],
+      screenerPresets: Array.isArray(parsed?.screenerPresets) ? parsed.screenerPresets.slice(0, 20) : [],
+      ntfyTopic: typeof parsed?.ntfyTopic === "string" ? parsed.ntfyTopic.trim().slice(0, 64) : "",
       savedAt: new Date().toISOString(),
     };
     SYNC_STORE.set(code, { ts: Date.now(), data: payload });
-    return { ok: true, code, savedAt: payload.savedAt };
+    await savePersistStore();
+    await kvMirror(`mp:sync:${code}`, payload);
+    return { ok: true, code, savedAt: payload.savedAt, persisted: true };
   }
   const code = String(codeParam || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const hit = code ? SYNC_STORE.get(code) : null;
+  let hit = code ? SYNC_STORE.get(code) : null;
+  if (!hit && code) {
+    const kvHit = await kvMirror(`mp:sync:${code}`);
+    if (kvHit) {
+      hit = { ts: Date.now(), data: kvHit };
+      SYNC_STORE.set(code, hit);
+    }
+  }
   if (!hit) throw new Error(`NOT_FOUND:${code || "SYNC"}`);
   return { ok: true, code, data: hit.data };
 }
@@ -1982,8 +2067,6 @@ async function handleEmergingMarkets(region = "ALL", assetType = "ALL", sort = "
   };
 }
 
-const ALERT_STORE = new Map<string, { rules: any[]; webhookUrl?: string; tgBotToken?: string; tgChatId?: string; ntfyTopic?: string; updatedAt: string }>();
-
 async function deliverWebhookAlert(cfg: { webhookUrl?: string; tgBotToken?: string; tgChatId?: string; ntfyTopic?: string }, title: string, body: string) {
   const sent: string[] = [];
   if (cfg.ntfyTopic) {
@@ -2054,6 +2137,7 @@ async function evaluateAlertRulesForEntry(entry: { rules: any[]; webhookUrl?: st
 }
 
 async function handleAlerts(codeParam: string | null, method: string, bodyText?: string, action = "") {
+  await ensurePersistLoaded();
   const code = String(codeParam || "LOCAL").trim().toUpperCase().replace(/[^A-Z0-9]/g, "") || "LOCAL";
   if (method === "POST") {
     const parsed = bodyText ? JSON.parse(bodyText) : {};
@@ -2068,15 +2152,185 @@ async function handleAlerts(codeParam: string | null, method: string, bodyText?:
       tgBotToken: typeof parsed.tgBotToken === "string" ? parsed.tgBotToken.trim() : existing.tgBotToken,
       tgChatId: typeof parsed.tgChatId === "string" ? parsed.tgChatId.trim() : existing.tgChatId,
       ntfyTopic: typeof parsed.ntfyTopic === "string" ? parsed.ntfyTopic.trim() : existing.ntfyTopic,
+      digestSchedule: typeof parsed.digestSchedule === "string" ? parsed.digestSchedule.trim() : (existing.digestSchedule || "off"),
       updatedAt: new Date().toISOString(),
     };
     ALERT_STORE.set(code, entry);
+    await savePersistStore();
+    await kvMirror(`mp:alert:${code}`, entry);
     const triggered = await evaluateAlertRulesForEntry(entry);
-    return { ok: true, code, rules: entry.rules, triggered };
+    return { ok: true, code, rules: entry.rules, digestSchedule: entry.digestSchedule, triggered };
   }
-  const entry = ALERT_STORE.get(code) || { rules: [], updatedAt: new Date().toISOString() };
+  let entry = ALERT_STORE.get(code);
+  if (!entry) {
+    const kvHit = await kvMirror(`mp:alert:${code}`);
+    if (kvHit) { entry = kvHit; ALERT_STORE.set(code, kvHit); }
+  }
+  entry = entry || { rules: [], digestSchedule: "off", updatedAt: new Date().toISOString() };
   const triggered = action === "check" ? await evaluateAlertRulesForEntry(entry) : [];
-  return { ok: true, code, rules: entry.rules, hasWebhook: Boolean(entry.webhookUrl), hasTelegram: Boolean(entry.tgBotToken && entry.tgChatId), hasNtfy: Boolean(entry.ntfyTopic), triggered };
+  if (triggered.length) await savePersistStore();
+  return { ok: true, code, rules: entry.rules, digestSchedule: entry.digestSchedule || "off", hasWebhook: Boolean(entry.webhookUrl), hasTelegram: Boolean(entry.tgBotToken && entry.tgChatId), hasNtfy: Boolean(entry.ntfyTopic), triggered };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleAlerts };
+function pearsonCorr(xs: number[], ys: number[]) {
+  const n = Math.min(xs.length, ys.length);
+  if (n < 5) return 0;
+  let sx = 0, sy = 0;
+  for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
+  const mx = sx / n, my = sy / n;
+  let num = 0, dx2 = 0, dy2 = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = xs[i] - mx, dy = ys[i] - my;
+    num += dx * dy; dx2 += dx * dx; dy2 += dy * dy;
+  }
+  const den = Math.sqrt(dx2 * dy2);
+  return den > 0 ? Math.round((num / den) * 100) / 100 : 0;
+}
+
+async function handlePortfolioBench(symbolsParam: string, weightsParam = "", period = "3mo", bypass = false) {
+  const rawSyms = String(symbolsParam || "NVDA,AAPL,MSFT,VOO")
+    .split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
+  const syms = [...new Set(rawSyms)].slice(0, 8);
+  const rawW = String(weightsParam || "").split(",").map((n) => Math.max(0, Number(n) || 0));
+  const totalW = syms.reduce((s, _, i) => s + (rawW[i] || 1), 0) || 1;
+  const weights = syms.map((_, i) => (rawW[i] || 1) / totalW);
+
+  const range = period === "6mo" ? "6mo" : period === "1y" ? "1y" : "3mo";
+  const allSyms = [...new Set([...syms, "SPY", "QQQ"])];
+  const histMap = new Map<string, Bar[]>();
+  await Promise.all(allSyms.map(async (s) => {
+    try {
+      const bars = await fetchYahooHistory(s, range, bypass);
+      if (bars && bars.length > 5) histMap.set(s, bars);
+    } catch {}
+  }));
+
+  const spyBars = histMap.get("SPY") || [];
+  const qqqBars = histMap.get("QQQ") || [];
+  if (spyBars.length < 5) return { ok: false, error: "Benchmark history unavailable" };
+
+  const dates = spyBars.map((b) => b.date);
+  const buildSeries = (bars: Bar[]) => {
+    const byDate = new Map(bars.map((b) => [b.date, b.close]));
+    let last = bars[0]?.close || 1;
+    const base = byDate.get(dates[0]) || last;
+    return dates.map((d) => {
+      const v = byDate.get(d);
+      if (v && v > 0) last = v;
+      return Math.round((((last - base) / base) * 100) * 100) / 100;
+    });
+  };
+
+  const spySeries = buildSeries(spyBars);
+  const qqqSeries = qqqBars.length ? buildSeries(qqqBars) : spySeries.map(() => 0);
+  const activeSyms = syms.filter((s) => histMap.has(s));
+  const symSeries = new Map<string, number[]>();
+  const symRets = new Map<string, number[]>();
+  for (const s of activeSyms) {
+    const bars = histMap.get(s)!;
+    const ser = buildSeries(bars);
+    symSeries.set(s, ser);
+    const byDate = new Map(bars.map((b) => [b.date, b.close]));
+    let prev = byDate.get(dates[0]) || bars[0].close || 1;
+    const rets: number[] = [];
+    for (let i = 1; i < dates.length; i++) {
+      const c = byDate.get(dates[i]) || prev;
+      rets.push(prev > 0 ? (c - prev) / prev : 0);
+      prev = c;
+    }
+    symRets.set(s, rets);
+  }
+
+  const activeWTotal = activeSyms.reduce((s, sym) => s + (weights[syms.indexOf(sym)] || 0), 0) || 1;
+  const portSeries = dates.map((_, idx) => {
+    let val = 0;
+    for (const sym of activeSyms) {
+      const w = (weights[syms.indexOf(sym)] || 0) / activeWTotal;
+      val += (symSeries.get(sym)?.[idx] || 0) * w;
+    }
+    return Math.round(val * 100) / 100;
+  });
+
+  const corrRows = activeSyms.map((s1) => ({
+    symbol: s1,
+    values: activeSyms.map((s2) => s1 === s2 ? 1 : pearsonCorr(symRets.get(s1) || [], symRets.get(s2) || [])),
+  }));
+  let corrSum = 0, corrCnt = 0;
+  for (let i = 0; i < activeSyms.length; i++) {
+    for (let j = i + 1; j < activeSyms.length; j++) {
+      corrSum += corrRows[i].values[j]; corrCnt++;
+    }
+  }
+  const avgCorr = corrCnt > 0 ? Math.round((corrSum / corrCnt) * 100) / 100 : 0;
+  const portReturn = portSeries[portSeries.length - 1] || 0;
+  const spyReturn = spySeries[spySeries.length - 1] || 0;
+  const qqqReturn = qqqSeries[qqqSeries.length - 1] || 0;
+  const alphaVsSpy = Math.round((portReturn - spyReturn) * 100) / 100;
+  const diversificationVerdict = activeSyms.length < 2
+    ? "Add 2+ stocks to measure correlation"
+    : avgCorr >= 0.68 ? "High Overlap (Stocks move together)"
+    : avgCorr >= 0.42 ? "Moderate Diversification"
+    : "Well Diversified (Low Overlap)";
+
+  return {
+    ok: true,
+    period: range,
+    dates,
+    portfolio: portSeries,
+    spy: spySeries,
+    qqq: qqqSeries,
+    portReturn,
+    spyReturn,
+    qqqReturn,
+    alphaVsSpy,
+    avgCorr,
+    diversificationVerdict,
+    corrMatrix: { labels: activeSyms, rows: corrRows },
+  };
+}
+
+async function handleDigest(codeParam: string | null, method: string, bodyText?: string, action = "") {
+  await ensurePersistLoaded();
+  const code = String(codeParam || "LOCAL").trim().toUpperCase().replace(/[^A-Z0-9]/g, "") || "LOCAL";
+  const parsed = method === "POST" && bodyText ? JSON.parse(bodyText) : {};
+  const alertEntry = ALERT_STORE.get(code) || { rules: [], updatedAt: "" };
+  const syncEntry = SYNC_STORE.get(code)?.data;
+  const rawSyms: string[] = Array.isArray(parsed.symbols) && parsed.symbols.length
+    ? parsed.symbols
+    : [
+        ...((syncEntry?.activeTrades || []).map((t: any) => t.symbol)),
+        ...((syncEntry?.watchlist || []).map((w: any) => w.symbol)),
+        ...((alertEntry.rules || []).map((r: any) => r.symbol)),
+      ];
+  const syms = [...new Set(rawSyms.map((s) => String(s || "").trim().toUpperCase()).filter(Boolean))];
+  const targetSyms = (syms.length ? syms : ["NVDA", "AAPL", "MSFT", "SPY", "QQQ", "VOO"]).slice(0, 10);
+
+  const items = (await Promise.all(targetSyms.map((s) => scanSectorSym(s, s.endsWith(".TO") ? "TSX" : "US", "ETFS", false).catch(() => null)))).filter(Boolean) as any[];
+  const sorted = [...items].sort((a, b) => (b.change_pct || 0) - (a.change_pct || 0));
+  const topGainer = sorted[0];
+  const topDrop = sorted[sorted.length - 1];
+  const buyZones = items.filter((it) => (it.buy_high > 0 && it.price <= it.buy_high) || (it.rsi14 > 0 && it.rsi14 < 38));
+  const lines: string[] = [];
+  if (topGainer) lines.push(`Top Mover: ${topGainer.symbol} ${topGainer.change_pct >= 0 ? "+" : ""}${topGainer.change_pct}% ($${topGainer.price})`);
+  if (topDrop && topDrop.symbol !== topGainer?.symbol) lines.push(`Biggest Dip: ${topDrop.symbol} ${topDrop.change_pct >= 0 ? "+" : ""}${topDrop.change_pct}% ($${topDrop.price})`);
+  if (buyZones.length) lines.push(`Buy Zone / Oversold: ${buyZones.map((x) => `${x.symbol} (RSI ${x.rsi14 || "--"})`).join(", ")}`);
+  else lines.push("No holdings currently flashing Buy-Zone / RSI < 38.");
+  const avgSafety = items.length ? Math.round(items.reduce((s, x) => s + (x.conviction_score || 50), 0) / items.length) : 0;
+  lines.push(`Avg Safety Score: ${avgSafety}/100 across ${items.length} tracked tickers.`);
+
+  const title = `MarketPulse Daily Digest (${new Date().toISOString().slice(0, 10)})`;
+  const summary = lines.join("\n");
+  let sent: string[] = [];
+  if (action === "send") {
+    const cfg = {
+      ntfyTopic: parsed.ntfyTopic || alertEntry.ntfyTopic || syncEntry?.ntfyTopic,
+      webhookUrl: parsed.webhookUrl || alertEntry.webhookUrl,
+      tgBotToken: parsed.tgBotToken || alertEntry.tgBotToken,
+      tgChatId: parsed.tgChatId || alertEntry.tgChatId,
+    };
+    sent = await deliverWebhookAlert(cfg, title, summary);
+  }
+  return { ok: true, title, summary, lines, count: items.length, sent };
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleAlerts, handlePortfolioBench, handleDigest };
