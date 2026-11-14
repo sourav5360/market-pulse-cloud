@@ -42,9 +42,9 @@ for ($i = 0; $i -lt $gzLen; $i += 4) {
 }
 $s85 = $sb.ToString()
 
-# Split evenly into 4 env var chunks (MP_B1..MP_B4) so source code stays <5KB
-$chunkSize = [int][math]::Ceiling($s85.Length / 4.0)
-for ($k = 0; $k -lt 4; $k++) {
+# Split evenly into 5 env var chunks (MP_B1..MP_B5) so each stays <32KB and source code stays <5KB
+$chunkSize = [int][math]::Ceiling($s85.Length / 5.0)
+for ($k = 0; $k -lt 5; $k++) {
   $start = $k * $chunkSize
   $len = [math]::Min($chunkSize, [math]::Max(0, $s85.Length - $start))
   $part = if ($len -gt 0) { $s85.Substring($start, $len) } else { "" }
@@ -57,8 +57,8 @@ const M = "\n/*__MP_SPLIT_V5__*/\n";
 const A85 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#%()*+,-.:;=?@[]^_{|}~";
 const M85 = new Int16Array(128).fill(-1);
 for (let i = 0; i < 85; i++) M85[A85.charCodeAt(i)] = i;
-console.log("MP_B lens:", (Bun.env.MP_B1||"").length, (Bun.env.MP_B2||"").length, (Bun.env.MP_B3||"").length, (Bun.env.MP_B4||"").length);
-const s85 = ((Bun.env.MP_B1 || "") + (Bun.env.MP_B2 || "") + (Bun.env.MP_B3 || "") + (Bun.env.MP_B4 || "")).replace(/\s+/g, "");
+console.log("MP_B lens:", (Bun.env.MP_B1||"").length, (Bun.env.MP_B2||"").length, (Bun.env.MP_B3||"").length, (Bun.env.MP_B4||"").length, (Bun.env.MP_B5||"").length);
+const s85 = ((Bun.env.MP_B1 || "") + (Bun.env.MP_B2 || "") + (Bun.env.MP_B3 || "") + (Bun.env.MP_B4 || "") + (Bun.env.MP_B5 || "")).replace(/\s+/g, "");
 const gzOut = new Uint8Array($gzLen);
 for (let i = 0, oi = 0; i < s85.length; i += 5) {
   const v = (((M85[s85.charCodeAt(i)] * 85 + M85[s85.charCodeAt(i + 1)]) * 85 + M85[s85.charCodeAt(i + 2)]) * 85 + M85[s85.charCodeAt(i + 3)]) * 85 + M85[s85.charCodeAt(i + 4)];
