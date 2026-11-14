@@ -1,0 +1,9 @@
+{
+  "name": "market-pulse-cloud",
+  "version": "8.0.0",
+  "private": true,
+  "scripts": {
+    "start": "bun run src/server.ts",
+    "dev": "bun --watch src/server.ts"
+  }
+}

@@ -1,0 +1,2068 @@
+const CACHE = new Map<string, { ts: number; data: any }>();
+const getCached = (k: string, ttl = 20_000, bypass = false) => {
+  if (bypass) return null;
+  const h = CACHE.get(k);
+  return h && Date.now() - h.ts < ttl ? h.data : null;
+};
+const setCached = (k: string, d: any) => {
+  CACHE.set(k, { ts: Date.now(), data: d });
+  return d;
+};
+const cleanNum = (v: any, d = 2): number | null => {
+  if (v == null) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? Number(n.toFixed(d)) : null;
+};
+
+const SYM_ALIASES: Record<string, string> = {
+  BTC: "BTC-USD", BITCOIN: "BTC-USD",
+  ETH: "ETH-USD", ETHEREUM: "ETH-USD",
+  SOL: "SOL-USD", SOLANA: "SOL-USD",
+  LINK: "LINK-USD", AVAX: "AVAX-USD",
+  GOLD: "GC=F", OIL: "CL=F", CRUDE: "CL=F", SILVER: "SI=F",
+  COPPER: "HG=F", NATGAS: "NG=F", GAS: "NG=F",
+  SP500: "^GSPC", SPX: "^GSPC", VIX: "^VIX",
+  ES: "ES=F", SPY_FUT: "ES=F", NQ: "NQ=F", NASDAQ: "NQ=F",
+  YM: "YM=F", DOW: "YM=F", RTY: "RTY=F", RUSSELL: "RTY=F",
+  ZB: "ZB=F", BONDS: "ZB=F", BTCFUT: "BTC=F",
+  CAD: "CAD=X", USDCAD: "CAD=X", "USD/CAD": "CAD=X", LOONIE: "CAD=X",
+  SHOPIFY: "SHOP.TO", ENBRIDGE: "ENB.TO", ROYAL: "RY.TO",
+  PEPSI: "PEP", VERIZON: "VZ", REALTY: "O", EMERA: "EMA.TO",
+  PEMBINA: "PPL.TO", SUNLIFE: "SLF.TO", CHEVRON: "CVX",
+};
+
+const FUTURES_CONTRACTS = [
+  { symbol: "ES=F", name: "S&P 500 E-Mini", group: "Equity Index Futures", unit: "pts" },
+  { symbol: "NQ=F", name: "Nasdaq 100 E-Mini", group: "Equity Index Futures", unit: "pts" },
+  { symbol: "YM=F", name: "Dow Jones Futures", group: "Equity Index Futures", unit: "pts" },
+  { symbol: "RTY=F", name: "Russell 2000 Futures", group: "Equity Index Futures", unit: "pts" },
+  { symbol: "^VIX", name: "CBOE VIX Fear Index", group: "Volatility & Rates", unit: "idx" },
+  { symbol: "ZB=F", name: "US 30Y Treasury Bond", group: "Volatility & Rates", unit: "pts" },
+  { symbol: "GC=F", name: "Gold Futures (COMEX)", group: "Metals & Energy Futures", unit: "$/oz" },
+  { symbol: "SI=F", name: "Silver Futures (COMEX)", group: "Metals & Energy Futures", unit: "$/oz" },
+  { symbol: "HG=F", name: "Copper Futures (COMEX)", group: "Metals & Energy Futures", unit: "$/lb" },
+  { symbol: "CL=F", name: "WTI Crude Oil Futures", group: "Metals & Energy Futures", unit: "$/bbl" },
+  { symbol: "NG=F", name: "Natural Gas Futures", group: "Metals & Energy Futures", unit: "$/MMBtu" },
+  { symbol: "BTC=F", name: "CME Bitcoin Futures", group: "Crypto Futures", unit: "$/BTC" },
+];
+
+const MACRO_ASSETS = [
+  { symbol: "^GSPC", name: "S&P 500", category: "Equities", unit: "pts" },
+  { symbol: "ES=F", name: "S&P Futures", category: "Futures", unit: "pts" },
+  { symbol: "NQ=F", name: "Nasdaq Futures", category: "Futures", unit: "pts" },
+  { symbol: "BTC-USD", name: "Bitcoin", category: "Crypto", unit: "$/BTC" },
+  { symbol: "ETH-USD", name: "Ethereum", category: "Crypto", unit: "$/ETH" },
+  { symbol: "GC=F", name: "Gold Futures", category: "Precious Metals", unit: "$/oz" },
+  { symbol: "CL=F", name: "WTI Oil Futures", category: "Energy", unit: "$/bbl" },
+  { symbol: "SI=F", name: "Silver Futures", category: "Precious Metals", unit: "$/oz" },
+  { symbol: "SOL-USD", name: "Solana", category: "Crypto", unit: "$/SOL" },
+  { symbol: "BZ=F", name: "Brent Crude", category: "Energy", unit: "$/bbl" },
+  { symbol: "^VIX", name: "VIX Volatility", category: "Rates", unit: "idx" },
+  { symbol: "^TNX", name: "US 10Y Yield", category: "Rates", unit: "%" },
+  { symbol: "CAD=X", name: "USD / CAD FX", category: "FX", unit: "CAD" },
+];
+
+const OPTIONS_PROXY: Record<string, { proxy: string; label: string }> = {
+  "BTC-USD": { proxy: "IBIT", label: "IBIT (BlackRock Spot Bitcoin ETF Options)" },
+  "BTC=F": { proxy: "IBIT", label: "IBIT (Bitcoin Spot ETF Proxy Options)" },
+  "ETH-USD": { proxy: "ETHA", label: "ETHA (Ethereum Spot ETF Options)" },
+  "GC=F": { proxy: "GLD", label: "GLD (SPDR Gold Trust Options)" },
+  "SI=F": { proxy: "SLV", label: "SLV (iShares Silver Trust Options)" },
+  "CL=F": { proxy: "USO", label: "USO (US Oil Fund Options)" },
+  "ES=F": { proxy: "SPY", label: "SPY (S&P 500 ETF Proxy Options)" },
+  "^GSPC": { proxy: "SPY", label: "SPY (S&P 500 ETF Proxy Options)" },
+  "NQ=F": { proxy: "QQQ", label: "QQQ (Nasdaq 100 ETF Proxy Options)" },
+  "YM=F": { proxy: "DIA", label: "DIA (Dow Jones ETF Proxy Options)" },
+  "RTY=F": { proxy: "IWM", label: "IWM (Russell 2000 ETF Proxy Options)" },
+};
+
+const DISPLAY_NAMES: Record<string, string> = {
+  "CL=F": "WTI Crude Oil Futures", "BZ=F": "Brent Crude Oil Futures",
+  "GC=F": "Gold Futures (COMEX)", "SI=F": "Silver Futures (COMEX)",
+  "HG=F": "Copper Futures (COMEX)", "NG=F": "Natural Gas Futures",
+  "ES=F": "S&P 500 E-Mini Futures", "NQ=F": "Nasdaq 100 E-Mini Futures",
+  "YM=F": "Dow Jones E-Mini Futures", "RTY=F": "Russell 2000 E-Mini Futures",
+  "ZB=F": "US 30Y Treasury Bond Futures", "BTC=F": "CME Bitcoin Futures",
+  "^GSPC": "S&P 500 Index", "^VIX": "CBOE Volatility Index (VIX)", "^TNX": "US 10-Year Treasury Yield",
+  "CAD=X": "USD / CAD Exchange Rate",
+  "BTC-USD": "Bitcoin (Digital Gold)", "ETH-USD": "Ethereum (Smart Contracts & DeFi)",
+  "SOL-USD": "Solana (High-Speed L1 & Payments)",
+  "LINK-USD": "Chainlink (Decentralized Oracles & RWA)",
+  "AVAX-USD": "Avalanche (Institutional Subnets & L1)",
+  NVDA: "NVIDIA Corporation", AAPL: "Apple Inc.", MSFT: "Microsoft Corporation",
+  GOOGL: "Alphabet Inc.", AMZN: "Amazon.com, Inc.", META: "Meta Platforms, Inc.",
+  AVGO: "Broadcom Inc.", AMD: "Advanced Micro Devices, Inc.", COST: "Costco Wholesale Corp.",
+  TSLA: "Tesla, Inc.", SPY: "SPDR S&P 500 ETF Trust", QQQ: "Invesco QQQ Trust",
+  XOM: "Exxon Mobil Corporation", CVX: "Chevron Corporation",
+  NEM: "Newmont Corporation", AEM: "Agnico Eagle Mines", JPM: "JPMorgan Chase & Co.",
+  "RY.TO": "Royal Bank of Canada (TSX)", "TD.TO": "Toronto-Dominion Bank (TSX)",
+  "SHOP.TO": "Shopify Inc. (TSX)", "ENB.TO": "Enbridge Inc. (TSX)",
+  "CNQ.TO": "Canadian Natural Resources (TSX)", "BMO.TO": "Bank of Montreal (TSX)",
+  "BNS.TO": "Bank of Nova Scotia (TSX)", "CNR.TO": "Canadian National Railway (TSX)",
+  "EMA.TO": "Emera Inc. (TSX)", "PPL.TO": "Pembina Pipeline Corp. (TSX)", "SLF.TO": "Sun Life Financial (TSX)",
+  PEP: "PepsiCo, Inc.", VZ: "Verizon Communications", O: "Realty Income Corp.",
+};
+
+const FUNDAMENTALS_DB: Record<string, any> = {
+  NVDA: { sector: "AI & Computer Chips", industry: "Semiconductors", trailing_pe: 21.35, forward_pe: 18.2, dividend_yield_pct: 0.03, cagr_5y: 17.5, moat_rating: "Top AI Chip Leader (CUDA Software)", when_to_sell_rule: "Watch leadership & chip news closely; buy slowly on dips.", beta: 1.68, profit_margin_pct: 63.66, revenue_growth_pct: 105.9, roe_pct: 117.21, debt_to_equity: 16.97, target_mean_price: 225.0, recommendation: "DYNAMIC" },
+  GOOGL: { sector: "Search, YouTube & Cloud", industry: "Internet Content", trailing_pe: 15.01, forward_pe: 18.62, dividend_yield_pct: 0.42, cagr_5y: 15.5, moat_rating: "Global Giant: Search + YouTube + Cloud", when_to_sell_rule: "Hold 3–5+ years. Buy extra when price goes on sale (RSI under 40).", beta: 1.04, profit_margin_pct: 50.03, revenue_growth_pct: 24.7, roe_pct: 44.29, debt_to_equity: 22.19, target_mean_price: 365.0, recommendation: "DYNAMIC" },
+  MSFT: { sector: "Cloud Software & AI", industry: "Software", trailing_pe: 27.83, forward_pe: 22.04, dividend_yield_pct: 0.72, cagr_5y: 14.5, moat_rating: "Trusted Business Lock-In: Windows & Azure", when_to_sell_rule: "Core long-term keeper. Buy 5%–10% dips and hold.", beta: 0.91, profit_margin_pct: 41.17, revenue_growth_pct: 18.8, roe_pct: 34.22, debt_to_equity: 28.47, target_mean_price: 620.0, recommendation: "DYNAMIC" },
+  AMZN: { sector: "Cloud & Online Shopping", industry: "Internet Retail", trailing_pe: 36.2, forward_pe: 25.4, dividend_yield_pct: 0, cagr_5y: 16.5, moat_rating: "Two Giants in One: AWS Cloud + Prime", when_to_sell_rule: "Hold 5+ years as cloud AI and ad profits grow.", beta: 1.15, profit_margin_pct: 9.8, revenue_growth_pct: 11.5, roe_pct: 22.8, debt_to_equity: 52.0, target_mean_price: 315.0, recommendation: "DYNAMIC" },
+  META: { sector: "Social Apps & Ads", industry: "Interactive Media", trailing_pe: 25.4, forward_pe: 21.2, dividend_yield_pct: 0.34, cagr_5y: 16.0, moat_rating: "3.3 Billion Daily Users (Facebook/IG)", when_to_sell_rule: "Buy dips near its 50-day average; hold for ad + AI growth.", beta: 1.22, profit_margin_pct: 35.6, revenue_growth_pct: 19.2, roe_pct: 36.5, debt_to_equity: 24.1, target_mean_price: 735.0, recommendation: "DYNAMIC" },
+  AVGO: { sector: "Custom AI Chips & Software", industry: "Semiconductors", trailing_pe: 34.5, forward_pe: 24.8, dividend_yield_pct: 1.15, cagr_5y: 17.0, moat_rating: "Key AI Chips + Steady Software Cash", when_to_sell_rule: "Collect growing dividends; avoid buying right after sharp spikes.", beta: 1.32, profit_margin_pct: 31.4, revenue_growth_pct: 41.0, roe_pct: 42.0, debt_to_equity: 68.5, target_mean_price: 430.0, recommendation: "DYNAMIC" },
+  NEM: { sector: "Gold Mining Leader", industry: "Gold Mining", trailing_pe: 13.92, forward_pe: 12.05, dividend_yield_pct: 1.85, cagr_5y: 13.5, moat_rating: "World's #1 Gold Reserves (Inflation Shield)", when_to_sell_rule: "Hold as long-term inflation protection + cash dividends.", beta: 0.55, profit_margin_pct: 34.73, revenue_growth_pct: 15.2, roe_pct: 27.26, debt_to_equity: 15.58, target_mean_price: 138.50, recommendation: "DYNAMIC" },
+  AEM: { sector: "Safe-Region Gold Mines", industry: "Gold Mining", trailing_pe: 16.4, forward_pe: 13.8, dividend_yield_pct: 1.55, cagr_5y: 13.5, moat_rating: "Gold Mines Mostly in Canada & US", when_to_sell_rule: "Hold 3–5+ years for gold upside and reliable payouts.", beta: 0.62, profit_margin_pct: 28.5, revenue_growth_pct: 19.4, roe_pct: 18.2, debt_to_equity: 11.4, target_mean_price: 220.0, recommendation: "DYNAMIC" },
+  XOM: { sector: "Global Oil & Gas", industry: "Oil & Gas", trailing_pe: 16.92, forward_pe: 13.21, dividend_yield_pct: 3.12, cagr_5y: 12.2, moat_rating: "42 Yrs Raising Cash Dividends", div_streak: "42 yrs raising payouts", when_to_sell_rule: "Buy dips near support and reinvest dividends long term.", beta: 0.82, profit_margin_pct: 10.46, revenue_growth_pct: 32.6, roe_pct: 15.53, debt_to_equity: 12.57, target_mean_price: 192.0, recommendation: "DYNAMIC" },
+  CVX: { sector: "Global Oil & Gas", industry: "Oil & Gas", trailing_pe: 15.51, forward_pe: 12.80, dividend_yield_pct: 3.25, cagr_5y: 11.5, moat_rating: "38 Yrs Dividend Growth • Strong Cash Flow", div_streak: "38 yrs raising payouts", when_to_sell_rule: "Hold for reliable quarterly cash; add more on market dips.", beta: 0.88, profit_margin_pct: 11.92, revenue_growth_pct: 34.8, roe_pct: 13.85, debt_to_equity: 16.77, target_mean_price: 245.0, recommendation: "DYNAMIC" },
+  AAPL: { sector: "Phones, Apps & Services", industry: "Consumer Tech", trailing_pe: 38.81, forward_pe: 33.03, dividend_yield_pct: 0.44, cagr_5y: 11.5, moat_rating: "Over 2.2B Active Apple Devices", when_to_sell_rule: "Hold existing shares; buy when price pulls back.", beta: 1.24, profit_margin_pct: 27.60, revenue_growth_pct: 11.7, roe_pct: 142.26, debt_to_equity: 84.29, target_mean_price: 395.0, recommendation: "DYNAMIC" },
+  COST: { sector: "Membership Warehouse Clubs", industry: "Discount Stores", trailing_pe: 52.0, forward_pe: 46.5, dividend_yield_pct: 0.52, cagr_5y: 13.5, moat_rating: "93% Loyal Member Renewal Rate", when_to_sell_rule: "Core long-term keeper; buy on general market pullbacks.", beta: 0.78, profit_margin_pct: 2.9, revenue_growth_pct: 8.2, roe_pct: 30.4, debt_to_equity: 31.2, target_mean_price: 1220.0, recommendation: "DYNAMIC" },
+  TSLA: { sector: "EVs, Batteries & AI", industry: "Auto & Robotics", trailing_pe: 78.0, forward_pe: 55.0, dividend_yield_pct: 0, cagr_5y: 18.0, moat_rating: "EV Charging + Real-World Self-Driving Data", when_to_sell_rule: "Expect big swings; buy slowly on dips, avoid chasing huge spikes.", beta: 2.05, profit_margin_pct: 9.5, revenue_growth_pct: 14.0, roe_pct: 19.2, debt_to_equity: 18.5, target_mean_price: 460.0, recommendation: "DYNAMIC" },
+  JPM: { sector: "Top US Bank", industry: "Banks", trailing_pe: 14.2, forward_pe: 13.4, dividend_yield_pct: 1.9, cagr_5y: 12.5, moat_rating: "#1 Largest & Strongest US Bank", div_streak: "13 yrs growing payouts", when_to_sell_rule: "Hold for safety + steady quarterly cash payouts.", beta: 1.05, profit_margin_pct: 33.2, revenue_growth_pct: 11.5, roe_pct: 17.1, debt_to_equity: 45.0, target_mean_price: 385.0, recommendation: "DYNAMIC" },
+  "RY.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", trailing_pe: 15.8, forward_pe: 14.1, dividend_yield_pct: 2.5, cagr_5y: 11.8, moat_rating: "#1 Largest Canadian Bank (TSX CAD)", div_streak: "150+ yrs paying dividends", when_to_sell_rule: "Hold in TFSA/RRSP for reliable CAD cash dividends.", beta: 0.85, profit_margin_pct: 29.4, revenue_growth_pct: 11.2, roe_pct: 16.4, debt_to_equity: 42.0, target_mean_price: 325.0, recommendation: "DYNAMIC" },
+  "TD.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", trailing_pe: 13.5, forward_pe: 11.9, dividend_yield_pct: 2.5, cagr_5y: 10.5, moat_rating: "Big Canada & US Retail Banking Network", div_streak: "160+ yrs paying dividends", when_to_sell_rule: "Hold in CAD; reinvest quarterly cash payouts.", beta: 0.82, profit_margin_pct: 24.5, revenue_growth_pct: 8.5, roe_pct: 13.2, debt_to_equity: 44.0, recommendation: "DYNAMIC" },
+  "BMO.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", trailing_pe: 14.2, forward_pe: 12.4, dividend_yield_pct: 2.8, cagr_5y: 10.8, moat_rating: "195+ Yrs Nonstop Dividend Track Record", div_streak: "195+ yrs nonstop payout", when_to_sell_rule: "Hold as a reliable Canadian income anchor.", beta: 0.88, profit_margin_pct: 22.8, revenue_growth_pct: 9.2, roe_pct: 12.9, debt_to_equity: 46.0, recommendation: "DYNAMIC" },
+  "BNS.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", trailing_pe: 12.8, forward_pe: 11.2, dividend_yield_pct: 3.4, cagr_5y: 10.2, moat_rating: "190+ Yrs Dividends • High Cash Yield Bank", div_streak: "190+ yrs paying dividends", when_to_sell_rule: "Great TFSA income stock; reinvest quarterly dividends.", beta: 0.90, profit_margin_pct: 23.1, revenue_growth_pct: 8.4, roe_pct: 13.8, debt_to_equity: 48.0, recommendation: "DYNAMIC" },
+  "SHOP.TO": { sector: "Online Store Platform", industry: "Software (TSX CAD)", trailing_pe: 68.0, forward_pe: 48.0, dividend_yield_pct: 0, cagr_5y: 19.0, moat_rating: "Powers Millions of Online Stores", when_to_sell_rule: "High-growth Canadian stock; buy slowly on pullbacks.", beta: 1.75, profit_margin_pct: 18.2, revenue_growth_pct: 25.0, roe_pct: 17.8, debt_to_equity: 11.0, recommendation: "DYNAMIC" },
+  "ENB.TO": { sector: "Energy Pipelines (Toll Road)", industry: "Energy Pipes (CAD)", trailing_pe: 21.5, forward_pe: 18.9, dividend_yield_pct: 5.7, cagr_5y: 9.5, moat_rating: "30+ Yrs Dividend Raises • Pipeline Toll Income", div_streak: "30+ yrs raising payouts", when_to_sell_rule: "Hold in TFSA for ~5.7% tax-free CAD income + annual raises.", beta: 0.72, profit_margin_pct: 14.1, revenue_growth_pct: 8.4, roe_pct: 11.8, debt_to_equity: 68.0, recommendation: "DYNAMIC" },
+  "CNQ.TO": { sector: "Canadian Oil & Gas", industry: "Energy Producers (CAD)", trailing_pe: 12.8, forward_pe: 11.5, dividend_yield_pct: 3.5, cagr_5y: 12.0, moat_rating: "25+ Yrs Dividend Raises • Low-Cost Reserves", div_streak: "25+ yrs raising payouts", when_to_sell_rule: "Hold for growing quarterly dividends + share buybacks.", beta: 0.98, profit_margin_pct: 21.5, revenue_growth_pct: 10.5, roe_pct: 19.5, debt_to_equity: 26.0, recommendation: "DYNAMIC" },
+  "CNR.TO": { sector: "Coast-to-Coast Rail", industry: "Railroads (TSX CAD)", trailing_pe: 19.8, forward_pe: 17.2, dividend_yield_pct: 2.25, cagr_5y: 11.5, moat_rating: "Irreplaceable Rail Tracks Across North America", div_streak: "28 yrs raising payouts", when_to_sell_rule: "Classic forever hold — railways can't easily be replaced.", beta: 0.79, profit_margin_pct: 28.4, revenue_growth_pct: 7.8, roe_pct: 23.1, debt_to_equity: 62.0, recommendation: "DYNAMIC" },
+  "EMA.TO": { sector: "Regulated Electric Utilities", industry: "Utilities (TSX CAD)", trailing_pe: 18.2, forward_pe: 16.5, dividend_yield_pct: 4.1, cagr_5y: 9.0, moat_rating: "19+ Yrs Dividend Raises • Steady Power Bills", div_streak: "19+ yrs raising payouts", when_to_sell_rule: "Essential electricity utility; hold in TFSA for steady payouts.", beta: 0.52, profit_margin_pct: 13.8, revenue_growth_pct: 8.2, roe_pct: 15.2, debt_to_equity: 72.0, recommendation: "DYNAMIC" },
+  "PPL.TO": { sector: "Canadian Energy Pipelines", industry: "Pipelines (TSX CAD)", trailing_pe: 17.5, forward_pe: 15.8, dividend_yield_pct: 4.1, cagr_5y: 9.8, moat_rating: "Steady Fee Contracts • Growing CAD Payouts", div_streak: "10+ yrs steady growth", when_to_sell_rule: "Collect quarterly CAD income and reinvest on dips.", beta: 0.76, profit_margin_pct: 21.0, revenue_growth_pct: 12.0, roe_pct: 15.4, debt_to_equity: 64.0, recommendation: "DYNAMIC" },
+  "SLF.TO": { sector: "Insurance & Wealth Mgmt", industry: "Insurance (TSX CAD)", trailing_pe: 14.5, forward_pe: 12.6, dividend_yield_pct: 3.7, cagr_5y: 10.8, moat_rating: "Global Insurance Giant • +9% Recent Div Hike", div_streak: "10 yrs rising payouts", when_to_sell_rule: "Hold in TFSA/RRSP for reliable quarterly dividend growth.", beta: 0.86, profit_margin_pct: 12.8, revenue_growth_pct: 9.4, roe_pct: 16.8, debt_to_equity: 38.0, recommendation: "DYNAMIC" },
+  O: { sector: "Monthly Dividend Real Estate", industry: "Commercial REIT", trailing_pe: 17.2, forward_pe: 14.5, dividend_yield_pct: 5.5, cagr_5y: 9.2, moat_rating: "30+ Yrs Raising Payouts • Pays Cash MONTHLY", div_streak: "30+ yrs Monthly Dividend", when_to_sell_rule: "Pays monthly cash rent checks; keep US REITs in RRSP to save tax.", beta: 0.78, profit_margin_pct: 22.5, revenue_growth_pct: 14.2, roe_pct: 15.1, debt_to_equity: 62.0, recommendation: "DYNAMIC" },
+  PEP: { sector: "Snacks (Frito-Lay) & Drinks", industry: "Consumer Staples", trailing_pe: 19.5, forward_pe: 17.4, dividend_yield_pct: 4.1, cagr_5y: 9.5, moat_rating: "54 Yrs Dividend King • Everyday Brands", div_streak: "54 yrs Dividend King", when_to_sell_rule: "Household snack/drink giant; buy & hold for safe income.", beta: 0.56, profit_margin_pct: 12.6, revenue_growth_pct: 8.1, roe_pct: 48.0, debt_to_equity: 74.0, recommendation: "DYNAMIC" },
+  VZ: { sector: "US Wireless & Fiber Network", industry: "Telecom", trailing_pe: 10.2, forward_pe: 9.6, dividend_yield_pct: 6.0, cagr_5y: 8.2, moat_rating: "20 Yrs Raising Dividends • Huge Monthly Bills", div_streak: "20 yrs raising payouts", when_to_sell_rule: "High ~6% cash payout from phone/internet subscriptions.", beta: 0.48, profit_margin_pct: 13.4, revenue_growth_pct: 8.0, roe_pct: 18.2, debt_to_equity: 78.0, recommendation: "DYNAMIC" },
+  "BTC-USD": { sector: "Digital Gold (Limited 21M)", industry: "Crypto Benchmark", dividend_yield_pct: 0, cagr_5y: 26.5, moat_rating: "Fixed 21M Supply + Big Wall St ETFs", when_to_sell_rule: "Expect big ups & downs; buy small dips when on sale (RSI < 35).", beta: 2.15, target_mean_price: 120000, recommendation: "DYNAMIC" },
+  "ETH-USD": { sector: "Smart Contracts & DeFi", industry: "Crypto Platform", dividend_yield_pct: 3.15, cagr_5y: 22.0, moat_rating: "#1 Network for Crypto Apps & Staking", when_to_sell_rule: "Hold long term and buy slowly on 20%–30% pullbacks.", beta: 2.45, target_mean_price: 4000, recommendation: "DYNAMIC" },
+  "SOL-USD": { sector: "Fast Payments Blockchain", industry: "Fast Blockchain", dividend_yield_pct: 6.2, cagr_5y: 24.0, moat_rating: "Very Fast Speed & Pennies-Low Fees", when_to_sell_rule: "High-risk growth crypto; only buy small amounts on dips.", beta: 2.85, target_mean_price: 220, recommendation: "DYNAMIC" },
+  "LINK-USD": { sector: "Real-World Data Oracles", industry: "Crypto Data Bridge", dividend_yield_pct: 4.8, cagr_5y: 20.0, moat_rating: "Connects Banks & Real Data to Blockchains", when_to_sell_rule: "Hold for bank tokenization; buy gradually on dips.", beta: 2.3, target_mean_price: 25.00, recommendation: "DYNAMIC" },
+  "AVAX-USD": { sector: "Custom Institutional Chains", industry: "Smart Contracts", dividend_yield_pct: 5.5, cagr_5y: 21.0, moat_rating: "Custom Sub-Networks Built for Finance", when_to_sell_rule: "High-volatility coin; use small position sizing on dips.", beta: 2.7, target_mean_price: 45.00, recommendation: "DYNAMIC" },
+};
+
+const STOCKS_SCAN_SYMS = ["NVDA", "GOOGL", "MSFT", "AMZN", "META", "AVGO", "AAPL", "COST", "JPM", "NEM", "AEM", "XOM", "CVX"];
+const TSX_SCAN_SYMS = ["RY.TO", "TD.TO", "SHOP.TO", "ENB.TO", "CNQ.TO", "BMO.TO", "CNR.TO"];
+const DIV_SCAN_SYMS = ["ENB.TO", "O", "PEP", "VZ", "EMA.TO", "PPL.TO", "SLF.TO", "CVX", "CNQ.TO", "BNS.TO"];
+const CRYPTO_SCAN_SYMS = ["BTC-USD", "ETH-USD", "SOL-USD", "LINK-USD", "AVAX-USD"];
+
+const MACRO_EVENTS_SCHEDULE = [
+  { event: "US Fed Interest Rate Decision", date: "2026-12-09", region: "US", importance: "HIGH", note: "Sets US borrowing rates — lower rates usually boost stocks; surprises cause big swings." },
+  { event: "Bank of Canada Interest Rate Decision", date: "2026-12-09", region: "CA", importance: "HIGH", note: "Moves Canadian mortgage rates, bank/dividend stocks, and USD/CAD exchange rate." },
+  { event: "US Inflation Report (CPI)", date: "2026-12-10", region: "US", importance: "HIGH", note: "Shows if everyday prices are cooling down — lower inflation helps stocks rally." },
+  { event: "US Inflation Report (CPI - Dec)", date: "2027-01-13", region: "US", importance: "HIGH", note: "Key 8:30 AM ET price report that tells the Fed whether rates can stay low." },
+  { event: "Bank of Canada Rate & Economy Report", date: "2027-01-27", region: "CA", importance: "HIGH", note: "Sets Canadian rates and shares Canada's growth forecast." },
+  { event: "US Fed Interest Rate Decision", date: "2027-01-27", region: "US", importance: "HIGH", note: "First US Federal Reserve rate meeting of 2027." },
+  { event: "Bank of Canada Interest Rate Decision", date: "2027-03-03", region: "CA", importance: "MED", note: "Spring Canadian interest rate update." },
+  { event: "US Fed Rate & Forecast Update", date: "2027-03-17", region: "US", importance: "HIGH", note: "Shows where Fed members expect interest rates to go this year." },
+  { event: "Canada & US Dual Rate Decision Day", date: "2027-04-28", region: "CA/US", importance: "HIGH", note: "Both central banks announce rates on the same day — watch USD/CAD!" },
+  { event: "Bank of Canada Interest Rate Decision", date: "2027-06-02", region: "CA", importance: "MED", note: "June Canadian interest rate decision." },
+  { event: "US Fed Rate & Economy Forecast", date: "2027-06-09", region: "US", importance: "HIGH", note: "Mid-year US rate and economic outlook update." },
+  { event: "Bank of Canada Rate & Economy Report", date: "2027-07-21", region: "CA", importance: "MED", note: "Summer Canadian rate decision and outlook." },
+  { event: "US Fed Interest Rate Decision", date: "2027-07-28", region: "US", importance: "HIGH", note: "Summer US interest rate announcement." },
+];
+
+function getUpcomingMacroEvents() {
+  const today = new Date().toISOString().slice(0, 10);
+  const nowDayMs = Date.parse(today + "T00:00:00Z");
+  return MACRO_EVENTS_SCHEDULE
+    .filter((x) => x.date >= today)
+    .slice(0, 6)
+    .map((x) => ({
+      ...x,
+      days_away: Math.max(0, Math.round((Date.parse(x.date + "T00:00:00Z") - nowDayMs) / 86_400_000)),
+    }));
+}
+
+async function fetchEarningsInfo(symbol: string, bypass = false) {
+  if (!symbol || symbol.endsWith("=F") || symbol.endsWith("-USD") || symbol.startsWith("^") || symbol.endsWith("=X")) return null;
+  const ck = `earn:${symbol}`;
+  const hit = getCached(ck, 300_000, bypass);
+  if (hit !== null) return hit;
+
+  const baseSym = symbol.replace(/\.(TO|V|NE|CN)$/, "");
+  try {
+    const res = await fetch(`https://api.nasdaq.com/api/analyst/${encodeURIComponent(baseSym)}/earnings-date`, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!res.ok) return setCached(ck, null);
+    const j: any = await res.json();
+    const ann = String(j?.data?.announcement || "").trim();
+    const txt = String(j?.data?.reportText || "").trim();
+    const mDate = ann.match(/:\s*([A-Za-z]{3,9}\s+\d{1,2},\s+\d{4})/);
+    if (!mDate) return setCached(ck, null);
+    const parsedMs = Date.parse(mDate[1] + " UTC");
+    if (!Number.isFinite(parsedMs)) return setCached(ck, null);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayMs = Date.parse(todayStr + "T00:00:00Z");
+    const daysAway = Math.round((parsedMs - todayMs) / 86_400_000);
+    if (daysAway < -3 || daysAway > 180) return setCached(ck, null);
+    const epsM = txt.match(/consensus EPS forecast for the quarter is\s*\$(-?[\d.]+)/i);
+    const timing = /after market close/i.test(txt) ? "After Close" : /before market open/i.test(txt) ? "Before Open" : null;
+    return setCached(ck, {
+      date_label: mDate[1],
+      iso_date: new Date(parsedMs).toISOString().slice(0, 10),
+      days_away: daysAway,
+      eps_forecast: epsM ? Number(epsM[1]) : null,
+      timing,
+      is_imminent: daysAway >= 0 && daysAway <= 10,
+    });
+  } catch (_) {
+    return setCached(ck, null);
+  }
+}
+
+interface Bar {
+  date: string; open: number; high: number; low: number; close: number; volume: number;
+  sma20?: number | null; sma50?: number | null; ema20?: number | null; vwap?: number | null;
+  atr?: number | null; bb_upper?: number | null; bb_lower?: number | null; rsi?: number | null;
+  macd?: number | null; macd_signal?: number | null; macd_hist?: number | null;
+}
+
+function normSymInput(symbol: string): string {
+  const up = symbol.trim().toUpperCase();
+  return SYM_ALIASES[up] || up;
+}
+
+async function fetchYahooChartRaw(normSym: string, range: string, interval: string, includePrePost = false) {
+  let lastErr: any = null;
+  for (const host of ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]) {
+    try {
+      const ev = interval === "1d" && (range === "2y" || range === "5y") ? "&events=div,split" : "";
+      const qs = `range=${range}&interval=${interval}${includePrePost ? "&includePrePost=true" : ""}${ev}`;
+      const res = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(normSym)}?${qs}`, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!res.ok) {
+        lastErr = new Error(res.status === 404 ? `NOT_FOUND:${normSym}` : `HTTP ${res.status}`);
+        if (res.status === 404) break;
+        continue;
+      }
+      const json: any = await res.json();
+      const result = json?.chart?.result?.[0];
+      if (result) return result;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error(`NOT_FOUND:${normSym}`);
+}
+
+async function fetchRealtimeTick(symbol: string, bypass = false) {
+  const normSym = normSymInput(symbol);
+  const ck = `rt:${normSym}`;
+  const hit = getCached(ck, 15_000, bypass);
+  if (hit) return hit;
+
+  const r = await fetchYahooChartRaw(normSym, "2d", "15m", true);
+  const meta = r.meta || {};
+  const ts: number[] = r.timestamp || [];
+  const closes: any[] = r.indicators?.quote?.[0]?.close || [];
+  let lastIntraday: number | null = null;
+  let lastTs = 0;
+  for (let i = closes.length - 1; i >= 0; i--) {
+    if (closes[i] != null && Number.isFinite(Number(closes[i]))) {
+      lastIntraday = Number(closes[i]);
+      lastTs = Number(ts[i] || 0);
+      break;
+    }
+  }
+  const regPriceRaw = meta.regularMarketPrice != null && Number.isFinite(Number(meta.regularMarketPrice))
+    ? Number(meta.regularMarketPrice)
+    : lastIntraday;
+  if (regPriceRaw == null) throw new Error(`NOT_FOUND:${normSym}`);
+  const dec = regPriceRaw < 2 ? 4 : 2;
+  const regPrice = cleanNum(regPriceRaw, dec) ?? regPriceRaw;
+  const fullDayRaw = meta.fulldayPrice != null && Number.isFinite(Number(meta.fulldayPrice)) ? Number(meta.fulldayPrice) : null;
+  const rawExt = fullDayRaw && Math.abs(fullDayRaw - regPrice) > 0.0001 ? fullDayRaw : lastIntraday;
+  const extPrice = rawExt != null ? (cleanNum(rawExt, dec) ?? regPrice) : regPrice;
+
+  const tp = meta.currentTradingPeriod || {};
+  const nowSec = Math.floor(Date.now() / 1000);
+  const is24h = normSym.endsWith("=F") || normSym.endsWith("-USD") || normSym.endsWith("=X");
+  let session = "REGULAR";
+  if (is24h) {
+    session = "24/7 LIVE";
+  } else if (tp.pre && nowSec >= tp.pre.start && nowSec < tp.regular?.start) {
+    session = "PRE-MARKET";
+  } else if (tp.post && nowSec >= tp.post.start && nowSec < tp.post.end) {
+    session = "AFTER-HOURS";
+  } else if (tp.regular && nowSec >= tp.regular.start && nowSec < tp.regular.end) {
+    session = "MARKET OPEN";
+  } else {
+    session = extPrice !== regPrice ? "EXTENDED" : "CLOSED";
+  }
+
+  const extDiffPct = regPrice > 0 && extPrice !== regPrice
+    ? Number((((extPrice - regPrice) / regPrice) * 100).toFixed(2))
+    : 0;
+  const livePrice = (session === "PRE-MARKET" || session === "AFTER-HOURS" || session === "EXTENDED") && extPrice
+    ? extPrice
+    : regPrice;
+
+  const nativeCurrency = String(meta.currency || (normSym.endsWith(".TO") || normSym.endsWith(".V") || normSym.endsWith(".NE") || normSym.endsWith(".CN") ? "CAD" : "USD")).toUpperCase();
+
+  return setCached(ck, {
+    symbol: normSym,
+    currency: nativeCurrency,
+    longName: meta.longName || meta.shortName || null,
+    instrumentType: meta.instrumentType || null,
+    regPrice,
+    regChgPct: meta.regularMarketChangePercent != null ? cleanNum(meta.regularMarketChangePercent, 2) : null,
+    extPrice,
+    extDiffPct,
+    livePrice,
+    session,
+    prevClose: cleanNum(meta.previousClose ?? meta.chartPreviousClose, dec),
+    fiftyTwoWeekHigh: cleanNum(meta.fiftyTwoWeekHigh, dec),
+    fiftyTwoWeekLow: cleanNum(meta.fiftyTwoWeekLow, dec),
+    quoteTimeIso: lastTs ? new Date(lastTs * 1000).toISOString() : new Date().toISOString(),
+  });
+}
+
+async function fetchFxRate(bypass = false) {
+  const ck = "fx:USDCAD";
+  const hit = getCached(ck, 30_000, bypass);
+  if (hit) return hit;
+
+  try {
+    const tick = await fetchRealtimeTick("CAD=X", bypass);
+    if (tick?.livePrice > 0.5 && tick?.livePrice < 3) {
+      const chgPct = tick.regChgPct != null
+        ? tick.regChgPct
+        : (tick.prevClose ? cleanNum(((tick.livePrice - tick.prevClose) / tick.prevClose) * 100, 2) || 0 : 0);
+      return setCached(ck, {
+        pair: "USD/CAD",
+        usd_cad: Number(tick.livePrice.toFixed(4)),
+        chg_pct: chgPct,
+        updated_at: tick.quoteTimeIso || new Date().toISOString(),
+        source: "Yahoo Finance CAD=X",
+      });
+    }
+  } catch (_) {}
+
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(4500) });
+    if (res.ok) {
+      const j: any = await res.json();
+      const rate = Number(j?.rates?.CAD);
+      if (Number.isFinite(rate) && rate > 0.5) {
+        return setCached(ck, {
+          pair: "USD/CAD",
+          usd_cad: Number(rate.toFixed(4)),
+          chg_pct: 0,
+          updated_at: new Date().toISOString(),
+          source: "ExchangeRate-API",
+        });
+      }
+    }
+  } catch (_) {}
+
+  return setCached(ck, { pair: "USD/CAD", usd_cad: 1.42, chg_pct: 0, updated_at: new Date().toISOString(), source: "Fallback" });
+}
+
+async function fetchYahooHistory(symbol: string, range = "2y", bypass = false): Promise<Bar[]> {
+  const normSym = normSymInput(symbol);
+  const ck = `yf:${normSym}:${range}`;
+  const hit = getCached(ck, range === "1mo" ? 20_000 : 90_000, bypass);
+  if (hit) return hit;
+
+  const r = await fetchYahooChartRaw(normSym, range, "1d", false);
+  const ts: number[] = r.timestamp || [];
+  const q = r.indicators?.quote?.[0] || {};
+  const bars: Bar[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < ts.length; i++) {
+    const rawC = q.close?.[i];
+    if (rawC == null || !Number.isFinite(Number(rawC))) continue;
+    const dec = Number(rawC) < 2 ? 4 : 2;
+    const c = cleanNum(rawC, dec);
+    if (c === null) continue;
+    const d = new Date(ts[i] * 1000).toISOString().slice(0, 10);
+    if (seen.has(d)) continue;
+    seen.add(d);
+    const o = cleanNum(q.open?.[i], dec) ?? c;
+    bars.push({
+      date: d,
+      open: o,
+      high: cleanNum(q.high?.[i], dec) ?? Math.max(o, c),
+      low: cleanNum(q.low?.[i], dec) ?? Math.min(o, c),
+      close: c,
+      volume: Number(q.volume?.[i] || 0),
+    });
+  }
+  if (!bars.length) throw new Error(`NOT_FOUND:${normSym}`);
+  try {
+    const rawDivs = r.events?.dividends ? Object.values(r.events.dividends) : [];
+    const divs = (rawDivs as any[])
+      .filter((x) => Number(x?.amount) > 0 && Number(x?.date) > 0)
+      .sort((a, b) => Number(b.date) - Number(a.date));
+    if (divs.length >= 2) {
+      const yrFactor = range === "5y" ? 5 : 2;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const twoYrCount = divs.filter((d) => Number(d.date) >= nowSec - 740 * 86400).length;
+      const freqNum = twoYrCount >= 18 ? 12 : twoYrCount >= 6 ? 4 : twoYrCount >= 3 ? 2 : 1;
+      const freqLabel = freqNum === 12 ? "Paid Monthly" : freqNum === 4 ? "Paid Every 3 Mos" : freqNum === 2 ? "Paid Twice/Yr" : "Paid Yearly";
+      const lastAmt = Number(divs[0].amount);
+      const sliceN = divs.slice(0, freqNum);
+      const ttmSum = sliceN.reduce((s, d) => s + Number(d.amount || 0), 0);
+      const avgAmt = sliceN.length ? ttmSum / sliceN.length : lastAmt;
+      const annualDiv = lastAmt > avgAmt * 1.6 ? Number(ttmSum.toFixed(3)) : Number((lastAmt * freqNum).toFixed(3));
+      const yrAgo = divs[freqNum]?.amount ? Number(divs[freqNum].amount) : null;
+      const growth1y = yrAgo && yrAgo > 0 ? Number((((lastAmt - yrAgo) / yrAgo) * 100).toFixed(1)) : null;
+      const lastExDate = new Date(Number(divs[0].date) * 1000).toISOString().slice(0, 10);
+      setCached(`div:${normSym}`, {
+        annual_div: annualDiv, last_amt: Number(lastAmt.toFixed(3)), last_ex_date: lastExDate,
+        freq_num: freqNum, freq_label: freqLabel, growth_1y_pct: growth1y, events_sampled: divs.length / yrFactor,
+      });
+    }
+  } catch (_) {}
+  return setCached(ck, bars);
+}
+
+function computeTechnicals(bars: Bar[]): Bar[] {
+  const out = bars.map((b) => ({ ...b }));
+  if (!out.length) return out;
+  const dec = out[out.length - 1].close < 2 ? 4 : 2;
+  let ema20 = out[0].close, ema12 = out[0].close, ema26 = out[0].close, macdSig = 0, avgG = 0, avgL = 0;
+  for (let i = 0; i < out.length; i++) {
+    const c = out[i].close;
+    const s20 = out.slice(Math.max(0, i - 19), i + 1);
+    const sma20 = s20.reduce((s, x) => s + x.close, 0) / s20.length;
+    const std20 = Math.sqrt(s20.reduce((s, x) => s + (x.close - sma20) ** 2, 0) / s20.length);
+    let tpv = 0, vs = 0;
+    for (const x of s20) {
+      const v = x.volume > 0 ? x.volume : 1;
+      tpv += ((x.high + x.low + x.close) / 3) * v;
+      vs += v;
+    }
+    const s50 = out.slice(Math.max(0, i - 49), i + 1);
+    const sma50 = s50.reduce((s, x) => s + x.close, 0) / s50.length;
+    const st14 = Math.max(0, i - 13);
+    let trS = 0;
+    for (let j = st14; j <= i; j++) {
+      const pc = j > 0 ? out[j - 1].close : out[j].close;
+      trS += Math.max(out[j].high - out[j].low, Math.abs(out[j].high - pc), Math.abs(out[j].low - pc));
+    }
+    ema20 = i === 0 ? c : c * (2 / 21) + ema20 * (1 - 2 / 21);
+    ema12 = i === 0 ? c : c * (2 / 13) + ema12 * (1 - 2 / 13);
+    ema26 = i === 0 ? c : c * (2 / 27) + ema26 * (1 - 2 / 27);
+    const macd = ema12 - ema26;
+    macdSig = i === 0 ? macd : macd * (2 / 10) + macdSig * (1 - 2 / 10);
+    if (i > 0) {
+      const d = c - out[i - 1].close;
+      avgG = (avgG * 13 + (d > 0 ? d : 0)) / 14;
+      avgL = (avgL * 13 + (d < 0 ? -d : 0)) / 14;
+    }
+    const rsi = i < 2 ? 50 : 100 - 100 / (1 + (avgL === 0 ? 100 : avgG / avgL));
+    out[i].sma20 = cleanNum(sma20, dec);
+    out[i].sma50 = cleanNum(sma50, dec);
+    out[i].ema20 = cleanNum(ema20, dec);
+    out[i].vwap = cleanNum(vs > 0 ? tpv / vs : c, dec);
+    out[i].atr = cleanNum(trS / (i - st14 + 1), dec);
+    out[i].bb_upper = cleanNum(sma20 + 2 * std20, dec);
+    out[i].bb_lower = cleanNum(sma20 - 2 * std20, dec);
+    out[i].rsi = cleanNum(rsi, 2);
+    out[i].macd = cleanNum(macd, 3);
+    out[i].macd_signal = cleanNum(macdSig, 3);
+    out[i].macd_hist = cleanNum(macd - macdSig, 3);
+  }
+  return out;
+}
+
+const BULL_WORDS = ["surge", "soar", "rally", "beat", "record", "upgrade", "buy", "growth", "inflow", "boom", "gain", "rise", "jump", "strong", "high", "climb", "boost", "rebound", "defend", "outperform", "overweight", "easing", "steadies", "hyperscaler", "approval", "buyback", "contract", "raise"];
+const BEAR_WORDS = ["drop", "fall", "plunge", "miss", "downgrade", "underperform", "underweight", "sell", "slump", "crash", "risk", "fear", "warning", "cut", "lower", "lawsuit", "probe", "recall", "decline", "tumble", "tumult", "upheaval", "departure", "exit", "resign", "roil", "liquidation", "crater", "shock", "blockade", "hike", "crisis", "outflow", "selloff", "disappoint"];
+
+function classifyHeadline(text: string): { sentiment: "Bullish" | "Bearish" | "Neutral"; tag: string } {
+  const low = text.toLowerCase();
+  const bull = BULL_WORDS.filter((w) => low.includes(w)).length;
+  const bear = BEAR_WORDS.filter((w) => low.includes(w)).length;
+  let tag = "Market Wire";
+  if (/ceo|executive|depart|exit|resign|step\s*down|shakeup|successor|board|lawsuit|probe|recall/.test(low)) tag = "Breaking Leadership / Event";
+  else if (/downgrad|cuts?\s+to|to\s+hold|to\s+sell|underperform|underweight|upgrad|initiates?|price\s*target/.test(low)) tag = "Wall St. Rating / Target";
+  else if (/fed|powell|rate|cpi|ppi|inflation|yield|treasury|cad|loonie|bank of canada/.test(low)) tag = "Fed & Macro Policy";
+  else if (/oil|crude|opec|blockade|tariff|sanction|gold|commodity/.test(low)) tag = "Commodities & Geopolitics";
+  else if (/etf|liquidation|bitcoin|crypto|staking|msci|sec/.test(low)) tag = "Institutional / Crypto Flow";
+  else if (/earnings|revenue|eps|guidance|quarter|forecast/.test(low)) tag = "Earnings & Wall St.";
+  const sentiment = bull > bear ? "Bullish" : bear > bull ? "Bearish" : "Neutral";
+  return { sentiment, tag };
+}
+
+function cleanHtmlEntities(s: string): string {
+  return s
+    .replace(/<!\[CDATA\[|\]\]>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;|&#x27;/g, "'")
+    .replace(/&rsquo;|&lsquo;/g, "'")
+    .replace(/&ldquo;|&rdquo;/g, '"')
+    .replace(/<[^>]+>/g, "")
+    .trim();
+}
+
+function formatAge(tsMs: number): string {
+  const mins = Math.max(0, Math.floor((Date.now() - tsMs) / 60_000));
+  if (mins < 2) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 48) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+async function fetchYahooSearchNews(query: string, count = 10) {
+  try {
+    const res = await fetch(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(query)}&newsCount=${count}`, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(5500),
+    });
+    if (!res.ok) return [];
+    const j: any = await res.json();
+    return (j?.news || []).map((n: any) => ({
+      title: String(n.title || "").trim(),
+      publisher: String(n.publisher || "Yahoo Finance").trim(),
+      url: String(n.link || "#"),
+      tsMs: Number(n.providerPublishTime || 0) * 1000,
+    })).filter((x: any) => x.title && x.tsMs > 0);
+  } catch (_) {
+    return [];
+  }
+}
+
+async function fetchGoogleNewsRss(query: string, maxItems = 12) {
+  try {
+    const res = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(5500),
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const out: any[] = [];
+    for (const itemXml of (xml.match(/<item>([\s\S]*?)<\/item>/g) || []).slice(0, maxItems)) {
+      const rawTitle = cleanHtmlEntities(itemXml.match(/<title>([\s\S]*?)<\/title>/)?.[1] || "");
+      if (!rawTitle) continue;
+      const parts = rawTitle.split(" - ");
+      const source = parts.length > 1 ? parts.pop()!.trim() : "News";
+      const cleanTitle = parts.join(" - ").trim();
+      const pubRaw = itemXml.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1] || "";
+      const parsedMs = Date.parse(pubRaw);
+      out.push({
+        title: cleanTitle,
+        publisher: source,
+        url: (itemXml.match(/<link>([\s\S]*?)<\/link>/)?.[1] || "#").trim(),
+        tsMs: Number.isFinite(parsedMs) ? parsedMs : Date.now() - 86_400_000,
+      });
+    }
+    return out;
+  } catch (_) {
+    return [];
+  }
+}
+
+function summarizeArticles(rawArticles: any[]) {
+  const seen = new Set<string>();
+  const now = Date.now();
+  const sorted = rawArticles
+    .filter((a) => a.title)
+    .sort((a, b) => (b.tsMs || 0) - (a.tsMs || 0))
+    .filter((a) => {
+      const key = a.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 48);
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 12);
+
+  let bull = 0, bear = 0, rBull = 0, rBear = 0, rCount = 0;
+  let downgradeCount = 0, upgradeCount = 0, leadershipCount = 0;
+  let latestStreetPt: number | null = null;
+  let latestRatingNote: string | null = null;
+
+  const articles = sorted.map((a) => {
+    const { sentiment, tag } = classifyHeadline(a.title);
+    const tsMs = a.tsMs || now;
+    const isRecent = now - tsMs <= 24 * 3600_000;
+    if (sentiment === "Bullish") { bull++; if (isRecent) rBull++; }
+    else if (sentiment === "Bearish") { bear++; if (isRecent) rBear++; }
+    if (isRecent) rCount++;
+
+    const low = a.title.toLowerCase();
+    if (isRecent || (now - tsMs <= 48 * 3600_000)) {
+      if (/downgrad|cuts?\s+(?:to|pt|target)|lower(?:s|ed)?\s+target|to\s+hold|to\s+sell|underperform|underweight/.test(low)) {
+        downgradeCount++;
+        if (!latestRatingNote) latestRatingNote = a.title.slice(0, 88);
+      }
+      if (/upgrad|raises?\s+(?:to|pt|target)|initiates?\s+buy|outperform|overweight/.test(low)) {
+        upgradeCount++;
+        if (!latestRatingNote) latestRatingNote = a.title.slice(0, 88);
+      }
+      if (tag === "Breaking Leadership / Event") leadershipCount++;
+      if (!latestStreetPt) {
+        const ptM = a.title.match(/\$([\d,]{2,6}(?:\.\d+)?)\s*(?:price\s*target|\bpt\b|target)/i)
+          || a.title.match(/(?:price\s*target|target\s*(?:to|of|at))\s*\$?([\d,]{2,6}(?:\.\d+)?)/i);
+        if (ptM) {
+          const parsedPt = Number(String(ptM[1]).replace(/,/g, ""));
+          if (Number.isFinite(parsedPt) && parsedPt > 1) latestStreetPt = parsedPt;
+        }
+      }
+    }
+
+    return {
+      title: a.title,
+      publisher: a.publisher,
+      url: a.url,
+      published_at: new Date(tsMs).toISOString(),
+      age: formatAge(tsMs),
+      sentiment,
+      tag,
+    };
+  });
+
+  const tot = articles.length || 1;
+  const bullish_pct = articles.length ? Math.round((bull / tot) * 100) : 50;
+  const bearish_pct = articles.length ? Math.round((bear / tot) * 100) : 10;
+  const neutral_pct = Math.max(0, 100 - bullish_pct - bearish_pct);
+  const recent_bull_pct = rCount ? Math.round((rBull / rCount) * 100) : bullish_pct;
+  const recent_bear_pct = rCount ? Math.round((rBear / rCount) * 100) : bearish_pct;
+  const has_downgrade = downgradeCount > 0;
+  const has_upgrade = upgradeCount > 0;
+  const has_leadership_event = leadershipCount > 0;
+
+  let overall_mood = bullish_pct >= bearish_pct + 15 ? "Bullish" : bearish_pct > bullish_pct + 10 ? "Cautious / Bearish" : "Mixed / Active";
+  if (has_leadership_event || has_downgrade) {
+    overall_mood = recent_bear_pct >= 30 ? "High-Alert / Mixed-Bearish" : "Breaking Catalyst / Watch";
+  } else if (recent_bull_pct >= 55 && !has_downgrade) {
+    overall_mood = "Bullish Momentum";
+  }
+
+  const breakingTag = articles.find((a) => a.tag === "Breaking Leadership / Event")?.tag
+    || articles.find((a) => a.tag === "Wall St. Rating / Target")?.tag
+    || articles[0]?.tag || "Market Wire";
+
+  let catalystAdj = 0;
+  if (has_leadership_event) catalystAdj -= 8;
+  if (has_downgrade) catalystAdj -= 6;
+  if (has_upgrade) catalystAdj += 5;
+  if (recent_bull_pct >= 55) catalystAdj += 4;
+  if (recent_bear_pct >= 45) catalystAdj -= 6;
+  catalystAdj = Math.max(-16, Math.min(10, catalystAdj));
+
+  return {
+    bullish_pct, bearish_pct, neutral_pct, recent_bull_pct, recent_bear_pct,
+    overall_mood, breaking_tag: breakingTag,
+    has_downgrade, has_upgrade, has_leadership_event,
+    latest_street_pt: latestStreetPt, latest_rating_note: latestRatingNote,
+    catalyst_score_adj: catalystAdj,
+    top_headline: articles[0] || null, articles,
+  };
+}
+
+async function handleNews(symbol: string, bypass = false) {
+  symbol = normSymInput(symbol);
+  const ck = `news:${symbol}`;
+  const hit = getCached(ck, 45_000, bypass);
+  if (hit) return hit;
+
+  const qMap: Record<string, { yq: string; gq: string }> = {
+    "BTC-USD": { yq: "Bitcoin", gq: "Bitcoin BTC crypto price ETF when:2d" },
+    "BTC=F": { yq: "Bitcoin", gq: "Bitcoin futures CME BTC when:2d" },
+    "ETH-USD": { yq: "Ethereum", gq: "Ethereum ETH crypto ETF when:2d" },
+    "SOL-USD": { yq: "Solana", gq: "Solana SOL crypto when:2d" },
+    "CL=F": { yq: "Crude Oil", gq: "WTI crude oil futures OPEC prices when:2d" },
+    "BZ=F": { yq: "Crude Oil", gq: "Brent crude oil prices when:2d" },
+    "GC=F": { yq: "Gold", gq: "Gold price futures bullion when:2d" },
+    "SI=F": { yq: "Silver", gq: "Silver price futures metals when:2d" },
+    "ES=F": { yq: "SPY", gq: "S&P 500 futures stock market today when:2d" },
+    "NQ=F": { yq: "QQQ", gq: "Nasdaq futures tech stocks today when:2d" },
+    "YM=F": { yq: "SPY", gq: "Dow Jones futures stock market today when:2d" },
+    "RTY=F": { yq: "IWM", gq: "Russell 2000 small cap futures when:2d" },
+    "^VIX": { yq: "SPY", gq: "VIX volatility market fear today when:2d" },
+    "^GSPC": { yq: "SPY", gq: "S&P 500 stock market today when:2d" },
+    "CAD=X": { yq: "USDCAD", gq: "USD CAD Canadian dollar exchange rate Bank of Canada when:3d" },
+    "RY.TO": { yq: "RY", gq: "Royal Bank of Canada RY stock TSX when:7d" },
+    "SHOP.TO": { yq: "SHOP", gq: "Shopify SHOP stock TSX earnings when:7d" },
+    "ENB.TO": { yq: "ENB", gq: "Enbridge ENB stock dividend TSX when:7d" },
+  };
+  const baseSym = symbol.replace(/\.TO$|\.V$/, "");
+  const cleanName = String(DISPLAY_NAMES[symbol] || "").replace(/\s*\([^)]*\)/g, "").trim();
+  const cfg = qMap[symbol] || { yq: baseSym, gq: `${baseSym} ${cleanName} stock news when:2d`.trim() };
+  const [yList, gList] = await Promise.all([
+    fetchYahooSearchNews(cfg.yq, 8),
+    fetchGoogleNewsRss(cfg.gq, 8),
+  ]);
+  const summary = summarizeArticles([...yList, ...gList]);
+  return setCached(ck, { symbol, updated_at: new Date().toISOString(), ...summary });
+}
+
+async function fetchMacroRegime(bypass = false) {
+  const ck = "macro_regime_v1";
+  const hit = getCached(ck, 20_000, bypass);
+  if (hit) return hit;
+
+  const [es, nq, vix, gold, oil, btc, fx] = await Promise.all([
+    fetchRealtimeTick("ES=F", bypass).catch(() => null),
+    fetchRealtimeTick("NQ=F", bypass).catch(() => null),
+    fetchRealtimeTick("^VIX", bypass).catch(() => null),
+    fetchRealtimeTick("GC=F", bypass).catch(() => null),
+    fetchRealtimeTick("CL=F", bypass).catch(() => null),
+    fetchRealtimeTick("BTC-USD", bypass).catch(() => null),
+    fetchFxRate(bypass),
+  ]);
+  const pctMove = (t: any) => (t?.regChgPct != null ? t.regChgPct : (t?.prevClose ? Number((((t.livePrice - t.prevClose) / t.prevClose) * 100).toFixed(2)) : 0));
+  const esChg = pctMove(es), nqChg = pctMove(nq), vixVal = vix?.livePrice ?? 18;
+  const goldChg = pctMove(gold), oilChg = pctMove(oil), btcChg = pctMove(btc);
+
+  let riskTone = "Mixed Macro Tape", riskAdj = 0;
+  if (vixVal >= 25 || (esChg <= -0.75 && nqChg <= -0.9)) {
+    riskTone = "Macro Risk-Off (Deploy Cash in Tranches)";
+    riskAdj = -6;
+  } else if (esChg >= 0.2 && nqChg >= 0.15 && vixVal < 21) {
+    riskTone = "Macro Risk-On (Futures & Risk Appetite Supportive)";
+    riskAdj = 3;
+  }
+
+  return setCached(ck, {
+    esPrice: es?.livePrice ?? null, esChg, nqPrice: nq?.livePrice ?? null, nqChg,
+    vix: vixVal, vixChg: pctMove(vix), goldPrice: gold?.livePrice ?? null, goldChg,
+    oilPrice: oil?.livePrice ?? null, oilChg, btcPrice: btc?.livePrice ?? null, btcChg,
+    fx, riskTone, riskAdj,
+  });
+}
+
+async function fetchMarketEventsNews(bypass = false) {
+  const ck = "market_events_wire_v1";
+  const hit = getCached(ck, 45_000, bypass);
+  if (hit) return hit;
+  const [spyNews, oilNews, btcNews, fedNews] = await Promise.all([
+    fetchYahooSearchNews("SPY", 6),
+    fetchYahooSearchNews("Crude Oil", 4),
+    fetchGoogleNewsRss("Bitcoin crypto market ETF liquidation when:2d", 4),
+    fetchGoogleNewsRss("stock market futures federal reserve inflation earnings when:2d", 6),
+  ]);
+  return setCached(ck, summarizeArticles([...spyNews, ...fedNews, ...oilNews, ...btcNews]));
+}
+
+async function fetchCboeOptions(optSym: string) {
+  const candidates = Array.from(new Set([optSym, optSym.replace("-", ".")]));
+  for (const sym of candidates) {
+    try {
+      const res = await fetch(`https://cdn.cboe.com/api/global/delayed_quotes/options/${encodeURIComponent(sym)}.json`, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!res.ok) continue;
+      const json: any = await res.json();
+      const opts: any[] = json?.data?.options || [];
+      if (!opts.length) continue;
+
+      const parsed: any[] = [];
+      let stdCount = 0;
+      for (const o of opts) {
+        const m = String(o.option || "").match(/^([A-Z0-9]+?)(\d{6})([CP])(\d{8})$/);
+        if (!m) continue;
+        const root = m[1], exp = m[2], cp = m[3], strike = Number(m[4]) / 1000;
+        const oi = Number(o.open_interest || 0), vol = Number(o.volume || 0), iv = Number(o.iv || 0);
+        const bid = Number(o.bid || 0), ask = Number(o.ask || 0);
+        const liveMid = bid > 0 && ask > 0 ? (bid + ask) / 2 : 0;
+        if (root === sym) stdCount++;
+        parsed.push({ root, exp, cp, strike, oi, vol, iv, liveMid });
+      }
+      const filtered = stdCount > 10 ? parsed.filter((x) => x.root === sym) : parsed;
+      if (!filtered.length) continue;
+
+      const spot = Number(json?.data?.current_price || 0);
+      let cOI = 0, pOI = 0, cVol = 0, pVol = 0;
+      const callStrikes = new Map<number, { oi: number; vol: number }>();
+      const putStrikes = new Map<number, { oi: number; vol: number }>();
+      const byExp = new Map<string, { cOI: number; pOI: number; cVol: number; pVol: number; ivs: number[]; bestCall: any; bestPut: any }>();
+      const ivSamples: number[] = [];
+      const unusualList: any[] = [];
+
+      const todayYmd = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+      for (const x of filtered) {
+        const eb = byExp.get(x.exp) || { cOI: 0, pOI: 0, cVol: 0, pVol: 0, ivs: [], bestCall: null, bestPut: null };
+        if (x.cp === "C") {
+          cOI += x.oi; cVol += x.vol; eb.cOI += x.oi; eb.cVol += x.vol;
+          const prev = callStrikes.get(x.strike) || { oi: 0, vol: 0 };
+          callStrikes.set(x.strike, { oi: prev.oi + x.oi, vol: prev.vol + x.vol });
+          if (spot > 0 && x.liveMid > 0 && x.strike >= spot * 0.96) {
+            const dist = Math.abs(x.strike - spot);
+            if (!eb.bestCall || dist < eb.bestCall.dist) eb.bestCall = { dist, mid: x.liveMid };
+          }
+        } else {
+          pOI += x.oi; pVol += x.vol; eb.pOI += x.oi; eb.pVol += x.vol;
+          const prev = putStrikes.get(x.strike) || { oi: 0, vol: 0 };
+          putStrikes.set(x.strike, { oi: prev.oi + x.oi, vol: prev.vol + x.vol });
+          if (spot > 0 && x.liveMid > 0 && x.strike <= spot * 1.04) {
+            const dist = Math.abs(x.strike - spot);
+            if (!eb.bestPut || dist < eb.bestPut.dist) eb.bestPut = { dist, mid: x.liveMid };
+          }
+        }
+        if (x.iv > 0 && x.iv < 5 && spot > 0 && Math.abs(x.strike - spot) / spot <= 0.06 && x.oi > 10) {
+          eb.ivs.push(x.iv * 100);
+          if (x.exp > todayYmd) ivSamples.push(x.iv * 100);
+        }
+        byExp.set(x.exp, eb);
+        if (x.exp >= todayYmd && x.vol >= 300 && x.vol > Math.max(50, x.oi * 1.15) && (spot <= 0 || Math.abs(x.strike - spot) / spot <= 0.35)) {
+          unusualList.push({
+            cp: x.cp === "C" ? "CALL" : "PUT",
+            strike: x.strike,
+            exp: `20${x.exp.slice(0, 2)}-${x.exp.slice(2, 4)}-${x.exp.slice(4, 6)}`,
+            vol: Math.round(x.vol),
+            oi: Math.round(x.oi),
+            vol_oi: Number((x.vol / Math.max(1, x.oi)).toFixed(1)),
+            iv_pct: x.iv > 0 && x.iv < 5 ? Number((x.iv * 100).toFixed(1)) : null,
+          });
+        }
+      }
+      const expKeys = Array.from(byExp.keys()).filter((k) => k >= todayYmd).sort();
+      const frontKey = expKeys[0] || Array.from(byExp.keys()).sort()[0] || "";
+      const front = byExp.get(frontKey) || { cOI: 0, pOI: 0, cVol: 0, pVol: 0, ivs: [], bestCall: null, bestPut: null };
+      const avgIv = ivSamples.length ? Number((ivSamples.reduce((a, b) => a + b, 0) / ivSamples.length).toFixed(1)) : null;
+
+      const expiries = expKeys.slice(0, 4).map((k) => {
+        const eb = byExp.get(k)!;
+        const iso = `20${k.slice(0, 2)}-${k.slice(2, 4)}-${k.slice(4, 6)}`;
+        const dteExact = Math.max(0.35, (Date.parse(`${iso}T21:00:00Z`) - Date.now()) / 86_400_000);
+        const expIv = eb.ivs.length ? eb.ivs.reduce((a, b) => a + b, 0) / eb.ivs.length : (avgIv || 0);
+        let moveUsd: number | null = null;
+        if (spot > 0 && eb.bestCall && eb.bestPut && eb.bestCall.dist / spot <= 0.04 && eb.bestPut.dist / spot <= 0.04) {
+          moveUsd = Number(((eb.bestCall.mid + eb.bestPut.mid) * 0.85).toFixed(2));
+        } else if (spot > 0 && expIv > 0) {
+          moveUsd = Number((spot * (expIv / 100) * Math.sqrt(dteExact / 365)).toFixed(2));
+        }
+        const movePct = moveUsd && spot > 0 ? Number(((moveUsd / spot) * 100).toFixed(1)) : null;
+        const cV = Math.round(eb.cVol), pV = Math.round(eb.pVol), cO = Math.round(eb.cOI), pO = Math.round(eb.pOI);
+        const winner = (cV + pV > 0 ? cV >= pV : cO >= pO) ? "MORE CALLS" : "MORE PUTS";
+        return {
+          date: iso,
+          dte: Math.max(0, Math.round(dteExact)),
+          calls_oi: cO,
+          puts_oi: pO,
+          calls_vol: cV,
+          puts_vol: pV,
+          pc_vol_ratio: cV > 0 ? Number((pV / cV).toFixed(2)) : (pV > 0 ? 9.9 : 0),
+          winner,
+          exp_move_usd: moveUsd,
+          exp_move_pct: movePct,
+          atm_iv_pct: expIv ? Number(expIv.toFixed(1)) : null,
+        };
+      });
+      const weeklyExp = expiries.find((e) => e.dte >= 1 && e.exp_move_usd) || expiries.find((e) => e.exp_move_usd) || null;
+      const topCalls = Array.from(callStrikes.entries()).map(([strike, v]) => ({ strike, ...v })).sort((a, b) => b.oi - a.oi).slice(0, 3);
+      const topPuts = Array.from(putStrikes.entries()).map(([strike, v]) => ({ strike, ...v })).sort((a, b) => b.oi - a.oi).slice(0, 3);
+      unusualList.sort((a, b) => b.vol - a.vol);
+
+      return {
+        source: "CBOE Live Options Chain",
+        feed_time: json?.timestamp || new Date().toISOString(),
+        spot,
+        contracts_count: filtered.length,
+        total_call_oi: Math.round(cOI),
+        total_put_oi: Math.round(pOI),
+        total_call_vol: Math.round(cVol),
+        total_put_vol: Math.round(pVol),
+        nearest_expiry: frontKey ? `20${frontKey.slice(0, 2)}-${frontKey.slice(2, 4)}-${frontKey.slice(4, 6)}` : null,
+        nearest_call_oi: Math.round(front.cOI),
+        nearest_put_oi: Math.round(front.pOI),
+        nearest_call_vol: Math.round(front.cVol),
+        nearest_put_vol: Math.round(front.pVol),
+        avg_atm_iv_pct: avgIv,
+        expected_move: weeklyExp ? { date: weeklyExp.date, dte: weeklyExp.dte, move_usd: weeklyExp.exp_move_usd, move_pct: weeklyExp.exp_move_pct } : null,
+        expiries,
+        unusual_flow: unusualList.slice(0, 6),
+        top_call_strikes: topCalls,
+        top_put_strikes: topPuts,
+      };
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function fetchNasdaqOptions(optSym: string) {
+  try {
+    const res = await fetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(optSym)}/option-chain?assetclass=stocks&limit=600&money=all`, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) return null;
+    const j: any = await res.json();
+    const rows: any[] = j?.data?.table?.rows || [];
+    if (!rows.length) return null;
+    let cOI = 0, pOI = 0, cVol = 0, pVol = 0, count = 0;
+    const callStrikes = new Map<number, { oi: number; vol: number }>();
+    const putStrikes = new Map<number, { oi: number; vol: number }>();
+    const parseN = (v: any) => { const n = Number(String(v || "").replace(/,/g, "")); return Number.isFinite(n) ? n : 0; };
+    for (const r of rows) {
+      const strike = parseN(r.strike);
+      if (!strike) continue;
+      count++;
+      const co = parseN(r.c_Openinterest), cv = parseN(r.c_Volume);
+      const po = parseN(r.p_Openinterest), pv = parseN(r.p_Volume);
+      cOI += co; cVol += cv; pOI += po; pVol += pv;
+      callStrikes.set(strike, { oi: (callStrikes.get(strike)?.oi || 0) + co, vol: (callStrikes.get(strike)?.vol || 0) + cv });
+      putStrikes.set(strike, { oi: (putStrikes.get(strike)?.oi || 0) + po, vol: (putStrikes.get(strike)?.vol || 0) + pv });
+    }
+    if (!count) return null;
+    return {
+      source: "Nasdaq Live Option Chain",
+      feed_time: new Date().toISOString(),
+      spot: null,
+      contracts_count: count,
+      total_call_oi: Math.round(cOI),
+      total_put_oi: Math.round(pOI),
+      total_call_vol: Math.round(cVol),
+      total_put_vol: Math.round(pVol),
+      nearest_expiry: null,
+      nearest_call_oi: null,
+      nearest_put_oi: null,
+      nearest_call_vol: null,
+      nearest_put_vol: null,
+      avg_atm_iv_pct: null,
+      expected_move: null,
+      expiries: [],
+      unusual_flow: [],
+      top_call_strikes: Array.from(callStrikes.entries()).map(([strike, v]) => ({ strike, ...v })).sort((a, b) => b.oi - a.oi).slice(0, 3),
+      top_put_strikes: Array.from(putStrikes.entries()).map(([strike, v]) => ({ strike, ...v })).sort((a, b) => b.oi - a.oi).slice(0, 3),
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+async function handleOptions(symbol: string, bypass = false) {
+  const normSym = normSymInput(symbol);
+  const ck = `opts:${normSym}`;
+  const hit = getCached(ck, 30_000, bypass);
+  if (hit) return hit;
+
+  const proxyInfo = OPTIONS_PROXY[normSym] || (/\.(TO|V|NE|CN)$/.test(normSym)
+    ? { proxy: normSym.replace(/\.(TO|V|NE|CN)$/, ""), label: `${normSym.replace(/\.(TO|V|NE|CN)$/, "")} (US Cross-Listed Options Proxy — strikes in USD)` }
+    : null);
+  const optSym = proxyInfo ? proxyInfo.proxy : normSym.replace("=F", "").replace("-USD", "");
+  const raw = (await fetchCboeOptions(optSym)) || (await fetchNasdaqOptions(optSym));
+  if (!raw || (raw.total_call_oi + raw.total_put_oi === 0 && raw.total_call_vol + raw.total_put_vol === 0)) {
+    return setCached(ck, {
+      symbol: normSym,
+      options_symbol: optSym,
+      available: false,
+      message: `No listed US equity options data found for ${normSym}.`,
+    });
+  }
+
+  const totOI = Math.max(1, raw.total_call_oi + raw.total_put_oi);
+  const totVol = Math.max(1, raw.total_call_vol + raw.total_put_vol);
+  const callOiPct = Number(((raw.total_call_oi / totOI) * 100).toFixed(1));
+  const putOiPct = Number((100 - callOiPct).toFixed(1));
+  const callVolPct = Number(((raw.total_call_vol / totVol) * 100).toFixed(1));
+  const putVolPct = Number((100 - callVolPct).toFixed(1));
+  const pcOiRatio = raw.total_call_oi > 0 ? Number((raw.total_put_oi / raw.total_call_oi).toFixed(2)) : 0;
+  const pcVolRatio = raw.total_call_vol > 0 ? Number((raw.total_put_vol / raw.total_call_vol).toFixed(2)) : 0;
+
+  const oiWinner = raw.total_call_oi >= raw.total_put_oi ? "CALLS" : "PUTS";
+  const volWinner = raw.total_call_vol >= raw.total_put_vol ? "CALLS" : "PUTS";
+  let verdict = "BALANCED OPTIONS BETS", tone = "neutral";
+  if (oiWinner === "CALLS" && volWinner === "CALLS") {
+    verdict = "MORE CALLS — More People Betting It Goes UP";
+    tone = "bullish";
+  } else if (oiWinner === "PUTS" && volWinner === "PUTS") {
+    verdict = "MORE PUTS — More People Buying Drop Protection";
+    tone = "bearish";
+  } else {
+    verdict = oiWinner === "CALLS"
+      ? "MIXED — More Up Bets Held, More Protection Bought Today"
+      : "MIXED — More Protection Held, More Up Bets Bought Today";
+    tone = "mixed";
+  }
+
+  const topCallStr = raw.top_call_strikes.slice(0, 2).map((x: any) => `$${x.strike}`).join(" & ");
+  const topPutStr = raw.top_put_strikes.slice(0, 2).map((x: any) => `$${x.strike}`).join(" & ");
+  const plain = `${proxyInfo ? `${proxyInfo.label}: ` : `${optSym} options in plain English: `}Traders currently hold ${raw.total_call_oi.toLocaleString()} Call contracts betting the price goes UP (${callOiPct}%) vs ${raw.total_put_oi.toLocaleString()} Put contracts protecting against a drop (${putOiPct}%). Today, ${raw.total_call_vol.toLocaleString()} Calls vs ${raw.total_put_vol.toLocaleString()} Puts traded. Biggest UP target prices sit at ${topCallStr || "higher prices"}; main safety floors sit at ${topPutStr || "lower prices"}.`;
+
+  return setCached(ck, {
+    symbol: normSym,
+    options_symbol: optSym,
+    proxy_label: proxyInfo ? proxyInfo.label : null,
+    available: true,
+    ...raw,
+    call_oi_pct: callOiPct,
+    put_oi_pct: putOiPct,
+    call_vol_pct: callVolPct,
+    put_vol_pct: putVolPct,
+    put_call_oi_ratio: pcOiRatio,
+    put_call_vol_ratio: pcVolRatio,
+    oi_winner: oiWinner,
+    vol_winner: volWinner,
+    verdict,
+    tone,
+    plain_english: plain,
+  });
+}
+
+async function handleFutures(bypass = false) {
+  const hit = getCached("futures_board_v2", 15_000, bypass);
+  if (hit) return hit;
+
+  const [fx, contracts] = await Promise.all([
+    fetchFxRate(bypass),
+    Promise.all(FUTURES_CONTRACTS.map(async (item) => {
+      try {
+        const [bars, tick] = await Promise.all([
+          fetchYahooHistory(item.symbol, "1mo", bypass),
+          fetchRealtimeTick(item.symbol, bypass),
+        ]);
+        const closes = bars.map((b) => b.close), dates = bars.map((b) => b.date);
+        const price = tick.livePrice;
+        const prevSettle = bars.length > 1 ? bars[bars.length - 2].close : (tick.prevClose || price);
+        const dec = price < 2 ? 4 : 2;
+        const change = cleanNum(price - prevSettle, dec) || 0;
+        const change_pct = prevSettle ? cleanNum(((price - prevSettle) / prevSettle) * 100, 2) || 0 : 0;
+        const month_pct = closes[0] ? cleanNum(((price - closes[0]) / closes[0]) * 100, 2) || 0 : 0;
+        let signal = change_pct > 0.25 ? "🟢 Rising (Positive)" : change_pct < -0.25 ? "🔴 Slipping (Dip)" : "🟡 Quiet / Flat";
+        if (item.symbol === "^VIX") {
+          signal = price >= 24 ? "🔴 High Market Fear (>24)" : change_pct <= -2 ? "🟢 Calm Market (Good)" : change_pct >= 5 ? "🟠 Nervousness Rising" : "🟡 Normal Calm Range";
+        }
+        return {
+          ...item, native_currency: item.unit.startsWith("$") ? "USD" : "PTS",
+          price, prev_settle: prevSettle, change, change_pct, month_pct, signal,
+          session: tick.session, quote_time: tick.quoteTimeIso,
+          high_1m: Math.max(...closes, price), low_1m: Math.min(...closes, price),
+          sparkline: closes.slice(-20), dates: dates.slice(-20),
+        };
+      } catch (_) {
+        return { ...item, native_currency: item.unit.startsWith("$") ? "USD" : "PTS", price: 0, change: 0, change_pct: 0, month_pct: 0, signal: "Unavailable", sparkline: [], dates: [] };
+      }
+    })),
+  ]);
+
+  const fMap: Record<string, any> = {};
+  for (const c of contracts) fMap[c.symbol] = c;
+  const es = fMap["ES=F"] || { change_pct: 0, price: 0 }, nq = fMap["NQ=F"] || { change_pct: 0, price: 0 }, ym = fMap["YM=F"] || { change_pct: 0, price: 0 };
+  const vix = fMap["^VIX"] || { price: 18 };
+  const eqAvg = (es.change_pct + nq.change_pct + ym.change_pct) / 3;
+  let tone = "🟡 Mixed Early Futures", badge_cls = "mixed";
+  if (eqAvg >= 0.2 && vix.price < 24) { tone = "🟢 Markets Calm — Futures Pointing Up"; badge_cls = "bull"; }
+  else if (eqAvg <= -0.2 || vix.price >= 25) { tone = "🔴 Cautious Session — Futures Pulling Back"; badge_cls = "bear"; }
+
+  return setCached("futures_board_v2", {
+    updated_at: new Date().toISOString(),
+    fx,
+    tone,
+    badge_cls,
+    equity_avg_pct: Number(eqAvg.toFixed(2)),
+    contracts,
+  });
+}
+
+function buildTradePlan(
+  symbol: string,
+  price: number,
+  latest: Bar,
+  prev: Bar,
+  support_20d: number,
+  resistance_20d: number,
+  checklistScore: number,
+  targetMeanPrice: number | null,
+  newsSummary?: any,
+  optionsSummary?: any,
+  macroRegime?: any,
+  tick?: any,
+  nativeCurrency: string = "USD"
+) {
+  const dec = price < 2 ? 4 : 2;
+  const pSym = nativeCurrency === "CAD" ? "CA$" : nativeCurrency === "PTS" ? "" : "$";
+  const pxF = (v: number) => Number(v.toFixed(dec));
+  const rsi = latest.rsi ?? 50;
+  const sma20 = latest.sma20 ?? price;
+  const sma50 = latest.sma50 ?? price;
+  const vwap = latest.vwap ?? price;
+  const atr = latest.atr ?? Math.max(0.01, pxF(price * 0.022));
+  const bbUpper = latest.bb_upper ?? sma20 * 1.04;
+  const bbLower = latest.bb_lower ?? sma20 * 0.96;
+  const macdHist = latest.macd_hist ?? 0;
+  const prevMacdHist = prev.macd_hist ?? 0;
+  const isCrypto = symbol.endsWith("-USD") || ["BTC", "ETH", "SOL", "LINK", "AVAX"].some((k) => symbol.includes(k));
+  const topNews = newsSummary?.top_headline;
+  const extPct = Number(tick?.extDiffPct || 0);
+  const hasShock = Boolean(
+    newsSummary?.has_leadership_event
+    || (newsSummary?.has_downgrade && (newsSummary?.recent_bear_pct || 0) >= 20)
+    || (newsSummary?.recent_bear_pct || 0) >= 45
+  );
+  const optTone = optionsSummary?.available ? optionsSummary.tone : null;
+  const optPcVol = optionsSummary?.available ? optionsSummary.put_call_vol_ratio : null;
+  const optIv = optionsSummary?.available ? optionsSummary.avg_atm_iv_pct : null;
+  const optNote = optionsSummary?.available
+    ? `${optionsSummary.vol_winner === "CALLS" ? "More UP Bets (Calls)" : "More Drop Protection (Puts)"} (${optionsSummary.call_vol_pct}% Calls / ${optionsSummary.put_vol_pct}% Puts${optIv ? `, Volatility ${optIv}%` : ""})`
+    : "No US options trading for this ticker";
+
+  const indicators_explained = [
+    {
+      name: "1. Is Price On Sale? (RSI 14 Meter)",
+      value: `RSI ${rsi} (0–100 scale)`,
+      verdict: rsi <= 35 ? (isCrypto ? "RARE BARGAIN DIP" : "STRONG BUY DIP") : rsi >= 68 ? "HOLD / TOO HOT NOW" : rsi >= 50 ? "BUY STEADILY" : "WAIT FOR DIP",
+      simple_explanation: rsi <= 35
+        ? `Score is ${rsi} (under 35 means the stock is on sale vs recent months — often a good entry spot).`
+        : rsi >= 68
+          ? `Score is ${rsi} (over 68 means price jumped quickly and may cool off — hold what you own, wait for a dip before adding more).`
+          : `Score is ${rsi} (normal healthy zone — not overheated, fine for steady buying).`,
+    },
+    {
+      name: "2. Price Trend Direction (20 & 50-Day Avg)",
+      value: `20-Day Avg ${pSym}${sma20.toFixed(dec)} / 50-Day Avg ${pSym}${sma50.toFixed(dec)}`,
+      verdict: price > sma20 && sma20 > sma50 ? "HEALTHY UPTREND" : price > sma50 || price > sma20 ? "BUY STEADILY" : rsi <= 35 ? "BUY DIP" : "HOLD",
+      simple_explanation: price > sma20 && sma20 > sma50
+        ? `Price (${pSym}${price.toFixed(dec)}) is above both its 1-month (${pSym}${sma20.toFixed(dec)}) and ~2.5-month (${pSym}${sma50.toFixed(dec)}) averages — buyers are in control.`
+        : `Price is resting near recent averages (${pSym}${sma20.toFixed(dec)} / ${pSym}${sma50.toFixed(dec)}) — ${rsi <= 35 ? "selling has cooled into a discount zone." : "normal sideways breather."}`,
+    },
+    {
+      name: "3. Big-Buyer Fair Price (20D VWAP)",
+      value: `${pSym}${vwap.toFixed(dec)}`,
+      verdict: price >= vwap * 1.065 ? "HOLD SHARES" : price >= vwap ? "BUY STEADILY" : rsi <= 35 ? "BELOW BIG-BUYER AVG" : "HOLD",
+      simple_explanation: price >= vwap
+        ? `Staying above ${pSym}${vwap.toFixed(dec)} (average price big funds paid this past month) — big buyers are still in profit.`
+        : `Trading below the recent big-buyer average (${pSym}${vwap.toFixed(dec)}) — cheaper than what funds paid lately.`,
+    },
+    {
+      name: "4. Buying Energy (MACD Momentum)",
+      value: `Strength ${macdHist >= 0 ? "+" : ""}${macdHist.toFixed(2)}`,
+      verdict: macdHist > 0 && prevMacdHist <= 0 ? "TURNING UP" : macdHist > 0 ? "POSITIVE ENERGY" : "COOLING DOWN",
+      simple_explanation: macdHist > 0 ? "Upward buying energy is positive (+), meaning buyers are pushing price higher." : "Short-term buying momentum is cooling (-), often giving patient buyers better prices.",
+    },
+    {
+      name: "5. Live News, Options & Market Mood",
+      value: optionsSummary?.available ? `${optTone === "bullish" ? "MORE BETS UP" : optTone === "bearish" ? "MORE DROP PROTECTION" : "MIXED BETS"} • ${newsSummary?.overall_mood || "Active"}` : `${newsSummary?.overall_mood || "Active"} • Fear Meter ${macroRegime?.vix ?? 18}`,
+      verdict: hasShock ? "BIG NEWS WATCH" : optTone === "bullish" ? "TRADERS BETTING UP" : optTone === "bearish" ? "TRADERS BUYING SAFETY" : "BALANCED",
+      simple_explanation: `Latest news (${topNews?.age || "today"}): "${topNews?.title || "Quiet normal news"}" • Options: ${optNote}. S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}%.`,
+    },
+  ];
+
+  const vwapDiffPct = vwap ? ((price - vwap) / vwap) * 100 : 0;
+  const nearCeiling = price >= Math.min(resistance_20d * 0.985, bbUpper * 0.995);
+  let action = "ACCUMULATE", confidence = 80, headline = "", plain_summary = "", if_new_buyer = "", if_holder = "";
+  const liveCtx = `Options show ${optNote}; S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}% (Fear gauge VIX ${macroRegime?.vix ?? 18}).`;
+
+  if (hasShock) {
+    action = newsSummary?.has_leadership_event || newsSummary?.has_downgrade ? "WATCH NEWS / SCALE SLOWLY" : "HOLD / MONITOR NEWS";
+    confidence = 74;
+    headline = `Breaking News Alert: ${topNews?.title || "Big news is moving the price right now"}`;
+    plain_summary = `${symbol} is moving fast on fresh news (${topNews?.publisher || "Live News"} • ${topNews?.age || "today"}${newsSummary?.latest_street_pt ? `, Wall St. target $${newsSummary.latest_street_pt}` : ""}). ${extPct ? `${tick?.session || "After-hours"} price is ${extPct > 0 ? "+" : ""}${extPct}%. ` : ""}${liveCtx}`;
+    if_new_buyer = `GO SLOW — Wait for the price to calm down above its ${pSym}${support_20d.toFixed(dec)} floor, or only buy a small 25%–33% starter piece at a time.`;
+    if_holder = `STAY CALM & CHECK THE NEWS — Do not panic-sell if the company is still strong. Watch the safety floor at ${pSym}${support_20d.toFixed(dec)} and average daily price ${pSym}${vwap.toFixed(dec)}.`;
+  } else if (rsi >= 69 || (nearCeiling && rsi >= 62) || vwapDiffPct >= 8.0) {
+    action = "HOLD / WAIT FOR DIP";
+    confidence = 84;
+    headline = "Price Stretched Too High Right Now — Keep What You Own & Wait for a Sale";
+    plain_summary = `${symbol} jumped to ${pSym}${price.toFixed(dec)}, very close to its 20-day ceiling (${pSym}${resistance_20d.toFixed(dec)}), with a hot speed score (RSI ${rsi}). ${liveCtx}`;
+    if_new_buyer = `WAIT FOR A BETTER PRICE — Instead of chasing today's jump, wait for a dip closer to ${pSym}${vwap.toFixed(dec)}–${pSym}${sma20.toFixed(dec)}.`;
+    if_holder = `KEEP YOUR SHARES — Good company, just a bit pricey right now. Let it grow without adding extra at the top.`;
+  } else if ((rsi <= 36 && checklistScore >= 60) || (price > sma20 && sma20 > sma50 && price >= vwap && macdHist > 0 && rsi >= 44 && rsi <= 65 && optTone !== "bearish")) {
+    action = "STRONG BUY";
+    confidence = optTone === "bullish" ? 91 : 88;
+    headline = rsi <= 36
+      ? `On Sale Now (Speed Score RSI ${rsi}) — Great Time for Long-Term Buyers`
+      : `Healthy Uptrend + Good Live Signals (${topNews?.age || "live"} news) — Good Time to Buy & Hold`;
+    plain_summary = `${rsi <= 36 ? `Price cooled down to an oversold bargain (RSI ${rsi}) near its ${pSym}${support_20d.toFixed(dec)} safety floor` : `Price is climbing steadily above its 20-day (${pSym}${sma20.toFixed(dec)}) and 50-day (${pSym}${sma50.toFixed(dec)}) averages`}. ${extPct ? `After-hours move ${extPct > 0 ? "+" : ""}${extPct}%. ` : ""}${liveCtx}`;
+    if_new_buyer = `BUY FOR THE LONG TERM — Good entry zone between ${pSym}${support_20d.toFixed(dec)} and ${pSym}${price.toFixed(dec)} if you plan to hold 3–5+ years.`;
+    if_holder = `KEEP & ADD ON RED DAYS — Both the chart trend and live trader bets look healthy.`;
+  } else {
+    action = optTone === "bearish" || (macroRegime?.riskAdj || 0) < 0 ? "ACCUMULATE (PHASED DCA)" : "ACCUMULATE";
+    confidence = 80;
+    headline = `Solid Long-Term Pick — ${optTone === "bearish" ? "Some Traders Are Buying Safety Puts, So Buy Slowly in Small Pieces" : "Good to Buy a Little Each Month"}`;
+    plain_summary = `${symbol} is trading calmly between its ${pSym}${support_20d.toFixed(dec)} floor and ${pSym}${resistance_20d.toFixed(dec)} ceiling (RSI ${rsi}). ${liveCtx}`;
+    if_new_buyer = `SPLIT YOUR BUY IN TWO — Put half in around ${pSym}${price.toFixed(dec)} and save the other half in case it dips toward ${pSym}${support_20d.toFixed(dec)}.`;
+    if_holder = `HOLD & LET IT GROW — Watch breaking news and upcoming quarterly profit reports.`;
+  }
+
+  let buyLow = pxF(Math.max(support_20d, price - 0.85 * atr));
+  const buyHigh = pxF(price);
+  if (buyLow > buyHigh) buyLow = pxF(price * 0.985);
+  const stopLoss = pxF(Math.min(support_20d, price * 0.92));
+  const tp1 = targetMeanPrice ? pxF(targetMeanPrice) : pxF(price * 1.25);
+  const dbF = FUNDAMENTALS_DB[symbol] || {};
+  const cagr = dbF.cagr_5y || 16.0;
+  const tp2 = pxF(price * Math.pow(1 + cagr / 100, 3));
+  const tp5y = pxF(price * Math.pow(1 + cagr / 100, 5));
+
+  return {
+    action, confidence, headline, plain_summary, if_new_buyer, if_holder,
+    buy_zone: `${pSym}${buyLow.toFixed(dec)} – ${pSym}${buyHigh.toFixed(dec)}`,
+    buy_low: buyLow, buy_high: buyHigh,
+    sma20: pxF(sma20), sma50: pxF(sma50), vwap: pxF(vwap),
+    take_profit_1: tp1, take_profit_1_pct: Number((((tp1 - price) / price) * 100).toFixed(1)),
+    take_profit_2: tp2, take_profit_2_pct: Number((((tp2 - price) / price) * 100).toFixed(1)),
+    target_5y: tp5y,
+    stop_loss: stopLoss, stop_loss_pct: Number((((stopLoss - price) / price) * 100).toFixed(1)),
+    risk_reward_ratio: `${cagr}% Est. Annual CAGR`,
+    indicators_explained,
+  };
+}
+
+async function handleMacro(bypass = false) {
+  const hit = getCached("macro_overview_stocks_crypto_v4", 20_000, bypass);
+  if (hit) return hit;
+  const lp: Record<string, number> = {};
+  const [fx, assets] = await Promise.all([
+    fetchFxRate(bypass),
+    Promise.all(MACRO_ASSETS.map(async (item) => {
+      try {
+        const [bars, tick] = await Promise.all([
+          fetchYahooHistory(item.symbol, "1mo", bypass),
+          fetchRealtimeTick(item.symbol, bypass),
+        ]);
+        const closes = bars.map((b) => b.close), dates = bars.map((b) => b.date);
+        const price = tick.livePrice;
+        const prev = bars.length > 1 ? bars[bars.length - 2].close : (tick.prevClose || price);
+        const dec = price < 2 || item.symbol === "CAD=X" ? 4 : 2;
+        const change = cleanNum(price - prev, dec) || 0;
+        const change_pct = prev ? cleanNum(((price - prev) / prev) * 100, 2) || 0 : 0;
+        lp[item.symbol] = price;
+        return {
+          ...item, native_currency: item.unit.startsWith("$") ? "USD" : (item.symbol === "CAD=X" ? "CAD" : "PTS"),
+          price, change, change_pct, session: tick.session,
+          month_pct: closes[0] ? cleanNum(((price - closes[0]) / closes[0]) * 100, 2) || 0 : 0,
+          high_1m: Math.max(...closes, price), low_1m: Math.min(...closes, price),
+          sparkline: closes.slice(-20), dates: dates.slice(-20),
+        };
+      } catch (_) {
+        return { ...item, native_currency: "PTS", price: 0, change: 0, change_pct: 0, month_pct: 0, sparkline: [], dates: [] };
+      }
+    })),
+  ]);
+  const gold = lp["GC=F"], wti = lp["CL=F"], brent = lp["BZ=F"], silver = lp["SI=F"], sp = lp["^GSPC"];
+  const btc = lp["BTC-USD"], eth = lp["ETH-USD"], cad = lp["CAD=X"] || fx.usd_cad;
+  const ratios = [];
+  if (cad) ratios.push({ id: "usd_cad", name: "USD / CAD Exchange Rate", value: Number(cad.toFixed(4)), unit: "CAD", benchmark: "1.34–1.44", signal: cad >= 1.40 ? "US Dollar Expensive vs CAD" : "Normal Range", description: "How many Canadian Dollars $1 US Dollar costs — higher means US stocks cost more in CAD." });
+  if (btc && gold) ratios.push({ id: "btc_gold", name: "Bitcoin vs. Gold", value: Number((btc / gold).toFixed(2)), unit: "oz Gold", benchmark: "18x–35x", signal: btc / gold > 28 ? "Bitcoin Leading Gold" : "Gold Holding Strong", description: "How many ounces of gold 1 Bitcoin can buy — shows investor appetite for risk vs safety." });
+  if (eth && btc) ratios.push({ id: "eth_btc", name: "Ethereum vs. Bitcoin", value: Number((eth / btc).toFixed(4)), unit: "BTC", benchmark: "0.03–0.06", signal: eth / btc < 0.035 ? "ETH Cheap vs BTC" : "ETH Gaining Strength", description: "Whether smaller crypto (ETH) is beating or trailing Bitcoin." });
+  if (gold && wti) ratios.push({ id: "gold_oil", name: "Gold vs. Oil Price", value: Number((gold / wti).toFixed(2)), unit: "bbl", benchmark: "Avg ~25x–45x", signal: gold / wti > 40 ? "Gold Leading Oil" : "Balanced Energy", description: "Barrels of oil per ounce of gold — high numbers often mean investors want safety over booming growth." });
+  if (gold && silver) ratios.push({ id: "gold_silver", name: "Gold vs. Silver", value: Number((gold / silver).toFixed(2)), unit: "oz", benchmark: "Avg ~65x–85x", signal: gold / silver > 80 ? "Silver Cheap vs Gold" : "Normal Range", description: "Ounces of silver to buy 1 oz gold — above 80 means silver is historically cheap." });
+  if (brent && wti) ratios.push({ id: "brent_wti", name: "Global vs. US Oil Gap", value: Number((brent - wti).toFixed(2)), unit: "$/bbl", benchmark: "$3–$6", signal: brent - wti > 6 ? "Big Global Gap" : "Normal Shipping Gap", description: "Extra price global oil costs over US oil — widens during overseas supply scares." });
+  if (sp && gold) ratios.push({ id: "sp500_gold", name: "Stocks vs. Gold", value: Number((sp / gold).toFixed(2)), unit: "x", benchmark: "1.8x–2.5x", signal: sp / gold > 2.2 ? "Stocks Ahead" : "Gold Keeping Pace", description: "S&P 500 stock market measured in gold ounces instead of paper dollars." });
+  return setCached("macro_overview_stocks_crypto_v4", { updated_at: new Date().toISOString(), fx, assets, ratios, upcoming_events: getUpcomingMacroEvents() });
+}
+
+async function handleAnalyze(symbol: string, period: string, bypass = false, withOptions = true) {
+  symbol = normSymInput(symbol);
+  const ck = `analyze_v5:${symbol}:${period}:${withOptions ? "o" : "s"}`;
+  const hit = getCached(ck, 20_000, bypass);
+  if (hit) return hit;
+
+  const pMap: Record<string, number> = { "1mo": 22, "3mo": 66, "6mo": 126, ytd: 180, "1y": 252, "2y": 504 };
+  const [raw, tick, newsSummary, macroRegime, optionsSummary, earningsInfo] = await Promise.all([
+    fetchYahooHistory(symbol, period === "2y" ? "5y" : "2y", bypass),
+    fetchRealtimeTick(symbol, bypass).catch(() => null),
+    handleNews(symbol, bypass).catch(() => null),
+    fetchMacroRegime(bypass),
+    withOptions ? handleOptions(symbol, bypass).catch(() => null) : Promise.resolve(getCached(`opts:${symbol}`, 180_000, false)),
+    fetchEarningsInfo(symbol, bypass).catch(() => null),
+  ]);
+
+  const all = computeTechnicals(raw);
+  const records = all.slice(-(pMap[period] || 126));
+  const latest = records[records.length - 1], prev = records.length > 1 ? records[records.length - 2] : latest, first = records[0];
+  const price = tick?.livePrice ?? latest.close;
+  const dec = price < 2 || symbol === "CAD=X" ? 4 : 2;
+  const basePrev = prev.close;
+  const change = Number((price - basePrev).toFixed(dec));
+  const change_pct = basePrev ? Number((((price - basePrev) / basePrev) * 100).toFixed(2)) : 0;
+  const period_return_pct = first.close ? Number((((price - first.close) / first.close) * 100).toFixed(2)) : 0;
+  const s1y = all.slice(-252);
+  const high_52w = tick?.fiftyTwoWeekHigh || Math.max(...s1y.map((b) => b.high));
+  const low_52w = tick?.fiftyTwoWeekLow || Math.min(...s1y.map((b) => b.low));
+  const swH = Math.max(...records.map((b) => b.high)), swL = Math.min(...records.map((b) => b.low)), fSpan = Math.max(0.01, swH - swL);
+  const fibonacci_levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].map((r) => ({
+    ratio: `${(r * 100).toFixed(1)}%`, label: `${(r * 100).toFixed(1)}%`, price: Number((swH - r * fSpan).toFixed(dec)),
+  }));
+  const rets: number[] = []; let peak = records[0].close, maxDd = 0;
+  for (let i = 1; i < records.length; i++) {
+    rets.push((records[i].close - records[i - 1].close) / records[i - 1].close);
+    if (records[i].close > peak) peak = records[i].close;
+    const dd = ((records[i].close - peak) / peak) * 100;
+    if (dd < maxDd) maxDd = dd;
+  }
+  const mR = rets.reduce((a, b) => a + b, 0) / (rets.length || 1);
+  const stdR = Math.sqrt(rets.reduce((a, b) => a + (b - mR) ** 2, 0) / (rets.length || 1));
+  const ann_volatility_pct = Number((stdR * Math.sqrt(252) * 100).toFixed(2));
+  const max_drawdown_pct = Number(maxDd.toFixed(2));
+  const rec20 = records.slice(-20);
+  const support_20d = Math.min(...rec20.map((b) => b.low)), resistance_20d = Math.max(...rec20.map((b) => b.high));
+  const dbF = FUNDAMENTALS_DB[symbol] || {};
+  const displayName = DISPLAY_NAMES[symbol] || tick?.longName || symbol;
+
+  const isCrypto = symbol.endsWith("-USD") || ["BTC", "ETH", "SOL", "LINK", "AVAX"].some((k) => symbol.includes(k));
+  const isPointFuture = (symbol.endsWith("=F") && !["GC=F", "SI=F", "HG=F", "CL=F", "NG=F", "BZ=F", "BTC=F"].includes(symbol)) || symbol.startsWith("^");
+  const isFuture = symbol.endsWith("=F") || symbol.startsWith("^");
+  const nativeCurrency = isPointFuture ? "PTS" : (tick?.currency === "CAD" || symbol.endsWith(".TO") || symbol.endsWith(".V") || symbol.endsWith(".NE") || symbol === "CAD=X" ? "CAD" : "USD");
+
+  const dynGrowthTarget = Number((price * (1 + Math.min(0.28, (dbF.cagr_5y || 15) / 100 + 0.04))).toFixed(dec));
+  let effTarget = dbF.target_mean_price ? Math.max(dbF.target_mean_price, Number((price * 1.12).toFixed(dec))) : Math.max(Number((high_52w * 1.05).toFixed(dec)), dynGrowthTarget);
+  if (newsSummary?.latest_street_pt && newsSummary.latest_street_pt > price * 0.5 && newsSummary.latest_street_pt < price * 3.5) {
+    effTarget = Number(((effTarget * 0.5) + (newsSummary.latest_street_pt * 0.5)).toFixed(dec));
+  }
+
+  const divInfo = !isCrypto && !isFuture ? getCached(`div:${symbol}`, 180_000, false) : null;
+  const liveDivYield = !isCrypto && !isFuture && divInfo?.annual_div > 0 && price > 0
+    ? Number(((divInfo.annual_div / price) * 100).toFixed(2))
+    : (dbF.dividend_yield_pct ?? null);
+
+  const fundamentals = {
+    name: displayName, symbol,
+    quote_type: isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : symbol === "CAD=X" ? "FX" : "EQUITY",
+    sector: dbF.sector || (isCrypto ? "Cryptocurrency" : isFuture ? "Global Futures / Index" : nativeCurrency === "CAD" ? "Canadian Stocks (TSX)" : "US Stocks"),
+    industry: dbF.industry || (nativeCurrency === "CAD" ? "TSX Blue-Chip" : "Global Markets"),
+    trailing_pe: dbF.trailing_pe ?? null, forward_pe: dbF.forward_pe ?? null,
+    dividend_yield_pct: liveDivYield,
+    dividend_annual: divInfo?.annual_div ?? null,
+    dividend_freq: divInfo?.freq_label ?? null,
+    dividend_last_date: divInfo?.last_ex_date ?? null,
+    dividend_last_amt: divInfo?.last_amt ?? null,
+    dividend_growth_1y_pct: divInfo?.growth_1y_pct ?? null,
+    dividend_streak: dbF.div_streak ?? null,
+    cagr_5y: dbF.cagr_5y ?? 16.0,
+    moat_rating: dbF.moat_rating ?? (isCrypto ? "Digital Network" : isFuture ? "Futures Contract" : "Established Business"),
+    when_to_sell_rule: dbF.when_to_sell_rule ?? "Hold 3–5+ years and buy slowly on dips when RSI drops under 35.",
+    profit_margin_pct: dbF.profit_margin_pct ?? null, revenue_growth_pct: dbF.revenue_growth_pct ?? null,
+    roe_pct: dbF.roe_pct ?? null, debt_to_equity: dbF.debt_to_equity ?? null,
+    target_mean_price: effTarget,
+    recommendation: "DYNAMIC",
+  };
+
+  const checks: any[] = [];
+  let passed = 0, total = 0;
+  const rsiVal = latest.rsi ?? 50;
+  const cSym = nativeCurrency === "CAD" ? "CA$" : nativeCurrency === "PTS" ? "" : "$";
+  const newsShock = Boolean(newsSummary?.has_leadership_event || (newsSummary?.has_downgrade && (newsSummary?.recent_bear_pct || 0) >= 20));
+  if (isCrypto || isFuture || symbol === "CAD=X") {
+    total += 5;
+    passed += 3;
+    checks.push({ pillar: "1. What Makes It Strong", status: "PASS", detail: fundamentals.moat_rating });
+    const ok50 = price >= (latest.sma50 ?? price) * 0.96;
+    if (ok50) passed++;
+    checks.push({ pillar: "2. 50-Day Avg Trend", status: ok50 ? "PASS" : "PULLBACK", detail: `${cSym}${price} vs 50D avg ${cSym}${latest.sma50}` });
+    checks.push({ pillar: "3. Multi-Month Move", status: period_return_pct >= 0 ? "PASS" : "DIP", detail: `${period.toUpperCase()} move: ${period_return_pct >= 0 ? "+" : ""}${period_return_pct}%` });
+    const newsOk = (newsSummary?.recent_bull_pct ?? 50) >= (newsSummary?.recent_bear_pct ?? 20) && !newsShock;
+    if (newsOk) passed++;
+    checks.push({ pillar: "4. Live News Mood", status: newsOk ? "PASS" : "ALERT", detail: `${newsSummary?.overall_mood || "Active"} (${newsSummary?.top_headline?.age || "live"})` });
+    checks.push({ pillar: "5. Options / Fear Check", status: optionsSummary?.available ? (optionsSummary.tone === "bullish" ? "MORE BETS UP" : optionsSummary.tone === "bearish" ? "MORE PROTECTION" : "MIXED") : "MACRO WATCH", detail: optionsSummary?.available ? `${optionsSummary.call_vol_pct}% Bets Up (Calls) • Ratio ${optionsSummary.put_call_vol_ratio}` : `Fear Meter (VIX) ${macroRegime.vix} • S&P Fut ${macroRegime.esChg >= 0 ? "+" : ""}${macroRegime.esChg}%` });
+  } else {
+    const fpe = fundamentals.forward_pe || fundamentals.trailing_pe;
+    if (fpe) { total++; const ok = fpe <= 28; if (ok) passed++; checks.push({ pillar: "1. Fair Price vs Profit (P/E)", status: ok ? "GOOD VALUE" : "PRICEY", detail: `P/E ${fpe}x (under 28x = reasonably priced)` }); }
+    if (fundamentals.revenue_growth_pct != null) { total++; const ok = fundamentals.revenue_growth_pct >= 8; if (ok) passed++; checks.push({ pillar: "2. Sales Growth (Yearly)", status: ok ? "PASS" : "STEADY", detail: `+${fundamentals.revenue_growth_pct}% yearly sales growth` }); }
+    if (fundamentals.profit_margin_pct != null) { total++; const ok = fundamentals.profit_margin_pct >= 12; if (ok) passed++; checks.push({ pillar: "3. Profit Kept Per Dollar", status: ok ? "STRONG" : "MODERATE", detail: `Keeps ${fundamentals.profit_margin_pct}% net profit` }); }
+    if (fundamentals.roe_pct != null) { total++; const ok = fundamentals.roe_pct >= 12; if (ok) passed++; checks.push({ pillar: "4. Money Efficiency (ROE)", status: ok ? "STRONG" : "WATCH", detail: `${fundamentals.roe_pct}% return on capital` }); }
+    if (fundamentals.debt_to_equity != null) { total++; const ok = fundamentals.debt_to_equity < 80; if (ok) passed++; checks.push({ pillar: "5. Debt Safety Check", status: ok ? "SAFE" : "WATCH", detail: `Debt ratio ${fundamentals.debt_to_equity}% (under 80% = healthy)` }); }
+    if ((liveDivYield || 0) >= 2.5) {
+      total++; passed++;
+      checks.push({ pillar: "6. Cash Dividend Payout", status: `${liveDivYield}%/YR`, detail: `${divInfo?.annual_div ? `${cSym}${divInfo.annual_div}/sh yr` : `${liveDivYield}% yield`} • ${divInfo?.freq_label || "Cash payer"}` });
+    }
+    if (!Object.keys(dbF).length) {
+      total++; const ok50 = price >= (latest.sma50 ?? price) * 0.96; if (ok50) passed++;
+      checks.push({ pillar: "1. Price Trend (50-Day Avg)", status: ok50 ? "PASS" : "DIP", detail: `${cSym}${price} vs 50D avg ${cSym}${latest.sma50}` });
+      total++; const okPos = period_return_pct >= -10; if (okPos) passed++;
+      checks.push({ pillar: "2. Multi-Month Trend", status: okPos ? "PASS" : "WATCH", detail: `${period.toUpperCase()} move: ${period_return_pct >= 0 ? "+" : ""}${period_return_pct}%` });
+    }
+    total++; if (rsiVal <= 65) passed++;
+    checks.push({ pillar: `${checks.length + 1}. Is It On Sale? (RSI)`, status: rsiVal < 35 ? "ON SALE NOW" : rsiVal <= 65 ? "GOOD PRICE" : "RAN UP FAST", detail: `RSI ${rsiVal} • Fair Avg ${cSym}${latest.vwap}` });
+    total++; const newsOk = !newsShock && (newsSummary?.recent_bull_pct ?? 50) >= (newsSummary?.recent_bear_pct ?? 20); if (newsOk) passed++;
+    checks.push({ pillar: `${checks.length + 1}. Live News Mood`, status: newsShock ? "BIG NEWS WATCH" : newsOk ? "POSITIVE" : "CAUTIOUS", detail: `${newsSummary?.overall_mood || "Active"} (${newsSummary?.top_headline?.age || "live"})` });
+    if (optionsSummary?.available) {
+      total++; const optOk = optionsSummary.tone === "bullish" || optionsSummary.vol_winner === "CALLS"; if (optOk) passed++;
+      checks.push({ pillar: `${checks.length + 1}. Options Bets Today`, status: optionsSummary.vol_winner === "CALLS" ? "MORE BETS UP" : "MORE PROTECTION", detail: `${optionsSummary.call_vol_pct}% Calls (Up) vs ${optionsSummary.put_vol_pct}% Puts (Drop Insurance)` });
+    }
+  }
+  let rawScore = Math.round((passed / Math.max(1, total)) * 100) + (newsSummary?.catalyst_score_adj || 0) + (macroRegime?.riskAdj || 0);
+  const score = Math.min(98, Math.max(35, rawScore));
+  const verdict = newsShock
+    ? "Big News Moving Price — Wait for Calm & Watch Floor"
+    : score >= 75 && rsiVal <= 36
+      ? "Strong Company Currently On Sale"
+      : score >= 75 ? "Strong Business + Healthy Live Signals" : "Steady Watch — Check News, Options & Price Floor";
+  const trade_plan = buildTradePlan(symbol, price, latest, prev, support_20d, resistance_20d, score, effTarget, newsSummary, optionsSummary, macroRegime, tick, nativeCurrency);
+  if (earningsInfo?.is_imminent) {
+    const whenTxt = earningsInfo.days_away === 0 ? "TODAY" : `in ${earningsInfo.days_away} day${earningsInfo.days_away === 1 ? "" : "s"}`;
+    trade_plan.plain_summary = `📅 Earnings Report ${earningsInfo.date_label} (${whenTxt}${earningsInfo.eps_forecast != null ? `, Profit Est $${earningsInfo.eps_forecast}/sh` : ""}) — stocks often swing big around earnings day. ${trade_plan.plain_summary}`;
+  }
+
+  return setCached(ck, {
+    symbol, period, native_currency: nativeCurrency, fx: macroRegime.fx,
+    price, reg_price: tick?.regPrice ?? latest.close, ext_price: tick?.extPrice ?? null,
+    ext_diff_pct: tick?.extDiffPct ?? 0, market_session: tick?.session || "LIVE",
+    quote_time: tick?.quoteTimeIso || new Date().toISOString(),
+    change, change_pct, period_return_pct, high_52w, low_52w,
+    ann_volatility_pct, max_drawdown_pct, support_20d, resistance_20d,
+    latest_rsi: latest.rsi, latest_macd: latest.macd, latest_sma20: latest.sma20, latest_sma50: latest.sma50,
+    latest_vwap: latest.vwap, latest_atr: latest.atr, fibonacci_levels,
+    overall_technical_signal: trade_plan.action.includes("BUY") ? "Bullish" : (trade_plan.action.includes("WATCH") || trade_plan.action.includes("WAIT")) ? "Caution" : "Neutral",
+    live_news_summary: newsSummary ? {
+      overall_mood: newsSummary.overall_mood, bullish_pct: newsSummary.bullish_pct, bearish_pct: newsSummary.bearish_pct,
+      breaking_tag: newsSummary.breaking_tag, has_downgrade: newsSummary.has_downgrade, has_upgrade: newsSummary.has_upgrade,
+      has_leadership_event: newsSummary.has_leadership_event, latest_street_pt: newsSummary.latest_street_pt,
+      latest_rating_note: newsSummary.latest_rating_note, top_headline: newsSummary.top_headline,
+    } : null,
+    live_options_summary: optionsSummary?.available ? {
+      verdict: optionsSummary.verdict, tone: optionsSummary.tone,
+      oi_winner: optionsSummary.oi_winner, vol_winner: optionsSummary.vol_winner,
+      call_vol_pct: optionsSummary.call_vol_pct, put_vol_pct: optionsSummary.put_vol_pct,
+      put_call_vol_ratio: optionsSummary.put_call_vol_ratio, avg_atm_iv_pct: optionsSummary.avg_atm_iv_pct,
+      expected_move: optionsSummary.expected_move || null,
+      top_call_strikes: optionsSummary.top_call_strikes || [],
+      top_put_strikes: optionsSummary.top_put_strikes || [],
+    } : null,
+    earnings_info: earningsInfo || null,
+    macro_regime: { riskTone: macroRegime.riskTone, esChg: macroRegime.esChg, vix: macroRegime.vix },
+    trade_plan, fundamentals,
+    checklist: { score, passed, total, verdict, items: checks }, history: records,
+  });
+}
+
+async function scanSymbols(syms: string[], bypass = false) {
+  const macro = await fetchMacroRegime(bypass);
+  const list = await Promise.all(syms.map(async (sym) => {
+    try {
+      const d = await handleAnalyze(sym, "6mo", bypass, false);
+      const f = FUNDAMENTALS_DB[sym] || {}, tp = d.trade_plan, rsi = d.latest_rsi ?? 50, vwap = d.latest_vwap ?? d.price, sma50 = d.latest_sma50 ?? d.price;
+      const score = d.checklist?.score ?? 75;
+      const effT = d.fundamentals.target_mean_price || Number((d.price * 1.25).toFixed(2));
+      const upPct = Number((((effT - d.price) / d.price) * 100).toFixed(1));
+      const nSum = d.live_news_summary;
+      const topNews = nSum?.top_headline;
+      const isBreakingShakeup = Boolean(nSum?.has_leadership_event || (nSum?.has_downgrade && (d.change_pct <= -1.5 || (nSum?.bearish_pct || 0) >= 20)));
+      const optSum = d.live_options_summary;
+
+      let conv = score * 0.52, setup_tag = f.moat_rating || "Strong Business", why_buy_today = "";
+      const pSym = d.native_currency === "CAD" ? "CA$" : "$";
+      if (isBreakingShakeup) {
+        conv -= 14;
+        setup_tag = nSum?.has_downgrade ? "⚠️ Big Rating / News Move" : "⚠️ Big News Today";
+        why_buy_today = `${topNews?.title || `${d.fundamentals.name} moving on fresh news`} (${topNews?.age || "live"} • RSI ${rsi}). Let price steady above ${pSym}${d.support_20d.toFixed(2)}.`;
+      } else if (rsi >= 68) {
+        conv -= 16; setup_tag = "Hold Shares — Wait for Dip";
+        why_buy_today = `Ran up fast to ${pSym}${d.price.toFixed(2)} near its recent high (${pSym}${d.resistance_20d.toFixed(2)}). Own it? Hold. Buying? Wait for ~${pSym}${vwap.toFixed(2)}.`;
+      } else if (rsi <= 36 && score >= 60) {
+        conv += 35;
+        why_buy_today = `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 62)} — ` : ""}On sale right now (RSI ${rsi}) near its ${pSym}${d.support_20d.toFixed(2)} safety floor.`;
+      } else if (d.price >= vwap && d.price >= sma50 && rsi >= 44 && rsi <= 65) {
+        conv += 33;
+        why_buy_today = `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 62)} — ` : ""}Steady uptrend above its recent big-buyer avg (${pSym}${vwap.toFixed(2)}) & 50-day avg (${pSym}${sma50.toFixed(2)}).`;
+      } else {
+        conv += 24;
+        why_buy_today = `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 65)} — ` : ""}Roughly +${upPct}% below average 1-year target (${pSym}${effT.toFixed(2)}).`;
+      }
+
+      if (d.ext_diff_pct >= 0.8) conv += 3;
+      if (d.ext_diff_pct <= -1.5) conv -= 4;
+      if ((sym === "NEM" || sym === "AEM") && macro.goldChg >= 0.8) conv += 4;
+      if ((sym === "XOM" || sym === "CVX") && macro.oilChg >= 0.8) conv += 4;
+      if (optSum?.vol_winner === "CALLS" && optSum.put_call_vol_ratio <= 0.85) conv += 3;
+      if (optSum?.vol_winner === "PUTS" && optSum.put_call_vol_ratio >= 1.2) conv -= 3;
+      if (upPct > 20 && rsi < 68 && !isBreakingShakeup) conv += 3;
+
+      const conviction_score = Math.min(98, Math.max(42, Math.round(conv)));
+      const cagr = f.cagr_5y || 16.0;
+      const action = isBreakingShakeup
+        ? "WATCH NEWS / SCALE SLOWLY"
+        : conviction_score >= 83 && rsi < 68
+          ? "STRONG BUY"
+          : tp.action;
+
+      return {
+        symbol: sym, native_currency: d.native_currency, name: d.fundamentals.name, sector: f.sector || d.fundamentals.sector,
+        price: d.price, reg_price: d.reg_price, ext_price: d.ext_price, ext_diff_pct: d.ext_diff_pct,
+        market_session: d.market_session, change: d.change, change_pct: d.change_pct,
+        conviction_score, checklist_score: score,
+        setup_tag, moat_rating: f.moat_rating || "Strong Company",
+        div_yield: d.fundamentals.dividend_yield_pct || 0,
+        div_annual: d.fundamentals.dividend_annual || null,
+        div_freq: d.fundamentals.dividend_freq || null,
+        div_streak: d.fundamentals.dividend_streak || f.div_streak || null,
+        div_last_date: d.fundamentals.dividend_last_date || null,
+        div_growth_1y: d.fundamentals.dividend_growth_1y_pct ?? null,
+        cagr_5y: cagr, forward_pe: f.forward_pe || "—",
+        when_to_sell_rule: f.when_to_sell_rule || "Hold 3–5+ years and buy dips.",
+        action, why_buy_today,
+        live_news_mood: nSum?.overall_mood || "Active",
+        live_catalyst: isBreakingShakeup ? (nSum?.latest_rating_note || topNews?.title || null) : null,
+        live_options_tag: optSum ? `${optSum.vol_winner === "CALLS" ? "More Calls" : "More Puts"} (${optSum.call_vol_pct}%)` : null,
+        live_options_summary: optSum || null,
+        earnings_info: d.earnings_info || null,
+        top_headline: topNews || null,
+        buy_low: tp.buy_low, buy_high: tp.buy_high, buy_zone: tp.buy_zone,
+        support_20d: d.support_20d,
+        analyst_target: effT, analyst_upside_pct: upPct,
+        take_profit_1: effT, take_profit_1_pct: upPct,
+        stop_loss: d.support_20d, stop_loss_pct: tp.stop_loss_pct, risk_reward_ratio: `${cagr}% Est. Yearly Growth`,
+      };
+    } catch (_) { return null; }
+  }));
+  return list.filter(Boolean) as any[];
+}
+
+async function handleDailyBriefing(bypass = false) {
+  const hit = getCached("daily_briefing_rt_v6", 45_000, bypass);
+  if (hit) return hit;
+
+  const [macro, futures, wire, stocksList, tsxList, divList, cryptoList] = await Promise.all([
+    handleMacro(bypass),
+    handleFutures(bypass),
+    fetchMarketEventsNews(bypass),
+    scanSymbols(STOCKS_SCAN_SYMS, bypass),
+    scanSymbols(TSX_SCAN_SYMS, bypass),
+    scanSymbols(DIV_SCAN_SYMS, bypass),
+    scanSymbols(CRYPTO_SCAN_SYMS, bypass),
+  ]);
+
+  const mMap: Record<string, any> = {};
+  for (const a of macro.assets || []) mMap[a.symbol] = a;
+  for (const c of futures.contracts || []) mMap[c.symbol] = c;
+
+  const rankByAction = (a: any, b: any) =>
+    Number(a.action.includes("WAIT") || a.action.includes("WATCH")) - Number(b.action.includes("WAIT") || b.action.includes("WATCH")) || b.conviction_score - a.conviction_score;
+
+  const top_5_must_buys = [...stocksList].sort(rankByAction).slice(0, 5).map((x, i) => ({ ...x, rank: i + 1 }));
+  const top_5_canadian = [...tsxList].sort(rankByAction).slice(0, 5).map((x, i) => ({ ...x, rank: i + 1 }));
+  const top_5_dividends = [...divList]
+    .filter((x) => (x.div_yield || 0) >= 2.5 && (x.checklist_score || 0) >= 55)
+    .sort((a, b) => {
+      const aScore = (a.div_yield || 0) * 9 + a.conviction_score * 0.55 - (a.action.includes("WAIT") ? 12 : 0);
+      const bScore = (b.div_yield || 0) * 9 + b.conviction_score * 0.55 - (b.action.includes("WAIT") ? 12 : 0);
+      return bScore - aScore;
+    })
+    .slice(0, 5)
+    .map((x, i) => ({ ...x, rank: i + 1 }));
+  const top_5_crypto = [...cryptoList]
+    .sort((a, b) => Number(a.action.includes("WAIT")) - Number(b.action.includes("WAIT")) || b.conviction_score - a.conviction_score)
+    .slice(0, 5)
+    .map((x, i) => ({ ...x, rank: i + 1 }));
+  const topStockSet = new Set(top_5_must_buys.map((x) => x.symbol));
+  const wait_or_watch_list = stocksList.filter((x) => !topStockSet.has(x.symbol)).slice(0, 6);
+
+  const es = mMap["ES=F"] || { price: 0, change_pct: 0 }, nq = mMap["NQ=F"] || { price: 0, change_pct: 0 };
+  const vix = mMap["^VIX"] || { price: 0, change_pct: 0 };
+  const wti = mMap["CL=F"] || { price: 0, change_pct: 0 }, gold = mMap["GC=F"] || { price: 0, change_pct: 0 };
+  const btc = mMap["BTC-USD"] || { price: 0, change_pct: 0 }, eth = mMap["ETH-USD"] || { price: 0, change_pct: 0 };
+  const fx = futures.fx || macro.fx || { pair: "USD/CAD", usd_cad: 1.42, chg_pct: 0 };
+
+  const sector_money_flow = [
+    { sector: "US Market Futures (Early View)", tickers: "ES=F • NQ=F • YM=F", flow_status: futures.tone, day_change_pct: futures.equity_avg_pct, plain_english: `S&P Futures at ${es.price.toLocaleString()} (${es.change_pct >= 0 ? "+" : ""}${es.change_pct}%), Nasdaq Futures ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}%. Fear Meter (VIX) at ${vix.price} (under 20 is calm).` },
+    { sector: "Crypto Market (24/7)", tickers: "BTC-USD • ETH-USD • SOL-USD", flow_status: btc.change_pct >= 0 ? "⚡ BUYERS ACTIVE" : "📉 PULLBACK / SWING", day_change_pct: Number(((btc.change_pct + eth.change_pct) / 2).toFixed(2)), plain_english: `Live Bitcoin $${btc.price.toLocaleString()} (${btc.change_pct >= 0 ? "+" : ""}${btc.change_pct}%), Ethereum $${eth.price.toLocaleString()}.` },
+    { sector: "Gold (Inflation Safety)", tickers: "GC=F • SI=F • NEM • AEM", flow_status: gold.change_pct >= 0 ? "🪙 BUYERS WANT SAFETY" : "⚖️ HOLDING STEADY", day_change_pct: Number((gold.change_pct || 0).toFixed(2)), plain_english: `Gold trading live at $${gold.price.toLocaleString()}/oz (${gold.change_pct >= 0 ? "+" : ""}${gold.change_pct}%). Gold tends to hold value during worries.` },
+    { sector: "US / Canadian Dollar & Oil", tickers: "CAD=X • CL=F • RY.TO • ENB.TO", flow_status: `🇨🇦 USD/CAD ${fx.usd_cad}`, day_change_pct: Number((fx.chg_pct || 0).toFixed(2)), plain_english: `$1 US costs CA$${fx.usd_cad} Canadian (${fx.chg_pct >= 0 ? "+" : ""}${fx.chg_pct}%). Oil at $${wti.price}/bbl.` },
+  ];
+
+  const liveEventCards = (wire.articles || []).slice(0, 6).map((a: any) => ({
+    event: a.title,
+    date: `${a.publisher} • ${a.age}`,
+    status: a.sentiment === "Bearish" ? "WATCH" : "SAFE",
+    badge: `${a.sentiment === "Bullish" ? "🟢 Good News" : a.sentiment === "Bearish" ? "🔴 Caution News" : "🟡 Mixed News"} • ${a.tag}`,
+    url: a.url,
+    impact: `Headline tone looks ${a.sentiment.toLowerCase()} — updated automatically from live financial news.`,
+  }));
+
+  return setCached("daily_briefing_rt_v6", {
+    updated_at: new Date().toISOString(),
+    fx,
+    futures_summary: {
+      tone: futures.tone,
+      badge_cls: futures.badge_cls,
+      es: { price: es.price, change_pct: es.change_pct },
+      nq: { price: nq.price, change_pct: nq.change_pct },
+      vix: { price: vix.price, change_pct: vix.change_pct },
+      gold: { price: gold.price, change_pct: gold.change_pct },
+      oil: { price: wti.price, change_pct: wti.change_pct },
+    },
+    breaking_wire: wire.articles || [],
+    what_is_happening: {
+      headline: wire.top_headline?.title || "Live Market, Dividend, Futures & News Feed",
+      plain_english_overview: `Right now: S&P Futures ${es.change_pct >= 0 ? "+" : ""}${es.change_pct}% | Nasdaq ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}% | Gold $${gold.price.toLocaleString()} | Bitcoin $${btc.price.toLocaleString()} | $1 USD = CA$${fx.usd_cad}`,
+    },
+    upcoming_events: getUpcomingMacroEvents(),
+    top_5_must_buys, top_5_canadian, top_5_dividends, top_5_crypto, wait_or_watch_list, sector_money_flow,
+    macro_danger_calendar: liveEventCards,
+    total_scanned: new Set([...STOCKS_SCAN_SYMS, ...TSX_SCAN_SYMS, ...DIV_SCAN_SYMS, ...CRYPTO_SCAN_SYMS]).size,
+  });
+}
+
+async function handleWatchlistScan(symbolsParam: string, bypass = false) {
+  const syms = Array.from(new Set(
+    String(symbolsParam || "")
+      .split(",")
+      .map((s) => normSymInput(s))
+      .filter(Boolean)
+  )).slice(0, 18);
+  const [fx, rows] = await Promise.all([
+    fetchFxRate(bypass),
+    Promise.all(syms.map(async (sym) => {
+      try {
+        const d = await handleAnalyze(sym, "3mo", bypass, true);
+        const f = FUNDAMENTALS_DB[sym] || d.fundamentals || {};
+        const nSum = d.live_news_summary;
+        const opt = d.live_options_summary;
+        const hasCatalyst = Boolean(nSum?.has_leadership_event || nSum?.has_downgrade || nSum?.has_upgrade || (nSum?.bearish_pct || 0) >= 35);
+        return {
+          symbol: d.symbol,
+          name: f.name || d.fundamentals?.name || sym,
+          native_currency: d.native_currency,
+          price: d.price,
+          change_pct: d.change_pct,
+          rsi: d.latest_rsi,
+          support_20d: d.support_20d,
+          target: d.trade_plan?.take_profit_1,
+          stop_loss: d.trade_plan?.stop_loss,
+          sector: f.sector || d.fundamentals?.sector || "Global Markets",
+          div_yield: d.fundamentals?.dividend_yield_pct ?? f.dividend_yield_pct ?? 0,
+          action: d.trade_plan?.action,
+          earnings_info: d.earnings_info || null,
+          options: opt || null,
+          live_news_mood: nSum?.overall_mood || null,
+          has_catalyst: hasCatalyst,
+          top_headline: nSum?.top_headline || null,
+        };
+      } catch (_) {
+        return null;
+      }
+    })),
+  ]);
+  return { updated_at: new Date().toISOString(), fx, items: rows.filter(Boolean) };
+}
+
+const SYNC_STORE = new Map<string, { ts: number; data: any }>();
+async function handleSync(codeParam: string | null, method: string, bodyText?: string) {
+  if (method === "POST") {
+    if (!bodyText || bodyText.length > 65_536) throw new Error("Sync payload invalid or too large");
+    const parsed = JSON.parse(bodyText);
+    const reqCode = String(parsed?.code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = reqCode.length >= 4 && reqCode.length <= 12 ? reqCode : "MP";
+    if (code === "MP") {
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    if (SYNC_STORE.size >= 500) {
+      const oldestKey = SYNC_STORE.keys().next().value;
+      if (oldestKey) SYNC_STORE.delete(oldestKey);
+    }
+    const payload = {
+      watchlist: Array.isArray(parsed?.watchlist) ? parsed.watchlist.slice(0, 80) : [],
+      activeTrades: Array.isArray(parsed?.activeTrades) ? parsed.activeTrades.slice(0, 80) : [],
+      currency: parsed?.currency === "CAD" ? "CAD" : "USD",
+      budget: Number(parsed?.budget) || 2500,
+      notes: parsed?.notes && typeof parsed.notes === "object" ? parsed.notes : {},
+      folders: Array.isArray(parsed?.folders) ? parsed.folders.slice(0, 20) : ["Long-Term", "Dividends", "Waiting for Dip"],
+      folderMap: parsed?.folderMap && typeof parsed.folderMap === "object" ? parsed.folderMap : {},
+      alertRules: Array.isArray(parsed?.alertRules) ? parsed.alertRules.slice(0, 40) : [],
+      savedAt: new Date().toISOString(),
+    };
+    SYNC_STORE.set(code, { ts: Date.now(), data: payload });
+    return { ok: true, code, savedAt: payload.savedAt };
+  }
+  const code = String(codeParam || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const hit = code ? SYNC_STORE.get(code) : null;
+  if (!hit) throw new Error(`NOT_FOUND:${code || "SYNC"}`);
+  return { ok: true, code, data: hit.data };
+}
+
+async function handleFx(bypass = false) {
+  return fetchFxRate(bypass);
+}
+
+const SECTOR_DEFS = "ETFS|ETFs & Index Funds|ETFs;TECH|Technology & AI|Tech & AI;FIN|Banks & Finance|Banks & Finance;ENERGY|Energy, Oil & Gas|Energy & Oil;HEALTH|Healthcare & Biotech|Healthcare;CONSUMER|Consumer & Retail|Consumer;IND|Industrials & Rail|Industrials;MAT|Gold, Mining & Materials|Gold & Mining;UTIL_REIT|Utilities, Telecom & REITs|Utilities & REITs".split(";").map((x) => { const [key, label, short] = x.split("|"); return { key, label, short }; });
+
+const EXCH_UNIVERSE: Record<string, { label: string; note: string; sectors: Record<string, string> }> = {
+  NASDAQ: {
+    label: "NASDAQ", note: "US Tech, Growth & ETFs (USD)",
+    sectors: {
+      ETFS: "QQQ,QQQM,SOXX,SMH,TLT,BND,JEPQ,IBIT,VXUS,BNDX",
+      TECH: "NVDA,AAPL,MSFT,GOOGL,META,AVGO,AMD,ADBE,CSCO,NFLX",
+      FIN: "COIN,PYPL,HOOD,NDAQ,HBAN,CINF,ACGL,TROW,SOFI,IBKR",
+      ENERGY: "FANG,BKR,APA,CHRD,VNOM,ENPH,FSLR,CEG,EXE,CLNE",
+      HEALTH: "ISRG,AMGN,GILD,VRTX,REGN,DXCM,IDXX,BIIB,ILMN,MRNA",
+      CONSUMER: "AMZN,COST,TSLA,PEP,SBUX,BKNG,MAR,MDLZ,MNST,ORLY",
+      IND: "HON,CSX,CTAS,PCAR,ODFL,FAST,AXON,CPRT,VRSK,JBHT",
+      MAT: "LIN,STLD,RGLD,IOSP,SSRM,USLM,HWKN,KALU,UFPI,CENX",
+      UTIL_REIT: "AEP,EXC,XEL,LNT,EVRG,EQIX,SBAC,REG,GLPI,TMUS",
+    },
+  },
+  TSX: {
+    label: "Toronto (TSX)", note: "Canadian Blue-Chips & CAD ETFs",
+    sectors: {
+      ETFS: "XIU.TO,XIC.TO,VFV.TO,XEQT.TO,VEQT.TO,ZEB.TO,VDY.TO,XEI.TO,ZDV.TO,CASH.TO",
+      TECH: "SHOP.TO,CSU.TO,CLS.TO,GIB-A.TO,OTEX.TO,DSG.TO,KXS.TO,LSPD.TO,BB.TO,ENGH.TO",
+      FIN: "RY.TO,TD.TO,BMO.TO,BNS.TO,CM.TO,NA.TO,BN.TO,BAM.TO,MFC.TO,SLF.TO",
+      ENERGY: "ENB.TO,CNQ.TO,SU.TO,TRP.TO,IMO.TO,CVE.TO,PPL.TO,TOU.TO,ARX.TO,KEY.TO",
+      HEALTH: "SIA.TO,CSH-UN.TO,WELL.TO,DR.TO,BHC.TO,TLRY.TO,HLS.TO,EXE.TO,VHI.TO,GUD.TO",
+      CONSUMER: "ATD.TO,L.TO,DOL.TO,QSR.TO,MRU.TO,EMP-A.TO,WN.TO,CTC-A.TO,GIL.TO,ATZ.TO",
+      IND: "CNR.TO,CP.TO,WSP.TO,TFII.TO,TIH.TO,STN.TO,ATRL.TO,CAE.TO,BBD-B.TO,AC.TO",
+      MAT: "AEM.TO,ABX.TO,FNV.TO,WPM.TO,K.TO,NTR.TO,TECK-B.TO,CCO.TO,AGI.TO,FM.TO",
+      UTIL_REIT: "FTS.TO,EMA.TO,H.TO,CU.TO,T.TO,BCE.TO,RCI-B.TO,REI-UN.TO,CAR-UN.TO,SRU-UN.TO",
+    },
+  },
+  NYSE: {
+    label: "New York (NYSE)", note: "US Blue-Chips & ETFs (USD)",
+    sectors: {
+      ETFS: "SPY,VOO,VTI,IVV,DIA,IWM,XLF,XLE,GLD,SCHD",
+      TECH: "TSM,ORCL,CRM,IBM,NOW,SAP,UBER,ANET,ACN,SNOW",
+      FIN: "JPM,BRK-B,V,MA,BAC,GS,MS,WFC,AXP,BLK",
+      ENERGY: "XOM,CVX,COP,SLB,EOG,OXY,MPC,PSX,VLO,KMI",
+      HEALTH: "LLY,UNH,JNJ,ABBV,MRK,TMO,ABT,PFE,BMY,SYK",
+      CONSUMER: "HD,PG,KO,MCD,LOW,NKE,TGT,TJX,PM,MO",
+      IND: "GE,CAT,RTX,LMT,UNP,BA,DE,ETN,UPS,WM",
+      MAT: "NEM,FCX,SCCO,APD,SHW,ECL,NUE,CLF,RIO,BHP",
+      UTIL_REIT: "O,NEE,SO,DUK,PLD,AMT,PSA,VZ,T,SPG",
+    },
+  },
+};
+
+const secCache = new Map<string, { ts: number; data: any }>();
+
+async function scanSectorSym(sym: string, ex: string, sec: string, bypass = false) {
+  const ck = `${sym}|${ex}|${sec}`, hit = secCache.get(ck);
+  if (!bypass && hit && Date.now() - hit.ts < 60000) return hit.data;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  try {
+    const row: any = await fetchYahooChartRaw(sym, "2y", "1d", true);
+    const m = row?.meta, q = row?.indicators?.quote?.[0];
+    const num = (a: any[]) => (a || []).filter((v) => typeof v === "number" && isFinite(v));
+    const cl = num(q?.close), lo = num(q?.low);
+    if (!m || cl.length < 20) return null;
+    const px = typeof m.regularMarketPrice === "number" ? m.regularMarketPrice : cl[cl.length - 1];
+    const prev = typeof m.previousClose === "number" && m.previousClose > 0 ? m.previousClose : (cl.length >= 2 ? cl[cl.length - 2] : px);
+    const chg = typeof m.regularMarketChangePercent === "number" && isFinite(m.regularMarketChangePercent) ? m.regularMarketChangePercent : (prev > 0 ? ((px - prev) / prev) * 100 : 0);
+    const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+    const sma20 = avg(cl.slice(-20)), sma50 = avg(cl.slice(-Math.min(50, cl.length)));
+    let g = 0, l = 0;
+    for (let i = Math.max(1, cl.length - 14); i < cl.length; i++) { const d = cl[i] - cl[i - 1]; if (d > 0) g += d; else l -= d; }
+    const rsi = l === 0 ? 75 : Math.max(5, Math.min(95, 100 - 100 / (1 + g / l)));
+    const sup = Math.min(...(lo.length >= 20 ? lo : cl).slice(-20));
+    const dSum = Object.values(row?.events?.dividends || {}).filter((d: any) => d?.amount > 0 && d.date >= Date.now() / 1000 - 31968000).reduce((s: number, d: any) => s + Number(d.amount || 0), 0);
+    const dy = px > 0 && dSum > 0 ? Math.min(25, r2((dSum / px) * 100)) : 0;
+    const risky = /^(TQQQ|SQQQ|SOXL|SOXS|UVXY|TSLL|NVDL|SPXL|SPXS|UPRO)$/.test(sym);
+    const sc = Math.max(25, Math.min(risky ? 30 : 96, Math.round(55 + (px > sma50 ? 12 : -6) + (px > sma20 ? 5 : 0) + (rsi < 33 ? 15 : rsi <= 54 ? 10 : rsi > 72 ? -9 : 0) + (dy >= 3.5 ? 10 : dy >= 1.5 ? 5 : 0) + (sup > 0 && (px - sup) / sup < 0.045 ? 8 : 0) + (chg > 1.5 && px > sma50 ? 3 : 0))));
+    const sig = risky ? "HIGH RISK" : rsi > 72 ? "WAIT FOR DIP" : sc >= 76 ? "BUY NOW" : sc >= 60 ? "BUY SLOWLY" : "HOLD";
+    const bLo = r2(Math.min(px * 0.99, sup)), secObj = SECTOR_DEFS.find((s) => s.key === sec) || SECTOR_DEFS[0];
+    const out = {
+      symbol: sym, name: String(m.shortName || m.longName || sym), exchange: ex, sector: sec, sector_label: secObj.label,
+      native_currency: sym.endsWith(".TO") || m.currency === "CAD" ? "CAD" : "USD",
+      price: r2(px), change_pct: r2(chg), rsi: Math.round(rsi), support_20d: r2(sup), buy_low: bLo,
+      buy_high: Math.max(bLo, r2(Math.min(px, Math.max(bLo * 1.02, sma20 * 0.995)))),
+      div_yield: dy, conviction_score: sc, signal: sig,
+      reason_plain: risky ? "Leveraged fund. Very risky, not for beginners." : `${secObj.short}: ${px > sma50 ? "uptrend" : "below 50D avg"}, ${rsi < 35 ? "on sale (low RSI)" : rsi > 70 ? "running hot" : "steady"}${dy >= 2 ? ` + ${dy}%/yr` : ""}.`,
+    };
+    secCache.set(ck, { ts: Date.now(), data: out });
+    return out;
+  } catch {}
+  return null;
+}
+
+async function handleSectorTop(exchange = "NASDAQ", sector = "TECH", sort = "score", q = "", limit = 10, bypass = false) {
+  const exP = String(exchange || "NASDAQ").toUpperCase(), secP = String(sector || "TECH").toUpperCase();
+  const sortP = String(sort || "score").toLowerCase(), query = String(q || "").trim().toLowerCase();
+  const exKeys = exP === "ALL" ? ["NASDAQ", "TSX", "NYSE"] : [EXCH_UNIVERSE[exP] ? exP : "NASDAQ"];
+  const hits = query && secP === "ALL" ? SECTOR_DEFS.filter((s) => s.label.toLowerCase().includes(query)).map((s) => s.key) : [];
+  const secKeys = secP === "ALL" ? (hits.length ? hits.concat(SECTOR_DEFS.map((s) => s.key).filter((k) => !hits.includes(k))) : SECTOR_DEFS.map((s) => s.key)) : [SECTOR_DEFS.some((s) => s.key === secP) ? secP : "ETFS"];
+  const per = secP === "ALL" ? (hits.length ? 8 : exKeys.length > 1 ? 2 : 3) : 20;
+  const targets: { sym: string; ex: string; sec: string }[] = [], seen = new Set<string>();
+  for (const ek of exKeys) for (const sk of secKeys) {
+    const syms = (EXCH_UNIVERSE[ek].sectors[sk] || "").split(",").filter(Boolean);
+    for (const s of (query ? syms.filter((x) => x.toLowerCase().includes(query)).concat(syms).slice(0, secP === "ALL" ? 4 : 20) : syms.slice(0, per))) {
+      if (!seen.has(s)) { seen.add(s); targets.push({ sym: s, ex: ek, sec: sk }); }
+    }
+  }
+  if (query && /^[a-z0-9.-]{1,10}$/i.test(query) && !seen.has(query.toUpperCase())) targets.unshift({ sym: query.toUpperCase(), ex: query.toUpperCase().endsWith(".TO") ? "TSX" : exKeys[0], sec: secKeys[0] });
+  const fx = await handleFx(bypass), capped = targets.slice(0, 42), scanned: any[] = [];
+  for (let i = 0; i < capped.length; i += 14) for (const it of await Promise.all(capped.slice(i, i + 14).map((t) => scanSectorSym(t.sym, t.ex, t.sec, bypass)))) if (it) scanned.push(it);
+  const filtered = query ? scanned.filter((it) => `${it.symbol} ${it.name} ${it.sector_label} ${it.exchange} ${it.reason_plain}`.toLowerCase().includes(query)) : scanned;
+  filtered.sort((a, b) => sortP === "dividend" ? (b.div_yield - a.div_yield) || (b.conviction_score - a.conviction_score) : sortP === "dip" ? (a.rsi - b.rsi) || (b.conviction_score - a.conviction_score) : sortP === "gainers" ? (b.change_pct - a.change_pct) || (b.conviction_score - a.conviction_score) : (b.conviction_score - a.conviction_score) || (b.change_pct - a.change_pct));
+  const maxOut = Math.max(1, Math.min(30, Number(limit) || (exKeys.length === 1 && secKeys.length === 1 ? 10 : 24)));
+  return {
+    updated_at: new Date().toISOString(), fx, exchange: exP, sector: secP, sort: sortP,
+    categories: SECTOR_DEFS.map((s) => ({ ...s, count: exKeys.reduce((sum, ek) => sum + (EXCH_UNIVERSE[ek].sectors[s.key]?.split(",").filter(Boolean).length || 0), 0) })),
+    items: filtered.slice(0, maxOut),
+  };
+}
+
+const searchCache = new Map<string, { ts: number; data: any }>();
+const SEC_KW: Record<string, string> = {
+  ETFS: "etf index fund basket vanguard ishares qqq spy vfv",
+  TECH: "tech technology ai chip semiconductor software cloud",
+  FIN: "bank banks finance financial insurance card payment",
+  ENERGY: "energy oil gas pipeline power solar",
+  HEALTH: "health healthcare pharma biotech medical drug",
+  CONSUMER: "consumer retail food grocery auto",
+  IND: "industrial industrials rail defense aerospace",
+  MAT: "gold mining materials silver copper steel",
+  UTIL_REIT: "utility utilities reit telecom wireless dividend",
+};
+const CURATED_SYM: Record<string, { ex: string; sec: string; secLabel: string }> = {};
+for (const ek of Object.keys(EXCH_UNIVERSE)) {
+  for (const sk of Object.keys(EXCH_UNIVERSE[ek].sectors)) {
+    const sl = SECTOR_DEFS.find((s) => s.key === sk)?.short || sk;
+    for (const sym of EXCH_UNIVERSE[ek].sectors[sk].split(",").filter(Boolean)) CURATED_SYM[sym] = { ex: ek, sec: sk, secLabel: sl };
+  }
+}
+
+async function handleSearch(qParam = "") {
+  const q = String(qParam || "").trim(), ql = q.toLowerCase();
+  const sectors = SECTOR_DEFS.filter((s) => !ql || `${s.key} ${s.short} ${s.label} ${SEC_KW[s.key] || ""}`.toLowerCase().includes(ql)).map((s) => ({
+    key: s.key, short: s.short, label: s.label,
+    count: Object.keys(EXCH_UNIVERSE).reduce((sum, ek) => sum + (EXCH_UNIVERSE[ek].sectors[s.key]?.split(",").filter(Boolean).length || 0), 0),
+  }));
+  if (!ql) {
+    return {
+      q: "", sectors,
+      quotes: [
+        { symbol: "NVDA", name: "NVIDIA Corporation", exchange: "NASDAQ", type: "EQUITY", sector: "Tech & AI" },
+        { symbol: "AAPL", name: "Apple Inc.", exchange: "NASDAQ", type: "EQUITY", sector: "Tech & AI" },
+        { symbol: "RY.TO", name: "Royal Bank of Canada", exchange: "TSX", type: "EQUITY", sector: "Banks & Finance" },
+        { symbol: "ENB.TO", name: "Enbridge Inc.", exchange: "TSX", type: "EQUITY", sector: "Energy & Oil" },
+        { symbol: "VFV.TO", name: "Vanguard S&P 500 Index ETF", exchange: "TSX", type: "ETF", sector: "ETFs" },
+        { symbol: "BTC-USD", name: "Bitcoin USD", exchange: "Crypto", type: "CRYPTOCURRENCY", sector: "Crypto" },
+      ],
+    };
+  }
+  const hit = searchCache.get(ql);
+  if (hit && Date.now() - hit.ts < 300000) return { q, sectors, quotes: hit.data };
+  let quotes: any[] = [];
+  try {
+    const res = await fetch(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.ok) {
+      const j: any = await res.json();
+      quotes = (j?.quotes || [])
+        .filter((x: any) => x?.symbol && /^(EQUITY|ETF|CRYPTOCURRENCY|FUTURE|INDEX)$/.test(String(x.quoteType || "")))
+        .slice(0, 8)
+        .map((x: any) => {
+          const sym = String(x.symbol), cur = CURATED_SYM[sym];
+          return {
+            symbol: sym,
+            name: String(x.longname || x.shortname || sym),
+            exchange: cur?.ex || String(x.exchDisp || x.exchange || ""),
+            type: String(x.quoteType || "EQUITY"),
+            sector: cur?.secLabel || String(x.sectorDisp || x.sector || ""),
+          };
+        });
+    }
+  } catch {}
+  searchCache.set(ql, { ts: Date.now(), data: quotes });
+  return { q, sectors, quotes };
+}
+
+const EM_REGIONS: Record<string, { label: string; badge: string; tip: string; risk: string; etfs: { sym: string; why: string }[]; stocks: { sym: string; why: string }[] }> = {
+  BROAD_EM: {
+    label: "Broad Emerging Markets", badge: "All-in-One",
+    tip: "Easiest starter exposure: one ETF holds 1,000+ companies across India, Taiwan, China, Korea, and Brazil.",
+    risk: "Swings more than S&P 500; currency shifts vs USD/CAD affect returns.",
+    etfs: [
+      { sym: "VWO", why: "Low-cost Vanguard EM ETF (0.08% fee)" },
+      { sym: "IEMG", why: "iShares Core MSCI Emerging Markets ETF" },
+      { sym: "EEM", why: "Most liquid EM benchmark ETF" },
+      { sym: "XEM.TO", why: "Canadian-listed CAD Emerging Markets ETF (TSX)" },
+      { sym: "ZEM.TO", why: "BMO MSCI Emerging Markets Index ETF (TSX)" },
+    ],
+    stocks: [],
+  },
+  INDIA: {
+    label: "India", badge: "Fastest Major Growth",
+    tip: "Strong domestic banking, IT outsourcing, and digital consumer growth.",
+    risk: "Higher valuations; Indian rupee sensitivity.",
+    etfs: [
+      { sym: "INDA", why: "iShares MSCI India Large-Cap ETF" },
+      { sym: "SMIN", why: "iShares India Small-Cap Growth ETF" },
+      { sym: "EPI", why: "WisdomTree India Earnings ETF" },
+      { sym: "XID.TO", why: "iShares India Index ETF in CAD (TSX)" },
+    ],
+    stocks: [
+      { sym: "HDB", why: "HDFC Bank — India's largest private bank (ADR)" },
+      { sym: "IBN", why: "ICICI Bank — fast-growing retail & corporate bank (ADR)" },
+      { sym: "INFY", why: "Infosys — global IT & AI services leader + dividend" },
+      { sym: "RDY", why: "Dr. Reddy's Labs — major pharma exporter (ADR)" },
+    ],
+  },
+  CHINA: {
+    label: "China & Hong Kong", badge: "Deep Value / Stimulus",
+    tip: "Cheap valuations and big tech buybacks; sensitive to Beijing stimulus news.",
+    risk: "Policy/tariff headlines can cause sharp 5-10% swings.",
+    etfs: [
+      { sym: "MCHI", why: "Broad iShares MSCI China ETF" },
+      { sym: "KWEB", why: "China Internet & E-Commerce ETF" },
+      { sym: "FXI", why: "China Large-Cap 50 ETF" },
+      { sym: "XCH.TO", why: "iShares China Index ETF in CAD (TSX)" },
+    ],
+    stocks: [
+      { sym: "BABA", why: "Alibaba — e-commerce + cloud, big buybacks (ADR)" },
+      { sym: "PDD", why: "PDD Holdings (Temu/Pinduoduo) — rapid growth" },
+      { sym: "JD", why: "JD.com — logistics & retail value play (ADR)" },
+      { sym: "BIDU", why: "Baidu — search, cloud & autonomous driving (ADR)" },
+    ],
+  },
+  TAIWAN_KR: {
+    label: "Taiwan & South Korea", badge: "AI Chips & Memory",
+    tip: "Backbone of global AI chips, foundries, and memory semiconductors.",
+    risk: "Semiconductor cycle & geopolitical headlines.",
+    etfs: [
+      { sym: "EWT", why: "iShares MSCI Taiwan ETF (heavy TSMC weight)" },
+      { sym: "EWY", why: "iShares MSCI South Korea ETF (Samsung/SK Hynix)" },
+      { sym: "SMH", why: "Global Semiconductor ETF w/ major Taiwan exposure" },
+    ],
+    stocks: [
+      { sym: "TSM", why: "TSMC — world's #1 AI chip manufacturer (ADR)" },
+      { sym: "UMC", why: "United Microelectronics — high-dividend chip foundry" },
+      { sym: "ASX", why: "ASE Technology — global chip packaging leader" },
+      { sym: "KB", why: "KB Financial — top Korean bank w/ dividend (ADR)" },
+    ],
+  },
+  BRAZIL: {
+    label: "Brazil", badge: "High Dividends & Commodities",
+    tip: "Resource-rich economy (oil, iron ore, agriculture) with high dividend yields.",
+    risk: "Real currency swings & local interest-rate shifts.",
+    etfs: [
+      { sym: "EWZ", why: "iShares MSCI Brazil ETF — high dividend yield" },
+      { sym: "EWZS", why: "iShares MSCI Brazil Small-Cap ETF" },
+    ],
+    stocks: [
+      { sym: "NU", why: "Nu Holdings (Nubank) — massive Latin fintech growth" },
+      { sym: "VALE", why: "Vale — global iron ore & copper giant + big dividend" },
+      { sym: "PBR", why: "Petrobras — major oil producer with high yield (ADR)" },
+      { sym: "ITUB", why: "Itau Unibanco — Brazil's largest private bank (ADR)" },
+    ],
+  },
+  LATAM_SEA: {
+    label: "Mexico & Southeast Asia", badge: "Nearshoring & Young Demographics",
+    tip: "Supply-chain winners (Mexico) and fast-growing digital economies (SEA).",
+    risk: "Smaller market liquidity; US trade policy sensitivity.",
+    etfs: [
+      { sym: "EWW", why: "iShares MSCI Mexico ETF — nearshoring beneficiary" },
+      { sym: "ILF", why: "iShares Latin America 40 ETF" },
+      { sym: "THD", why: "iShares MSCI Thailand ETF" },
+      { sym: "EIDO", why: "iShares MSCI Indonesia ETF" },
+    ],
+    stocks: [
+      { sym: "MELI", why: "MercadoLibre — Latin America's Amazon + fintech" },
+      { sym: "SE", why: "Sea Limited — Southeast Asia e-commerce & gaming" },
+      { sym: "GRAB", why: "Grab Holdings — Southeast Asia super-app" },
+      { sym: "AMX", why: "America Movil — LatAm telecom giant (ADR)" },
+    ],
+  },
+};
+
+async function handleEmergingMarkets(region = "ALL", assetType = "ALL", sort = "score", q = "", bypass = false) {
+  const regP = String(region || "ALL").toUpperCase();
+  const typeP = String(assetType || "ALL").toUpperCase();
+  const sortP = String(sort || "score").toLowerCase();
+  const ql = String(q || "").trim().toLowerCase();
+  const regKeys = regP !== "ALL" && EM_REGIONS[regP] ? [regP] : Object.keys(EM_REGIONS);
+  const targets: { sym: string; reg: string; regLabel: string; kind: "ETF" | "STOCK"; why: string }[] = [];
+  const seen = new Set<string>();
+  for (const rk of regKeys) {
+    const r = EM_REGIONS[rk];
+    if (typeP === "ALL" || typeP === "ETF") {
+      for (const e of r.etfs) if (!seen.has(e.sym)) { seen.add(e.sym); targets.push({ sym: e.sym, reg: rk, regLabel: r.label, kind: "ETF", why: e.why }); }
+    }
+    if (typeP === "ALL" || typeP === "STOCK") {
+      for (const s of r.stocks) if (!seen.has(s.sym)) { seen.add(s.sym); targets.push({ sym: s.sym, reg: rk, regLabel: r.label, kind: "STOCK", why: s.why }); }
+    }
+  }
+  const fx = await handleFx(bypass);
+  const scanned: any[] = [];
+  for (let i = 0; i < targets.length; i += 12) {
+    const batch = targets.slice(i, i + 12);
+    const res = await Promise.all(batch.map(async (t) => {
+      const it = await scanSectorSym(t.sym, t.regLabel, "ETFS", bypass);
+      if (!it) return null;
+      return { ...it, em_region: t.reg, em_region_label: t.regLabel, asset_kind: t.kind, exposure_note: t.why };
+    }));
+    for (const r of res) if (r) scanned.push(r);
+  }
+  const filtered = ql ? scanned.filter((it) => `${it.symbol} ${it.name} ${it.em_region_label} ${it.exposure_note} ${it.asset_kind}`.toLowerCase().includes(ql)) : scanned;
+  filtered.sort((a, b) => sortP === "dividend" ? (b.div_yield - a.div_yield) || (b.conviction_score - a.conviction_score) : sortP === "dip" ? (a.rsi - b.rsi) || (b.conviction_score - a.conviction_score) : sortP === "gainers" ? (b.change_pct - a.change_pct) || (b.conviction_score - a.conviction_score) : (b.conviction_score - a.conviction_score) || (b.change_pct - a.change_pct));
+  return {
+    updated_at: new Date().toISOString(), fx, region: regP, assetType: typeP,
+    regions: Object.entries(EM_REGIONS).map(([key, v]) => ({ key, label: v.label, badge: v.badge, tip: v.tip, risk: v.risk, count: v.etfs.length + v.stocks.length })),
+    items: filtered,
+  };
+}
+
+const ALERT_STORE = new Map<string, { rules: any[]; webhookUrl?: string; tgBotToken?: string; tgChatId?: string; updatedAt: string }>();
+
+async function deliverWebhookAlert(cfg: { webhookUrl?: string; tgBotToken?: string; tgChatId?: string }, title: string, body: string) {
+  const sent: string[] = [];
+  if (cfg.tgBotToken && cfg.tgChatId) {
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(cfg.tgBotToken)}/sendMessage`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: cfg.tgChatId, text: `${title}\n${body}` }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) sent.push("Telegram");
+    } catch {}
+  }
+  if (cfg.webhookUrl && /^https?:\/\//i.test(cfg.webhookUrl)) {
+    try {
+      const res = await fetch(cfg.webhookUrl, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: `**${title}**\n${body}`, text: `${title}\n${body}`, title, message: body }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) sent.push("Webhook");
+    } catch {}
+  }
+  return sent;
+}
+
+async function evaluateAlertRulesForEntry(entry: { rules: any[]; webhookUrl?: string; tgBotToken?: string; tgChatId?: string }) {
+  const active = (entry.rules || []).filter((r) => r && r.enabled !== false && !r.triggeredAt);
+  if (!active.length) return [];
+  const syms = [...new Set(active.map((r) => String(r.symbol || "").toUpperCase()).filter(Boolean))].slice(0, 15);
+  const triggered: any[] = [];
+  await Promise.all(syms.map(async (sym) => {
+    try {
+      const it = await scanSectorSym(sym, sym.endsWith(".TO") ? "TSX" : "US", "ETFS", false);
+      if (!it || !(it.price > 0)) return;
+      for (const r of active) {
+        if (String(r.symbol).toUpperCase() !== sym) continue;
+        const tgt = Number(r.targetPrice || 0);
+        let hit = false;
+        let reason = "";
+        if (r.condition === "BELOW" && tgt > 0 && it.price <= tgt) { hit = true; reason = `dropped to ${it.price} (<= ${tgt})`; }
+        else if (r.condition === "ABOVE" && tgt > 0 && it.price >= tgt) { hit = true; reason = `rose to ${it.price} (>= ${tgt})`; }
+        else if (r.condition === "BUYZONE" && it.buy_high > 0 && it.price <= it.buy_high) { hit = true; reason = `entered Buy Zone (${it.price} <= ${it.buy_high})`; }
+        if (hit) {
+          r.triggeredAt = new Date().toISOString();
+          r.triggeredPrice = it.price;
+          const title = `MarketPulse Alert: ${sym}`;
+          const msg = `${sym} (${it.name}) ${reason}. Signal: ${it.signal}, Safety: ${it.conviction_score}/100.`;
+          const channels = await deliverWebhookAlert(entry, title, msg);
+          triggered.push({ id: r.id, symbol: sym, price: it.price, message: msg, channels, triggeredAt: r.triggeredAt });
+        }
+      }
+    } catch {}
+  }));
+  return triggered;
+}
+
+async function handleAlerts(codeParam: string | null, method: string, bodyText?: string, action = "") {
+  const code = String(codeParam || "LOCAL").trim().toUpperCase().replace(/[^A-Z0-9]/g, "") || "LOCAL";
+  if (method === "POST") {
+    const parsed = bodyText ? JSON.parse(bodyText) : {};
+    if (action === "test") {
+      const sent = await deliverWebhookAlert({ webhookUrl: parsed.webhookUrl, tgBotToken: parsed.tgBotToken, tgChatId: parsed.tgChatId }, "MarketPulse Test Alert", "Your background price alert connection is working!");
+      return { ok: true, sent };
+    }
+    const existing = ALERT_STORE.get(code) || { rules: [], updatedAt: new Date().toISOString() };
+    const entry = {
+      rules: Array.isArray(parsed.rules) ? parsed.rules.slice(0, 40) : existing.rules,
+      webhookUrl: typeof parsed.webhookUrl === "string" ? parsed.webhookUrl.trim() : existing.webhookUrl,
+      tgBotToken: typeof parsed.tgBotToken === "string" ? parsed.tgBotToken.trim() : existing.tgBotToken,
+      tgChatId: typeof parsed.tgChatId === "string" ? parsed.tgChatId.trim() : existing.tgChatId,
+      updatedAt: new Date().toISOString(),
+    };
+    ALERT_STORE.set(code, entry);
+    const triggered = await evaluateAlertRulesForEntry(entry);
+    return { ok: true, code, rules: entry.rules, triggered };
+  }
+  const entry = ALERT_STORE.get(code) || { rules: [], updatedAt: new Date().toISOString() };
+  const triggered = action === "check" ? await evaluateAlertRulesForEntry(entry) : [];
+  return { ok: true, code, rules: entry.rules, hasWebhook: Boolean(entry.webhookUrl), hasTelegram: Boolean(entry.tgBotToken && entry.tgChatId), triggered };
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleAlerts };
