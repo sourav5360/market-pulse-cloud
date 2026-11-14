@@ -1,0 +1,13 @@
+name: Keep Render Awake
+
+on:
+  schedule:
+    - cron: "*/14 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping MarketPulse Render health endpoint
+        run: curl -fsS --max-time 30 https://market-pulse-cloud.onrender.com/health

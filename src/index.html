@@ -315,7 +315,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <h2 id="a-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Loading...</h2>
                 <span id="tp-action" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold up-pill">--</span>
-                <span id="cl-score" class="num px-2.5 py-0.5 rounded-full text-xs font-bold bl-pill">Safety: --/100</span>
+                <span class="inline-flex items-center gap-1"><span id="cl-score" class="num px-2.5 py-0.5 rounded-full text-xs font-bold bl-pill">Safety: --/100</span><button type="button" data-htip="Safety Score" title="Explain Safety Score" class="w-4 h-4 rounded-full bg-slate-200 hover:bg-[#1a73e8] hover:text-white text-[10px] font-extrabold text-slate-600 inline-flex items-center justify-center transition">?</button></span>
                 <span id="a-session" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold nt-pill">LIVE</span>
                 <span id="a-earnings-pill" class="hidden num px-2.5 py-0.5 rounded-full text-[10.5px] font-bold am-pill"></span>
               </div>
@@ -353,10 +353,10 @@
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div class="gf-soft p-3.5"><span class="text-slate-500 font-semibold block text-[11px]">Good Price to Buy</span><strong id="tp-buy-zone" class="num text-sm sm:text-base font-extrabold text-[#1a73e8] mt-1 block">$--</strong></div>
-          <div class="gf-soft p-3.5"><span class="text-slate-500 font-semibold block text-[11px]">1-Yr &amp; 3-Yr Outlook</span><strong id="tp-tp1" class="num text-sm sm:text-base font-extrabold text-[#137333] mt-1 block">$--</strong><span id="tp-tp2" class="num text-slate-500 block mt-0.5 text-[11px]">--</span></div>
-          <div class="gf-soft p-3.5"><span class="text-slate-500 font-semibold block text-[11px]">Safety Floor (Support)</span><strong id="tp-stop" class="num text-sm sm:text-base font-extrabold text-[#b06000] mt-1 block">$--</strong></div>
-          <div class="gf-soft p-3.5"><span class="text-slate-500 font-semibold block text-[11px]">Growth Outlook</span><strong id="tp-rr" class="num text-sm sm:text-base font-extrabold text-slate-900 mt-1 block">--</strong></div>
+          <div class="gf-soft p-3.5"><span class="text-slate-500 font-semibold inline-flex items-center gap-1 text-[11px]">Good Price to Buy <button type="button" data-htip="Buy Zone" title="Explain Good Price to Buy" class="w-4 h-4 rounded-full bg-slate-200 hover:bg-[#1a73e8] hover:text-white text-[10px] font-extrabold text-slate-600 inline-flex items-center justify-center transition">?</button></span><strong id="tp-buy-zone" class="num text-sm sm:text-base font-extrabold text-[#1a73e8] mt-1 block">$--</strong></div>
+          <div class="gf-soft p-3.5"><span class="text-slate-500 font-semibold inline-flex items-center gap-1 text-[11px]">1-Yr &amp; 3-Yr Outlook <button type="button" data-htip="1Y Target" title="Explain 1-Yr & 3-Yr Outlook" class="w-4 h-4 rounded-full bg-slate-200 hover:bg-[#1a73e8] hover:text-white text-[10px] font-extrabold text-slate-600 inline-flex items-center justify-center transition">?</button></span><strong id="tp-tp1" class="num text-sm sm:text-base font-extrabold text-[#137333] mt-1 block">$--</strong><span id="tp-tp2" class="num text-slate-500 block mt-0.5 text-[11px]">--</span></div>
+          <div class="gf-soft p-3.5"><span class="text-slate-500 font-semibold inline-flex items-center gap-1 text-[11px]">Safety Floor (Support) <button type="button" data-htip="Stop / Safety Floor" title="Explain Safety Floor" class="w-4 h-4 rounded-full bg-slate-200 hover:bg-[#1a73e8] hover:text-white text-[10px] font-extrabold text-slate-600 inline-flex items-center justify-center transition">?</button></span><strong id="tp-stop" class="num text-sm sm:text-base font-extrabold text-[#b06000] mt-1 block">$--</strong></div>
+          <div class="gf-soft p-3.5"><span class="text-slate-500 font-semibold inline-flex items-center gap-1 text-[11px]">Growth Outlook <button type="button" data-htip="Upside" title="Explain Growth Outlook" class="w-4 h-4 rounded-full bg-slate-200 hover:bg-[#1a73e8] hover:text-white text-[10px] font-extrabold text-slate-600 inline-flex items-center justify-center transition">?</button></span><strong id="tp-rr" class="num text-sm sm:text-base font-extrabold text-slate-900 mt-1 block">--</strong></div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -365,6 +365,7 @@
         </div>
 
         <div id="dd-dividend-box" class="hidden p-4 rounded-xl bg-[#f0f7ff] border border-blue-200 text-xs space-y-2.5"></div>
+        <div id="dd-sim-box" class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-xs space-y-3"></div>
       </div>
 
       <!-- GOOGLE / YAHOO STYLE CHART -->
@@ -589,12 +590,14 @@
         </div>
         <div id="pa-rules-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
         <details class="gf-soft p-3 text-xs">
-          <summary class="font-bold text-slate-700 cursor-pointer">Optional: Phone / Telegram / Discord Delivery Settings (Runs on Server Even When Tab is Closed)</summary>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 mt-3">
+          <summary class="font-bold text-slate-700 cursor-pointer">Optional: Phone Push (ntfy.sh) / Telegram / Discord Delivery Settings (Runs on Server Even When Tab is Closed)</summary>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3">
+            <input id="pa-ntfy-topic" type="text" placeholder="ntfy.sh Phone Topic (e.g. mp-alex-alerts)" class="gf-in w-full" />
             <input id="pa-webhook-url" type="url" placeholder="Discord or Slack Webhook URL (https://...)" class="gf-in w-full" />
             <input id="pa-tg-token" type="text" placeholder="Telegram Bot Token (optional)" class="gf-in w-full" />
             <input id="pa-tg-chat" type="text" placeholder="Telegram Chat ID (optional)" class="gf-in w-full" />
           </div>
+          <p class="text-[11px] text-slate-500 mt-2">Free iOS/Android push in 30 seconds: install the free <b>ntfy</b> app, subscribe to any secret topic name (like <code>mp-yourname-99</code>), and type the same topic above.</p>
           <div class="flex flex-wrap items-center gap-2 mt-2.5">
             <button id="pa-save-cfg-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-[#137333] text-white font-bold">Save Delivery Settings</button>
             <button id="pa-test-cfg-btn" type="button" class="px-3.5 py-1.5 rounded-full nt-pill font-bold">Send Test Message</button>
@@ -602,6 +605,9 @@
           </div>
         </details>
       </div>
+
+      <div id="wl-xray-box" class="gf-card p-5 space-y-3"></div>
+      <div id="wl-calendar-box" class="gf-card p-5 space-y-3"></div>
 
       <div id="sync-panel" class="gf-card p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -766,10 +772,41 @@
         </div>
       </div>
 
+      <div class="gf-card p-5 space-y-2 bg-gradient-to-r from-emerald-50/70 via-white to-blue-50/70 border-emerald-200">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-slate-900">Keep Render Free Tier Awake 24/7 (Zero Cold Starts)</h3>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold up-pill">Included in Repo</span>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">Render's free tier normally sleeps after 15 minutes of no traffic. A GitHub Actions workflow (<code>.github/workflows/keep-alive.yml</code>) is included in this project to ping <code>/health</code> every 14 minutes automatically. For extra reliability (GitHub cron can occasionally be delayed), you can also add a free 5-minute monitor on <b>UptimeRobot</b> or <b>cron-job.org</b> pointing to <code>https://market-pulse-cloud.onrender.com/health</code>.</p>
+      </div>
+
       <div id="help-cats" class="flex flex-wrap items-center gap-2"></div>
       <div id="help-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </div>
   </main>
+
+  <div id="help-tip-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="htip-cat" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#1967d2] uppercase tracking-wider">Parameter</span>
+          <h3 id="htip-title" class="text-base font-extrabold text-slate-900 mt-1">--</h3>
+        </div>
+        <button id="htip-close" type="button" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">&times;</button>
+      </div>
+      <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100 text-xs">
+        <div class="font-extrabold text-[#1967d2] uppercase tracking-wider text-[10px] mb-1">Like You're 5</div>
+        <p id="htip-eli5" class="text-slate-800 leading-relaxed">--</p>
+      </div>
+      <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100 text-xs">
+        <div class="font-extrabold text-[#137333] uppercase tracking-wider text-[10px] mb-1">How to Take Advantage</div>
+        <p id="htip-adv" class="text-slate-800 leading-relaxed">--</p>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button id="htip-open-help" type="button" class="text-xs font-bold text-[#1a73e8] hover:underline">Open Full Beginner Glossary &rarr;</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const SYM_ALIASES = {
@@ -1350,6 +1387,7 @@
         st.activeTrades.splice(parseInt(b.getAttribute("data-rmt"), 10), 1);
         safeSave("mp_at", st.activeTrades); renderPortfolio();
       });
+      renderPortfolioXrayAndCalendar();
     }
 
     function renderWatchlist() {
@@ -1459,6 +1497,7 @@
         safeSave("mp_at", st.activeTrades); safeSave("mp_wl", st.watchlist);
         renderPortfolio(); renderWatchlist(); renderAllPickSections(); showToast(`Moved ${sym} into My Holdings at ${fmtPx(lv, nCur)}`);
       });
+      renderPortfolioXrayAndCalendar();
     }
 
     async function handleManualWatchAdd(rawSym, rawTarget, rawNote, preserveIfExists = false) {
@@ -1967,7 +2006,169 @@
         { k: `${curPrefix()}${bNow.toLocaleString()} in 5 Yrs`, v: `${curPrefix()}${Math.round(bNow * Math.pow(1 + cagr5 / 100, 5)).toLocaleString()}` }
       ];
       document.getElementById("fund-grid").innerHTML = mList.map(m => `<div class="gf-soft p-2.5 text-xs"><span class="text-slate-500 block text-[10.5px]">${esc(m.k)}</span><strong class="num text-slate-900 font-bold mt-0.5 block">${esc(m.v)}</strong></div>`).join("");
+      renderWhatIfSim(d, nCur);
       if (st.tab === "deepdive") drawCharts();
+    }
+
+    function renderWhatIfSim(d, nCur) {
+      const box = document.getElementById("dd-sim-box");
+      if (!box || !d || !d.price) return;
+      const curAmt = Math.max(10, parseFloat(document.getElementById("sim-amt")?.value || st.simAmt || 1000) || 1000);
+      st.simAmt = curAmt;
+      const pxDisp = toDispMoney(d.price, nCur) || d.price;
+      const shares = pxDisp > 0 ? curAmt / pxDisp : 0;
+      const tp1 = d.trade_plan?.tp1_1y || d.fundamentals?.target_mean || d.price * 1.15;
+      const tp1Disp = toDispMoney(tp1, nCur) || tp1;
+      const est1YVal = shares * tp1Disp;
+      const est1YPnl = est1YVal - curAmt;
+      const est1YPct = curAmt > 0 ? (est1YPnl / curAmt) * 100 : 0;
+      const divYield = d.fundamentals?.dividend_yield_pct || 0;
+      const annDiv = curAmt * (divYield / 100);
+      const beta = d.fundamentals?.beta || 1.0;
+      const swing10 = curAmt * 0.10 * beta;
+      const isUS = nCur === "USD" && !String(d.symbol || "").includes("-USD");
+      const taxTip = isUS
+        ? (divYield > 0 ? `US dividend payer: RRSP avoids the 15% US dividend withholding tax; TFSA keeps capital gains 100% tax-free.` : `US growth stock: Great fit for TFSA (100% tax-free capital gains).`)
+        : (nCur === "CAD" ? `Canadian ticker: Ideal for TFSA or FHSA with zero foreign dividend withholding tax.` : `Crypto/Global asset: Check local TFSA eligibility (spot ETFs qualify; direct coins are taxable).`);
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-extrabold text-amber-900 text-xs uppercase tracking-wider">What-If Paper Simulator</span>
+            <p class="text-[11px] text-amber-800/80">See what investing in <b>${esc(d.symbol)}</b> today could look like before spending real cash.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-bold text-slate-600">${st.cur}:</span>
+            <input id="sim-amt" type="number" min="10" step="50" value="${curAmt}" class="gf-in num w-24 py-1 text-xs font-bold" />
+            ${[500, 1000, 5000, 10000].map(v => `<button type="button" data-simv="${v}" class="px-2 py-1 rounded-full text-[10.5px] font-bold ${curAmt === v ? 'bg-amber-600 text-white' : 'bg-white border border-amber-300 text-amber-900 hover:bg-amber-100'}">${v >= 1000 ? (v / 1000) + 'k' : v}</button>`).join("")}
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-white p-2.5 rounded-lg border border-amber-200"><span class="text-slate-500 block text-[10.5px]">Shares You'd Own</span><strong class="num text-sm font-extrabold text-slate-900">${shares.toFixed(shares < 1 ? 4 : 2)} sh</strong></div>
+          <div class="bg-white p-2.5 rounded-lg border border-amber-200"><span class="text-slate-500 block text-[10.5px]">1-Yr Target Value</span><strong class="num text-sm font-extrabold ${est1YPnl >= 0 ? 'text-[#137333]' : 'text-[#c5221f]'}">${st.cur === 'CAD' ? 'CA$' : '$'}${est1YVal.toFixed(0)} (${est1YPnl >= 0 ? '+' : ''}${est1YPct.toFixed(1)}%)</strong></div>
+          <div class="bg-white p-2.5 rounded-lg border border-amber-200"><span class="text-slate-500 block text-[10.5px]">Est. Yearly Dividends</span><strong class="num text-sm font-extrabold text-[#1967d2]">${st.cur === 'CAD' ? 'CA$' : '$'}${annDiv.toFixed(2)}/yr</strong><span class="block text-[10px] text-slate-400 num">${st.cur === 'CAD' ? 'CA$' : '$'}${(annDiv / 12).toFixed(2)}/mo</span></div>
+          <div class="bg-white p-2.5 rounded-lg border border-amber-200"><span class="text-slate-500 block text-[10.5px]">If Market Swings 10%</span><strong class="num text-sm font-extrabold text-amber-800">&plusmn;${st.cur === 'CAD' ? 'CA$' : '$'}${swing10.toFixed(0)}</strong><span class="block text-[10px] text-slate-400 num">Beta ${beta.toFixed(2)}</span></div>
+        </div>
+        <div class="text-[11px] text-amber-900 bg-white/80 px-3 py-2 rounded-lg border border-amber-200/80"><b>TFSA / RRSP Tip:</b> ${esc(taxTip)}</div>
+      `;
+      box.querySelector("#sim-amt")?.addEventListener("input", () => renderWhatIfSim(d, nCur));
+      box.querySelectorAll("[data-simv]").forEach(b => b.onclick = () => {
+        const inp = box.querySelector("#sim-amt");
+        if (inp) { inp.value = b.getAttribute("data-simv"); renderWhatIfSim(d, nCur); }
+      });
+    }
+
+    function renderPortfolioXrayAndCalendar() {
+      const xrayBox = document.getElementById("wl-xray-box");
+      const calBox = document.getElementById("wl-calendar-box");
+      const trades = st.activeTrades || [];
+      const watches = st.watchlist || [];
+      if (xrayBox) {
+        if (!trades.length) {
+          xrayBox.innerHTML = `<div class="flex items-center justify-between gap-2"><h3 class="text-base font-extrabold text-slate-900">Portfolio Diversification &amp; Risk X-Ray</h3><button type="button" data-htip="Beta" class="px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-bold text-slate-600">What is Beta? ?</button></div><p class="text-xs text-slate-500">Add at least 1 stock to <b>My Holdings</b> above to inspect your US/Canada split, sector balance, weighted Beta, and TFSA/RRSP tax tips.</p>`;
+        } else {
+          let totVal = 0, usVal = 0, caVal = 0, otherVal = 0, wBeta = 0, wSafety = 0, safeWt = 0, annDivTotal = 0, usTfsaDiv = 0;
+          const bySector = {}, bySym = [];
+          trades.forEach(t => {
+            const sym = normalizeSym(t.symbol), q = getLiveQuote(sym), nCur = inferNativeCur(sym, t.nativeCurrency || q?.native_currency);
+            const px = q?.price || t.buyPrice || 0;
+            const val = Math.max(0, (toDispMoney(px, nCur) || 0) * (t.shares || 0));
+            totVal += val;
+            if (sym.endsWith(".TO") || sym.endsWith(".V") || nCur === "CAD") caVal += val;
+            else if (sym.includes("-USD") || sym.includes("=F")) otherVal += val;
+            else usVal += val;
+            const sec = q?.sector || (sym.includes("-USD") ? "Crypto" : "Equities");
+            bySector[sec] = (bySector[sec] || 0) + val;
+            bySym.push({ sym, val });
+            const beta = q?.beta ?? q?.fundamentals?.beta ?? 1.0;
+            wBeta += val * beta;
+            const saf = q?.safety_score ?? q?.clarity_score;
+            if (saf != null) { wSafety += val * saf; safeWt += val; }
+            const dy = q?.dividend_yield_pct || 0;
+            const dCash = val * (dy / 100);
+            annDivTotal += dCash;
+            if (!sym.endsWith(".TO") && !sym.endsWith(".V") && nCur === "USD" && (t.acct || "TFSA") === "TFSA" && dy > 0) usTfsaDiv += dCash;
+          });
+          const avgBeta = totVal > 0 ? wBeta / totVal : 1;
+          const avgSafety = safeWt > 0 ? Math.round(wSafety / safeWt) : null;
+          bySym.sort((a, b) => b.val - a.val);
+          const topHolding = bySym[0], topPct = totVal > 0 && topHolding ? (topHolding.val / totVal) * 100 : 0;
+          const secEntries = Object.entries(bySector).sort((a, b) => b[1] - a[1]).slice(0, 4);
+          const usPct = totVal > 0 ? (usVal / totVal) * 100 : 0, caPct = totVal > 0 ? (caVal / totVal) * 100 : 0, othPct = Math.max(0, 100 - usPct - caPct);
+          xrayBox.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Portfolio Diversification &amp; Risk X-Ray</h3>
+                <p class="text-xs text-slate-500">Live health check across your ${trades.length} holding(s)</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 num">Portfolio Beta: ${avgBeta.toFixed(2)}</span>
+                ${avgSafety != null ? `<span class="px-2.5 py-1 rounded-full bl-pill num">Avg Safety: ${avgSafety}/100</span>` : ''}
+                <span class="px-2.5 py-1 rounded-full up-pill num">Est. Divs: ${st.cur === 'CAD' ? 'CA$' : '$'}${annDivTotal.toFixed(0)}/yr</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div class="gf-soft p-3.5 space-y-2">
+                <div class="font-bold text-slate-700">Country / Currency Exposure</div>
+                <div class="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-200">
+                  <div style="width:${usPct.toFixed(1)}%" class="bg-[#1a73e8]" title="US ${usPct.toFixed(0)}%"></div>
+                  <div style="width:${caPct.toFixed(1)}%" class="bg-[#137333]" title="Canada ${caPct.toFixed(0)}%"></div>
+                  <div style="width:${othPct.toFixed(1)}%" class="bg-amber-500" title="Crypto/Other ${othPct.toFixed(0)}%"></div>
+                </div>
+                <div class="flex flex-wrap gap-3 text-[11px] num text-slate-600">
+                  <span><b class="text-[#1a73e8]">US:</b> ${usPct.toFixed(0)}%</span>
+                  <span><b class="text-[#137333]">Canada:</b> ${caPct.toFixed(0)}%</span>
+                  <span><b class="text-amber-700">Crypto/Other:</b> ${othPct.toFixed(0)}%</span>
+                </div>
+              </div>
+              <div class="gf-soft p-3.5 space-y-2">
+                <div class="font-bold text-slate-700">Top Sectors &amp; Concentration</div>
+                <div class="flex flex-wrap gap-1.5">${secEntries.map(([s, v]) => `<span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold">${esc(s)} <b class="num">${totVal > 0 ? Math.round((v / totVal) * 100) : 0}%</b></span>`).join("")}</div>
+                ${topPct > 40 ? `<p class="text-[11px] text-[#b06000] font-semibold">Concentration Alert: <b>${esc(topHolding.sym)}</b> is ${topPct.toFixed(0)}% of your portfolio — consider balancing over time.</p>` : `<p class="text-[11px] text-[#137333] font-semibold">Healthy sizing: largest position (${esc(topHolding?.sym || '--')}) is ${topPct.toFixed(0)}%.</p>`}
+              </div>
+            </div>
+            ${usTfsaDiv > 0 ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11.5px] text-amber-900"><b>TFSA vs. RRSP Tip:</b> You have ~${st.cur === 'CAD' ? 'CA$' : '$'}${usTfsaDiv.toFixed(0)}/yr in US dividends inside a TFSA (subject to 15% US withholding tax). Holding US dividend payers in an <b>RRSP</b> saves that 15% tax!</div>` : ''}
+          `;
+        }
+      }
+      if (calBox) {
+        const seen = new Set();
+        const tracked = [];
+        [...trades.map(t => ({ sym: normalizeSym(t.symbol), src: "Holding", shares: t.shares || 0, nCur: t.nativeCurrency })), ...watches.map(w => ({ sym: normalizeSym(w.symbol), src: "Watchlist", shares: 0, nCur: w.nativeCurrency }))].forEach(x => {
+          if (!seen.has(x.sym)) { seen.add(x.sym); tracked.push(x); }
+        });
+        const earnRows = [], divRows = [];
+        tracked.forEach(x => {
+          const q = getLiveQuote(x.sym);
+          if (q?.earnings_info?.date && q.earnings_info.days_away != null && q.earnings_info.days_away >= -1 && q.earnings_info.days_away <= 90) {
+            earnRows.push({ sym: x.sym, src: x.src, date: q.earnings_info.date, days: q.earnings_info.days_away });
+          }
+          if (q?.dividend_yield_pct > 0) {
+            const px = toDispMoney(q.price || 0, inferNativeCur(x.sym, x.nCur || q.native_currency)) || 0;
+            const estAnnual = x.shares > 0 ? px * x.shares * (q.dividend_yield_pct / 100) : 0;
+            divRows.push({ sym: x.sym, src: x.src, yld: q.dividend_yield_pct, estAnnual });
+          }
+        });
+        earnRows.sort((a, b) => a.days - b.days);
+        divRows.sort((a, b) => b.estAnnual - a.estAnnual || b.yld - a.yld);
+        calBox.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Earnings &amp; Dividend Payday Calendar</h3>
+              <p class="text-xs text-slate-500">Upcoming report-card dates &amp; cash dividend payers across your holdings and watchlist</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="gf-soft p-3.5 space-y-2">
+              <div class="font-bold text-slate-700">Upcoming Earnings (Next 90 Days)</div>
+              ${earnRows.length ? earnRows.slice(0, 6).map(r => `<div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"><span class="font-bold text-slate-900">${esc(r.sym)} <span class="text-[10px] font-normal text-slate-400">(${r.src})</span></span><span class="num font-bold ${r.days <= 7 ? 'text-[#c5221f]' : 'text-[#b06000]'}">${esc(r.date)} &bull; ${r.days === 0 ? 'TODAY' : r.days + 'd'}</span></div>`).join("") : `<p class="text-[11px] text-slate-500">No earnings dates loaded yet — add holdings/watchlist tickers or refresh quotes.</p>`}
+            </div>
+            <div class="gf-soft p-3.5 space-y-2">
+              <div class="font-bold text-slate-700">Dividend Payers (${divRows.length})</div>
+              ${divRows.length ? divRows.slice(0, 6).map(r => `<div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"><span class="font-bold text-slate-900">${esc(r.sym)} <span class="text-[10px] font-normal text-slate-400">(${r.src})</span></span><span class="num font-bold text-[#137333]">${r.yld.toFixed(2)}%${r.estAnnual > 0 ? ` &bull; ~${st.cur === 'CAD' ? 'CA$' : '$'}${r.estAnnual.toFixed(0)}/yr` : ''}</span></div>`).join("") : `<p class="text-[11px] text-slate-500">No dividend-paying tickers in your tracked list yet.</p>`}
+            </div>
+          </div>
+        `;
+      }
     }
 
     async function loadAsset(sym = st.sym, per = st.period, fresh = false) {
@@ -2549,20 +2750,43 @@
         } catch (_) { showToast("Checked local rules."); }
       });
       document.getElementById("pa-save-cfg-btn")?.addEventListener("click", async () => {
-        const webhookUrl = document.getElementById("pa-webhook-url")?.value?.trim() || "", tgBotToken = document.getElementById("pa-tg-token")?.value?.trim() || "", tgChatId = document.getElementById("pa-tg-chat")?.value?.trim() || "";
+        const ntfyTopic = document.getElementById("pa-ntfy-topic")?.value?.trim() || "", webhookUrl = document.getElementById("pa-webhook-url")?.value?.trim() || "", tgBotToken = document.getElementById("pa-tg-token")?.value?.trim() || "", tgChatId = document.getElementById("pa-tg-chat")?.value?.trim() || "";
         const stEl = document.getElementById("pa-cfg-status");
         try {
-          const r = await fetch("/api/alerts?code=LOCAL", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rules: st.alertRules, webhookUrl, tgBotToken, tgChatId }) });
+          const r = await fetch("/api/alerts?code=LOCAL", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rules: st.alertRules, ntfyTopic, webhookUrl, tgBotToken, tgChatId }) });
           if (r.ok && stEl) stEl.textContent = "Delivery settings saved ✓";
         } catch (_) { if (stEl) stEl.textContent = "Saved locally"; }
       });
       document.getElementById("pa-test-cfg-btn")?.addEventListener("click", async () => {
-        const webhookUrl = document.getElementById("pa-webhook-url")?.value?.trim() || "", tgBotToken = document.getElementById("pa-tg-token")?.value?.trim() || "", tgChatId = document.getElementById("pa-tg-chat")?.value?.trim() || "";
+        const ntfyTopic = document.getElementById("pa-ntfy-topic")?.value?.trim() || "", webhookUrl = document.getElementById("pa-webhook-url")?.value?.trim() || "", tgBotToken = document.getElementById("pa-tg-token")?.value?.trim() || "", tgChatId = document.getElementById("pa-tg-chat")?.value?.trim() || "";
         try {
-          const r = await fetch("/api/alerts?code=LOCAL&action=test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ webhookUrl, tgBotToken, tgChatId }) });
+          const r = await fetch("/api/alerts?code=LOCAL&action=test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ntfyTopic, webhookUrl, tgBotToken, tgChatId }) });
           const j = await r.json();
-          showToast(j.sent?.length ? `Test sent via ${j.sent.join(", ")}!` : "No webhook/Telegram delivered — check URL or token.", !j.sent?.length);
-        } catch (_) { showToast("Test failed — check URL/token.", true); }
+          showToast(j.sent?.length ? `Test sent via ${j.sent.join(", ")}!` : "No ntfy/webhook/Telegram delivered — check topic, URL, or token.", !j.sent?.length);
+        } catch (_) { showToast("Test failed — check topic/URL/token.", true); }
+      });
+
+      function showHelpTip(query) {
+        const q = String(query || "").trim().toLowerCase();
+        const m = HELP_TERMS.find(t => t.term.toLowerCase().includes(q)) || HELP_TERMS[0];
+        if (!m) return;
+        const modal = document.getElementById("help-tip-modal");
+        if (!modal) return;
+        document.getElementById("htip-cat").textContent = m.cat;
+        document.getElementById("htip-title").textContent = m.term;
+        document.getElementById("htip-eli5").textContent = m.eli5;
+        document.getElementById("htip-adv").textContent = m.advantage;
+        modal.classList.remove("hidden");
+      }
+      document.addEventListener("click", (e) => {
+        const btn = e.target?.closest?.("[data-htip]");
+        if (btn) { e.preventDefault(); e.stopPropagation(); showHelpTip(btn.getAttribute("data-htip")); }
+      });
+      document.getElementById("htip-close")?.addEventListener("click", () => document.getElementById("help-tip-modal")?.classList.add("hidden"));
+      document.getElementById("help-tip-modal")?.addEventListener("click", (e) => { if (e.target?.id === "help-tip-modal") e.target.classList.add("hidden"); });
+      document.getElementById("htip-open-help")?.addEventListener("click", () => {
+        document.getElementById("help-tip-modal")?.classList.add("hidden");
+        document.querySelector('.nav-tab[data-tab="help"]')?.click();
       });
     }
 

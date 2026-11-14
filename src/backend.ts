@@ -1982,10 +1982,23 @@ async function handleEmergingMarkets(region = "ALL", assetType = "ALL", sort = "
   };
 }
 
-const ALERT_STORE = new Map<string, { rules: any[]; webhookUrl?: string; tgBotToken?: string; tgChatId?: string; updatedAt: string }>();
+const ALERT_STORE = new Map<string, { rules: any[]; webhookUrl?: string; tgBotToken?: string; tgChatId?: string; ntfyTopic?: string; updatedAt: string }>();
 
-async function deliverWebhookAlert(cfg: { webhookUrl?: string; tgBotToken?: string; tgChatId?: string }, title: string, body: string) {
+async function deliverWebhookAlert(cfg: { webhookUrl?: string; tgBotToken?: string; tgChatId?: string; ntfyTopic?: string }, title: string, body: string) {
   const sent: string[] = [];
+  if (cfg.ntfyTopic) {
+    const topic = String(cfg.ntfyTopic).trim().replace(/[^a-zA-Z0-9_-]/g, "");
+    if (topic) {
+      try {
+        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+          method: "POST", headers: { "Title": title },
+          body,
+          signal: AbortSignal.timeout(5000),
+        });
+        if (res.ok) sent.push("ntfy.sh");
+      } catch {}
+    }
+  }
   if (cfg.tgBotToken && cfg.tgChatId) {
     try {
       const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(cfg.tgBotToken)}/sendMessage`, {
@@ -2045,7 +2058,7 @@ async function handleAlerts(codeParam: string | null, method: string, bodyText?:
   if (method === "POST") {
     const parsed = bodyText ? JSON.parse(bodyText) : {};
     if (action === "test") {
-      const sent = await deliverWebhookAlert({ webhookUrl: parsed.webhookUrl, tgBotToken: parsed.tgBotToken, tgChatId: parsed.tgChatId }, "MarketPulse Test Alert", "Your background price alert connection is working!");
+      const sent = await deliverWebhookAlert({ webhookUrl: parsed.webhookUrl, tgBotToken: parsed.tgBotToken, tgChatId: parsed.tgChatId, ntfyTopic: parsed.ntfyTopic }, "MarketPulse Test Alert", "Your background price alert connection is working!");
       return { ok: true, sent };
     }
     const existing = ALERT_STORE.get(code) || { rules: [], updatedAt: new Date().toISOString() };
@@ -2054,6 +2067,7 @@ async function handleAlerts(codeParam: string | null, method: string, bodyText?:
       webhookUrl: typeof parsed.webhookUrl === "string" ? parsed.webhookUrl.trim() : existing.webhookUrl,
       tgBotToken: typeof parsed.tgBotToken === "string" ? parsed.tgBotToken.trim() : existing.tgBotToken,
       tgChatId: typeof parsed.tgChatId === "string" ? parsed.tgChatId.trim() : existing.tgChatId,
+      ntfyTopic: typeof parsed.ntfyTopic === "string" ? parsed.ntfyTopic.trim() : existing.ntfyTopic,
       updatedAt: new Date().toISOString(),
     };
     ALERT_STORE.set(code, entry);
@@ -2062,7 +2076,7 @@ async function handleAlerts(codeParam: string | null, method: string, bodyText?:
   }
   const entry = ALERT_STORE.get(code) || { rules: [], updatedAt: new Date().toISOString() };
   const triggered = action === "check" ? await evaluateAlertRulesForEntry(entry) : [];
-  return { ok: true, code, rules: entry.rules, hasWebhook: Boolean(entry.webhookUrl), hasTelegram: Boolean(entry.tgBotToken && entry.tgChatId), triggered };
+  return { ok: true, code, rules: entry.rules, hasWebhook: Boolean(entry.webhookUrl), hasTelegram: Boolean(entry.tgBotToken && entry.tgChatId), hasNtfy: Boolean(entry.ntfyTopic), triggered };
 }
 
 export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleAlerts };
