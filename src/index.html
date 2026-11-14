@@ -123,6 +123,7 @@
         <button data-tab="deepdive" class="nav-tab nav-tab-idle rounded-t-lg">Quote &amp; Deep Dive</button>
         <button data-tab="macro" class="nav-tab nav-tab-idle rounded-t-lg">Futures, Rates &amp; News</button>
         <button data-tab="portfolio" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1.5">My Watchlist &amp; Portfolio <span id="nav-wl-count" class="num px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bl-pill">0</span></button>
+        <button data-tab="help" class="nav-tab nav-tab-idle rounded-t-lg">Help &amp; Glossary</button>
       </nav>
     </div>
   </header>
@@ -722,6 +723,51 @@
         </div>
         <div id="cmp-table-box" class="overflow-x-auto text-xs"><div class="text-slate-500 py-4">Click &ldquo;Compare Now&rdquo; or pick a preset above to compare stocks side by side.</div></div>
       </div>
+    </div>
+
+    <div id="tab-help" class="tab-panel hidden space-y-5">
+      <div class="card p-5 bg-gradient-to-r from-sky-50 via-white to-emerald-50 border-sky-200">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold mb-2">BEGINNER-FRIENDLY GUIDE</div>
+            <h2 class="text-xl font-extrabold text-slate-900">Stock Parameters Explained Like You&apos;re 5 (and How to Use Them)</h2>
+            <p class="text-sm text-slate-600 mt-1">Every single number, badge, and chart line in MarketPulse translated into plain English &mdash; plus the exact playbook for how smart investors take advantage of each one.</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <input id="help-search" type="search" placeholder="Search any term (e.g. RSI, P/E, Beta, TFSA)..." class="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <div id="help-count" class="text-[11px] text-slate-500 mt-1.5 text-right"></div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-sky-200/70">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">5-Step Cheat Sheet Before You Buy Any Stock</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+              <div class="font-extrabold text-sky-700">1. Check Safety Score</div>
+              <div class="text-slate-600 mt-0.5">Look for <b>70+</b> so you don&apos;t accidentally buy a shaky company.</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+              <div class="font-extrabold text-emerald-700">2. Wait for Buy Zone</div>
+              <div class="text-slate-600 mt-0.5">Don&apos;t chase green spikes. Buy near <b>Safety Floor</b> or inside <b>Buy Zone</b>.</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+              <div class="font-extrabold text-amber-700">3. Glance at RSI &amp; P/E</div>
+              <div class="text-slate-600 mt-0.5"><b>RSI &lt; 40</b> = on sale. <b>RSI &gt; 70</b> = too hot. Lower <b>P/E</b> = cheaper earnings.</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+              <div class="font-extrabold text-indigo-700">4. Check Upside &amp; Div</div>
+              <div class="text-slate-600 mt-0.5">Positive <b>1Y Target Upside</b> + steady <b>Dividend Yield</b> pays you to wait.</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+              <div class="font-extrabold text-rose-700">5. Never Go All-In</div>
+              <div class="text-slate-600 mt-0.5">Buy in 2&ndash;3 small pieces, use <b>TFSA</b> for tax-free growth, and set alerts!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="help-cats" class="flex flex-wrap items-center gap-2"></div>
+      <div id="help-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </div>
   </main>
 
@@ -2080,6 +2126,65 @@
         st.isRefreshing = false; if (btn) btn.textContent = "↻ Refresh";
       }
     }
+
+    const HELP_TERMS = [
+      { cat: "Price & Value", term: "Stock Price & Day Change %", eli5: "The price tag for 1 tiny slice of the company right now, plus whether today's price tag went up (green) or down (red) since yesterday.", advantage: "Never judge a company by share price alone — a $20 stock can be more expensive than a $500 stock. Use big red dips on healthy companies to buy cheaper." },
+      { cat: "Price & Value", term: "Market Cap (Market Capitalization)", eli5: "If you bought EVERY single share of the company at today's price, this is the total price tag. Mega-cap ($200B+) = giant elephant; Small-cap (<$2B) = tiny puppy.", advantage: "Giant companies (Mega/Large Cap) are steadier during crashes and form a safe portfolio core. Smaller companies can grow faster but bounce wildly." },
+      { cat: "Price & Value", term: "P/E Ratio (Price-to-Earnings)", eli5: "If you buy a lemonade stand for $20 and it makes $1 profit a year, your P/E is 20 — it takes 20 years of profit to pay you back.", advantage: "Compare P/E against companies in the SAME industry. A lower P/E than peers can mean a bargain; a super high P/E (50+) means investors expect huge future growth and will punish any slip." },
+      { cat: "Price & Value", term: "Forward P/E", eli5: "Same lemonade-stand payback test, except using NEXT year's expected profit instead of last year's.", advantage: "If Forward P/E is much lower than trailing P/E, analysts expect profits to jump soon — a classic sign a company is growing into its price." },
+      { cat: "Price & Value", term: "52-Week High & Low", eli5: "The highest and lowest price tag this stock had over the past 1 year — like knowing a toy's normal black-friday sale price vs. its peak holiday price.", advantage: "Buying near the 52-week low of a strong company gives you a margin of safety; buying right at the 52-week high means make sure earnings justify the hype." },
+      { cat: "Price & Value", term: "1Y Analyst Target & Upside %", eli5: "What Wall Street pros guess the stock's price tag will be 12 months from now. Upside % is how much room it has to climb to reach that guess.", advantage: "Look for +10% to +30% upside backed by multiple analysts. Treat it as a weather forecast, not a promise — double-check with Safety Score." },
+      { cat: "Timing & Signals", term: "Safety Score (0-100)", eli5: "MarketPulse's overall report card combining trend strength, price stability, valuation, and momentum into one easy grade out of 100.", advantage: "Stick mostly to 70+ for core holdings. Scores under 45 mean elevated risk or a broken downtrend — only trade those with small money and tight stops." },
+      { cat: "Timing & Signals", term: "Buy Zone", eli5: "The sweet-spot price range where the stock isn't too expensive and has good support underneath — like catching a bus at the bus stop instead of chasing it.", advantage: "Set a Price Alert for the top of the Buy Zone. Buying inside the Buy Zone improves your odds and reduces the pain of immediate pullbacks." },
+      { cat: "Timing & Signals", term: "Safety Floor (Support)", eli5: "A trampoline price level where buyers stepped in before and pushed the stock back up.", advantage: "Great spot to place limit buy orders. If a stock breaks BELOW its Safety Floor on heavy volume, step aside — the trampoline broke." },
+      { cat: "Timing & Signals", term: "Resistance (Ceiling)", eli5: "A glass ceiling price where sellers previously showed up and knocked the stock back down.", advantage: "Consider trimming partial profits near Resistance, OR wait for a clean breakout above it on high volume before buying more." },
+      { cat: "Timing & Signals", term: "Action Signals (ACCUMULATE / BUY / HOLD / TRIM)", eli5: "Simple traffic-light nudges: ACCUMULATE = slowly collect shares; BUY = attractive setup; HOLD = sit tight; TRIM/WAIT = don't chase right now.", advantage: "Use Action Signals to stop emotional FOMO buying. Never buy just because a stock is green today if the signal says WAIT." },
+      { cat: "Timing & Signals", term: "RSI (Relative Strength Index, 0-100)", eli5: "A thermometer for how excited or exhausted buyers are. Below 30 = cold/oversold (everyone panicked); Above 70 = overheating/overbought.", advantage: "Best dip-buying window in an uptrend is RSI 30-45. When RSI shoots above 75, wait for a cooldown instead of buying at the top." },
+      { cat: "Timing & Signals", term: "Moving Averages (SMA 20 / 50 / 200)", eli5: "The average price over the last 20, 50, or 200 days — like smoothing out bumpy waves to see which way the tide is actually flowing.", advantage: "Price above SMA 200 = healthy long-term uptrend. When SMA 50 crosses above SMA 200 (Golden Cross), big institutions often pile in." },
+      { cat: "Timing & Signals", term: "VWAP (Volume-Weighted Average Price)", eli5: "The true average price people paid today, giving extra weight to where the biggest piles of shares traded.", advantage: "Big Wall Street funds try to buy BELOW VWAP. If you're buying today, getting fills near or below VWAP means you got a fair institutional price." },
+      { cat: "Timing & Signals", term: "MACD (Trend Momentum)", eli5: "Two speedometers racing each other to show whether upward or downward momentum is speeding up or slowing down.", advantage: "When the fast line crosses UP over the signal line below zero, it's an early clue that a tired stock is waking up." },
+      { cat: "Dividends & Risk", term: "Dividend Yield % & Annual Dividend $", eli5: "A thank-you cash allowance the company pays you every quarter (or month) just for owning the stock. Yield % is that cash divided by the stock price.", advantage: "A 2%-5% yield from a healthy company pays you while you wait. Watch out for huge 10%+ yields — sometimes that's a trap before a dividend cut!" },
+      { cat: "Dividends & Risk", term: "Beta (Bounciness)", eli5: "How wildly this stock jumps compared to the overall market (Market = 1.0). Beta 0.5 = calm turtle; Beta 2.0 = hyper kangaroo.", advantage: "Use low-Beta (<0.9) stocks for sleep-well-at-night money and retirees. Keep high-Beta (>1.5) position sizes smaller so swings don't scare you out." },
+      { cat: "Dividends & Risk", term: "Volume & Avg Volume", eli5: "How many shares changed hands today vs. a normal day. High volume = a crowded stadium where everyone cares.", advantage: "Trust price moves that happen on ABOVE-average volume (1.5x+). Low-volume spikes often fade right back down." },
+      { cat: "Dividends & Risk", term: "Next Earnings Date", eli5: "Report-card day! Four times a year, the company announces how much money it actually made and what it expects next.", advantage: "Stocks can gap up or down 10%-20% overnight on earnings. If you hate surprises, don't buy a huge position right before earnings." },
+      { cat: "Dividends & Risk", term: "TFSA vs. RRSP (Canadian Tax Tip)", eli5: "Two special Canadian piggy banks: TFSA lets gains & dividends grow 100% tax-free forever; RRSP gives a tax deduction today. Note: US dividends face a 15% withholding tax in a TFSA, but 0% in an RRSP!", advantage: "Hold Canadian dividend stocks & high-growth US stocks in your TFSA, and put high-yield US dividend payers inside your RRSP to save that 15% tax." },
+      { cat: "Options, Futures & ETFs", term: "Calls, Puts & Put/Call Ratio", eli5: "Calls = bets a stock goes UP; Puts = bets (or insurance) a stock goes DOWN. Put/Call Ratio compares how many people are buying insurance vs. upside bets.", advantage: "Very low Put/Call (<0.6) means traders are bullish (or overconfident); very high (>1.2) means lots of fear — which often happens near market bottoms." },
+      { cat: "Options, Futures & ETFs", term: "Implied Volatility (IV %)", eli5: "How big of a storm options traders are pricing in. High IV = expensive umbrellas because everyone expects thunder.", advantage: "When IV is super high (before earnings), buying options is pricey. Wait for calm IV or stick to shares." },
+      { cat: "Options, Futures & ETFs", term: "Max Pain & Unusual Flow", eli5: "Max Pain is the price where the most option contracts expire worthless on Friday. Unusual Flow spots giant whale bets.", advantage: "Near Friday expiry, stocks sometimes drift toward Max Pain. Use Unusual Flow as a clue to research — never blindly copy a single trade." },
+      { cat: "Options, Futures & ETFs", term: "Futures (ES, NQ, Gold, Oil) & VIX", eli5: "Futures are early morning previews showing whether markets, gold, or oil want to open green or red before 9:30 AM. VIX is the market's Fear Meter.", advantage: "VIX under 15 = calm skies; VIX over 25-30 = panic sale! Great investors look to buy quality stocks when VIX spikes and everyone else is scared." },
+      { cat: "Options, Futures & ETFs", term: "ETFs & Emerging Markets", eli5: "An ETF is a pre-packed fruit basket holding dozens or hundreds of stocks in one ticker (like VFV or XEQT). Emerging Markets are fast-growing countries like India, Brazil, Taiwan, and Korea.", advantage: "If picking single stocks feels stressful, a low-fee ETF gives instant diversification. Add 10%-20% Emerging Markets for global growth." }
+    ];
+    let helpCat = "All";
+    const renderHelp = () => {
+      const catsBox = document.getElementById("help-cats");
+      const grid = document.getElementById("help-cards-grid");
+      const countEl = document.getElementById("help-count");
+      const q = (document.getElementById("help-search")?.value || "").trim().toLowerCase();
+      if (!catsBox || !grid) return;
+      const cats = ["All", "Price & Value", "Timing & Signals", "Dividends & Risk", "Options, Futures & ETFs"];
+      catsBox.innerHTML = cats.map(c => `<button data-hcat="${c}" class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${helpCat === c ? "bg-sky-600 text-white border-sky-600 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}">${c}</button>`).join("");
+      catsBox.querySelectorAll("button").forEach(b => b.onclick = () => { helpCat = b.getAttribute("data-hcat"); renderHelp(); });
+      const items = HELP_TERMS.filter(t => (helpCat === "All" || t.cat === helpCat) && (!q || `${t.term} ${t.cat} ${t.eli5} ${t.advantage}`.toLowerCase().includes(q)));
+      if (countEl) countEl.textContent = `Showing ${items.length} of ${HELP_TERMS.length} parameters`;
+      grid.innerHTML = items.length ? items.map(t => `
+        <div class="card p-4 flex flex-col justify-between gap-3 hover:border-sky-300 transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <h3 class="text-sm font-extrabold text-slate-900">${t.term}</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">${t.cat}</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-sky-50/70 border border-sky-100 text-xs text-slate-700 leading-relaxed">
+              <span class="font-extrabold text-sky-800">Like you&apos;re 5:</span> ${t.eli5}
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-100 text-xs text-slate-700 leading-relaxed">
+            <span class="font-extrabold text-emerald-800">How to take advantage:</span> ${t.advantage}
+          </div>
+        </div>
+      `).join("") : `<div class="col-span-full card p-6 text-center text-sm text-slate-500">No parameters matched &ldquo;${q.replace(/</g, "&lt;")}&rdquo;. Try clearing your search!</div>`;
+    };
+    document.getElementById("help-search")?.addEventListener("input", renderHelp);
+    renderHelp();
 
     document.querySelectorAll(".nav-tab").forEach(b => b.onclick = () => switchTab(b.getAttribute("data-tab")));
     const sCache = {}, sIn = document.getElementById("ticker-input"), sDd = document.getElementById("search-dd");
