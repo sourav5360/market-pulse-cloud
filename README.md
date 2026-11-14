@@ -31,8 +31,7 @@ market-pulse-cloud/
 2. Ask Antigravity to make any change to `src/index.html` or `src/backend.ts`.
 3. Antigravity runs `.\scripts\build-railway-function.ps1` and updates Railway via `railway_mcp`.
 
-### Option B: Access from ANY Computer (via GitHub + Railway)
-1. Create a private GitHub repository (e.g. `market-pulse-cloud`).
-2. Push this folder to GitHub (using GitHub Desktop or `git init && git add . && git commit -m "Initial commit" && git push`).
-3. On any other computer, clone the repo and open it in Antigravity!
-4. *(Optional)* Connect the GitHub repo directly to the `market-pulse-cloud` service in Railway (`Dockerfile` is already included), so every `git push` automatically deploys to Railway without needing Base85 packing.
+### Option B: Access from ANY Computer (via GitHub + Free Render Hosting)
+1. Clone `https://github.com/sourav5360/market-pulse-cloud.git` and open it in Antigravity on any machine.
+2. Deploy for free on **Render** (auto-deploys on every push to `main` using `render.yaml` + `Dockerfile`):
+   https://render.com/deploy?repo=https://github.com/sourav5360/market-pulse-cloud

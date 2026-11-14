@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: market-pulse-cloud
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: BUILD_TAG
+        value: v8-em-compare-pwa-alerts
