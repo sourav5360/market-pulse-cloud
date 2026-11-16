@@ -117,6 +117,7 @@
 
       <nav class="flex items-center gap-1 overflow-x-auto border-t border-slate-100 -mb-px">
         <button data-tab="picks" class="nav-tab nav-tab-active rounded-t-lg">Today&apos;s Best Picks</button>
+        <button data-tab="multibagger" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F680; 2x / 3x / 100x Potential</button>
         <button data-tab="find" class="nav-tab nav-tab-idle rounded-t-lg">Find Stocks &amp; Sectors</button>
         <button data-tab="emerging" class="nav-tab nav-tab-idle rounded-t-lg">Emerging Markets</button>
         <button data-tab="compare" class="nav-tab nav-tab-idle rounded-t-lg">Compare Stocks</button>
@@ -718,6 +719,86 @@
       </div>
     </div>
 
+    <!-- TAB: 2X / 3X / 100X MULTI-BAGGER POTENTIAL -->
+    <div id="tab-multibagger" class="tab-panel hidden space-y-5">
+      <div class="gf-card p-5 space-y-4 border-l-4 border-l-[#059669]">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="max-w-3xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold up-pill">&#x1F680; MULTI-BAGGER ANALYZER</span>
+              <span id="mb-count-pill" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bl-pill num">Scanning Live Markets...</span>
+              <span id="mb-buyzone-pill" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold am-pill num">-- in Buy Zone</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">Stocks With Potential to Double (2x), Triple (3x) or 10x–100x Your Money</h2>
+            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">Live technical + multi-year compounding analysis across proven <b>2x Compounders</b>, rapid <b>3x High-Growth Disruptors</b>, and early-stage <b>10x–100x Asymmetric Moonshots</b> (Space, Quantum, SMR Nuclear, AI &amp; Gene Editing).</p>
+          </div>
+          <div class="gf-soft p-3 space-y-1.5 min-w-[260px]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="mb-calc-label" class="font-extrabold text-slate-700">If I Invest Today:</span>
+              <input id="mb-invest-in" type="number" value="2500" min="50" step="100" class="num w-24 bg-white border border-slate-300 focus:border-[#1a73e8] rounded-full px-2.5 py-0.5 text-xs font-extrabold text-[#1a73e8] focus:outline-none" />
+            </div>
+            <div id="mb-calc-preview" class="grid grid-cols-3 gap-1.5 text-center text-[10.5px] pt-0.5">
+              <div class="bg-white rounded-lg border border-blue-200 px-1.5 py-1"><span class="text-slate-500 block text-[9.5px]">2x Double</span><strong id="mb-prev-2x" class="num text-[#1967d2] font-extrabold">$5,000</strong></div>
+              <div class="bg-white rounded-lg border border-purple-200 px-1.5 py-1"><span class="text-slate-500 block text-[9.5px]">3x Triple</span><strong id="mb-prev-3x" class="num text-purple-700 font-extrabold">$7,500</strong></div>
+              <div class="bg-white rounded-lg border border-emerald-300 px-1.5 py-1"><span class="text-slate-500 block text-[9.5px]">100x Moonshot</span><strong id="mb-prev-100x" class="num text-[#137333] font-extrabold">$250,000</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tier Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" id="mb-tier-cards">
+          <button type="button" data-mbtier="ALL" class="mb-tier-btn text-left p-3 rounded-xl border-2 border-[#1a73e8] bg-blue-50/50 transition">
+            <div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-[#1a73e8]">All Multi-Baggers</strong><span id="mb-cnt-all" class="num text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white text-[#1a73e8]">34</span></div>
+            <p class="text-[11px] text-slate-600 mt-1">View all 2x, 3x &amp; 10x–100x candidates ranked by live score</p>
+          </button>
+          <button type="button" data-mbtier="2X" class="mb-tier-btn text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-blue-300 transition">
+            <div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-slate-900">&#x1F4B0; 2x Double Potential</strong><span id="mb-cnt-2x" class="num text-[11px] font-bold px-2 py-0.5 rounded-full bl-pill">10</span></div>
+            <p class="text-[11px] text-slate-500 mt-1">Profitable AI, Cloud &amp; TSX compounders (Est. 2.5–4.5 yrs)</p>
+          </button>
+          <button type="button" data-mbtier="3X" class="mb-tier-btn text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-purple-300 transition">
+            <div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-slate-900">&#x26A1; 3x Triple Potential</strong><span id="mb-cnt-3x" class="num text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">12</span></div>
+            <p class="text-[11px] text-slate-500 mt-1">Hyper-growth AI software, Cyber, Fintech &amp; AI Power (3–6 yrs)</p>
+          </button>
+          <button type="button" data-mbtier="100X" class="mb-tier-btn text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-emerald-300 transition">
+            <div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-slate-900">&#x1F680; 10x–100x Moonshots</strong><span id="mb-cnt-100x" class="num text-[11px] font-bold px-2 py-0.5 rounded-full up-pill">12</span></div>
+            <p class="text-[11px] text-slate-500 mt-1">Small/Mid-cap Space, Quantum, SMR Nuclear, eVTOL &amp; CRISPR</p>
+          </button>
+        </div>
+
+        <!-- Custom Ticker Analyzer + Filter Bar -->
+        <div class="gf-soft p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+            <select id="mb-sort" class="gf-in text-xs font-bold text-slate-700">
+              <option value="score">Sort: Best Multi-Bagger Score</option>
+              <option value="fastest">Sort: Fastest Est. Time to 2x/3x</option>
+              <option value="dip">Sort: Biggest Sale (% Off 52W High)</option>
+              <option value="momentum">Sort: Strongest 1Y Momentum</option>
+            </select>
+            <input id="mb-q" type="text" placeholder="Filter theme or ticker (e.g. Quantum, Space, Nuclear, NVDA, RKLB)..." class="gf-in text-xs flex-1 min-w-[180px]" />
+            <button type="button" id="mb-filter-btn" class="px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-900 text-white font-bold">Filter</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200">
+            <span class="text-[11px] font-extrabold text-[#137333]">Test Any Ticker:</span>
+            <input id="mb-custom-sym" type="text" placeholder="Ticker (e.g. TSLA,CLS.TO,SMCI)" class="gf-in w-44 uppercase font-bold text-xs" />
+            <button type="button" id="mb-analyze-btn" class="px-3.5 py-1.5 rounded-full bg-[#137333] hover:bg-emerald-800 text-white font-bold shadow-sm">Analyze 2x/3x/100x &rarr;</button>
+          </div>
+        </div>
+
+        <!-- Custom Ticker Spotlight Result -->
+        <div id="mb-custom-box" class="hidden"></div>
+
+        <!-- Reality Check Banner -->
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-[11.5px] text-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div><strong>&#x1F4A1; Smart Multi-Bagger Playbook:</strong> <b>2x Compounders</b> can form 50–60% of a growth portfolio. <b>3x High-Growth</b> works best bought inside their <b>Buy Zone (RSI &lt; 45)</b>. <b>10x–100x Moonshots</b> are high-volatility venture bets &mdash; size each at 1%–3% of your portfolio so one winner can pay for the rest.</div>
+        </div>
+
+        <div id="mb-meta" class="text-xs text-slate-500 font-semibold">Analyzing live multi-bagger candidates...</div>
+        <div id="mb-results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div class="col-span-full text-xs text-slate-500 py-6">Scanning live Yahoo Finance prices, 52-week ranges, RSI &amp; compounding trajectories...</div>
+        </div>
+      </div>
+    </div>
+
     <!-- TAB 6: SIDE-BY-SIDE STOCK COMPARISON -->
     <div id="tab-compare" class="tab-panel hidden space-y-5">
       <div class="gf-card p-5 space-y-4">
@@ -1098,6 +1179,7 @@
       if (st.futures) renderFuturesView(st.futures);
       if (st.data) renderAnalyzeView(st.data);
       if (st.optionsData) renderOptionsView(st.optionsData);
+      if (typeof renderMultiBagger === "function" && mbUi.loaded) renderMultiBagger();
       renderWatchlist(); renderPortfolio(); renderAlerts();
     }
 
@@ -2581,7 +2663,211 @@
 
     // === V8 FEATURES: EMERGING MARKETS, COMPARE, BUY/WAIT, WHAT-IF, NOTES, FOLDERS, CSV IMPORT, ALERTS, PWA ===
     const emUi = { region: "ALL", type: "ALL", items: [], loaded: false };
+    const mbUi = { tier: "ALL", items: [], summary: null, custom: null, loaded: false, investAmt: 2500 };
     let deferredPwaPrompt = null;
+
+    function renderMultiBaggerCard(it, isSpotlight = false) {
+      const nCur = inferNativeCur(it.symbol, it.native_currency);
+      const pfx = curPrefix();
+      const invDisp = Math.max(50, Number(document.getElementById("mb-invest-in")?.value || mbUi.investAmt || st.budget || 2500));
+      const dispPx = toDispMoney(it.price, nCur) || it.price || 1;
+      const sh = dispPx > 500 ? +(invDisp / dispPx).toFixed(4) : +(invDisp / dispPx).toFixed(2);
+      const rawShNative = it.price > 500 ? +(invDisp / it.price).toFixed(4) : +(invDisp / it.price).toFixed(2);
+      const tierBadgeCls = it.tier === "2X" ? "bl-pill" : it.tier === "3X" ? "bg-purple-100 text-purple-800 border border-purple-200" : "up-pill";
+      const tierIcon = it.tier === "2X" ? "&#x1F4B0;" : it.tier === "3X" ? "&#x26A1;" : "&#x1F680;";
+      const watchedSet = new Set((st.watchlist || []).map(x => normalizeSym(x.symbol)));
+      const isWatched = watchedSet.has(it.symbol);
+      const t = it.targets || {};
+      const fmtCompact = (n) => n >= 1000000 ? `${pfx}${(n / 1000000).toFixed(2)}M` : n >= 10000 ? `${pfx}${(n / 1000).toFixed(1)}k` : `${pfx}${Math.round(n).toLocaleString()}`;
+      const buyZoneStr = `${fmtPx(it.buy_low, nCur)} – ${fmtPx(it.buy_high, nCur)}`;
+      const sigColor = it.signal.includes("STRONG") || it.signal.includes("BUY IN ZONE") ? "bg-[#137333] text-white" : it.signal.includes("WAIT") ? "am-pill" : "bg-[#1a73e8] text-white";
+
+      return `<div class="${isSpotlight ? "gf-card p-4 border-2 border-[#059669] bg-emerald-50/30" : "gf-sub p-4"} flex flex-col justify-between gap-3 text-xs">
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${tierBadgeCls}">${tierIcon} ${esc(it.tier_label || it.tier)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold nt-pill">${esc(it.mcap_bucket || "")}</span>
+                ${nCur === "CAD" ? '<span class="px-1.5 py-0.5 rounded ca-pill text-[9.5px] font-extrabold">TSX CAD</span>' : ""}
+                ${isSpotlight ? '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-[#137333] text-white">CUSTOM ANALYZED</span>' : ""}
+              </div>
+              <div class="flex items-baseline gap-2 mt-1.5">
+                <button type="button" data-q="${esc(it.symbol)}" class="q-btn text-base font-extrabold text-slate-900 hover:text-[#1a73e8]">${esc(it.symbol)}</button>
+                <span class="text-slate-500 text-[11px] font-medium truncate">${esc(it.name)}</span>
+              </div>
+              <div class="text-[11px] font-bold text-[#1967d2] mt-0.5">${esc(it.theme)}</div>
+            </div>
+            ${ringSvg(it.multibagger_score || 75)}
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+            <div>
+              <span class="text-[10px] text-slate-500 block">Live Price</span>
+              <div class="flex items-center gap-1.5">
+                <strong class="num text-sm font-extrabold text-slate-900">${fmtPx(it.price, nCur)}</strong>
+                <span class="num text-[10.5px] font-bold px-1.5 py-0.5 rounded ${it.change_pct >= 0 ? "up-pill" : "dn-pill"}">${pct(it.change_pct)}</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] text-slate-500 block">52W High Discount</span>
+              <strong class="num text-xs font-extrabold ${it.discount_from_high_pct >= 15 ? "text-[#137333]" : "text-slate-700"}">${it.discount_from_high_pct > 0 ? `-${it.discount_from_high_pct}% off ${fmtPx(it.high_52w, nCur)}` : "Near 52W High"}</strong>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+            <span class="px-2 py-0.5 rounded-full ${sigColor}">${esc(it.signal)}</span>
+            <span class="px-2 py-0.5 rounded-md ${it.rsi < 40 ? "up-pill" : it.rsi > 70 ? "dn-pill" : "nt-pill"}">RSI ${it.rsi}</span>
+            <span class="px-2 py-0.5 rounded-md bl-pill">Est. Growth ~${it.proj_cagr_pct}%/yr</span>
+            ${it.return_1y_pct ? `<span class="px-2 py-0.5 rounded-md ${it.return_1y_pct >= 0 ? "up-pill" : "nt-pill"}">1Y: ${pct(it.return_1y_pct)}</span>` : ""}
+          </div>
+
+          <p class="text-[11px] text-slate-600 leading-relaxed"><strong class="text-slate-800">Why It Can Multiply:</strong> ${esc(it.catalyst)}</p>
+
+          <!-- 2x / 3x / 10x / 100x Target Roadmap Table -->
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between text-[10px] font-extrabold text-slate-700">
+              <span>${pfx}${invDisp.toLocaleString()} MULTI-BAGGER ROADMAP</span>
+              <span class="num text-[#1967d2]">${sh} sh today</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1 text-center">
+              <div class="bg-white rounded-lg border ${it.tier === "2X" ? "border-blue-400 ring-1 ring-blue-200" : "border-slate-200"} p-1.5">
+                <span class="text-[9.5px] font-extrabold text-[#1967d2] block">2x Double</span>
+                <strong class="num text-[10.5px] text-slate-900 block">${fmtPx(t.price_2x, nCur)}</strong>
+                <span class="num text-[9.5px] font-bold text-[#137333] block">${fmtCompact(invDisp * 2)}</span>
+                <span class="text-[9px] text-slate-400 block">~${t.years_2x || 3} yrs</span>
+              </div>
+              <div class="bg-white rounded-lg border ${it.tier === "3X" ? "border-purple-400 ring-1 ring-purple-200" : "border-slate-200"} p-1.5">
+                <span class="text-[9.5px] font-extrabold text-purple-700 block">3x Triple</span>
+                <strong class="num text-[10.5px] text-slate-900 block">${fmtPx(t.price_3x, nCur)}</strong>
+                <span class="num text-[9.5px] font-bold text-[#137333] block">${fmtCompact(invDisp * 3)}</span>
+                <span class="text-[9px] text-slate-400 block">~${t.years_3x || 4.5} yrs</span>
+              </div>
+              <div class="bg-white rounded-lg border border-slate-200 p-1.5">
+                <span class="text-[9.5px] font-extrabold text-amber-700 block">10x Tenbagger</span>
+                <strong class="num text-[10.5px] text-slate-900 block">${fmtPx(t.price_10x, nCur)}</strong>
+                <span class="num text-[9.5px] font-bold text-[#137333] block">${fmtCompact(invDisp * 10)}</span>
+                <span class="text-[9px] text-slate-400 block">~${t.years_10x || 7.5} yrs</span>
+              </div>
+              <div class="bg-white rounded-lg border ${it.tier === "100X" ? "border-emerald-500 ring-1 ring-emerald-200" : "border-slate-200"} p-1.5">
+                <span class="text-[9.5px] font-extrabold text-[#137333] block">100x Moon</span>
+                <strong class="num text-[10.5px] text-slate-900 block">${fmtPx(t.price_100x, nCur)}</strong>
+                <span class="num text-[9.5px] font-bold text-[#137333] block">${fmtCompact(invDisp * 100)}</span>
+                <span class="text-[9px] text-slate-400 block">~${t.years_100x || 12}+ yrs</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-500">Ideal Dip Buy Zone:</span>
+            <strong class="num text-[#1967d2]">${esc(buyZoneStr)}</strong>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-500">
+            <span>Risk Profile:</span>
+            <strong class="text-slate-700">${esc(it.risk_level)}</strong>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button type="button" data-mbown="${esc(it.symbol)}" data-nc="${nCur}" data-tp="${it.price}" data-tsh="${rawShNative}" data-ttp="${t.price_2x}" data-tsl="${it.support_20d}" class="py-1.5 px-2 rounded-lg up-pill hover:bg-[#137333] hover:text-white font-bold text-[10.5px] transition">+ Own</button>
+            <button type="button" data-mbwl="${esc(it.symbol)}" data-wlp="${it.price}" data-wlsup="${it.buy_high || it.support_20d || ""}" class="py-1.5 px-2 rounded-lg ${isWatched ? "bg-[#1a73e8] text-white" : "nt-pill hover:bg-blue-50 hover:text-[#1a73e8]"} font-bold text-[10.5px] transition">${isWatched ? "Watching" : "+ Watch Dip"}</button>
+            <button type="button" data-q="${esc(it.symbol)}" class="q-btn py-1.5 px-2 rounded-lg bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold text-[10.5px] transition">Deep Dive &rarr;</button>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function renderMultiBagger() {
+      const pfx = curPrefix();
+      const invIn = document.getElementById("mb-invest-in");
+      const invAmt = Math.max(50, Number(invIn?.value || mbUi.investAmt || 2500));
+      mbUi.investAmt = invAmt;
+      const lbl = document.getElementById("mb-calc-label");
+      if (lbl) lbl.textContent = `If I Invest (${st.currency}):`;
+      const p2 = document.getElementById("mb-prev-2x"), p3 = document.getElementById("mb-prev-3x"), p100 = document.getElementById("mb-prev-100x");
+      if (p2) p2.textContent = `${pfx}${(invAmt * 2).toLocaleString()}`;
+      if (p3) p3.textContent = `${pfx}${(invAmt * 3).toLocaleString()}`;
+      if (p100) p100.textContent = `${pfx}${(invAmt * 100).toLocaleString()}`;
+
+      const s = mbUi.summary;
+      if (s) {
+        const cp = document.getElementById("mb-count-pill"), bzp = document.getElementById("mb-buyzone-pill");
+        if (cp) cp.textContent = `${s.total_scanned} Stocks Analyzed Live`;
+        if (bzp) bzp.textContent = `${s.in_buy_zone_count} in Buy Zone Right Now`;
+        const ca = document.getElementById("mb-cnt-all"), c2 = document.getElementById("mb-cnt-2x"), c3 = document.getElementById("mb-cnt-3x"), c100 = document.getElementById("mb-cnt-100x");
+        if (ca) ca.textContent = String(s.total_scanned);
+        if (c2) c2.textContent = String(s.count_2x);
+        if (c3) c3.textContent = String(s.count_3x);
+        if (c100) c100.textContent = String(s.count_100x);
+      }
+
+      const cBox = document.getElementById("mb-custom-box");
+      if (cBox) {
+        if (mbUi.custom) {
+          cBox.classList.remove("hidden");
+          cBox.innerHTML = `<div class="space-y-2"><div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-[#137333]">&#x1F50D; Custom Ticker Multi-Bagger Analysis: ${esc(mbUi.custom.symbol)}</strong><button type="button" id="mb-clear-custom" class="text-xs font-bold text-slate-500 hover:text-slate-900">Dismiss &times;</button></div>${renderMultiBaggerCard(mbUi.custom, true)}</div>`;
+          document.getElementById("mb-clear-custom")?.addEventListener("click", () => { mbUi.custom = null; renderMultiBagger(); });
+        } else {
+          cBox.classList.add("hidden");
+          cBox.innerHTML = "";
+        }
+      }
+
+      const grid = document.getElementById("mb-results-grid"), meta = document.getElementById("mb-meta");
+      if (!grid) return;
+      const list = mbUi.items || [];
+      if (meta) {
+        const tierText = mbUi.tier === "2X" ? "2x Double Compounders" : mbUi.tier === "3X" ? "3x High-Growth Disruptors" : mbUi.tier === "100X" ? "10x–100x Asymmetric Moonshots" : "All 2x, 3x & 100x Multi-Bagger Candidates";
+        meta.textContent = `Showing ${list.length} live-analyzed stocks in ${tierText} (projections calculated for ${pfx}${invAmt.toLocaleString()})`;
+      }
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-6">No stocks matched your filter. Try clearing the search box or switching tiers.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(it => renderMultiBaggerCard(it, false)).join("");
+      bindQuick();
+      document.querySelectorAll("[data-mbown]").forEach(btn => btn.onclick = () => {
+        const sym = btn.getAttribute("data-mbown"), nativeCurrency = btn.getAttribute("data-nc") || "USD";
+        const buyPrice = parseFloat(btn.getAttribute("data-tp")), shares = parseFloat(btn.getAttribute("data-tsh")), tp1 = parseFloat(btn.getAttribute("data-ttp")), stopLoss = parseFloat(btn.getAttribute("data-tsl"));
+        const i = st.activeTrades.findIndex(x => normalizeSym(x.symbol) === sym);
+        const rec = { symbol: sym, buyPrice, shares, tp1, stopLoss, nativeCurrency, acct: "TFSA", entryFx: st.usdCad };
+        if (i >= 0) st.activeTrades[i] = rec; else st.activeTrades.unshift(rec);
+        safeSave("mp_at", st.activeTrades); renderPortfolio(); showToast(`Added ${sym} to My Holdings (Target 2x: ${fmtPx(tp1, nativeCurrency)})`); switchTab("portfolio");
+      });
+      document.querySelectorAll("[data-mbwl]").forEach(btn => btn.onclick = (e) => {
+        e.stopPropagation();
+        const sym = btn.getAttribute("data-mbwl"), p = parseFloat(btn.getAttribute("data-wlp")), sup = parseFloat(btn.getAttribute("data-wlsup"));
+        const target = (!isNaN(sup) && sup > 0 && sup <= p) ? +sup.toFixed(2) : +(p * 0.94).toFixed(p < 2 ? 4 : 2);
+        upsertWatchItem(sym, target, "Multi-Bagger (2x/3x/100x) Watchlist", false, false);
+        renderMultiBagger();
+      });
+    }
+
+    async function loadMultiBagger(fresh = false, customSym = "") {
+      const meta = document.getElementById("mb-meta");
+      if (meta) meta.textContent = customSym ? `Analyzing ${customSym} + scanning live multi-bagger candidates...` : "Scanning live prices, 52W ranges, RSI & multi-year compounding trajectories...";
+      const sort = document.getElementById("mb-sort")?.value || "score";
+      const q = document.getElementById("mb-q")?.value?.trim() || "";
+      try {
+        const url = `/api/multibagger?tier=${encodeURIComponent(mbUi.tier)}&sort=${encodeURIComponent(sort)}&q=${encodeURIComponent(q)}&symbol=${encodeURIComponent(customSym)}&fresh=${fresh ? 1 : 0}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const d = await res.json();
+        if (d.fx) updateFxRate(d.fx);
+        mbUi.items = d.items || [];
+        if (d.summary) mbUi.summary = d.summary;
+        if (customSym && d.custom_analyzed) {
+          mbUi.custom = d.custom_analyzed;
+          showToast(`Analyzed ${d.custom_analyzed.symbol}: 2x = $${d.custom_analyzed.targets?.price_2x}, 3x = $${d.custom_analyzed.targets?.price_3x}, 100x = $${d.custom_analyzed.targets?.price_100x}`);
+        } else if (customSym && !d.custom_analyzed) {
+          showToast(`Could not find ticker "${customSym}". Check symbol and try again.`, true);
+        }
+        mbUi.loaded = true;
+        renderMultiBagger();
+      } catch (_) {
+        if (meta) meta.textContent = "Could not load Multi-Bagger scan right now.";
+      }
+    }
 
     function renderDeepDiveHelpers(d, nCur) {
       if (!d) return;
@@ -2818,6 +3104,30 @@
         }).catch(() => showToast("Failed to read CSV file.", true));
       });
       document.querySelector('[data-tab="emerging"]')?.addEventListener("click", () => { if (!emUi.loaded) loadEmergingMarkets(false); });
+      document.querySelector('[data-tab="multibagger"]')?.addEventListener("click", () => { if (!mbUi.loaded) loadMultiBagger(false); });
+      document.querySelectorAll(".mb-tier-btn").forEach(b => b.onclick = () => {
+        mbUi.tier = b.getAttribute("data-mbtier") || "ALL";
+        document.querySelectorAll(".mb-tier-btn").forEach(x => {
+          const act = x === b;
+          x.className = `mb-tier-btn text-left p-3 rounded-xl transition ${act ? "border-2 border-[#1a73e8] bg-blue-50/50" : "border border-slate-200 bg-white hover:border-blue-300"}`;
+        });
+        loadMultiBagger(false);
+      });
+      document.getElementById("mb-sort")?.addEventListener("change", () => loadMultiBagger(false));
+      document.getElementById("mb-filter-btn")?.addEventListener("click", () => loadMultiBagger(false));
+      document.getElementById("mb-q")?.addEventListener("keydown", e => { if (e.key === "Enter") loadMultiBagger(false); });
+      document.getElementById("mb-invest-in")?.addEventListener("input", () => renderMultiBagger());
+      document.getElementById("mb-analyze-btn")?.addEventListener("click", () => {
+        const sym = normalizeSym(document.getElementById("mb-custom-sym")?.value || "");
+        if (!sym) { showToast("Enter a stock or crypto ticker to analyze (e.g. TSLA, CLS.TO, SMCI).", true); return; }
+        loadMultiBagger(false, sym);
+      });
+      document.getElementById("mb-custom-sym")?.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          const sym = normalizeSym(document.getElementById("mb-custom-sym")?.value || "");
+          if (sym) loadMultiBagger(false, sym);
+        }
+      });
       document.querySelectorAll(".em-type-btn").forEach(b => b.onclick = () => {
         emUi.type = b.getAttribute("data-emtype") || "ALL";
         document.querySelectorAll(".em-type-btn").forEach(x => x.className = `em-type-btn px-3 py-1 rounded-full ${x === b ? "bg-[#1a73e8] text-white" : "text-slate-600"}`);
