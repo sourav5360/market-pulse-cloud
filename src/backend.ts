@@ -2067,6 +2067,247 @@ async function handleEmergingMarkets(region = "ALL", assetType = "ALL", sort = "
   };
 }
 
+interface MultiBaggerSeed {
+  sym: string;
+  tier: "2X" | "3X" | "100X";
+  theme: string;
+  catalyst: string;
+  baseCagr: number;
+  mcapBucket: string;
+}
+
+const MULTIBAGGER_UNIVERSE: MultiBaggerSeed[] = [
+  // 2X Tier: High-Conviction Compounders (2-5 Yr Horizon)
+  { sym: "NVDA", tier: "2X", theme: "AI Compute Monopoly", catalyst: "Blackwell & Rubin AI data-center supercycle + sovereign AI demand", baseCagr: 26, mcapBucket: "Mega Cap" },
+  { sym: "AVGO", tier: "2X", theme: "Custom AI Silicon & Cloud", catalyst: "Hyperscaler custom XPU AI accelerators + high-margin VMware software", baseCagr: 23, mcapBucket: "Mega Cap" },
+  { sym: "META", tier: "2X", theme: "AI Advertising & Social", catalyst: "3.3B daily users + Llama AI ad ranking driving higher conversions", baseCagr: 20, mcapBucket: "Mega Cap" },
+  { sym: "AMZN", tier: "2X", theme: "AWS Cloud + Robotics", catalyst: "AWS AI cloud re-acceleration + warehouse robotics boosting retail margins", baseCagr: 21, mcapBucket: "Mega Cap" },
+  { sym: "TSM", tier: "2X", theme: "Global AI Chip Foundry", catalyst: "CoWoS advanced packaging bottleneck + 2nm node pricing power", baseCagr: 24, mcapBucket: "Mega Cap" },
+  { sym: "SHOP.TO", tier: "2X", theme: "Global E-Commerce OS (TSX)", catalyst: "Enterprise retail migration, B2B checkout & Shop Pay fintech expansion", baseCagr: 25, mcapBucket: "Large Cap (CAD)" },
+  { sym: "ANET", tier: "2X", theme: "AI Data Center Networking", catalyst: "Ultra-fast 800G Ethernet switching replacing legacy cluster fabrics", baseCagr: 24, mcapBucket: "Large Cap" },
+  { sym: "MELI", tier: "2X", theme: "LatAm E-Commerce & Fintech", catalyst: "Mercado Pago digital banking + dominant logistics across Brazil & Mexico", baseCagr: 26, mcapBucket: "Large Cap" },
+  { sym: "NFLX", tier: "2X", theme: "Global Streaming & Live Ads", catalyst: "Ad-supported tier scaling + live sports events & password-sharing monetization", baseCagr: 19, mcapBucket: "Large Cap" },
+  { sym: "BTC-USD", tier: "2X", theme: "Digital Gold & Institutional ETFs", catalyst: "Fixed 21M supply + spot ETF inflows & corporate/sovereign treasury adoption", baseCagr: 28, mcapBucket: "Crypto Major" },
+
+  // 3X Tier: High-Growth Disruptors (3-6 Yr Horizon)
+  { sym: "PLTR", tier: "3X", theme: "Enterprise & Defense AI OS", catalyst: "Rapid US commercial AIP bootcamps + high-margin defense software contracts", baseCagr: 34, mcapBucket: "Large Cap Growth" },
+  { sym: "APP", tier: "3X", theme: "AI Ad-Tech Engine", catalyst: "AXON 2.0 machine-learning ad engine expanding into e-commerce with 70%+ margins", baseCagr: 36, mcapBucket: "Large Cap Growth" },
+  { sym: "CRWD", tier: "3X", theme: "AI Cybersecurity Platform", catalyst: "Charlotte AI security consolidation across 28+ cloud falcon modules", baseCagr: 30, mcapBucket: "Large Cap Growth" },
+  { sym: "AMD", tier: "3X", theme: "AI GPUs & Server CPUs", catalyst: "Instinct MI325/MI350/MI400 AI accelerator ramp + EPYC server market share gains", baseCagr: 31, mcapBucket: "Large Cap Growth" },
+  { sym: "ARM", tier: "3X", theme: "AI Edge & Cloud Architecture", catalyst: "Armv9 double royalty rates + cloud data center & AI smartphone adoption", baseCagr: 32, mcapBucket: "Large Cap Growth" },
+  { sym: "NU", tier: "3X", theme: "Digital Banking Hypergrowth", catalyst: "100M+ customers across Brazil, Mexico & Colombia with low cost-to-serve", baseCagr: 35, mcapBucket: "Mid/Large Cap" },
+  { sym: "SE", tier: "3X", theme: "Southeast Asia Super-Ecosystem", catalyst: "Shopee e-commerce profitability + SeaMoney digital credit & Garena gaming", baseCagr: 33, mcapBucket: "Mid/Large Cap" },
+  { sym: "HIMS", tier: "3X", theme: "Personalized Digital Healthcare", catalyst: "2M+ recurring subscribers across dermatology, weight-loss & personalized care", baseCagr: 38, mcapBucket: "Mid Cap Growth" },
+  { sym: "SOFI", tier: "3X", theme: "Next-Gen Digital Bank", catalyst: "Rapid member growth, GAAP profitability & financial services fee expansion", baseCagr: 34, mcapBucket: "Mid Cap Growth" },
+  { sym: "VST", tier: "3X", theme: "Nuclear & AI Baseload Power", catalyst: "24/7 zero-carbon nuclear & gas power fleets supplying hyperscale AI data centers", baseCagr: 32, mcapBucket: "Mid/Large Cap" },
+  { sym: "HOOD", tier: "3X", theme: "Retail Brokerage & Crypto Super-App", catalyst: "24-hour equities, index options, Gold subscribers & international expansion", baseCagr: 35, mcapBucket: "Mid/Large Cap" },
+  { sym: "SOL-USD", tier: "3X", theme: "High-Speed L1 Blockchain", catalyst: "Firedancer upgrade, low-fee DeFi/payments volume & developer adoption", baseCagr: 38, mcapBucket: "Crypto Growth" },
+
+  // 100X Tier: 10x-100x Asymmetric Moonshots (5-12+ Yr Venture Horizon)
+  { sym: "RKLB", tier: "100X", theme: "Orbital Launch & Space Systems", catalyst: "Electron #2 global launch frequency + medium-lift Neutron rocket & satellite constellations", baseCagr: 48, mcapBucket: "Small/Mid Cap Moonshot" },
+  { sym: "ASTS", tier: "100X", theme: "Space-Based Cellular Broadband", catalyst: "Direct-to-smartphone 5G satellite constellation backed by AT&T, Verizon & Vodafone", baseCagr: 52, mcapBucket: "Small/Mid Cap Moonshot" },
+  { sym: "IONQ", tier: "100X", theme: "Trapped-Ion Quantum Computing", catalyst: "Enterprise & defense quantum networking + Tempo/Forte enterprise rack deployments", baseCagr: 50, mcapBucket: "Small/Mid Cap Moonshot" },
+  { sym: "OKLO", tier: "100X", theme: "Next-Gen Fast Fission Micro-Reactors", catalyst: "Aurora compact nuclear powerhouses built directly for AI data center campuses", baseCagr: 50, mcapBucket: "Small Cap Moonshot" },
+  { sym: "SMR", tier: "100X", theme: "Small Modular Nuclear Reactors", catalyst: "First NRC-certified SMR design targeting data center & industrial clean baseload", baseCagr: 46, mcapBucket: "Small Cap Moonshot" },
+  { sym: "SOUN", tier: "100X", theme: "Conversational Voice AI", catalyst: "Voice AI embedded in automakers, drive-thru restaurants & enterprise customer agents", baseCagr: 48, mcapBucket: "Small Cap Moonshot" },
+  { sym: "JOBY", tier: "100X", theme: "Electric Air Taxis (eVTOL)", catalyst: "FAA certification progress, Toyota manufacturing partnership & Dubai/US air-taxi launch", baseCagr: 45, mcapBucket: "Small/Mid Cap Moonshot" },
+  { sym: "ACHR", tier: "100X", theme: "Urban Air Mobility & Defense eVTOL", catalyst: "Midnight eVTOL aircraft + Stellantis production backing & Anduril defense partnership", baseCagr: 47, mcapBucket: "Small Cap Moonshot" },
+  { sym: "CRSP", tier: "100X", theme: "CRISPR Gene-Editing Medicine", catalyst: "Commercial rollout of Casgevy + in-vivo gene-editing pipeline for cardiovascular & oncology", baseCagr: 44, mcapBucket: "Small/Mid Cap Biotech" },
+  { sym: "RXRX", tier: "100X", theme: "AI Supercomputer Drug Discovery", catalyst: "NVIDIA-backed BioHive-2 phenomics platform decoding biology for pharma partnerships", baseCagr: 46, mcapBucket: "Small Cap AI Biotech" },
+  { sym: "RGTI", tier: "100X", theme: "Superconducting Quantum Chips", catalyst: "Ankaa-3 modular quantum processor architecture & national lab research contracts", baseCagr: 52, mcapBucket: "Small Cap Moonshot" },
+  { sym: "LINK-USD", tier: "100X", theme: "Global Bank Tokenization & Oracles", catalyst: "CCIP cross-chain standard connecting SWIFT, global banks & tokenized real-world assets", baseCagr: 45, mcapBucket: "Crypto Infrastructure" },
+];
+
+const mbCache = new Map<string, { ts: number; data: any }>();
+
+async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
+  const sym = normSymInput(seed.sym);
+  const ck = `mb:${sym}:${seed.tier}`;
+  const hit = mbCache.get(ck);
+  if (!bypass && hit && Date.now() - hit.ts < 60_000) return hit.data;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+
+  try {
+    const row: any = await fetchYahooChartRaw(sym, "2y", "1d", true);
+    const m = row?.meta, q = row?.indicators?.quote?.[0];
+    const num = (a: any[]) => (a || []).filter((v) => typeof v === "number" && isFinite(v));
+    const cl = num(q?.close), hi = num(q?.high), lo = num(q?.low);
+    if (!m || cl.length < 20) return null;
+
+    const px = typeof m.regularMarketPrice === "number" && m.regularMarketPrice > 0 ? m.regularMarketPrice : cl[cl.length - 1];
+    const prev = typeof m.previousClose === "number" && m.previousClose > 0 ? m.previousClose : (cl.length >= 2 ? cl[cl.length - 2] : px);
+    const chg = typeof m.regularMarketChangePercent === "number" && isFinite(m.regularMarketChangePercent)
+      ? m.regularMarketChangePercent
+      : (prev > 0 ? ((px - prev) / prev) * 100 : 0);
+
+    const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+    const sma20 = avg(cl.slice(-20));
+    const sma50 = avg(cl.slice(-Math.min(50, cl.length)));
+    const sma200 = avg(cl.slice(-Math.min(200, cl.length)));
+
+    let g = 0, l = 0;
+    for (let i = Math.max(1, cl.length - 14); i < cl.length; i++) {
+      const d = cl[i] - cl[i - 1];
+      if (d > 0) g += d; else l -= d;
+    }
+    const rsi = l === 0 ? 75 : Math.max(5, Math.min(95, 100 - 100 / (1 + g / l)));
+    const sup = Math.min(...(lo.length >= 20 ? lo : cl).slice(-20));
+    const slice1y = cl.slice(-Math.min(252, cl.length));
+    const high52w = Math.max(...(hi.length >= 20 ? hi.slice(-Math.min(252, hi.length)) : slice1y), px);
+    const low52w = Math.min(...(lo.length >= 20 ? lo.slice(-Math.min(252, lo.length)) : slice1y), px);
+    const discountFromHighPct = high52w > 0 ? Math.max(0, r2(((high52w - px) / high52w) * 100)) : 0;
+
+    const px1yAgo = slice1y[0] || px;
+    const ret1yPct = px1yAgo > 0 ? r2(((px - px1yAgo) / px1yAgo) * 100) : 0;
+    const pxStart = cl[0] || px;
+    const yrsSpan = Math.max(0.5, cl.length / 252);
+    const histTotalMultiple = pxStart > 0 ? px / pxStart : 1;
+    const histCagrPct = histTotalMultiple > 0 ? r2((Math.pow(histTotalMultiple, 1 / yrsSpan) - 1) * 100) : seed.baseCagr;
+
+    const fund = FUNDAMENTALS_DB[sym] || {};
+    const blendedCagr = Math.max(
+      seed.tier === "100X" ? 38 : seed.tier === "3X" ? 26 : 16,
+      Math.min(
+        seed.tier === "100X" ? 68 : seed.tier === "3X" ? 48 : 34,
+        Math.round(seed.baseCagr * 0.65 + Math.max(0, Math.min(80, histCagrPct)) * 0.35)
+      )
+    );
+
+    const bLo = r2(Math.min(px * 0.98, sup));
+    const bHi = Math.max(bLo, r2(Math.min(px * 1.01, Math.max(bLo * 1.03, sma20))));
+    const inBuyZone = px <= bHi || rsi < 42 || discountFromHighPct >= 15;
+
+    // Multi-bagger conviction score (0-100)
+    const trendPts = (px > sma200 ? 12 : 4) + (px > sma50 ? 8 : 2);
+    const dipPts = rsi < 38 ? 16 : rsi <= 55 ? 12 : rsi > 74 ? -6 : 5;
+    const discountPts = discountFromHighPct >= 20 ? 12 : discountFromHighPct >= 10 ? 8 : 3;
+    const growthPts = blendedCagr >= 40 ? 22 : blendedCagr >= 28 ? 18 : 14;
+    const mbScore = Math.max(42, Math.min(97, Math.round(35 + trendPts + dipPts + discountPts + growthPts)));
+
+    const dec = px < 2 ? 4 : 2;
+    const fmtTarget = (mult: number) => Number((px * mult).toFixed(dec));
+    const calcYrs = (mult: number, ratePct: number) => Number((Math.log(mult) / Math.log(1 + Math.max(12, ratePct) / 100)).toFixed(1));
+
+    const signal = rsi < 38
+      ? "STRONG DIP BUY"
+      : inBuyZone
+      ? "BUY IN ZONE"
+      : rsi > 72
+      ? "WAIT FOR PULLBACK"
+      : "ACCUMULATE SLOWLY";
+
+    const riskLevel = seed.tier === "2X"
+      ? "MODERATE (PROVEN LEADER)"
+      : seed.tier === "3X"
+      ? "HIGH GROWTH (VOLATILE)"
+      : "MOONSHOT (SMALL POSITION ONLY)";
+
+    const out = {
+      symbol: sym,
+      name: DISPLAY_NAMES[sym] || String(m.shortName || m.longName || sym),
+      tier: seed.tier,
+      tier_label: seed.tier === "2X" ? "2x Compounder" : seed.tier === "3X" ? "3x High-Growth" : "10x–100x Moonshot",
+      theme: seed.theme,
+      catalyst: seed.catalyst,
+      mcap_bucket: seed.mcapBucket,
+      native_currency: sym.endsWith(".TO") || m.currency === "CAD" ? "CAD" : "USD",
+      price: Number(px.toFixed(dec)),
+      change_pct: r2(chg),
+      rsi: Math.round(rsi),
+      high_52w: Number(high52w.toFixed(dec)),
+      low_52w: Number(low52w.toFixed(dec)),
+      discount_from_high_pct: discountFromHighPct,
+      return_1y_pct: ret1yPct,
+      hist_cagr_pct: histCagrPct,
+      proj_cagr_pct: blendedCagr,
+      support_20d: Number(sup.toFixed(dec)),
+      buy_low: bLo,
+      buy_high: bHi,
+      in_buy_zone: inBuyZone,
+      multibagger_score: mbScore,
+      conviction_score: mbScore,
+      signal,
+      risk_level: riskLevel,
+      div_yield: Number(fund.dividend_yield_pct || 0),
+      targets: {
+        price_2x: fmtTarget(2),
+        years_2x: calcYrs(2, blendedCagr),
+        price_3x: fmtTarget(3),
+        years_3x: calcYrs(3, blendedCagr),
+        price_10x: fmtTarget(10),
+        years_10x: calcYrs(10, Math.max(blendedCagr, 30)),
+        price_100x: fmtTarget(100),
+        years_100x: calcYrs(100, Math.max(blendedCagr, 42)),
+      },
+    };
+    mbCache.set(ck, { ts: Date.now(), data: out });
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+async function handleMultiBagger(tierParam = "ALL", sortParam = "score", qParam = "", customSymParam = "", bypass = false) {
+  const tierP = String(tierParam || "ALL").toUpperCase();
+  const sortP = String(sortParam || "score").toLowerCase();
+  const ql = String(qParam || "").trim().toLowerCase();
+  const customRaw = String(customSymParam || "").trim().toUpperCase();
+
+  const fx = await handleFx(bypass);
+  const seeds = MULTIBAGGER_UNIVERSE.filter((s) => tierP === "ALL" || s.tier === tierP);
+
+  let customItem: any = null;
+  if (customRaw) {
+    const normC = normSymInput(customRaw);
+    const existingSeed = MULTIBAGGER_UNIVERSE.find((s) => normSymInput(s.sym) === normC);
+    const customSeed: MultiBaggerSeed = existingSeed || {
+      sym: normC,
+      tier: "3X",
+      theme: FUNDAMENTALS_DB[normC]?.sector || "Custom Analyzed Ticker",
+      catalyst: FUNDAMENTALS_DB[normC]?.moat_rating || "Live technical & multi-year compound trajectory scan",
+      baseCagr: FUNDAMENTALS_DB[normC]?.cagr_5y ? Math.max(20, FUNDAMENTALS_DB[normC].cagr_5y * 1.4) : 28,
+      mcapBucket: "Custom Selection",
+    };
+    customItem = await scanMultiBaggerSym(customSeed, bypass);
+  }
+
+  const scanned: any[] = [];
+  for (let i = 0; i < seeds.length; i += 12) {
+    const batch = seeds.slice(i, i + 12);
+    const res = await Promise.all(batch.map((s) => scanMultiBaggerSym(s, bypass)));
+    for (const r of res) if (r) scanned.push(r);
+  }
+
+  let filtered = ql
+    ? scanned.filter((it) => `${it.symbol} ${it.name} ${it.theme} ${it.catalyst} ${it.tier_label} ${it.mcap_bucket}`.toLowerCase().includes(ql))
+    : scanned;
+
+  filtered.sort((a, b) => {
+    if (sortP === "fastest") return (a.targets.years_2x - b.targets.years_2x) || (b.multibagger_score - a.multibagger_score);
+    if (sortP === "dip") return (b.discount_from_high_pct - a.discount_from_high_pct) || (a.rsi - b.rsi);
+    if (sortP === "momentum") return (b.return_1y_pct - a.return_1y_pct) || (b.multibagger_score - a.multibagger_score);
+    return (b.multibagger_score - a.multibagger_score) || (b.proj_cagr_pct - a.proj_cagr_pct);
+  });
+
+  const summary = {
+    total_scanned: scanned.length,
+    count_2x: scanned.filter((x) => x.tier === "2X").length,
+    count_3x: scanned.filter((x) => x.tier === "3X").length,
+    count_100x: scanned.filter((x) => x.tier === "100X").length,
+    in_buy_zone_count: scanned.filter((x) => x.in_buy_zone).length,
+  };
+
+  return {
+    updated_at: new Date().toISOString(),
+    fx,
+    tier: tierP,
+    sort: sortP,
+    summary,
+    custom_analyzed: customItem,
+    items: filtered,
+  };
+}
+
 async function deliverWebhookAlert(cfg: { webhookUrl?: string; tgBotToken?: string; tgChatId?: string; ntfyTopic?: string }, title: string, body: string) {
   const sent: string[] = [];
   if (cfg.ntfyTopic) {
@@ -2333,4 +2574,4 @@ async function handleDigest(codeParam: string | null, method: string, bodyText?:
   return { ok: true, title, summary, lines, count: items.length, sent };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleAlerts, handlePortfolioBench, handleDigest };
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handleAlerts, handlePortfolioBench, handleDigest };

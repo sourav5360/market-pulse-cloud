@@ -21,7 +21,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = Bun.env.BUILD_TAG || "v11-sync-bench-digest-csv";
+const BUILD_TAG = Bun.env.BUILD_TAG || "v12-multibagger-2x-3x-100x";
 
 Bun.serve({
   port: Number(Bun.env.PORT || 8000),
@@ -76,6 +76,8 @@ Bun.serve({
           ),
         "/api/emerging-markets": () =>
           a.handleEmergingMarkets(g("region", "ALL"), g("type", "ALL"), g("sort", "score"), g("q"), f),
+        "/api/multibagger": () =>
+          a.handleMultiBagger(g("tier", "ALL"), g("sort", "score"), g("q"), g("symbol"), f),
         "/api/alerts": async () =>
           a.handleAlerts(
             q.get("code"),
