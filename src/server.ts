@@ -21,11 +21,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-<<<<<<< HEAD
 const BUILD_TAG = Bun.env.BUILD_TAG || "v12-roi-allocator";
-=======
-const BUILD_TAG = Bun.env.BUILD_TAG || "v12-multibagger-2x-3x-100x";
->>>>>>> ad1c67b3c229ea9db30e8eb86f5af906d8a538c7
 
 Bun.serve({
   port: Number(Bun.env.PORT || 8000),

@@ -2574,7 +2574,6 @@ async function handleDigest(codeParam: string | null, method: string, bodyText?:
   return { ok: true, title, summary, lines, count: items.length, sent };
 }
 
-<<<<<<< HEAD
 async function handleAllocate(amountParam = "5000", horizonParam = "long", riskParam = "balanced", currencyParam = "USD", bypass = false) {
   const amount = Math.min(100_000_000, Math.max(10, Number(amountParam) || 5000));
   const horizon = horizonParam === "short" || horizonParam === "blend" ? horizonParam : "long";
@@ -2810,7 +2809,4 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
   };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate };
-=======
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handleAlerts, handlePortfolioBench, handleDigest };
->>>>>>> ad1c67b3c229ea9db30e8eb86f5af906d8a538c7
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate };
