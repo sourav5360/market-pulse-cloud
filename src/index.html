@@ -123,6 +123,7 @@
         <button data-tab="deepdive" class="nav-tab nav-tab-idle rounded-t-lg">Quote &amp; Deep Dive</button>
         <button data-tab="macro" class="nav-tab nav-tab-idle rounded-t-lg">Futures, Rates &amp; News</button>
         <button data-tab="portfolio" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1.5">My Watchlist &amp; Portfolio <span id="nav-wl-count" class="num px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bl-pill">0</span></button>
+        <button data-tab="invest" class="nav-tab nav-tab-idle rounded-t-lg">Smart ROI Allocator</button>
         <button data-tab="help" class="nav-tab nav-tab-idle rounded-t-lg">Help &amp; Glossary</button>
       </nav>
     </div>
@@ -743,6 +744,75 @@
         </div>
         <div id="cmp-table-box" class="overflow-x-auto text-xs"><div class="text-slate-500 py-4">Click &ldquo;Compare Now&rdquo; or pick a preset above to compare stocks side by side.</div></div>
       </div>
+    </div>
+
+    <div id="tab-invest" class="tab-panel hidden space-y-5">
+      <div class="card p-5 bg-gradient-to-r from-emerald-50 via-white to-sky-50 border-emerald-200">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-2">LIVE ROI ALLOCATOR</div>
+            <h2 class="text-xl font-extrabold text-slate-900">Where Should I Put My Money for Maximum ROI?</h2>
+            <p class="text-sm text-slate-600 mt-1">Enter how much cash you want to deploy, pick <strong>Short Term (1–12 Months)</strong> or <strong>Long Term (3–10+ Years)</strong>, and get a live, diversified allocation plan ranked by analyst upside, buy-zone entry, 5-year growth, and dividend yield.</p>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-4">
+            <label for="inv-amount" class="block text-xs font-bold text-slate-700 mb-1">Amount to Invest</label>
+            <div class="flex items-center gap-2">
+              <input id="inv-amount" type="number" min="10" step="50" value="5000" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold num text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <select id="inv-currency" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                <option value="USD">USD ($)</option>
+                <option value="CAD">CAD (CA$)</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" class="inv-preset px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700" data-amt="500">$500</button>
+              <button type="button" class="inv-preset px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700" data-amt="1000">$1,000</button>
+              <button type="button" class="inv-preset px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700" data-amt="5000">$5,000</button>
+              <button type="button" class="inv-preset px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700" data-amt="10000">$10,000</button>
+              <button type="button" class="inv-preset px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700" data-amt="25000">$25,000</button>
+            </div>
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="inv-horizon" class="block text-xs font-bold text-slate-700 mb-1">Time Horizon</label>
+            <select id="inv-horizon" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-900">
+              <option value="short">Short Term (1–12 Months)</option>
+              <option value="long" selected>Long Term (3–10+ Years)</option>
+              <option value="blend">Balanced Blend (Short + Long)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="inv-risk" class="block text-xs font-bold text-slate-700 mb-1">Risk Level</label>
+            <select id="inv-risk" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-900">
+              <option value="conservative">Conservative (ETFs &amp; Dividends)</option>
+              <option value="balanced" selected>Balanced (Core + Growth)</option>
+              <option value="aggressive">Aggressive (Max ROI Upside)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2">
+            <button id="inv-run-btn" type="button" class="w-full px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm transition">Build Plan</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="inv-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-extrabold text-slate-900">Allocation Split</div>
+          <div id="inv-strategy-note" class="text-xs text-slate-600"></div>
+        </div>
+        <div id="inv-alloc-bar" class="w-full h-4 rounded-full overflow-hidden flex bg-slate-100"></div>
+        <div id="inv-alloc-legend" class="flex flex-wrap gap-3 text-xs"></div>
+      </div>
+
+      <div id="inv-picks-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <div id="inv-disclaimer" class="text-[11px] text-slate-500 px-1"></div>
     </div>
 
     <div id="tab-help" class="tab-panel hidden space-y-5">
@@ -2972,7 +3042,132 @@
       });
     }
 
-    bindStaticControls(); initV8Features(); syncCurrencyUi(); renderAlerts();
+    function initInvestAllocator() {
+      const amtEl = document.getElementById("inv-amount");
+      const currEl = document.getElementById("inv-currency");
+      const horEl = document.getElementById("inv-horizon");
+      const riskEl = document.getElementById("inv-risk");
+      const runBtn = document.getElementById("inv-run-btn");
+      const kpisEl = document.getElementById("inv-kpis");
+      const barEl = document.getElementById("inv-alloc-bar");
+      const legEl = document.getElementById("inv-alloc-legend");
+      const noteEl = document.getElementById("inv-strategy-note");
+      const gridEl = document.getElementById("inv-picks-grid");
+      const discEl = document.getElementById("inv-disclaimer");
+      if (!amtEl || !runBtn) return;
+
+      let loadedOnce = false;
+      const barColors = ["#059669", "#2563eb", "#7c3aed", "#d97706", "#0891b2", "#db2777"];
+      const fMoney = (v, c) => (c === "CAD" ? "CA$" : "$") + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+      async function runAllocate() {
+        const amount = Math.max(10, Number(amtEl.value) || 5000);
+        const currency = currEl?.value || "USD";
+        const horizon = horEl?.value || "long";
+        const risk = riskEl?.value || "balanced";
+        runBtn.disabled = true;
+        runBtn.textContent = "Calculating...";
+        gridEl.innerHTML = '<div class="col-span-full card p-6 text-center text-sm text-slate-500">Scanning live prices, buy zones, 5-year growth, and dividend yields...</div>';
+        try {
+          const r = await fetch(`/api/allocate?amount=${encodeURIComponent(amount)}&horizon=${encodeURIComponent(horizon)}&risk=${encodeURIComponent(risk)}&currency=${encodeURIComponent(currency)}`);
+          const d = await r.json();
+          if (!r.ok || !d?.ok) throw new Error(d?.error || "Failed to compute allocation");
+          loadedOnce = true;
+          const t = d.totals || {};
+          kpisEl.innerHTML = [
+            { label: "Capital Deployed", val: fMoney(t.invested, d.currency), sub: `${d.picks?.length || 0} diversified picks` },
+            { label: "Est. 1-Year Value", val: fMoney(t.projected_1y, d.currency), sub: `${t.roi_1y_pct >= 0 ? "+" : ""}${t.roi_1y_pct}% est. 1Y ROI`, cls: "text-emerald-700" },
+            { label: "Est. 5-Year Value", val: fMoney(t.projected_5y, d.currency), sub: `${t.roi_5y_pct >= 0 ? "+" : ""}${t.roi_5y_pct}% compounded`, cls: "text-blue-700" },
+            { label: "Est. Annual Dividends", val: fMoney(t.annual_dividend, d.currency) + "/yr", sub: `10Y Est: ${fMoney(t.projected_10y, d.currency)}`, cls: "text-amber-700" },
+          ].map(k => `<div class="card p-3.5"><div class="text-[11px] font-bold text-slate-500 uppercase">${k.label}</div><div class="text-lg font-extrabold num mt-0.5 ${k.cls || "text-slate-900"}">${k.val}</div><div class="text-xs text-slate-500 mt-0.5">${k.sub}</div></div>`).join("");
+
+          noteEl.textContent = d.strategy_summary || "";
+          barEl.innerHTML = (d.picks || []).map((p, i) => `<div style="width:${p.weight_pct}%;background:${barColors[i % barColors.length]}" title="${p.symbol} ${p.weight_pct}%"></div>`).join("");
+          legEl.innerHTML = (d.picks || []).map((p, i) => `<span class="inline-flex items-center gap-1.5 font-bold text-slate-700"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${barColors[i % barColors.length]}"></span>${p.symbol} (${p.weight_pct}%)</span>`).join("");
+
+          gridEl.innerHTML = (d.picks || []).map((p, i) => {
+            const cSym = p.native_currency === "CAD" ? "CA$" : "$";
+            const chgCls = p.change_pct >= 0 ? "text-emerald-700" : "text-rose-700";
+            return `<div class="card p-4 space-y-2.5 border-l-4" style="border-left-color:${barColors[i % barColors.length]}">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-base font-extrabold text-slate-900">${p.symbol}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">${p.weight_pct}% &bull; ${fMoney(p.alloc_amount, d.currency)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${p.asset_class}</span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">${p.name} &bull; ${p.role}</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-sm font-extrabold num text-slate-900">${cSym}${p.price}</div>
+                  <div class="text-[11px] font-bold num ${chgCls}">${p.change_pct >= 0 ? "+" : ""}${p.change_pct}% today</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2.5 text-xs">
+                <div><div class="text-[10px] text-slate-500 font-bold">Est. Shares</div><div class="font-extrabold num text-slate-900">${p.est_shares}</div></div>
+                <div><div class="text-[10px] text-slate-500 font-bold">Est. 1Y ROI</div><div class="font-extrabold num text-emerald-700">${p.est_1y_roi_pct >= 0 ? "+" : ""}${p.est_1y_roi_pct}%</div></div>
+                <div><div class="text-[10px] text-slate-500 font-bold">Est. 5Y CAGR</div><div class="font-extrabold num text-blue-700">${p.est_annual_cagr_pct}%/yr</div></div>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed">${p.why_here}</div>
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[11px] text-slate-500">
+                <span>Buy Zone: <strong class="text-slate-700 num">${cSym}${p.buy_low}–${cSym}${p.buy_high}</strong>${p.stop_loss ? ` &bull; Stop: <strong class="text-rose-700 num">${cSym}${p.stop_loss}</strong>` : ""}</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="inv-wl-btn px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold" data-sym="${p.symbol}">+ Watchlist</button>
+                  <button type="button" class="inv-an-btn px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-bold" data-sym="${p.symbol}">Analyze</button>
+                </div>
+              </div>
+            </div>`;
+          }).join("");
+          discEl.textContent = d.disclaimer || "";
+        } catch (err) {
+          gridEl.innerHTML = `<div class="col-span-full card p-5 text-sm text-rose-700 font-bold">Could not load allocation: ${err?.message || err}</div>`;
+        } finally {
+          runBtn.disabled = false;
+          runBtn.textContent = "Build Plan";
+        }
+      }
+
+      document.querySelectorAll(".inv-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          amtEl.value = btn.getAttribute("data-amt") || "5000";
+          runAllocate();
+        });
+      });
+      runBtn.addEventListener("click", runAllocate);
+      horEl?.addEventListener("change", runAllocate);
+      riskEl?.addEventListener("change", runAllocate);
+      currEl?.addEventListener("change", runAllocate);
+      gridEl?.addEventListener("click", (e) => {
+        const an = e.target?.closest?.(".inv-an-btn");
+        if (an) {
+          const sym = an.getAttribute("data-sym");
+          if (sym) {
+            document.querySelector('.nav-tab[data-tab="deepdive"]')?.click();
+            if (typeof loadAsset === "function") loadAsset(sym, "6mo");
+          }
+          return;
+        }
+        const wl = e.target?.closest?.(".inv-wl-btn");
+        if (wl) {
+          const sym = wl.getAttribute("data-sym");
+          if (sym && typeof addWatchlist === "function") {
+            addWatchlist(sym);
+            wl.textContent = "Added";
+          } else if (sym) {
+            const cur = JSON.parse(localStorage.getItem("mp_watchlist_v2") || "[]");
+            if (!cur.includes(sym)) cur.push(sym);
+            localStorage.setItem("mp_watchlist_v2", JSON.stringify(cur));
+            if (typeof renderWatchlist === "function") renderWatchlist();
+            wl.textContent = "Added";
+          }
+        }
+      });
+      document.querySelector('[data-tab="invest"]')?.addEventListener("click", () => {
+        if (!loadedOnce) runAllocate();
+      });
+    }
+
+    bindStaticControls(); initV8Features(); initInvestAllocator(); syncCurrencyUi(); renderAlerts();
     try {
       const urlSync = new URLSearchParams(location.search).get("sync");
       if (urlSync && window.__mpApplySync) {

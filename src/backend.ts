@@ -2333,4 +2333,239 @@ async function handleDigest(codeParam: string | null, method: string, bodyText?:
   return { ok: true, title, summary, lines, count: items.length, sent };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleAlerts, handlePortfolioBench, handleDigest };
+async function handleAllocate(amountParam = "5000", horizonParam = "long", riskParam = "balanced", currencyParam = "USD", bypass = false) {
+  const amount = Math.min(100_000_000, Math.max(10, Number(amountParam) || 5000));
+  const horizon = horizonParam === "short" || horizonParam === "blend" ? horizonParam : "long";
+  const risk = riskParam === "conservative" || riskParam === "aggressive" ? riskParam : "balanced";
+  const currency = currencyParam === "CAD" ? "CAD" : "USD";
+  const cacheKey = `allocate_v1_${horizon}_${risk}_${currency}`;
+  const cachedBase = getCached(cacheKey, 45_000, bypass);
+
+  let base: any = cachedBase;
+  if (!base) {
+    const [briefing, etfList] = await Promise.all([
+      handleDailyBriefing(bypass),
+      scanSymbols(["VOO", "QQQ", "SCHD"], bypass),
+    ]);
+    const usdCad = Number(briefing?.fx?.usd_cad || 1.42) || 1.42;
+
+    const tagged = new Map<string, any>();
+    const addPool = (arr: any[], assetClass: string) => {
+      for (const x of arr || []) {
+        if (!x?.symbol) continue;
+        const prev = tagged.get(x.symbol);
+        if (!prev) {
+          tagged.set(x.symbol, { ...x, asset_class: assetClass });
+        }
+      }
+    };
+    addPool(etfList, "ETF");
+    addPool(briefing?.top_5_must_buys, "Stock");
+    addPool(briefing?.wait_or_watch_list, "Stock");
+    addPool(briefing?.top_5_dividends, "Dividend");
+    addPool(briefing?.top_5_canadian, "Canadian");
+    addPool(briefing?.top_5_crypto, "Crypto");
+
+    const candidates = Array.from(tagged.values()).map((x) => {
+      const upside = Math.max(-10, Math.min(45, Number(x.analyst_upside_pct || 0)));
+      const cagr = Math.max(4, Math.min(35, Number(x.cagr_5y || 12)));
+      const divY = Math.max(0, Math.min(12, Number(x.div_yield || 0)));
+      const conv = Number(x.conviction_score || 60);
+      const chk = Number(x.checklist_score || 65);
+      const stopPct = Math.max(2, Math.abs(Number(x.stop_loss_pct || 8)));
+      const inBuyZone = Boolean(x.buy_high && x.price && x.price <= x.buy_high);
+      const isStrongBuy = String(x.action || "").includes("STRONG BUY");
+      const isWait = String(x.action || "").includes("WAIT") || String(x.action || "").includes("WATCH");
+      const isEtf = x.asset_class === "ETF";
+      const isDiv = x.asset_class === "Dividend" || divY >= 2.5;
+      const isCrypto = x.asset_class === "Crypto";
+      const rrRatio = Number((Math.max(1, upside) / stopPct).toFixed(2));
+
+      const shortScore =
+        upside * 1.45 +
+        conv * 0.65 +
+        rrRatio * 6 +
+        (inBuyZone ? 14 : 0) +
+        (isStrongBuy ? 10 : 0) -
+        (isWait ? 14 : 0) +
+        (currency === "CAD" && x.native_currency === "CAD" ? 5 : 0);
+
+      const longScore =
+        cagr * 2.2 +
+        divY * 2.4 +
+        chk * 0.55 +
+        conv * 0.4 +
+        (isEtf ? (risk === "conservative" ? 26 : risk === "balanced" ? 16 : 8) : 0) +
+        (isDiv && risk !== "aggressive" ? 8 : 0) -
+        (isCrypto && risk === "conservative" ? 999 : isCrypto && risk === "balanced" ? 12 : 0) +
+        (currency === "CAD" && x.native_currency === "CAD" ? 5 : 0);
+
+      const blendScore = shortScore * 0.45 + longScore * 0.55;
+      const activeScore = horizon === "short" ? shortScore : horizon === "long" ? longScore : blendScore;
+
+      return {
+        ...x,
+        upside_clamped: Number(upside.toFixed(1)),
+        cagr_clamped: Number(cagr.toFixed(1)),
+        div_yield_clamped: Number(divY.toFixed(2)),
+        in_buy_zone: inBuyZone,
+        rr_ratio: rrRatio,
+        short_score: Number(shortScore.toFixed(1)),
+        long_score: Number(longScore.toFixed(1)),
+        active_score: Number(activeScore.toFixed(1)),
+      };
+    });
+
+    const filtered = candidates.filter((c) => {
+      if (risk === "conservative") return c.asset_class !== "Crypto" && (c.checklist_score || 0) >= 60;
+      if (risk === "balanced") return c.asset_class !== "Crypto" || c.symbol === "BTC-USD";
+      return true;
+    });
+
+    filtered.sort((a, b) => b.active_score - a.active_score);
+
+    const picks: any[] = [];
+    const seen = new Set<string>();
+    const addPick = (c: any, role: string) => {
+      if (!c || seen.has(c.symbol)) return false;
+      seen.add(c.symbol);
+      picks.push({ ...c, role });
+      return true;
+    };
+
+    if (horizon === "long") {
+      if (risk !== "aggressive") addPick(filtered.find((c) => c.symbol === "VOO") || filtered.find((c) => c.asset_class === "ETF"), "Core Market Compounder");
+      if (risk === "conservative") addPick(filtered.find((c) => c.symbol === "SCHD") || filtered.find((c) => c.asset_class === "Dividend"), "Dividend Anchor");
+      else addPick(filtered.find((c) => c.symbol === "QQQ") || filtered.find((c) => c.asset_class === "ETF" && !seen.has(c.symbol)), "Growth ETF Engine");
+    } else if (horizon === "blend") {
+      addPick(filtered.find((c) => c.asset_class === "ETF"), "Long-Term Core ETF");
+      addPick(filtered.find((c) => c.short_score && c.asset_class !== "ETF"), "Short-Term ROI Leader");
+    }
+
+    for (const c of filtered) {
+      if (picks.length >= 5) break;
+      if (c.asset_class === "Crypto" && picks.some((p) => p.asset_class === "Crypto")) continue;
+      const role =
+        horizon === "short"
+          ? c.in_buy_zone
+            ? "Buy-Zone Bounce"
+            : "High-Upside Swing"
+          : horizon === "blend"
+            ? c.long_score >= c.short_score
+              ? "Long-Term Compounder"
+              : "Tactical Upside"
+            : c.div_yield_clamped >= 3
+              ? "Dividend Compounder"
+              : "High-CAGR Growth";
+      addPick(c, role);
+    }
+
+    // Assign weights based on score + risk caps, then normalize to 100%
+    const rawWeights = picks.map((p, idx) => {
+      let w = Math.max(10, p.active_score - (filtered[Math.min(filtered.length - 1, 6)]?.active_score || 0) + 25);
+      if (p.asset_class === "ETF" && horizon === "long" && risk !== "aggressive") w *= 1.35;
+      if (p.asset_class === "Crypto") w = Math.min(w, risk === "aggressive" ? 25 : 10);
+      if (idx === 0) w *= 1.1;
+      return w;
+    });
+    const wSum = rawWeights.reduce((s, w) => s + w, 0) || 1;
+    let pcts = rawWeights.map((w) => Math.max(5, Math.round((w / wSum) * 100)));
+    const diff = 100 - pcts.reduce((s, p) => s + p, 0);
+    if (pcts.length) pcts[0] += diff;
+
+    base = {
+      updated_at: new Date().toISOString(),
+      usd_cad: usdCad,
+      picks: picks.map((p, i) => ({ ...p, weight_pct: pcts[i] })),
+    };
+    setCached(cacheKey, base);
+  }
+
+  const usdCad = Number(base.usd_cad || 1.42);
+  const picks = (base.picks || []).map((p: any) => {
+    const allocUser = Number(((amount * p.weight_pct) / 100).toFixed(2));
+    const nativeCurr = p.native_currency === "CAD" ? "CAD" : "USD";
+    let allocInNative = allocUser;
+    if (currency === "USD" && nativeCurr === "CAD") allocInNative = allocUser * usdCad;
+    else if (currency === "CAD" && nativeCurr === "USD") allocInNative = allocUser / usdCad;
+
+    const estShares = p.price > 0 ? Number((allocInNative / p.price).toFixed(3)) : 0;
+    const est1yPct =
+      horizon === "short"
+        ? Number((p.upside_clamped * 0.75 + p.div_yield_clamped).toFixed(1))
+        : Number((p.cagr_clamped * 0.6 + p.upside_clamped * 0.4 + p.div_yield_clamped).toFixed(1));
+    const estAnnualCagr = Number(Math.min(30, Math.max(5, p.cagr_clamped + p.div_yield_clamped * 0.5)).toFixed(1));
+    const proj1y = Number((allocUser * (1 + est1yPct / 100)).toFixed(2));
+    const proj5y = Number((allocUser * Math.pow(1 + estAnnualCagr / 100, 5)).toFixed(2));
+    const proj10y = Number((allocUser * Math.pow(1 + estAnnualCagr / 100, 10)).toFixed(2));
+    const annualDiv = Number(((allocUser * p.div_yield_clamped) / 100).toFixed(2));
+
+    const whyHere =
+      horizon === "short"
+        ? `${p.role}: ${p.in_buy_zone ? "Currently inside its Buy Zone" : `${p.upside_clamped >= 0 ? "+" : ""}${p.upside_clamped}% est. 1Y analyst upside`} • Conviction ${p.conviction_score}/100 • Risk/Reward ${p.rr_ratio}x.`
+        : `${p.role}: ~${p.cagr_clamped}% historical 5Y growth${p.div_yield_clamped > 0 ? ` + ${p.div_yield_clamped}% dividend yield` : ""} • Quality score ${p.checklist_score}/100.`;
+
+    return {
+      symbol: p.symbol,
+      name: p.name,
+      asset_class: p.asset_class,
+      role: p.role,
+      native_currency: nativeCurr,
+      price: p.price,
+      change_pct: p.change_pct,
+      weight_pct: p.weight_pct,
+      alloc_amount: allocUser,
+      est_shares: estShares,
+      action: p.action,
+      buy_low: p.buy_low,
+      buy_high: p.buy_high,
+      stop_loss: p.stop_loss,
+      stop_loss_pct: p.stop_loss_pct,
+      conviction_score: p.conviction_score,
+      checklist_score: p.checklist_score,
+      div_yield: p.div_yield_clamped,
+      est_1y_roi_pct: est1yPct,
+      est_annual_cagr_pct: estAnnualCagr,
+      projected_1y: proj1y,
+      projected_5y: proj5y,
+      projected_10y: proj10y,
+      annual_dividend: annualDiv,
+      why_here: whyHere,
+    };
+  });
+
+  const tot1y = Number(picks.reduce((s: number, x: any) => s + x.projected_1y, 0).toFixed(2));
+  const tot5y = Number(picks.reduce((s: number, x: any) => s + x.projected_5y, 0).toFixed(2));
+  const tot10y = Number(picks.reduce((s: number, x: any) => s + x.projected_10y, 0).toFixed(2));
+  const totDiv = Number(picks.reduce((s: number, x: any) => s + x.annual_dividend, 0).toFixed(2));
+
+  return {
+    ok: true,
+    updated_at: base.updated_at,
+    amount,
+    currency,
+    usd_cad: usdCad,
+    horizon,
+    risk,
+    strategy_summary:
+      horizon === "short"
+        ? `Short-Term Max ROI (1–12 Months, ${risk} risk): Prioritizes buy-zone entries, analyst 1-year upside, and tight stop-loss risk/reward ratios.`
+        : horizon === "blend"
+          ? `Balanced Short + Long ROI (${risk} risk): Pairs a core long-term compounding sleeve with high-conviction 1–12 month upside setups.`
+          : `Long-Term Max ROI (3–10+ Years, ${risk} risk): Optimizes for multi-year compounding (5Y CAGR + dividend yield + quality moat) with ETF diversification.`,
+    totals: {
+      invested: amount,
+      projected_1y: tot1y,
+      roi_1y_pct: Number((((tot1y - amount) / amount) * 100).toFixed(1)),
+      projected_5y: tot5y,
+      roi_5y_pct: Number((((tot5y - amount) / amount) * 100).toFixed(1)),
+      projected_10y: tot10y,
+      roi_10y_pct: Number((((tot10y - amount) / amount) * 100).toFixed(1)),
+      annual_dividend: totDiv,
+    },
+    picks,
+    disclaimer: "Educational planning estimates based on live prices, historical 5Y growth, analyst targets, and dividend yields. Not personalized financial advice.",
+  };
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate };

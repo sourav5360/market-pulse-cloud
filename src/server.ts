@@ -21,7 +21,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = Bun.env.BUILD_TAG || "v11-sync-bench-digest-csv";
+const BUILD_TAG = Bun.env.BUILD_TAG || "v12-roi-allocator";
 
 Bun.serve({
   port: Number(Bun.env.PORT || 8000),
@@ -98,6 +98,14 @@ Bun.serve({
             req.method,
             req.method === "POST" ? await req.text() : undefined,
             g("action")
+          ),
+        "/api/allocate": () =>
+          a.handleAllocate(
+            g("amount", "5000"),
+            g("horizon", "long"),
+            g("risk", "balanced"),
+            g("currency", "USD"),
+            f
           ),
       };
 
