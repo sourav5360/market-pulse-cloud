@@ -23,7 +23,8 @@ const SW_JS =
 
 const BUILD_TAG = Bun.env.BUILD_TAG || "v12-roi-allocator";
 
-Bun.serve({
+const srv = Bun.serve({
+  hostname: "0.0.0.0",
   port: Number(Bun.env.PORT || 8000),
   async fetch(req) {
     const u = new URL(req.url);
@@ -121,3 +122,5 @@ Bun.serve({
     }
   },
 });
+
+console.log(`MarketPulse ${BUILD_TAG} listening on ${srv.hostname}:${srv.port}`);
