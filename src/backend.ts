@@ -2809,4 +2809,190 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
   };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate };
+async function handleSentimentSuggest(amountParam = "2500", currencyParam = "USD", bypass = false) {
+  const amount = Math.min(100_000_000, Math.max(10, Number(amountParam) || 2500));
+  const currency = currencyParam === "CAD" ? "CAD" : "USD";
+  const ck = `sentiment_suggest_v1_${currency}`;
+  let base: any = getCached(ck, 45_000, bypass);
+
+  if (!base) {
+    const [macro, briefing, wire, etfList] = await Promise.all([
+      fetchMacroRegime(bypass),
+      handleDailyBriefing(bypass),
+      fetchMarketEventsNews(bypass),
+      scanSymbols(["VOO", "QQQ", "SCHD", "GLD", "SGOV"], bypass),
+    ]);
+    const usdCad = Number(briefing?.fx?.usd_cad || macro?.fx?.usd_cad || 1.42) || 1.42;
+    const vix = Number(macro?.vix ?? 18);
+    const esChg = Number(macro?.esChg ?? 0);
+    const nqChg = Number(macro?.nqChg ?? 0);
+    const goldChg = Number(macro?.goldChg ?? 0);
+    const btcChg = Number(macro?.btcChg ?? 0);
+    const avgFut = (esChg + nqChg) / 2;
+
+    const articles = wire?.articles || [];
+    let bullNews = 0, bearNews = 0;
+    for (const a of articles) {
+      if (a?.sentiment === "Bullish") bullNews++;
+      else if (a?.sentiment === "Bearish") bearNews++;
+    }
+    const totalDir = bullNews + bearNews;
+    const bullPct = totalDir > 0 ? Math.round((bullNews / totalDir) * 100) : 50;
+
+    let score = 55;
+    if (vix <= 15) score += 14;
+    else if (vix < 20) score += 8;
+    else if (vix >= 28) score -= 24;
+    else if (vix >= 23) score -= 14;
+    score += Math.max(-18, Math.min(18, Math.round(avgFut * 12)));
+    score += Math.max(-12, Math.min(12, (bullNews - bearNews) * 2));
+    score = Math.max(5, Math.min(95, Math.round(score)));
+
+    let regime: "risk_on" | "risk_off" | "neutral" = "neutral";
+    let label = "Mixed / Selective";
+    let badge_cls = "am-pill";
+    let headline = "Mixed macro tape — stay balanced with core index ETFs, dividend cushion, and selective buy-zone dips.";
+
+    if (score >= 64 && vix < 21) {
+      regime = "risk_on";
+      label = "Bullish / Risk-On";
+      badge_cls = "up-pill";
+      headline = "Buyers are active with calm volatility — lean into growth ETFs & Strong-Buy market leaders.";
+    } else if (score <= 42 || vix >= 24) {
+      regime = "risk_off";
+      label = "Cautious / Risk-Off";
+      badge_cls = "dn-pill";
+      headline = "Elevated volatility / pullback — prioritize T-bill cash yield, dividends, gold & staged buy-zone entries.";
+    }
+
+    const bySym = new Map<string, any>();
+    for (const x of [...(etfList || []), ...(briefing?.top_5_must_buys || []), ...(briefing?.top_5_dividends || []), ...(briefing?.top_5_canadian || []), ...(briefing?.top_5_crypto || []), ...(briefing?.wait_or_watch_list || [])]) {
+      if (x?.symbol && !bySym.has(x.symbol)) bySym.set(x.symbol, x);
+    }
+
+    const seen = new Set<string>();
+    const pickBest = (list: any[], fallbackSym?: string) => {
+      for (const x of list || []) {
+        if (x?.symbol && !seen.has(x.symbol)) return x;
+      }
+      if (fallbackSym && bySym.has(fallbackSym) && !seen.has(fallbackSym)) return bySym.get(fallbackSym);
+      return null;
+    };
+
+    const plan: Array<{ item: any; weight: number; role: string; why: string }> = [];
+    const addSlot = (item: any, weight: number, role: string, why: string) => {
+      if (!item?.symbol || seen.has(item.symbol)) return;
+      seen.add(item.symbol);
+      plan.push({ item, weight, role, why });
+    };
+
+    const tsxTop = pickBest(briefing?.top_5_canadian || []);
+    const usTop1 = pickBest(briefing?.top_5_must_buys || []);
+    const divTop = pickBest(briefing?.top_5_dividends || []);
+
+    if (regime === "risk_off") {
+      addSlot(bySym.get("SGOV"), 30, "Cash Yield Reserve", `VIX at ${vix.toFixed(1)} signals caution — park cash in short-term US T-Bills while waiting for calmer entries.`);
+      addSlot(bySym.get("SCHD"), 25, "Defensive Dividend Anchor", "Quality dividend payers help cushion drawdowns during risk-off sessions.");
+      addSlot(bySym.get("VOO"), 20, "Core S&P 500 Tranche", "Keep steady long-term exposure to the broad US market without over-concentrating.");
+      addSlot(bySym.get("GLD"), 15, "Safe-Haven Gold Hedge", `Gold (${goldChg >= 0 ? "+" : ""}${goldChg}%) acts as a portfolio stabilizer when market fear rises.`);
+      const opp = currency === "CAD" ? (tsxTop || divTop || usTop1) : (divTop || usTop1);
+      addSlot(opp, 10, "Selective Buy-Zone Pick", `High-conviction defensive leader (${opp?.action || "BUY"}) for staged accumulation.`);
+    } else if (regime === "risk_on") {
+      addSlot(bySym.get("QQQ"), 30, "Growth & Tech Leader", `Risk-on mood (VIX ${vix.toFixed(1)}, Nasdaq ${nqChg >= 0 ? "+" : ""}${nqChg}%) favors large-cap innovation & growth.`);
+      addSlot(bySym.get("VOO"), 25, "Core S&P 500 Engine", "Broad market core captures upside while keeping single-stock risk controlled.");
+      addSlot(usTop1, 20, "Top Strong-Buy Stock", `${usTop1?.symbol} leads today's US conviction scan (${usTop1?.conviction_score || 75}/100).`);
+      const second = currency === "CAD" ? (tsxTop || pickBest(briefing?.top_5_must_buys || [])) : pickBest(briefing?.top_5_must_buys || []);
+      addSlot(second, 15, currency === "CAD" && second?.native_currency === "CAD" ? "Top Canadian TSX Leader" : "Secondary Growth Leader", "Adds diversified momentum in a supportive macro tape.");
+      const kicker = btcChg >= 0 && vix < 18 && bySym.get("BTC-USD") ? bySym.get("BTC-USD") : bySym.get("SCHD");
+      addSlot(kicker, 10, kicker?.symbol === "BTC-USD" ? "Tactical Crypto Momentum" : "Dividend Balance", kicker?.symbol === "BTC-USD" ? "Small risk-on sleeve while crypto and equities trend higher together." : "Steady dividend stream to balance growth exposure.");
+    } else {
+      addSlot(bySym.get("VOO"), 35, "Core S&P 500 Anchor", "In a mixed market, a broad index core keeps you compounding without guessing short-term swings.");
+      addSlot(bySym.get("SCHD"), 25, "Dividend Cushion", "Reliable dividend income pays you while markets consolidate.");
+      addSlot(bySym.get("QQQ"), 15, "Measured Growth Sleeve", "Keeps upside exposure to top US tech compounders.");
+      const opp = currency === "CAD" ? (tsxTop || usTop1) : (usTop1 || divTop);
+      addSlot(opp, 15, "Top Conviction Opportunity", `${opp?.symbol} stands out in today's live scan (${opp?.action || "ACCUMULATE"}).`);
+      addSlot(bySym.get("SGOV") || bySym.get("GLD"), 10, "Dry Powder Reserve", "Cash-like T-bill reserve ready to deploy if a sharper dip appears.");
+    }
+
+    const wSum = plan.reduce((s, p) => s + p.weight, 0) || 100;
+    const normWeights = plan.map((p) => Math.max(5, Math.round((p.weight / wSum) * 100)));
+    if (normWeights.length) normWeights[0] += 100 - normWeights.reduce((s, w) => s + w, 0);
+
+    const drivers = [
+      { label: "VIX Fear", value: vix.toFixed(1), tone: vix < 20 ? "up" : vix >= 24 ? "dn" : "am" },
+      { label: "S&P Futures", value: `${esChg >= 0 ? "+" : ""}${esChg}%`, tone: esChg >= 0.15 ? "up" : esChg <= -0.2 ? "dn" : "am" },
+      { label: "Nasdaq Futures", value: `${nqChg >= 0 ? "+" : ""}${nqChg}%`, tone: nqChg >= 0.15 ? "up" : nqChg <= -0.2 ? "dn" : "am" },
+      { label: "Gold", value: `${goldChg >= 0 ? "+" : ""}${goldChg}%`, tone: "nt" },
+      { label: "News Mood", value: `${bullPct}% Bullish`, tone: bullPct >= 55 ? "up" : bullPct <= 40 ? "dn" : "am" },
+    ];
+
+    base = setCached(ck, {
+      updated_at: new Date().toISOString(),
+      usd_cad: usdCad,
+      sentiment: { score, label, badge_cls, regime, headline, drivers },
+      plan: plan.map((p, idx) => ({
+        ...p.item,
+        weight_pct: normWeights[idx],
+        role: p.role,
+        why_here: p.why,
+      })),
+    });
+  }
+
+  const usdCad = Number(base.usd_cad || 1.42);
+  const picks = (base.plan || []).map((p: any) => {
+    const allocUser = Number(((amount * p.weight_pct) / 100).toFixed(2));
+    const nativeCurr = p.native_currency === "CAD" ? "CAD" : "USD";
+    let allocInNative = allocUser;
+    if (currency === "USD" && nativeCurr === "CAD") allocInNative = allocUser * usdCad;
+    else if (currency === "CAD" && nativeCurr === "USD") allocInNative = allocUser / usdCad;
+
+    const price = Number(p.price || 0);
+    const estShares = price > 0 ? Number((allocInNative / price).toFixed(3)) : 0;
+    const upside = Math.max(-5, Math.min(35, Number(p.analyst_upside_pct || 10)));
+    const divY = Math.max(0, Math.min(12, Number(p.div_yield || (p.symbol === "SGOV" ? 4.6 : 0))));
+    const est1yPct = Number((upside * 0.65 + divY).toFixed(1));
+    const proj1y = Number((allocUser * (1 + est1yPct / 100)).toFixed(2));
+    const annualDiv = Number(((allocUser * divY) / 100).toFixed(2));
+
+    return {
+      symbol: p.symbol,
+      name: p.name || p.symbol,
+      role: p.role,
+      native_currency: nativeCurr,
+      price,
+      change_pct: Number(p.change_pct || 0),
+      weight_pct: p.weight_pct,
+      alloc_amount: allocUser,
+      est_shares: estShares,
+      action: p.action || "BUY",
+      div_yield: divY,
+      est_1y_roi_pct: est1yPct,
+      projected_1y: proj1y,
+      annual_dividend: annualDiv,
+      why_here: p.why_here,
+    };
+  });
+
+  const tot1y = Number(picks.reduce((s: number, x: any) => s + x.projected_1y, 0).toFixed(2));
+  const totDiv = Number(picks.reduce((s: number, x: any) => s + x.annual_dividend, 0).toFixed(2));
+
+  return {
+    ok: true,
+    updated_at: base.updated_at,
+    amount,
+    currency,
+    usd_cad: usdCad,
+    sentiment: base.sentiment,
+    totals: {
+      invested: amount,
+      projected_1y: tot1y,
+      roi_1y_pct: Number((((tot1y - amount) / amount) * 100).toFixed(1)),
+      annual_dividend: totDiv,
+    },
+    picks,
+    disclaimer: "Live sentiment-based educational suggestion using VIX, equity futures, gold, news tone, and stock conviction. Not financial advice.",
+  };
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleSentimentSuggest };

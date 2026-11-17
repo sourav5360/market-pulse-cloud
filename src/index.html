@@ -211,6 +211,53 @@
         <div id="breaking-wire-bar" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
       </div>
 
+      <!-- LIVE MARKET SENTIMENT SUGGESTION BOX -->
+      <div id="sentiment-suggest-box" class="gf-card p-4 sm:p-5 space-y-3.5 bg-gradient-to-r from-emerald-50/70 via-white to-blue-50/60 border border-emerald-200/80">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wide bg-emerald-100 text-emerald-800">Sentiment Suggestion Box</span>
+              <span id="sent-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold nt-pill">Reading Live Sentiment...</span>
+              <span id="sent-score" class="num text-xs font-extrabold text-slate-700"></span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Where Should I Invest Right Now Based on Market Sentiment?</h2>
+            <p id="sent-headline" class="text-xs text-slate-600 mt-0.5">Checking VIX fear gauge, S&amp;P/Nasdaq futures, gold, and breaking news tone...</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-slate-300 shadow-sm">
+              <span class="text-xs font-bold text-slate-500">Amount</span>
+              <input id="sent-amount" type="number" min="10" step="50" value="2500" class="num w-24 text-sm font-extrabold text-slate-900 focus:outline-none" />
+              <select id="sent-currency" class="text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5">
+                <option value="USD">USD</option>
+                <option value="CAD">CAD</option>
+              </select>
+            </div>
+            <button id="sent-run-btn" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">Suggest Investments</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-bold text-slate-500 mr-1">Quick Amount:</span>
+            <button type="button" class="sent-preset px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700" data-amt="500">$500</button>
+            <button type="button" class="sent-preset px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700" data-amt="1000">$1,000</button>
+            <button type="button" class="sent-preset px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white border border-emerald-600" data-amt="2500">$2,500</button>
+            <button type="button" class="sent-preset px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700" data-amt="5000">$5,000</button>
+            <button type="button" class="sent-preset px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700" data-amt="10000">$10,000</button>
+          </div>
+          <div id="sent-drivers" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+        </div>
+
+        <div id="sent-picks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="col-span-full text-xs text-slate-500 py-3">Building live sentiment-adjusted investment suggestion...</div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80 text-xs">
+          <div id="sent-summary-bar" class="text-slate-700 font-semibold"></div>
+          <button id="sent-open-allocator" type="button" class="px-3 py-1 rounded-full bl-pill font-extrabold hover:opacity-90 transition">Customize in Smart ROI Allocator &rarr;</button>
+        </div>
+      </div>
+
       <div id="section-stocks" class="gf-card p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
           <div>
@@ -3477,7 +3524,113 @@
       });
     }
 
-    bindStaticControls(); initV8Features(); initInvestAllocator(); syncCurrencyUi(); renderAlerts();
+    function initSentimentSuggest() {
+      const amtEl = document.getElementById("sent-amount");
+      const currEl = document.getElementById("sent-currency");
+      const runBtn = document.getElementById("sent-run-btn");
+      const badgeEl = document.getElementById("sent-badge");
+      const scoreEl = document.getElementById("sent-score");
+      const headEl = document.getElementById("sent-headline");
+      const drvEl = document.getElementById("sent-drivers");
+      const gridEl = document.getElementById("sent-picks-grid");
+      const sumEl = document.getElementById("sent-summary-bar");
+      const openAllocBtn = document.getElementById("sent-open-allocator");
+      if (!amtEl || !runBtn || !gridEl) return;
+
+      const fMoney = (v, c) => (c === "CAD" ? "CA$" : "$") + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      const toneCls = (t) => t === "up" ? "up-pill" : t === "dn" ? "dn-pill" : t === "am" ? "am-pill" : "nt-pill";
+
+      async function runSuggest() {
+        const amount = Math.max(10, Number(amtEl.value) || 2500);
+        const currency = currEl?.value || "USD";
+        runBtn.disabled = true;
+        runBtn.textContent = "Thinking...";
+        try {
+          const r = await fetch(`/api/sentiment-suggest?amount=${encodeURIComponent(amount)}&currency=${encodeURIComponent(currency)}`);
+          const d = await r.json();
+          if (!r.ok || !d?.ok) throw new Error(d?.error || "Failed to load sentiment suggestion");
+
+          const s = d.sentiment || {};
+          if (badgeEl) {
+            badgeEl.className = `px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${s.badge_cls || "nt-pill"}`;
+            badgeEl.textContent = s.label || "Market Sentiment";
+          }
+          if (scoreEl) scoreEl.textContent = s.score != null ? `Sentiment Score: ${s.score}/100` : "";
+          if (headEl) headEl.textContent = s.headline || "";
+          if (drvEl) {
+            drvEl.innerHTML = (s.drivers || []).map(x => `<span class="px-2 py-0.5 rounded-full font-bold ${toneCls(x.tone)}">${x.label}: <span class="num">${x.value}</span></span>`).join("");
+          }
+
+          gridEl.innerHTML = (d.picks || []).map((p) => {
+            const cSym = p.native_currency === "CAD" ? "CA$" : "$";
+            const chgCls = p.change_pct >= 0 ? "text-emerald-700" : "text-rose-700";
+            return `<div class="bg-white rounded-xl border border-slate-200 p-3 flex flex-col justify-between gap-2 shadow-xs hover:border-emerald-300 transition">
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-sm font-extrabold text-slate-900">${p.symbol}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 num">${p.weight_pct}%</span>
+                </div>
+                <div class="text-base font-extrabold num text-emerald-700 mt-0.5">${fMoney(p.alloc_amount, d.currency)}</div>
+                <div class="text-[11px] font-semibold text-slate-500 truncate">${p.role || p.name}</div>
+              </div>
+              <div class="text-[11px] text-slate-600 leading-snug">${p.why_here}</div>
+              <div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[10.5px]">
+                <span class="num font-bold text-slate-700">${cSym}${p.price} <span class="${chgCls}">(${p.change_pct >= 0 ? "+" : ""}${p.change_pct}%)</span></span>
+                <button type="button" class="sent-an-btn font-extrabold text-blue-600 hover:underline" data-sym="${p.symbol}">Analyze &rarr;</button>
+              </div>
+            </div>`;
+          }).join("");
+
+          const t = d.totals || {};
+          if (sumEl) {
+            sumEl.innerHTML = `Suggested Split for <span class="num text-slate-900">${fMoney(t.invested, d.currency)}</span> &bull; Est. 1Y Value: <span class="num text-emerald-700">${fMoney(t.projected_1y, d.currency)} (${t.roi_1y_pct >= 0 ? "+" : ""}${t.roi_1y_pct}%)</span> &bull; Est. Annual Dividends: <span class="num text-amber-700">${fMoney(t.annual_dividend, d.currency)}/yr</span>`;
+          }
+        } catch (err) {
+          gridEl.innerHTML = `<div class="col-span-full text-xs font-bold text-rose-700 py-2">Could not load sentiment suggestion: ${err?.message || err}</div>`;
+        } finally {
+          runBtn.disabled = false;
+          runBtn.textContent = "Suggest Investments";
+        }
+      }
+
+      document.querySelectorAll(".sent-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = btn.getAttribute("data-amt") || "2500";
+          amtEl.value = v;
+          document.querySelectorAll(".sent-preset").forEach(b => {
+            b.className = "sent-preset px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700";
+          });
+          btn.className = "sent-preset px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white border border-emerald-600";
+          runSuggest();
+        });
+      });
+
+      runBtn.addEventListener("click", runSuggest);
+      amtEl.addEventListener("keydown", (e) => { if (e.key === "Enter") runSuggest(); });
+      currEl?.addEventListener("change", runSuggest);
+      gridEl.addEventListener("click", (e) => {
+        const an = e.target?.closest?.(".sent-an-btn");
+        if (an) {
+          const sym = an.getAttribute("data-sym");
+          if (sym) {
+            document.querySelector('.nav-tab[data-tab="deepdive"]')?.click();
+            if (typeof loadAsset === "function") loadAsset(sym, "6mo");
+          }
+        }
+      });
+      openAllocBtn?.addEventListener("click", () => {
+        const invAmt = document.getElementById("inv-amount");
+        const invCurr = document.getElementById("inv-currency");
+        if (invAmt) invAmt.value = amtEl.value || "2500";
+        if (invCurr && currEl) invCurr.value = currEl.value;
+        document.querySelector('.nav-tab[data-tab="invest"]')?.click();
+        document.getElementById("inv-run-btn")?.click();
+      });
+
+      runSuggest();
+    }
+
+    bindStaticControls(); initV8Features(); initInvestAllocator(); initSentimentSuggest(); syncCurrencyUi(); renderAlerts();
     try {
       const urlSync = new URLSearchParams(location.search).get("sync");
       if (urlSync && window.__mpApplySync) {
