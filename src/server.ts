@@ -110,8 +110,6 @@ const srv = Bun.serve({
             g("currency", "USD"),
             f
           ),
-        "/api/sentiment-suggest": () =>
-          a.handleSentimentSuggest(g("amount", "2500"), g("currency", "USD"), f),
       };
 
       if (routes[p]) return j(await routes[p]());
