@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v8-em-compare-pwa-alerts
+        value: v15-gurus-shortterm-pulse

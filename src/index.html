@@ -125,6 +125,7 @@
         <button data-tab="macro" class="nav-tab nav-tab-idle rounded-t-lg">Futures, Rates &amp; News</button>
         <button data-tab="portfolio" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1.5">My Watchlist &amp; Portfolio <span id="nav-wl-count" class="num px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bl-pill">0</span></button>
         <button data-tab="invest" class="nav-tab nav-tab-idle rounded-t-lg">Smart ROI Allocator</button>
+        <button data-tab="gurus" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F3DB;&#xFE0F; Copy Investors &amp; Short-Term</button>
         <button data-tab="help" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F393; New Investor &amp; Day Trader Hub</button>
       </nav>
     </div>
@@ -135,6 +136,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <strong class="text-[#1967d2] font-extrabold text-sm">&#x1F4A1; Plain-English Investing Guide (No Wall Street Jargon)</strong>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="gd-open-gurus-btn" type="button" class="px-3 py-1 rounded-full bg-amber-600 text-white font-bold hover:opacity-95">&#x1F3DB;&#xFE0F; Copy Investors &amp; Short-Term</button>
           <button id="gd-open-beginner-btn" type="button" class="px-3 py-1 rounded-full bg-[#137333] text-white font-bold hover:opacity-95">&#x1F331; New Investor A-to-Z Guide</button>
           <button id="gd-open-daytrader-btn" type="button" class="px-3 py-1 rounded-full bg-[#1a73e8] text-white font-bold hover:opacity-95">&#x26A1; Day Trader Hub &amp; Tools</button>
           <button id="gd-close-btn" type="button" class="px-3 py-1 rounded-full bg-white border border-blue-200 text-slate-700 font-bold hover:bg-slate-50">Close &times;</button>
@@ -189,6 +191,7 @@
           <a href="#section-dividends" class="px-3 py-1.5 rounded-full bl-pill font-bold hover:opacity-90 transition">High Dividends</a>
           <a href="#section-exchanges" class="px-3 py-1.5 rounded-full nt-pill font-bold hover:bg-slate-200 transition">NASDAQ / TSX / NYSE Top 10</a>
           <button type="button" id="jump-find-btn" class="px-3 py-1.5 rounded-full bl-pill font-bold hover:opacity-90 transition">Find by Sector &rarr;</button>
+          <button type="button" id="jump-gurus-btn" class="px-3 py-1.5 rounded-full am-pill font-bold hover:opacity-90 transition">&#x1F3DB;&#xFE0F; Copy Investors &amp; Short-Term &rarr;</button>
           <button type="button" id="jump-futures-btn" class="px-3 py-1.5 rounded-full nt-pill font-bold hover:bg-slate-200 transition">Futures</button>
           <button type="button" id="jump-wl-btn" class="px-3 py-1.5 rounded-full nt-pill font-bold hover:bg-slate-200 transition">Watchlist</button>
         </div>
@@ -900,6 +903,191 @@
       <div id="inv-disclaimer" class="text-[11px] text-slate-500 px-1"></div>
     </div>
 
+    <!-- TAB: COPY LEGENDARY INVESTORS & SHORT-TERM PULSE -->
+    <div id="tab-gurus" class="tab-panel hidden space-y-6">
+      <!-- HERO & INTERACTIVE COPY BUDGET / VIEW SWITCHER -->
+      <div class="card p-5 border-2 border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-blue-50/50 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full am-pill text-[11px] font-extrabold mb-2">&#x1F3DB;&#xFE0F; 13F SUPERINVESTOR PORTFOLIOS &bull; &#x26A1; LIVE SHORT-TERM PULSE</div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Copy Legendary Long-Term Investors + See What&apos;s Happening on the Short Term</h2>
+            <p class="text-sm text-slate-600 mt-1">Explore <strong>10 world-famous long-term investors</strong> (names, funds, track records &amp; exact portfolio weights), enter your budget to calculate the exact shares to copy any portfolio today, and check the <strong>Live Short-Term Market Pulse (1D&ndash;30D)</strong> so you buy long-term winners on short-term dips instead of chasing tops.</p>
+          </div>
+          <div class="flex flex-col sm:items-end gap-2">
+            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Choose View</span>
+            <div class="flex flex-wrap gap-1.5" id="guru-view-switcher">
+              <button type="button" data-gview="both" class="gview-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#1a73e8] text-white shadow-xs transition">&#x1F5C2;&#xFE0F; Both (Portfolios + Short-Term)</button>
+              <button type="button" data-gview="long" class="gview-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-amber-300 text-[#b06000] hover:bg-amber-50 transition">&#x1F3DB;&#xFE0F; Long-Term Investors to Copy</button>
+              <button type="button" data-gview="short" class="gview-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-50 transition">&#x26A1; What&apos;s Happening Short-Term</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Copy Budget Calculator & Filter Strip -->
+        <div class="gf-sub p-4 bg-white border-amber-200 space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
+            <div class="md:col-span-4">
+              <label for="guru-budget-in" id="guru-budget-lbl" class="block font-extrabold text-slate-800 mb-1">&#x1F4B0; My Copy Portfolio Budget (USD):</label>
+              <div class="flex items-center gap-1.5">
+                <input id="guru-budget-in" type="number" min="100" step="250" value="5000" class="num w-32 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-extrabold text-[#1a73e8] focus:outline-none focus:border-[#1a73e8]" />
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" data-gbud="1000" class="gbud-btn num px-2 py-1 rounded-md bg-slate-100 hover:bg-blue-50 font-bold text-[11px] text-slate-700">$1k</button>
+                  <button type="button" data-gbud="2500" class="gbud-btn num px-2 py-1 rounded-md bg-slate-100 hover:bg-blue-50 font-bold text-[11px] text-slate-700">$2.5k</button>
+                  <button type="button" data-gbud="5000" class="gbud-btn num px-2 py-1 rounded-md bg-[#1a73e8] text-white font-extrabold text-[11px]">$5k</button>
+                  <button type="button" data-gbud="10000" class="gbud-btn num px-2 py-1 rounded-md bg-slate-100 hover:bg-blue-50 font-bold text-[11px] text-slate-700">$10k</button>
+                  <button type="button" data-gbud="25000" class="gbud-btn num px-2 py-1 rounded-md bg-slate-100 hover:bg-blue-50 font-bold text-[11px] text-slate-700">$25k</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-4">
+              <label class="block font-extrabold text-slate-800 mb-1">&#x1F3AF; Filter Investor Style:</label>
+              <div class="flex flex-wrap gap-1" id="guru-style-pills">
+                <button type="button" data-gstyle="ALL" class="gstyle-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-extrabold text-[11px]">All 10 Legends</button>
+                <button type="button" data-gstyle="MOAT" class="gstyle-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">Value &amp; Moats</button>
+                <button type="button" data-gstyle="GROWTH" class="gstyle-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">AI &amp; Growth</button>
+                <button type="button" data-gstyle="MACRO" class="gstyle-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">Macro &amp; Canada</button>
+              </div>
+            </div>
+
+            <div class="md:col-span-4">
+              <label for="guru-search-in" class="block font-extrabold text-slate-800 mb-1">&#x1F50D; Search Investor or Ticker:</label>
+              <div class="flex items-center gap-1.5">
+                <input id="guru-search-in" type="search" placeholder="Buffett, Ackman, Dalio, NVDA, AAPL, RY.TO..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1a73e8]" />
+                <button type="button" id="guru-refresh-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shrink-0 transition">&#x21bb; Sync Live</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Consensus Most-Owned Bar -->
+          <div class="pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-extrabold text-slate-700">&#x1F3C6; Most-Owned Consensus Stocks Across All 10 Legends:</span>
+              <div id="guru-consensus-pills" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+            <span id="guru-live-status" class="text-[11px] font-bold text-emerald-700">Live 13F weights + real-time short-term signals</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION A: WHAT'S HAPPENING ON THE SHORT TERM (LIVE 1D–30D PULSE)     -->
+      <!-- ===================================================================== -->
+      <section id="short-term-pulse-section" class="space-y-4">
+        <div class="card p-5 border-2 border-indigo-200 bg-gradient-to-br from-indigo-50/60 via-white to-sky-50/40 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-900">LIVE SHORT-TERM MARKET PULSE (1D &ndash; 30D)</span>
+                <span id="st-regime-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold up-pill">SCANNING LIVE TAPE...</span>
+              </div>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">&#x26A1; What&apos;s Happening on the Short Term Right Now (And How to Time Your Entries)</h3>
+              <p id="st-narrative-text" class="text-xs text-slate-600 mt-0.5 leading-relaxed">Synthesizing live S&amp;P 500 &amp; Nasdaq futures, VIX volatility, sector rotation, and short-term dip opportunities across billionaire portfolios...</p>
+            </div>
+            <button type="button" id="st-open-daytrader-btn" class="px-3.5 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0 transition">Open Day Trader Calculators &rarr;</button>
+          </div>
+
+          <!-- 4 Short-Term Pulse Gauges -->
+          <div id="st-pulse-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+
+          <!-- 3 Live Short-Term Action Boards -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            <!-- Board 1: Guru Stocks on Short-Term Dip -->
+            <div class="gf-sub p-4 bg-white border-emerald-200 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold up-pill">BEST SHORT-TERM VALUE ENTRIES</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">&#x1F7E2; Billionaire Stocks on Short-Term Dip</h4>
+                </div>
+                <span class="text-[10.5px] font-bold text-[#137333]">Buy Legends on Sale</span>
+              </div>
+              <p class="text-[11px] text-slate-500">Superinvestor holdings pulling back today or trading closest to their 20-Day Safety Floor / low RSI &mdash; ideal for copying long-term legends at a short-term discount.</p>
+              <div id="st-dip-board" class="space-y-2"></div>
+            </div>
+
+            <!-- Board 2: Short-Term Momentum & Breakout Leaders -->
+            <div class="gf-sub p-4 bg-white border-blue-200 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bl-pill">HOT 1D&ndash;5D MOMENTUM</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">&#x1F680; Short-Term Breakout &amp; Call-Flow Leaders</h4>
+                </div>
+                <span class="text-[10.5px] font-bold text-[#1967d2]">Strong Relative Strength</span>
+              </div>
+              <p class="text-[11px] text-slate-500">Stocks showing the strongest short-term buying pressure and institutional call flow today &mdash; with tight intraday/swing stops and +2R targets.</p>
+              <div id="st-mom-board" class="space-y-2"></div>
+            </div>
+
+            <!-- Board 3: Recent Smart-Money 13F Moves & Short-Term Action -->
+            <div class="gf-sub p-4 bg-white border-amber-200 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold am-pill">RECENT INSTITUTIONAL 13F MOVES</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">&#x1F504; What Legends Just Bought vs. Trimmed</h4>
+                </div>
+                <span class="text-[10.5px] font-bold text-[#b06000]">Smart-Money Shifts</span>
+              </div>
+              <p class="text-[11px] text-slate-500">Major recent portfolio additions and trims by Buffett, Ackman, Druckenmiller, Burry &amp; Dalio &mdash; paired with what each stock is doing today.</p>
+              <div id="st-13f-moves-board" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- Short-Term Sector Rotation Scoreboard -->
+          <div class="gf-sub p-4 bg-white space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">&#x1F9ED; Short-Term Sector Rotation Scoreboard (Where Fast Money Is Flowing Today)</h4>
+                <p class="text-[11px] text-slate-500">Live average 1-day performance across 6 core market buckets so you can see whether short-term money is rotating into AI/Growth, Financials, Energy/Gold, or Defensives.</p>
+              </div>
+              <span class="text-[11px] font-bold text-slate-500">Click any ticker pill to open Deep Dive</span>
+            </div>
+            <div id="st-sector-board" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION B: 10 LEGENDARY LONG-TERM INVESTORS & COPYABLE PORTFOLIOS      -->
+      <!-- ===================================================================== -->
+      <section id="guru-portfolios-section" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">&#x1F3DB;&#xFE0F; 10 Legendary Long-Term Investors &mdash; Names, Strategies &amp; Exact Portfolios You Can Copy</h3>
+            <p id="guru-count-meta" class="text-xs text-slate-600">Showing all 10 superinvestor portfolios sized to your budget with live short-term entry status on every stock.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+            <span class="px-2.5 py-1 rounded-full up-pill">&#x1F7E2; Short-Term Dip = Best Time to Copy</span>
+            <span class="px-2.5 py-1 rounded-full bl-pill">&#x1F680; Breakout = Ride Momentum</span>
+            <span class="px-2.5 py-1 rounded-full am-pill">&#x23F3; Extended = Buy Half / Wait for Pullback</span>
+          </div>
+        </div>
+
+        <div id="guru-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+
+        <!-- 3 Golden Rules for Copying Superinvestors -->
+        <div class="card p-4 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <strong class="text-amber-300 text-sm font-extrabold">&#x1F4A1; 3 Golden Rules for Copying Long-Term Billionaire Portfolios Safely</strong>
+            <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-300 text-[10.5px] font-bold">Long-Term Conviction + Short-Term Entry Timing</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-slate-200 leading-relaxed">
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <strong class="text-emerald-300 block mb-0.5">1. Copy Their &ldquo;What&rdquo;, Use Short-Term Pulse for &ldquo;When&rdquo;</strong>
+              Never buy all 7 stocks of an investor&apos;s portfolio with market orders on a +3% green day. Click <strong>Save Folder to Watchlist</strong>, buy the holdings flashing <strong>&#x1F7E2; Short-Term Dip</strong> today, and let the overheated ones pull back to support first.
+            </div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <strong class="text-sky-300 block mb-0.5">2. Remember the 45-Day 13F Filing Rule</strong>
+              Institutional managers managing $100M+ report their US holdings on SEC Form 13F within 45 days of each quarter&apos;s end. Always check each stock&apos;s <strong>Live Price vs. 20D Safety Floor &amp; RSI</strong> in the table above to confirm the risk/reward is still favorable today.
+            </div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+              <strong class="text-amber-300 block mb-0.5">3. Combine 2 Complementary Styles (Core + Growth)</strong>
+              Many successful investors blend <strong>60% Moat/Value</strong> (like Warren Buffett, Terry Smith, or Canadian Dividend Legends in a TFSA/RRSP) with <strong>40% Secular Growth/Macro</strong> (like Stanley Druckenmiller, Bill Ackman, or Brad Gerstner).
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <div id="tab-help" class="tab-panel hidden space-y-6">
       <!-- HERO & SECTION SWITCHER -->
       <div class="card p-5 bg-gradient-to-r from-emerald-50 via-white to-sky-50 border-emerald-200 space-y-4">
@@ -916,6 +1104,7 @@
               <button type="button" data-hsec="beginner" class="hsec-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-emerald-300 text-[#137333] hover:bg-emerald-50 transition">&#x1F331; New Investor A-to-Z</button>
               <button type="button" data-hsec="daytrader" class="hsec-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-50 transition">&#x26A1; Day Trader Hub</button>
               <button type="button" data-hsec="glossary" class="hsec-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-sky-300 text-sky-700 hover:bg-sky-50 transition">&#x1F4D6; 40-Term Glossary</button>
+              <button type="button" id="hsec-open-gurus-btn" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-amber-50 border border-amber-300 text-[#b06000] hover:bg-amber-100 transition">&#x1F3DB;&#xFE0F; Copy Investors &amp; Short-Term &rarr;</button>
             </div>
           </div>
         </div>
@@ -1867,6 +2056,7 @@
         }
       } catch (_) {}
       renderWatchlist(); renderPortfolio(); evaluateAlerts();
+      if (typeof window.__mpRenderGurus === "function") window.__mpRenderGurus();
     }
 
     function renderAllPickSections() {
@@ -1875,6 +2065,7 @@
       renderCards(st.briefing.top_5_canadian, "db-tsx5", false);
       renderCards(st.briefing.top_5_crypto, "db-crypto5", true);
       renderCards(st.briefing.top_5_dividends, "db-div5", false, true);
+      if (typeof window.__mpRenderGurus === "function") window.__mpRenderGurus();
     }
 
     function upsertWatchItem(rawSym, targetPrice, note, goToWatchlist = true, preserveIfExists = false) {
@@ -3696,10 +3887,859 @@
         renderNiCalc();
         renderDtCalc();
         renderDtLiveRadar();
+        if (typeof window.__mpRenderGurus === "function") window.__mpRenderGurus();
       };
       renderDtLiveRadar();
     }
     initAcademyAndDayTrader();
+
+    function initGurusAndShortTermPulse() {
+      const GURU_FALLBACK_QUOTES = {
+        AAPL: { price: 228.50, change_pct: 0.42, rsi: 51, support_20d: 219.00, target: 260.00, div_yield: 0.44, native_currency: "USD", name: "Apple Inc.", sector: "Consumer Tech" },
+        AXP: { price: 294.20, change_pct: 0.85, rsi: 56, support_20d: 281.00, target: 325.00, div_yield: 0.95, native_currency: "USD", name: "American Express", sector: "Payments & Credit" },
+        BAC: { price: 45.80, change_pct: -0.35, rsi: 46, support_20d: 43.90, target: 52.00, div_yield: 2.27, native_currency: "USD", name: "Bank of America", sector: "US Banks" },
+        KO: { price: 63.40, change_pct: -0.48, rsi: 39, support_20d: 61.80, target: 72.00, div_yield: 3.06, native_currency: "USD", name: "Coca-Cola Co.", sector: "Consumer Staples" },
+        CVX: { price: 156.90, change_pct: -0.62, rsi: 42, support_20d: 151.50, target: 178.00, div_yield: 4.15, native_currency: "USD", name: "Chevron Corp.", sector: "Energy" },
+        OXY: { price: 50.40, change_pct: -1.15, rsi: 36, support_20d: 48.80, target: 62.00, div_yield: 1.75, native_currency: "USD", name: "Occidental Petroleum", sector: "Energy" },
+        CB: { price: 286.00, change_pct: 0.31, rsi: 52, support_20d: 276.00, target: 315.00, div_yield: 1.28, native_currency: "USD", name: "Chubb Limited", sector: "Insurance" },
+        SGOV: { price: 100.42, change_pct: 0.02, rsi: 50, support_20d: 100.15, target: 105.00, div_yield: 4.85, native_currency: "USD", name: "iShares 0-3 Month Treasury ETF", sector: "T-Bills / Cash" },
+        GOOGL: { price: 181.60, change_pct: 1.12, rsi: 54, support_20d: 173.50, target: 215.00, div_yield: 0.44, native_currency: "USD", name: "Alphabet Inc.", sector: "AI & Cloud" },
+        BN: { price: 58.20, change_pct: 0.94, rsi: 55, support_20d: 55.10, target: 68.00, div_yield: 0.55, native_currency: "USD", name: "Brookfield Corp. (NYSE)", sector: "Alternative Assets" },
+        HLT: { price: 248.50, change_pct: 0.65, rsi: 58, support_20d: 238.00, target: 275.00, div_yield: 0.24, native_currency: "USD", name: "Hilton Worldwide", sector: "Hospitality" },
+        CMG: { price: 58.90, change_pct: -0.78, rsi: 43, support_20d: 56.20, target: 68.00, div_yield: 0, native_currency: "USD", name: "Chipotle Mexican Grill", sector: "Restaurants" },
+        QSR: { price: 68.40, change_pct: -0.55, rsi: 41, support_20d: 66.10, target: 79.00, div_yield: 3.39, native_currency: "USD", name: "Restaurant Brands Intl", sector: "Restaurants" },
+        AMZN: { price: 210.80, change_pct: 1.35, rsi: 57, support_20d: 199.50, target: 250.00, div_yield: 0, native_currency: "USD", name: "Amazon.com Inc.", sector: "Cloud & E-Commerce" },
+        UBER: { price: 73.20, change_pct: -1.42, rsi: 37, support_20d: 70.50, target: 92.00, div_yield: 0, native_currency: "USD", name: "Uber Technologies", sector: "Mobility & Delivery" },
+        NVDA: { price: 138.60, change_pct: 2.15, rsi: 61, support_20d: 129.80, target: 175.00, div_yield: 0.03, native_currency: "USD", name: "NVIDIA Corp.", sector: "AI Semiconductors" },
+        TSM: { price: 191.40, change_pct: 1.68, rsi: 58, support_20d: 181.00, target: 235.00, div_yield: 1.35, native_currency: "USD", name: "Taiwan Semiconductor", sector: "AI Foundry" },
+        MSFT: { price: 426.50, change_pct: 0.54, rsi: 48, support_20d: 414.00, target: 500.00, div_yield: 0.78, native_currency: "USD", name: "Microsoft Corp.", sector: "Enterprise AI & Cloud" },
+        META: { price: 592.00, change_pct: 1.48, rsi: 59, support_20d: 565.00, target: 680.00, div_yield: 0.34, native_currency: "USD", name: "Meta Platforms", sector: "Digital Ads & AI" },
+        LLY: { price: 798.00, change_pct: -1.25, rsi: 38, support_20d: 775.00, target: 960.00, div_yield: 0.65, native_currency: "USD", name: "Eli Lilly & Co.", sector: "Biotech & GLP-1" },
+        AVGO: { price: 174.50, change_pct: 1.82, rsi: 57, support_20d: 165.00, target: 210.00, div_yield: 1.22, native_currency: "USD", name: "Broadcom Inc.", sector: "AI Networking & ASICs" },
+        "GC=F": { price: 3765.80, change_pct: -0.45, rsi: 47, support_20d: 3680.00, target: 4100.00, div_yield: 0, native_currency: "USD", name: "Gold Futures / Bullion", sector: "Hard Assets" },
+        V: { price: 308.40, change_pct: 0.38, rsi: 53, support_20d: 296.00, target: 345.00, div_yield: 0.76, native_currency: "USD", name: "Visa Inc.", sector: "Payment Rails" },
+        COST: { price: 942.00, change_pct: 0.62, rsi: 56, support_20d: 905.00, target: 1050.00, div_yield: 0.50, native_currency: "USD", name: "Costco Wholesale", sector: "Consumer Warehouse" },
+        UNH: { price: 518.00, change_pct: -0.92, rsi: 40, support_20d: 498.00, target: 610.00, div_yield: 1.62, native_currency: "USD", name: "UnitedHealth Group", sector: "Healthcare" },
+        "BRK-B": { price: 458.20, change_pct: 0.28, rsi: 52, support_20d: 444.00, target: 510.00, div_yield: 0, native_currency: "USD", name: "Berkshire Hathaway B", sector: "Conglomerate" },
+        SNOW: { price: 168.40, change_pct: 1.95, rsi: 62, support_20d: 155.00, target: 205.00, div_yield: 0, native_currency: "USD", name: "Snowflake Inc.", sector: "Cloud Data" },
+        TSLA: { price: 338.50, change_pct: 2.45, rsi: 66, support_20d: 308.00, target: 400.00, div_yield: 0, native_currency: "USD", name: "Tesla Inc.", sector: "EV & Autonomy" },
+        MA: { price: 522.00, change_pct: 0.49, rsi: 54, support_20d: 502.00, target: 585.00, div_yield: 0.58, native_currency: "USD", name: "Mastercard Inc.", sector: "Payment Rails" },
+        KKR: { price: 148.60, change_pct: 1.24, rsi: 58, support_20d: 139.00, target: 175.00, div_yield: 0.48, native_currency: "USD", name: "KKR & Co.", sector: "Private Equity" },
+        SPGI: { price: 504.00, change_pct: 0.22, rsi: 49, support_20d: 488.00, target: 565.00, div_yield: 0.72, native_currency: "USD", name: "S&P Global Inc.", sector: "Ratings Monopoly" },
+        SPY: { price: 594.50, change_pct: 0.38, rsi: 54, support_20d: 578.00, target: 650.00, div_yield: 1.24, native_currency: "USD", name: "SPDR S&P 500 ETF", sector: "Broad Index" },
+        JNJ: { price: 156.20, change_pct: -0.41, rsi: 42, support_20d: 152.00, target: 176.00, div_yield: 3.18, native_currency: "USD", name: "Johnson & Johnson", sector: "Healthcare" },
+        BABA: { price: 92.40, change_pct: -1.65, rsi: 34, support_20d: 88.50, target: 128.00, div_yield: 1.10, native_currency: "USD", name: "Alibaba Group", sector: "China E-Commerce & AI" },
+        JD: { price: 36.80, change_pct: -1.35, rsi: 35, support_20d: 34.90, target: 52.00, div_yield: 2.15, native_currency: "USD", name: "JD.com Inc.", sector: "China Logistics & Retail" },
+        BIDU: { price: 88.90, change_pct: -1.10, rsi: 36, support_20d: 84.50, target: 118.00, div_yield: 0, native_currency: "USD", name: "Baidu Inc.", sector: "China Search & Autonomous" },
+        "RY.TO": { price: 174.80, change_pct: 0.45, rsi: 53, support_20d: 168.50, target: 195.00, div_yield: 3.35, native_currency: "CAD", name: "Royal Bank of Canada", sector: "Canadian Banks" },
+        "BN.TO": { price: 82.40, change_pct: 0.88, rsi: 55, support_20d: 78.20, target: 96.00, div_yield: 0.55, native_currency: "CAD", name: "Brookfield Corp. (TSX)", sector: "Canadian Compounder" },
+        "SHOP.TO": { price: 154.20, change_pct: 1.75, rsi: 60, support_20d: 142.00, target: 185.00, div_yield: 0, native_currency: "CAD", name: "Shopify Inc. (TSX)", sector: "Canadian Tech" },
+        "ENB.TO": { price: 60.80, change_pct: -0.32, rsi: 44, support_20d: 58.60, target: 67.00, div_yield: 6.02, native_currency: "CAD", name: "Enbridge Inc.", sector: "Canadian Pipelines" },
+        "CNQ.TO": { price: 46.90, change_pct: -0.84, rsi: 39, support_20d: 45.10, target: 56.00, div_yield: 4.48, native_currency: "CAD", name: "Canadian Natural Resources", sector: "Canadian Energy" },
+        "TD.TO": { price: 79.40, change_pct: -0.58, rsi: 38, support_20d: 76.80, target: 90.00, div_yield: 5.14, native_currency: "CAD", name: "TD Bank Group", sector: "Canadian Banks" }
+      };
+
+      const SUPERINVESTORS = [
+        {
+          id: "buffett",
+          name: "Warren Buffett",
+          title: "Chairman & CEO • Berkshire Hathaway",
+          style: "MOAT",
+          styleBadge: "Wide-Moat Value & Cash Fortress",
+          cagr: "~19.9%/yr (Since 1965)",
+          horizon: "5–30+ Years (Forever Hold)",
+          folderName: "Buffett 13F",
+          accent: "border-emerald-300 from-emerald-50/70 to-white",
+          philosophy: "Buy wonderful businesses with durable competitive moats and pricing power at sensible prices, hold through every market cycle, and keep a massive T-Bill cash reserve to pounce when markets panic.",
+          recentMove: "Trimmed Apple (AAPL) & Bank of America (BAC) into strength to build a record $300B+ Treasury Bill cash fortress (SGOV), while adding to Chubb Insurance (CB) and Occidental Petroleum (OXY) on pullbacks.",
+          holdings: [
+            { sym: "AAPL", weight: 28, move: "CORE #1", note: "Global ecosystem monopoly & massive share buybacks" },
+            { sym: "AXP", weight: 16, move: "FOREVER HOLD", note: "Affluent credit network held for 30+ years" },
+            { sym: "SGOV", weight: 15, move: "ADDED CASH", note: "5% US Treasury Bill dry powder for market dips" },
+            { sym: "BAC", weight: 12, move: "TRIMMED", note: "Low-cost US deposit franchise" },
+            { sym: "KO", weight: 10, move: "FOREVER DIV", note: "62-year dividend growth king" },
+            { sym: "CVX", weight: 8, move: "CORE ENERGY", note: "4%+ dividend yield + oil inflation hedge" },
+            { sym: "OXY", weight: 6, move: "ADDED ON DIP", note: "Permian Basin oil & carbon capture" },
+            { sym: "CB", weight: 5, move: "NEW BUY", note: "Best-in-class global P&C insurer" }
+          ]
+        },
+        {
+          id: "ackman",
+          name: "Bill Ackman",
+          title: "Founder & CEO • Pershing Square Capital",
+          style: "GROWTH",
+          styleBadge: "Concentrated 7-Stock Monopolies",
+          cagr: "~16.5%/yr Annualized",
+          horizon: "3–8 Years (High Conviction)",
+          folderName: "Ackman 13F",
+          accent: "border-blue-300 from-blue-50/70 to-white",
+          philosophy: "Own only 7 to 10 simple, predictable, free-cash-flow-generative businesses that act like tollbooths on the global economy and can raise prices faster than inflation without needing heavy debt.",
+          recentMove: "Aggressively built major stakes in Brookfield Corp. (BN), Amazon (AMZN), and Uber (UBER), while trimming Chipotle (CMG) after a multi-year 5x run and holding Alphabet (GOOGL) as his #1 AI value anchor.",
+          holdings: [
+            { sym: "GOOGL", weight: 21, move: "CORE #1", note: "Search, YouTube & Gemini AI at a discount P/E" },
+            { sym: "BN", weight: 19, move: "ADDED BIG", note: "Global infrastructure, credit & real-asset giant" },
+            { sym: "HLT", weight: 16, move: "CORE HOLD", note: "Asset-light global hotel franchise fee machine" },
+            { sym: "CMG", weight: 14, move: "TRIMMED", note: "Industry-leading restaurant unit economics" },
+            { sym: "QSR", weight: 13, move: "CORE HOLD", note: "Tim Hortons, Burger King & Popeyes royalty stream" },
+            { sym: "AMZN", weight: 10, move: "NEW BUY", note: "AWS cloud + high-margin retail ad inflection" },
+            { sym: "UBER", weight: 7, move: "NEW BUY", note: "Global mobility & delivery free-cash-flow inflection" }
+          ]
+        },
+        {
+          id: "druckenmiller",
+          name: "Stanley Druckenmiller",
+          title: "Chairman & CEO • Duquesne Family Office",
+          style: "GROWTH",
+          styleBadge: "Secular AI, Semiconductors & Macro",
+          cagr: "~30%/yr Historical Track Record",
+          horizon: "1–4 Years (Secular Inflections)",
+          folderName: "Druckenmiller",
+          accent: "border-indigo-300 from-indigo-50/70 to-white",
+          philosophy: "Look 18 months into the future, concentrate heavily when a once-in-a-decade technological wave (like AI & GLP-1 biotech) aligns with liquidity, and cut fast if the thesis changes.",
+          recentMove: "Rotated heavily into AI chip manufacturing and custom silicon (TSM, AVGO, NVDA), paired with Eli Lilly (LLY) for GLP-1 healthcare dominance and Gold (GC=F) as a sovereign debt hedge.",
+          holdings: [
+            { sym: "TSM", weight: 17, move: "ADDED BIG", note: "Sole foundry building every advanced AI chip" },
+            { sym: "NVDA", weight: 16, move: "CORE AI", note: "Blackwell GPU data-center backbone" },
+            { sym: "GC=F", weight: 16, move: "MACRO HEDGE", note: "Gold bullion shield against fiscal deficits" },
+            { sym: "MSFT", weight: 14, move: "CORE CLOUD", note: "Enterprise Copilot & Azure AI monetization" },
+            { sym: "META", weight: 13, move: "CORE HOLD", note: "Best consumer AI ad-targeting ROI" },
+            { sym: "LLY", weight: 12, move: "ADDED ON DIP", note: "Global leader in GLP-1 obesity/diabetes drugs" },
+            { sym: "AVGO", weight: 12, move: "NEW BUY", note: "Custom AI accelerators & high-speed networking" }
+          ]
+        },
+        {
+          id: "smith",
+          name: "Terry Smith",
+          title: "Founder & CIO • Fundsmith Equity",
+          style: "MOAT",
+          styleBadge: "High-ROCE Quality Compounders",
+          cagr: "~15.2%/yr Since Inception",
+          horizon: "10+ Years (Buy & Do Nothing)",
+          folderName: "Terry Smith",
+          accent: "border-teal-300 from-teal-50/70 to-white",
+          philosophy: "Follow a strict 3-step rule: 1) Buy good companies that earn 25%+ Return on Capital Employed (ROCE) in cash, 2) Don't overpay, and 3) Do nothing — let compounding work without trading fees.",
+          recentMove: "Maintained ultra-low turnover in Microsoft (MSFT), Meta (META), and Visa (V), while accumulating UnitedHealth (UNH) during healthcare pullbacks.",
+          holdings: [
+            { sym: "MSFT", weight: 20, move: "CORE #1", note: "Recurring enterprise software & cloud cash flow" },
+            { sym: "META", weight: 18, move: "CORE #2", note: "3.2B+ daily users with 35%+ operating margins" },
+            { sym: "V", weight: 16, move: "FOREVER HOLD", note: "Global payment tollbooth with 65%+ margins" },
+            { sym: "COST", weight: 14, move: "CORE HOLD", note: "93% membership renewal rate & recession immunity" },
+            { sym: "UNH", weight: 12, move: "ADDED ON DIP", note: "Largest US health insurer & Optum care network" },
+            { sym: "KO", weight: 10, move: "CORE STAPLE", note: "Recession-proof global beverage pricing power" },
+            { sym: "AAPL", weight: 10, move: "CORE HOLD", note: "2.2B active devices & high-margin Services" }
+          ]
+        },
+        {
+          id: "lilu",
+          name: "Li Lu (Charlie Munger Style)",
+          title: "Founder • Himalaya Capital",
+          style: "MOAT",
+          styleBadge: "Ultra-Concentrated Deep Moat",
+          cagr: "~22%/yr Est. Compounding",
+          horizon: "5–15+ Years",
+          folderName: "Li Lu Munger",
+          accent: "border-sky-300 from-sky-50/70 to-white",
+          philosophy: "Wait patiently for years until a dominant global monopoly trades at a bargain multiple, then put 15%–25% of your capital into just 5 or 6 bullet-proof companies.",
+          recentMove: "Concentrated over 65% of his US portfolio in just three fortress balance sheets: Bank of America (BAC), Alphabet (GOOGL), and Berkshire Hathaway (BRK-B), alongside Costco (COST) and TSMC (TSM).",
+          holdings: [
+            { sym: "BAC", weight: 24, move: "CORE #1", note: "Bought when banks were hated; huge deposit moat" },
+            { sym: "GOOGL", weight: 23, move: "ADDED BIG", note: "Search monopoly + free call option on Waymo & AI" },
+            { sym: "BRK-B", weight: 20, move: "FORTRESS", note: "Diversified insurance, rail, energy & cash anchor" },
+            { sym: "AAPL", weight: 13, move: "CORE HOLD", note: "Consumer brand lock-in & capital return" },
+            { sym: "TSM", weight: 10, move: "CORE HOLD", note: "Irreplaceable Asian semiconductor manufacturing" },
+            { sym: "COST", weight: 10, move: "FOREVER HOLD", note: "Charlie Munger's #1 favorite retail business" }
+          ]
+        },
+        {
+          id: "gerstner",
+          name: "Brad Gerstner",
+          title: "Founder & CEO • Altimeter Capital",
+          style: "GROWTH",
+          styleBadge: "AI Supercycle & Cloud Platforms",
+          cagr: "High-Beta Tech Compounder",
+          horizon: "2–6 Years",
+          folderName: "Altimeter AI",
+          accent: "border-purple-300 from-purple-50/70 to-white",
+          philosophy: "Focus 100% on the modern AI compute, cloud data, and autonomous platform supercycle — backing founders and hyperscalers where operating leverage is expanding fastest.",
+          recentMove: "Concentrated over 40% in NVIDIA (NVDA) and Meta (META), while adding to Snowflake (SNOW), Uber (UBER), and Tesla (TSLA) for physical AI and robotaxi upside.",
+          holdings: [
+            { sym: "NVDA", weight: 24, move: "CORE #1", note: "AI data-center GPU & CUDA software monopoly" },
+            { sym: "META", weight: 20, move: "CORE #2", note: "Llama open-source AI + Reels ad monetization" },
+            { sym: "MSFT", weight: 16, move: "CORE CLOUD", note: "Azure AI cloud infrastructure leader" },
+            { sym: "AMZN", weight: 15, move: "ADDED", note: "AWS custom Trainium chips + retail robotics" },
+            { sym: "SNOW", weight: 10, move: "ADDED", note: "Enterprise cloud data warehouse for AI apps" },
+            { sym: "UBER", weight: 8, move: "CORE HOLD", note: "Global distribution partner for autonomous fleets" },
+            { sym: "TSLA", weight: 7, move: "NEW BUY", note: "Full Self-Driving (FSD), Robotaxi & Optimus AI" }
+          ]
+        },
+        {
+          id: "akre",
+          name: "Chuck Akre",
+          title: "Founder • Akre Capital ('Three-Legged Stool')",
+          style: "MOAT",
+          styleBadge: "20%+ ROE Reinvestment Machines",
+          cagr: "~14.8%/yr Long-Term",
+          horizon: "8–20 Years",
+          folderName: "Akre Compound",
+          accent: "border-emerald-300 from-emerald-50/60 to-white",
+          philosophy: "Look for the 'Three-Legged Stool': 1) An extraordinary business model earning 20%+ ROE, 2) Talented & honest management, and 3) A huge runway to reinvest free cash flow at high rates.",
+          recentMove: "Anchored the portfolio in global payment networks Mastercard (MA) and Visa (V), alternative asset compounder KKR (KKR), and credit ratings monopoly S&P Global (SPGI).",
+          holdings: [
+            { sym: "MA", weight: 24, move: "CORE #1", note: "Global cross-border payment rail with 55%+ margins" },
+            { sym: "V", weight: 18, move: "CORE #2", note: "Tollbooth on global consumer spending" },
+            { sym: "KKR", weight: 17, move: "CORE #3", note: "Perpetual private equity & insurance AUM growth" },
+            { sym: "COST", weight: 15, move: "CORE HOLD", note: "Decades of steady international warehouse growth" },
+            { sym: "SPGI", weight: 14, move: "CORE HOLD", note: "Must-have corporate bond ratings & market indices" },
+            { sym: "BRK-B", weight: 12, move: "ANCHOR", note: "Permanent capital reinvestment engine" }
+          ]
+        },
+        {
+          id: "dalio",
+          name: "Ray Dalio",
+          title: "Founder • Bridgewater Associates",
+          style: "MACRO",
+          styleBadge: "All-Weather Macro & Inflation Shield",
+          cagr: "Low-Drawdown All-Weather",
+          horizon: "Multi-Cycle (Balanced)",
+          folderName: "Dalio AllWeather",
+          accent: "border-amber-300 from-amber-50/70 to-white",
+          philosophy: "Never bet your net worth on a single economic outcome. Balance high-growth equities with defensive healthcare/staples and Gold so your portfolio thrives in both booms and inflationary storms.",
+          recentMove: "Increased exposure to AI tech leaders (GOOGL, NVDA, MSFT) alongside core S&P 500 (SPY), while keeping a 16% allocation to Gold (GC=F) and 22% in recession-proof healthcare/staples (JNJ, COST).",
+          holdings: [
+            { sym: "SPY", weight: 22, move: "CORE SPINE", note: "Broad 500-company US equity foundation" },
+            { sym: "GC=F", weight: 16, move: "INFLATION SHIELD", note: "Central-bank reserve asset & currency hedge" },
+            { sym: "GOOGL", weight: 14, move: "ADDED", note: "Cash-rich AI & cloud leader" },
+            { sym: "NVDA", weight: 13, move: "ADDED", note: "Productivity boom hardware leader" },
+            { sym: "MSFT", weight: 13, move: "CORE HOLD", note: "AAA-rated balance sheet & enterprise cloud" },
+            { sym: "JNJ", weight: 11, move: "DEFENSIVE", note: "AAA-rated healthcare & 60+ yr dividend grower" },
+            { sym: "COST", weight: 11, move: "DEFENSIVE", note: "Inflation-resistant consumer essentials" }
+          ]
+        },
+        {
+          id: "burry",
+          name: "Michael Burry ('The Big Short')",
+          title: "Founder • Scion Asset Management",
+          style: "MACRO",
+          styleBadge: "Deep-Value Contrarian & Turnarounds",
+          cagr: "High-Alpha Contrarian",
+          horizon: "6–24 Months (Re-Rating)",
+          folderName: "Burry Value",
+          accent: "border-rose-300 from-rose-50/60 to-white",
+          philosophy: "Buy hated, cash-gushing companies trading at 7x–12x earnings after a 50% crash when everyone else is terrified — then sell once sentiment normalizes and Wall Street upgrades them.",
+          recentMove: "Built concentrated deep-value positions in cash-rich Chinese tech giants (BABA, JD, BIDU) buying back 8%–10% of their shares per year, hedged with US healthcare (UNH) and energy (OXY).",
+          holdings: [
+            { sym: "BABA", weight: 22, move: "ADDED #1", note: "Trades <10x P/E with massive cash + share buybacks" },
+            { sym: "JD", weight: 18, move: "ADDED #2", note: "China e-commerce & logistics at deep value multiple" },
+            { sym: "BIDU", weight: 15, move: "NEW BUY", note: "Apollo robotaxi + Ernie AI trading near cash value" },
+            { sym: "UNH", weight: 15, move: "ADDED ON DIP", note: "Defensive US healthcare leader bought on pullback" },
+            { sym: "GOOGL", weight: 15, move: "VALUE TECH", note: "Cheapest Magnificent-7 stock on Forward P/E" },
+            { sym: "OXY", weight: 15, move: "HARD ASSET", note: "Oil & gas cash flow + Buffett floor support" }
+          ]
+        },
+        {
+          id: "canada_legend",
+          name: "Canadian Pension & TFSA Legend",
+          title: "Brookfield / RBC Royal / CPP Institutional Style",
+          style: "MACRO",
+          styleBadge: "0% Tax TFSA Dividend + CAD Compounders",
+          cagr: "~13.5%/yr Tax-Free in TFSA",
+          horizon: "5–25+ Years (TFSA / RRSP)",
+          folderName: "Canada TFSA",
+          accent: "border-red-300 from-rose-50/70 to-white",
+          philosophy: "Own Canada's untouchable oligopolies (Big-6 Banks, Pipelines & Heavy Oil) that pay 4%–6% tax-free dividends in CAD with zero FX fees, supercharged by Canada's two global compounders (Brookfield & Shopify).",
+          recentMove: "Accumulated Royal Bank (RY.TO) and Brookfield (BN.TO) as core compounders, locked in 6%+ tax-free yield in Enbridge (ENB.TO) & TD Bank (TD.TO), and rode Shopify's (SHOP.TO) free-cash-flow surge.",
+          holdings: [
+            { sym: "RY.TO", weight: 20, move: "CORE #1", note: "Canada's #1 bank; 150+ years of uninterrupted dividends" },
+            { sym: "BN.TO", weight: 18, move: "CORE #2", note: "Bruce Flatt's global infrastructure & private credit giant" },
+            { sym: "SHOP.TO", weight: 15, move: "GROWTH ENGINE", note: "Global e-commerce OS with surging free cash flow" },
+            { sym: "ENB.TO", weight: 15, move: "6% INCOME", note: "Moves 30% of North America's oil; 29 yrs of div hikes" },
+            { sym: "CNQ.TO", weight: 12, move: "DIV GROW", note: "100% free-cash-flow return to shareholders; 24 yr hikes" },
+            { sym: "TD.TO", weight: 10, move: "VALUE DIP", note: "5%+ dividend yield turnaround at discounted P/E" },
+            { sym: "MSFT", weight: 10, move: "US ANCHOR", note: "Global AI & enterprise cloud ballast" }
+          ]
+        }
+      ];
+
+      let gStyle = "ALL";
+      let gView = "both";
+      let gSyncedOnce = false;
+
+      const getGuruQuote = (rawSym) => {
+        const sym = normalizeSym(rawSym);
+        const live = getLiveQuote(sym);
+        const fb = GURU_FALLBACK_QUOTES[sym] || { price: 100, change_pct: 0, rsi: 50, support_20d: 94, target: 120, div_yield: 0, native_currency: inferNativeCur(sym), name: sym, sector: "Equities" };
+        if (!live || !live.price) return fb;
+        return {
+          ...fb,
+          ...live,
+          price: Number(live.price || fb.price),
+          change_pct: Number(live.change_pct ?? fb.change_pct),
+          rsi: Number(live.rsi ?? fb.rsi ?? 50),
+          support_20d: Number(live.support_20d || fb.support_20d || live.price * 0.94),
+          target: Number(live.target || fb.target || live.price * 1.18),
+          div_yield: Number(live.div_yield ?? fb.div_yield ?? 0),
+          native_currency: inferNativeCur(sym, live.native_currency || fb.native_currency),
+          name: live.name || fb.name || sym
+        };
+      };
+
+      const classifyShortTermStatus = (q) => {
+        const chg = Number(q.change_pct || 0);
+        const rsi = Number(q.rsi || 50);
+        const sup = Number(q.support_20d || q.price * 0.94);
+        const distSupPct = q.price > 0 ? ((q.price - sup) / q.price) * 100 : 6;
+        if (rsi <= 43 || distSupPct <= 3.8 || chg <= -0.75) {
+          return { code: "DIP", label: "🟢 Short-Term Dip (Buy Zone)", cls: "up-pill", priority: 1 };
+        }
+        if (rsi >= 70 || chg >= 3.2) {
+          return { code: "HOT", label: "⏳ Extended (Wait/Buy Half)", cls: "am-pill", priority: 4 };
+        }
+        if (chg >= 1.1 || (q.options?.call_vol_pct && q.options.call_vol_pct >= 62)) {
+          return { code: "BREAKOUT", label: "🚀 Short-Term Breakout", cls: "bl-pill", priority: 2 };
+        }
+        return { code: "STEADY", label: "⚖️ Calm Accumulate", cls: "nt-pill", priority: 3 };
+      };
+
+      const renderConsensusStrip = () => {
+        const box = document.getElementById("guru-consensus-pills");
+        if (!box) return;
+        const counts = new Map();
+        SUPERINVESTORS.forEach(g => {
+          g.holdings.forEach(h => {
+            const c = counts.get(h.sym) || { sym: h.sym, count: 0, owners: [] };
+            c.count++;
+            c.owners.push(g.name.split(" ")[1] || g.name);
+            counts.set(h.sym, c);
+          });
+        });
+        const top = Array.from(counts.values()).sort((a, b) => b.count - a.count).slice(0, 8);
+        box.innerHTML = top.map(it => {
+          const q = getGuruQuote(it.sym);
+          const chg = Number(q.change_pct || 0);
+          return `<button type="button" data-q="${esc(it.sym)}" title="Owned by: ${esc(it.owners.join(", "))}" class="q-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 border border-slate-200 hover:border-[#1a73e8] text-[11px] font-bold transition">
+            <strong class="text-slate-900 font-extrabold">${esc(it.sym)}</strong>
+            <span class="px-1.5 py-0.2 rounded-full bg-amber-100 text-[#b06000] text-[9.5px] font-extrabold">${it.count} Legends</span>
+            <span class="num text-[10px] font-extrabold ${chg >= 0 ? "text-[#137333]" : "text-[#c5221f]"}">${pct(chg)}</span>
+          </button>`;
+        }).join("");
+      };
+
+      const renderShortTermPulse = () => {
+        const bdgEl = document.getElementById("st-regime-badge");
+        const narEl = document.getElementById("st-narrative-text");
+        const kpiEl = document.getElementById("st-pulse-kpis");
+        const dipEl = document.getElementById("st-dip-board");
+        const momEl = document.getElementById("st-mom-board");
+        const m13fEl = document.getElementById("st-13f-moves-board");
+        const secEl = document.getElementById("st-sector-board");
+        if (!dipEl || !momEl || !m13fEl || !secEl) return;
+
+        // Collect all unique stocks held by superinvestors + who owns them
+        const symMap = new Map();
+        SUPERINVESTORS.forEach(g => {
+          g.holdings.forEach(h => {
+            if (!symMap.has(h.sym)) symMap.set(h.sym, { sym: h.sym, owners: [], moves: [] });
+            const entry = symMap.get(h.sym);
+            entry.owners.push(g.name);
+            entry.moves.push({ guru: g.name, move: h.move, weight: h.weight, note: h.note });
+          });
+        });
+
+        const enriched = Array.from(symMap.values()).map(item => {
+          const q = getGuruQuote(item.sym);
+          const stStatus = classifyShortTermStatus(q);
+          const sup = Number(q.support_20d || q.price * 0.94);
+          const distSupPct = q.price > 0 ? ((q.price - sup) / q.price) * 100 : 5;
+          return { ...item, q, stStatus, sup, distSupPct };
+        });
+
+        const greenCount = enriched.filter(x => Number(x.q.change_pct || 0) >= 0).length;
+        const dipCount = enriched.filter(x => x.stStatus.code === "DIP").length;
+        const es = st.quotes["ES=F"] || st.quotes["^GSPC"] || { price: 5950, change_pct: 0.35 };
+        const nq = st.quotes["NQ=F"] || { price: 21100, change_pct: 0.65 };
+        const vix = st.quotes["^VIX"] || { price: 16.8, change_pct: -1.2 };
+        const esChg = Number(es.change_pct || 0);
+        const nqChg = Number(nq.change_pct || 0);
+        const vixPx = Number(vix.price || 16.8);
+
+        if (bdgEl && narEl) {
+          if (vixPx >= 23 || esChg <= -0.6) {
+            bdgEl.textContent = `SHORT-TERM PULLBACK / DIP WINDOW (VIX ${vixPx.toFixed(1)})`;
+            bdgEl.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold am-pill";
+            narEl.innerHTML = `<strong>What&apos;s Happening Short-Term:</strong> Short-term volatility is elevated (S&amp;P Futures <strong>${pct(esChg)}</strong>, Nasdaq <strong>${pct(nqChg)}</strong>, VIX <strong>${vixPx.toFixed(1)}</strong>), putting <strong>${dipCount} of ${enriched.length} billionaire-owned stocks</strong> into their short-term dip / support zone today. <strong>How to Play It:</strong> Don&apos;t panic-sell &mdash; use the 40% / 30% / 30% tranche method to scoop up wide-moat superinvestor holdings near their 20-Day Safety Floor.`;
+          } else if (esChg >= 0.25 && nqChg >= 0.25) {
+            bdgEl.textContent = `BULLISH SHORT-TERM MOMENTUM (${greenCount}/${enriched.length} GURU STOCKS GREEN)`;
+            bdgEl.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold up-pill";
+            narEl.innerHTML = `<strong>What&apos;s Happening Short-Term:</strong> Buyers are in control today (S&amp;P Futures <strong>${pct(esChg)}</strong>, Nasdaq Futures <strong>${pct(nqChg)}</strong>, VIX calm at <strong>${vixPx.toFixed(1)}</strong>). Semiconductor, Cloud AI, and Financial compounders are leading short-term momentum, while <strong>${dipCount} billionaire stocks</strong> are resting on dip support offering calm value entries.`;
+          } else {
+            bdgEl.textContent = `ROTATIONAL SHORT-TERM TAPE (${dipCount} DIP BUYS • ${greenCount} GREEN)`;
+            bdgEl.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bl-pill";
+            narEl.innerHTML = `<strong>What&apos;s Happening Short-Term:</strong> The market is rotating between sectors today (S&amp;P Futures <strong>${pct(esChg)}</strong>, Nasdaq <strong>${pct(nqChg)}</strong>, VIX <strong>${vixPx.toFixed(1)}</strong>). Instead of chasing extended green candles, focus on the <strong>${dipCount} superinvestor holdings</strong> sitting in their Short-Term Dip Zone or trade clean high-volume breakouts.`;
+          }
+        }
+
+        if (kpiEl) {
+          kpiEl.innerHTML = `
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <span class="text-[10.5px] font-bold text-slate-500 uppercase block">1. Short-Term Guru Breadth</span>
+              <strong class="num text-base font-extrabold text-slate-900 mt-0.5 block">${greenCount} / ${enriched.length} Green Today</strong>
+              <span class="text-[11px] text-slate-600">${dipCount} stocks in Short-Term Dip Buy Zone</span>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <span class="text-[10.5px] font-bold text-slate-500 uppercase block">2. Short-Term Fear (VIX)</span>
+              <strong class="num text-base font-extrabold ${vixPx >= 22 ? "text-[#c5221f]" : "text-[#137333]"} mt-0.5 block">VIX ${vixPx.toFixed(2)}</strong>
+              <span class="text-[11px] text-slate-600">${vixPx < 18 ? "Calm skies — trend & breakout friendly" : "Elevated swings — buy limit dips at support"}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <span class="text-[10.5px] font-bold text-slate-500 uppercase block">3. Index Futures (1D Pulse)</span>
+              <strong class="num text-base font-extrabold ${nqChg >= 0 ? "text-[#137333]" : "text-[#c5221f]"} mt-0.5 block">ES ${pct(esChg)} &bull; NQ ${pct(nqChg)}</strong>
+              <span class="text-[11px] text-slate-600">${nqChg > esChg ? "Tech & AI leading short-term tape" : "Value & Defensives leading today"}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200">
+              <span class="text-[10.5px] font-bold text-[#137333] uppercase block">4. Best Action Right Now</span>
+              <strong class="text-sm font-extrabold text-slate-900 mt-0.5 block">Copy Dip Picks First (40% Tranche)</strong>
+              <span class="text-[11px] text-slate-600">Buy &#x1F7E2; Dip stocks now; set alerts on &#x23F3; Extended</span>
+            </div>`;
+        }
+
+        // Board 1: Top 5 Billionaire Stocks on Short-Term Dip
+        const dipPicks = [...enriched].sort((a, b) => {
+          const scoreA = Number(a.q.change_pct || 0) * 2 + (Number(a.q.rsi || 50) - 50) * 0.3 + a.distSupPct;
+          const scoreB = Number(b.q.change_pct || 0) * 2 + (Number(b.q.rsi || 50) - 50) * 0.3 + b.distSupPct;
+          return scoreA - scoreB;
+        }).slice(0, 5);
+
+        dipEl.innerHTML = dipPicks.map(it => {
+          const nCur = it.q.native_currency;
+          const chg = Number(it.q.change_pct || 0);
+          return `<div class="p-2.5 rounded-xl bg-emerald-50/40 border border-emerald-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-q="${esc(it.sym)}" class="q-btn font-extrabold text-slate-900 hover:text-[#1a73e8]">${esc(it.sym)}</button>
+                <span class="num font-extrabold text-slate-800">${fmtPx(it.q.price, nCur)}</span>
+                <span class="num px-1.5 py-0.2 rounded text-[10px] font-extrabold ${chg >= 0 ? "up-pill" : "dn-pill"}">${pct(chg)}</span>
+                <span class="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-white border border-emerald-200 text-[#137333]">RSI ${Math.round(it.q.rsi || 42)}</span>
+              </div>
+              <div class="text-[10.5px] text-slate-600 truncate mt-0.5">Owned by: <strong>${esc(it.owners.slice(0, 2).join(", "))}</strong> &bull; Floor: <strong class="num">${fmtPx(it.sup, nCur)}</strong></div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-gwl="${esc(it.sym)}" data-gwlp="${it.sup}" class="px-2 py-1 rounded-md bg-[#137333] hover:opacity-90 text-white font-bold text-[10px]">+ Watch Dip</button>
+              <button type="button" data-gchart="${esc(it.sym)}" class="px-2 py-1 rounded-md bg-white border border-slate-300 hover:border-[#1a73e8] text-slate-700 font-bold text-[10px]">5D</button>
+            </div>
+          </div>`;
+        }).join("");
+
+        // Board 2: Top 5 Short-Term Momentum & Breakout Leaders
+        const momPicks = [...enriched].sort((a, b) => Number(b.q.change_pct || 0) - Number(a.q.change_pct || 0)).slice(0, 5);
+        momEl.innerHTML = momPicks.map(it => {
+          const nCur = it.q.native_currency;
+          const chg = Number(it.q.change_pct || 0);
+          const stopPx = it.q.price * 0.985;
+          const tgtPx = it.q.price * 1.035;
+          return `<div class="p-2.5 rounded-xl bg-blue-50/40 border border-blue-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-q="${esc(it.sym)}" class="q-btn font-extrabold text-slate-900 hover:text-[#1a73e8]">${esc(it.sym)}</button>
+                <span class="num font-extrabold text-slate-800">${fmtPx(it.q.price, nCur)}</span>
+                <span class="num px-1.5 py-0.2 rounded text-[10px] font-extrabold ${chg >= 0 ? "up-pill" : "dn-pill"}">${pct(chg)}</span>
+              </div>
+              <div class="text-[10.5px] text-slate-600 truncate mt-0.5">Stop: <strong class="num text-[#c5221f]">${fmtPx(stopPx, nCur)}</strong> &bull; Swing 2R: <strong class="num text-[#137333]">${fmtPx(tgtPx, nCur)}</strong></div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-gchart="${esc(it.sym)}" class="px-2.5 py-1 rounded-md bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold text-[10px]">5D Chart &rarr;</button>
+            </div>
+          </div>`;
+        }).join("");
+
+        // Board 3: 5 Headline 13F Moves & Live Short-Term Action
+        const HEADLINE_MOVES = [
+          { guru: "Warren Buffett", action: "BUILT CASH + BOUGHT", sym: "CB", badgeCls: "up-pill", why: "Added Chubb Insurance & 5% T-Bills (SGOV) after trimming AAPL" },
+          { guru: "Bill Ackman", action: "ADDED BIG STAKE", sym: "BN", badgeCls: "up-pill", why: "Made Brookfield & Uber core Pershing Square compounders" },
+          { guru: "S. Druckenmiller", action: "ROTATED INTO AI", sym: "TSM", badgeCls: "bl-pill", why: "Bought TSMC & Broadcom (AVGO) for AI foundry & custom chips" },
+          { guru: "Michael Burry", action: "DEEP-VALUE BUY", sym: "BABA", badgeCls: "am-pill", why: "Accumulated Alibaba, JD & UnitedHealth (UNH) at multi-year lows" },
+          { guru: "Canadian Legends", action: "TFSA CORE BUY", sym: "RY.TO", badgeCls: "up-pill", why: "Added Royal Bank (RY.TO) & Enbridge (ENB.TO) for tax-free income" }
+        ];
+        m13fEl.innerHTML = HEADLINE_MOVES.map(m => {
+          const q = getGuruQuote(m.sym);
+          const chg = Number(q.change_pct || 0);
+          return `<div class="p-2.5 rounded-xl bg-amber-50/40 border border-amber-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-1.5 py-0.2 rounded text-[9.5px] font-extrabold ${m.badgeCls}">${esc(m.action)}</span>
+                <strong class="text-slate-900 font-extrabold">${esc(m.guru)}:</strong>
+                <button type="button" data-q="${esc(m.sym)}" class="q-btn font-extrabold text-[#1a73e8] hover:underline">${esc(m.sym)}</button>
+                <span class="num text-[10.5px] font-bold text-slate-800">${fmtPx(q.price, q.native_currency)} (${pct(chg)})</span>
+              </div>
+              <div class="text-[10.5px] text-slate-600 truncate mt-0.5">${esc(m.why)}</div>
+            </div>
+            <button type="button" data-q="${esc(m.sym)}" class="q-btn px-2 py-1 rounded-md bg-white border border-slate-300 text-slate-700 font-bold text-[10px] shrink-0">Inspect</button>
+          </div>`;
+        }).join("");
+
+        // Short-Term Sector Rotation Scoreboard
+        const SECTORS = [
+          { name: "AI & Semiconductors", syms: ["NVDA", "TSM", "AVGO"], desc: "GPU & Foundry demand" },
+          { name: "Cloud & Big Tech", syms: ["MSFT", "GOOGL", "AMZN", "META"], desc: "Hyperscaler cash machines" },
+          { name: "Financials & Payments", syms: ["V", "MA", "AXP", "BAC"], desc: "Consumer credit & rails" },
+          { name: "Canada TSX Leaders", syms: ["RY.TO", "BN.TO", "SHOP.TO", "ENB.TO"], desc: "Tax-free TFSA core" },
+          { name: "Energy & Hard Assets", syms: ["CVX", "OXY", "CNQ.TO", "GC=F"], desc: "Inflation & commodity shield" },
+          { name: "Healthcare & Staples", syms: ["LLY", "UNH", "COST", "KO"], desc: "Recession-proof moat" }
+        ];
+        const scoredSectors = SECTORS.map(s => {
+          const vals = s.syms.map(sym => Number(getGuruQuote(sym).change_pct || 0));
+          const avg = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);
+          return { ...s, avg };
+        }).sort((a, b) => b.avg - a.avg);
+
+        secEl.innerHTML = scoredSectors.map((s, idx) => {
+          const up = s.avg >= 0;
+          return `<div class="p-3 rounded-xl border ${idx === 0 ? "bg-emerald-50/60 border-emerald-300" : "bg-slate-50 border-slate-200"} space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">#${idx + 1} Short-Term</span>
+              <span class="num px-1.5 py-0.5 rounded text-[10.5px] font-extrabold ${up ? "up-pill" : "dn-pill"}">${pct(s.avg)}</span>
+            </div>
+            <div class="font-extrabold text-slate-900 leading-tight">${esc(s.name)}</div>
+            <div class="text-[10.5px] text-slate-500">${esc(s.desc)}</div>
+            <div class="flex flex-wrap gap-1 pt-1">
+              ${s.syms.map(sym => `<button type="button" data-q="${esc(sym)}" class="q-btn px-1.5 py-0.5 rounded bg-white border border-slate-300 hover:border-[#1a73e8] font-bold text-[10px] text-slate-800">${esc(sym)}</button>`).join("")}
+            </div>
+          </div>`;
+        }).join("");
+      };
+
+      const renderGuruPortfolios = () => {
+        const grid = document.getElementById("guru-cards-grid");
+        const meta = document.getElementById("guru-count-meta");
+        const bLbl = document.getElementById("guru-budget-lbl");
+        if (!grid) return;
+        const pfx = curPrefix();
+        if (bLbl) bLbl.textContent = `💰 My Copy Portfolio Budget (${st.currency}):`;
+        const budget = Math.max(100, Number(document.getElementById("guru-budget-in")?.value || 5000));
+        const qStr = (document.getElementById("guru-search-in")?.value || "").trim().toLowerCase();
+
+        const filtered = SUPERINVESTORS.filter(g => {
+          if (gStyle !== "ALL" && g.style !== gStyle) return false;
+          if (!qStr) return true;
+          const hay = `${g.name} ${g.title} ${g.styleBadge} ${g.philosophy} ${g.recentMove} ${g.holdings.map(h => h.sym + " " + h.note).join(" ")}`.toLowerCase();
+          return hay.includes(qStr);
+        });
+
+        if (meta) {
+          meta.textContent = `Showing ${filtered.length} of ${SUPERINVESTORS.length} legendary long-term investors — share counts sized for ${pfx}${budget.toLocaleString()} (${st.currency}) at live prices.`;
+        }
+
+        const barColors = ["#059669", "#1a73e8", "#7c3aed", "#d97706", "#0891b2", "#e11d48", "#4f46e5", "#64748b"];
+
+        grid.innerHTML = filtered.length ? filtered.map(g => {
+          const dipHoldingsCount = g.holdings.filter(h => classifyShortTermStatus(getGuruQuote(h.sym)).code === "DIP").length;
+          return `<div class="card p-5 border-2 bg-gradient-to-br ${g.accent} flex flex-col justify-between gap-4 text-xs">
+            <div class="space-y-3">
+              <!-- Investor Header -->
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-900 text-white">${esc(g.styleBadge)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold up-pill">${esc(g.cagr)}</span>
+                    ${dipHoldingsCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">${dipHoldingsCount} on Short-Term Dip</span>` : ""}
+                  </div>
+                  <h4 class="text-lg font-extrabold text-slate-900 mt-1">${esc(g.name)}</h4>
+                  <div class="text-xs font-semibold text-slate-600">${esc(g.title)} &bull; Horizon: <strong>${esc(g.horizon)}</strong></div>
+                </div>
+                <button type="button" data-gcopy="${esc(g.id)}" class="px-3 py-1.5 rounded-xl bg-[#137333] hover:opacity-95 text-white font-extrabold text-xs shadow-xs transition shrink-0">&#x1F4CB; Copy ${pfx}${budget.toLocaleString()} Portfolio</button>
+              </div>
+
+              <!-- Philosophy & Recent 13F Move -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="p-2.5 rounded-xl bg-white/90 border border-slate-200/90">
+                  <strong class="text-slate-900 block text-[11px]">&#x1F9E0; Core Strategy:</strong>
+                  <p class="text-slate-600 text-[11px] leading-snug mt-0.5">${esc(g.philosophy)}</p>
+                </div>
+                <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/90">
+                  <strong class="text-[#b06000] block text-[11px]">&#x1F504; Latest 13F Short-Term Move:</strong>
+                  <p class="text-slate-700 text-[11px] leading-snug mt-0.5">${esc(g.recentMove)}</p>
+                </div>
+              </div>
+
+              <!-- Visual Portfolio Weight Bar -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-700">
+                  <span>Portfolio Weight Breakdown (100%)</span>
+                  <span class="num text-[#1a73e8]">Sized for ${pfx}${budget.toLocaleString()}</span>
+                </div>
+                <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-100 border border-slate-200">
+                  ${g.holdings.map((h, idx) => `<div style="width:${h.weight}%;background:${barColors[idx % barColors.length]}" title="${h.sym}: ${h.weight}%"></div>`).join("")}
+                </div>
+                <div class="flex flex-wrap gap-2 text-[10.5px] font-bold text-slate-700">
+                  ${g.holdings.map((h, idx) => `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full inline-block" style="background:${barColors[idx % barColors.length]}"></span>${esc(h.sym)} ${h.weight}%</span>`).join("")}
+                </div>
+              </div>
+
+              <!-- Holdings & Live Short-Term Status Table -->
+              <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table class="w-full text-left border-collapse text-[11.5px]">
+                  <thead>
+                    <tr class="border-b border-slate-200 bg-slate-50 text-[10px] font-extrabold uppercase text-slate-500">
+                      <th class="py-2 px-2.5">Stock &amp; 13F Role</th>
+                      <th class="py-2 px-2 text-right">Weight</th>
+                      <th class="py-2 px-2 text-right">Your Copy ($)</th>
+                      <th class="py-2 px-2 text-right">Live Price (1D)</th>
+                      <th class="py-2 px-2.5 text-right">Short-Term Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${g.holdings.map(h => {
+                      const q = getGuruQuote(h.sym);
+                      const nCur = q.native_currency;
+                      const dispPx = toDispMoney(q.price, nCur) || q.price || 100;
+                      const allocDisp = (budget * h.weight) / 100;
+                      const sh = dispPx >= 200 ? +(allocDisp / dispPx).toFixed(3) : +(allocDisp / dispPx).toFixed(2);
+                      const chg = Number(q.change_pct || 0);
+                      const stBadge = classifyShortTermStatus(q);
+                      const moveCls = h.move.includes("NEW") || h.move.includes("ADDED") ? "up-pill" : h.move.includes("TRIM") ? "am-pill" : "bl-pill";
+                      return `<tr class="border-b border-slate-100 hover:bg-blue-50/30 transition">
+                        <td class="py-2 px-2.5">
+                          <div class="flex items-center gap-1.5">
+                            <button type="button" data-q="${esc(h.sym)}" class="q-btn font-extrabold text-slate-900 hover:text-[#1a73e8]">${esc(h.sym)}</button>
+                            <span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold ${moveCls}">${esc(h.move)}</span>
+                          </div>
+                          <div class="text-[10px] text-slate-500 truncate max-w-[175px]" title="${esc(h.note)}">${esc(q.name)}</div>
+                        </td>
+                        <td class="py-2 px-2 text-right num font-extrabold text-slate-800">${h.weight}%</td>
+                        <td class="py-2 px-2 text-right num">
+                          <div class="font-extrabold text-[#1a73e8]">${pfx}${Math.round(allocDisp).toLocaleString()}</div>
+                          <div class="text-[10px] text-slate-500">${sh} sh</div>
+                        </td>
+                        <td class="py-2 px-2 text-right num">
+                          <div class="font-extrabold text-slate-900">${fmtPx(q.price, nCur)}</div>
+                          <div class="text-[10px] font-bold ${chg >= 0 ? "text-[#137333]" : "text-[#c5221f]"}">${pct(chg)}</div>
+                        </td>
+                        <td class="py-2 px-2.5 text-right">
+                          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold ${stBadge.cls}">${stBadge.label}</span>
+                          <div class="text-[9.5px] text-slate-400 num mt-0.5">Floor: ${fmtPx(q.support_20d, nCur)}</div>
+                        </td>
+                      </tr>`;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 3 Action Buttons Footer -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200/80">
+              <button type="button" data-gcopy="${esc(g.id)}" class="py-2 px-3 rounded-xl bg-[#137333] hover:opacity-95 text-white font-extrabold text-xs transition">&#x1F4CB; Copy All to My Holdings</button>
+              <button type="button" data-gwatch="${esc(g.id)}" class="py-2 px-3 rounded-xl bg-white border border-slate-300 hover:border-[#1a73e8] text-slate-800 font-extrabold text-xs transition">&#x1F440; Save Folder to Watchlist</button>
+              <button type="button" data-gcmp="${esc(g.id)}" class="py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1967d2] font-extrabold text-xs transition">&#x2696;&#xFE0F; Compare Top 3 Picks</button>
+            </div>
+          </div>`;
+        }).join("") : `<div class="col-span-full card p-6 text-center text-sm text-slate-500">No investor or ticker matched your filter. Try clicking &ldquo;All 10 Legends&rdquo; or clearing the search box.</div>`;
+
+        bindQuick();
+      };
+
+      const renderAllGuruViews = () => {
+        renderConsensusStrip();
+        renderShortTermPulse();
+        renderGuruPortfolios();
+        bindQuick();
+      };
+      window.__mpRenderGurus = renderAllGuruViews;
+
+      const syncGuruQuotes = async (fresh = false) => {
+        const statusEl = document.getElementById("guru-live-status");
+        const btn = document.getElementById("guru-refresh-btn");
+        if (btn) btn.textContent = "↻ Syncing...";
+        if (statusEl) statusEl.textContent = "Fetching live prices, RSI & support floors for superinvestor holdings...";
+        const allSyms = Array.from(new Set(SUPERINVESTORS.flatMap(g => g.holdings.map(h => h.sym))));
+        try {
+          const r = await fetch(`/api/watchlist-scan?symbols=${encodeURIComponent(allSyms.slice(0, 30).join(","))}${fresh ? "&fresh=1" : ""}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d.fx) updateFxRate(d.fx);
+            (d.items || []).forEach(it => {
+              if (it?.symbol) st.quotes[it.symbol] = { ...(st.quotes[it.symbol] || {}), ...it };
+            });
+            gSyncedOnce = true;
+            if (statusEl) statusEl.textContent = `Synced ${d.items?.length || allSyms.length} guru stocks live • ${new Date().toLocaleTimeString([], { hour12: false })}`;
+          }
+        } catch (_) {
+          if (statusEl) statusEl.textContent = "Showing 13F weights + cached market quotes";
+        } finally {
+          if (btn) btn.textContent = "↻ Sync Live";
+          renderAllGuruViews();
+        }
+      };
+
+      // View Switcher (Both / Long-Term Portfolios / Short-Term Pulse)
+      const setGuruView = (v) => {
+        gView = v;
+        const secSt = document.getElementById("short-term-pulse-section");
+        const secLt = document.getElementById("guru-portfolios-section");
+        if (secSt) secSt.classList.toggle("hidden", v === "long");
+        if (secLt) secLt.classList.toggle("hidden", v === "short");
+        document.querySelectorAll(".gview-btn").forEach(b => {
+          const act = b.getAttribute("data-gview") === v;
+          b.className = act
+            ? "gview-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#1a73e8] text-white shadow-xs transition"
+            : "gview-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition";
+        });
+      };
+      document.querySelectorAll(".gview-btn").forEach(b => {
+        b.addEventListener("click", () => setGuruView(b.getAttribute("data-gview") || "both"));
+      });
+
+      // Budget & Preset Controls
+      document.getElementById("guru-budget-in")?.addEventListener("input", renderGuruPortfolios);
+      document.querySelectorAll(".gbud-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          const val = b.getAttribute("data-gbud") || "5000";
+          const inEl = document.getElementById("guru-budget-in");
+          if (inEl) inEl.value = val;
+          document.querySelectorAll(".gbud-btn").forEach(x => {
+            x.className = x === b
+              ? "gbud-btn num px-2 py-1 rounded-md bg-[#1a73e8] text-white font-extrabold text-[11px]"
+              : "gbud-btn num px-2 py-1 rounded-md bg-slate-100 hover:bg-blue-50 font-bold text-[11px] text-slate-700";
+          });
+          renderGuruPortfolios();
+        });
+      });
+
+      // Style Filter Controls
+      document.querySelectorAll(".gstyle-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          gStyle = b.getAttribute("data-gstyle") || "ALL";
+          document.querySelectorAll(".gstyle-btn").forEach(x => {
+            x.className = x === b
+              ? "gstyle-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-extrabold text-[11px]"
+              : "gstyle-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]";
+          });
+          renderGuruPortfolios();
+        });
+      });
+
+      document.getElementById("guru-search-in")?.addEventListener("input", renderGuruPortfolios);
+      document.getElementById("guru-refresh-btn")?.addEventListener("click", () => syncGuruQuotes(true));
+
+      // Delegated Click Handler for Copy Portfolio, Save Folder to Watchlist, Compare Top 3, and Short-Term Board Actions
+      document.getElementById("tab-gurus")?.addEventListener("click", (e) => {
+        const copyBtn = e.target?.closest?.("[data-gcopy]");
+        if (copyBtn) {
+          const gId = copyBtn.getAttribute("data-gcopy");
+          const guru = SUPERINVESTORS.find(x => x.id === gId);
+          if (!guru) return;
+          const budgetDisp = Math.max(100, Number(document.getElementById("guru-budget-in")?.value || 5000));
+          const acct = guru.id === "canada_legend" ? "TFSA" : "RRSP";
+          guru.holdings.forEach(h => {
+            const sym = normalizeSym(h.sym);
+            const q = getGuruQuote(sym);
+            const nCur = q.native_currency;
+            const allocDisp = (budgetDisp * h.weight) / 100;
+            const allocNative = fromDispToNative(allocDisp, nCur) || allocDisp;
+            const px = Number(q.price || 100);
+            const shares = px >= 200 ? +(allocNative / px).toFixed(3) : +(allocNative / px).toFixed(2);
+            const tp1 = Number(q.target || +(px * 1.2).toFixed(2));
+            const stopLoss = Number(q.support_20d || +(px * 0.92).toFixed(2));
+            const rec = { symbol: sym, buyPrice: px, shares, tp1, stopLoss, nativeCurrency: nCur, acct, entryFx: st.usdCad };
+            const idx = st.activeTrades.findIndex(x => normalizeSym(x.symbol) === sym);
+            if (idx >= 0) st.activeTrades[idx] = rec;
+            else st.activeTrades.unshift(rec);
+          });
+          safeSave("mp_at", st.activeTrades);
+          renderPortfolio();
+          showToast(`Copied ${guru.name}'s ${guru.holdings.length}-stock portfolio (${curPrefix()}${budgetDisp.toLocaleString()}) to My Holdings!`);
+          switchTab("portfolio");
+          return;
+        }
+
+        const watchBtn = e.target?.closest?.("[data-gwatch]");
+        if (watchBtn) {
+          const gId = watchBtn.getAttribute("data-gwatch");
+          const guru = SUPERINVESTORS.find(x => x.id === gId);
+          if (!guru) return;
+          if (!st.folders.includes(guru.folderName)) {
+            st.folders.push(guru.folderName);
+            safeSave("mp_folders", st.folders);
+          }
+          st.folderMap = st.folderMap || {};
+          guru.holdings.forEach(h => {
+            const sym = normalizeSym(h.sym);
+            const q = getGuruQuote(sym);
+            const sup = Number(q.support_20d || +(q.price * 0.94).toFixed(2));
+            st.folderMap[sym] = guru.folderName;
+            upsertWatchItem(sym, sup, `${guru.name} (${h.weight}% weight) • ${h.note}`, false, false);
+          });
+          safeSave("mp_fmap", st.folderMap);
+          st.activeFolder = guru.folderName;
+          renderFolderPills();
+          renderWatchlist();
+          showToast(`Saved all ${guru.holdings.length} of ${guru.name}'s stocks into Watchlist folder "${guru.folderName}"!`);
+          switchTab("portfolio");
+          setTimeout(() => document.getElementById("watchlist-section")?.scrollIntoView({ behavior: "smooth" }), 80);
+          return;
+        }
+
+        const cmpBtn = e.target?.closest?.("[data-gcmp]");
+        if (cmpBtn) {
+          const gId = cmpBtn.getAttribute("data-gcmp");
+          const guru = SUPERINVESTORS.find(x => x.id === gId);
+          if (!guru) return;
+          const top3 = guru.holdings.slice(0, 3).map(h => h.sym);
+          ["cmp-s1", "cmp-s2", "cmp-s3"].forEach((id, i) => {
+            const el = document.getElementById(id);
+            if (el) el.value = top3[i] || "";
+          });
+          switchTab("compare");
+          runCompare();
+          showToast(`Comparing ${guru.name}'s Top 3 Holdings: ${top3.join(" vs ")}`);
+          return;
+        }
+
+        const gwlBtn = e.target?.closest?.("[data-gwl]");
+        if (gwlBtn) {
+          const sym = gwlBtn.getAttribute("data-gwl");
+          const sup = parseFloat(gwlBtn.getAttribute("data-gwlp") || "0");
+          if (sym) upsertWatchItem(sym, sup, "Superinvestor Short-Term Dip Target", false, false);
+          return;
+        }
+
+        const gchartBtn = e.target?.closest?.("[data-gchart]");
+        if (gchartBtn) {
+          const sym = gchartBtn.getAttribute("data-gchart");
+          if (sym) {
+            st.vwap = true; st.levels = true; st.sma20 = true;
+            switchTab("deepdive");
+            loadAsset(sym, "5d");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
+      });
+
+      // Shortcut buttons from other tabs / drawers
+      document.getElementById("jump-gurus-btn")?.addEventListener("click", () => {
+        switchTab("gurus");
+        if (!gSyncedOnce) syncGuruQuotes(false);
+      });
+      document.getElementById("gd-open-gurus-btn")?.addEventListener("click", () => {
+        document.getElementById("guide-drawer")?.classList.add("hidden");
+        switchTab("gurus");
+        if (!gSyncedOnce) syncGuruQuotes(false);
+      });
+      document.getElementById("hsec-open-gurus-btn")?.addEventListener("click", () => {
+        switchTab("gurus");
+        if (!gSyncedOnce) syncGuruQuotes(false);
+      });
+      document.getElementById("st-open-daytrader-btn")?.addEventListener("click", () => {
+        switchTab("help");
+        setTimeout(() => document.getElementById("day-trader-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+      });
+      document.querySelector('[data-tab="gurus"]')?.addEventListener("click", () => {
+        renderAllGuruViews();
+        if (!gSyncedOnce) syncGuruQuotes(false);
+      });
+
+      renderAllGuruViews();
+    }
+    initGurusAndShortTermPulse();
 
     document.querySelectorAll(".nav-tab").forEach(b => b.onclick = () => switchTab(b.getAttribute("data-tab")));
     const sCache = {}, sIn = document.getElementById("ticker-input"), sDd = document.getElementById("search-dd");

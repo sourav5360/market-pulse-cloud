@@ -1588,7 +1588,7 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
       .split(",")
       .map((s) => normSymInput(s))
       .filter(Boolean)
-  )).slice(0, 18);
+  )).slice(0, 32);
   const [fx, rows] = await Promise.all([
     fetchFxRate(bypass),
     Promise.all(syms.map(async (sym) => {
