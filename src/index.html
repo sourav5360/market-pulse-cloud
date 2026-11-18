@@ -115,7 +115,7 @@
         </div>
       </div>
 
-      <nav class="flex items-center gap-1 overflow-x-auto border-t border-slate-100 -mb-px">
+      <nav class="flex flex-wrap items-center gap-1 border-t border-slate-100 -mb-px py-0.5">
         <button data-tab="picks" class="nav-tab nav-tab-active rounded-t-lg">Today&apos;s Best Picks</button>
         <button data-tab="multibagger" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F680; 2x / 3x / 100x Potential</button>
         <button data-tab="find" class="nav-tab nav-tab-idle rounded-t-lg">Find Stocks &amp; Sectors</button>
@@ -125,16 +125,20 @@
         <button data-tab="macro" class="nav-tab nav-tab-idle rounded-t-lg">Futures, Rates &amp; News</button>
         <button data-tab="portfolio" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1.5">My Watchlist &amp; Portfolio <span id="nav-wl-count" class="num px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bl-pill">0</span></button>
         <button data-tab="invest" class="nav-tab nav-tab-idle rounded-t-lg">Smart ROI Allocator</button>
-        <button data-tab="help" class="nav-tab nav-tab-idle rounded-t-lg">Help &amp; Glossary</button>
+        <button data-tab="help" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F393; New Investor &amp; Day Trader Hub</button>
       </nav>
     </div>
   </header>
 
   <section id="guide-drawer" class="hidden bg-blue-50/90 border-b border-blue-200 px-4 py-4">
     <div class="max-w-7xl mx-auto space-y-3 text-xs">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <strong class="text-[#1967d2] font-extrabold text-sm">&#x1F4A1; Plain-English Investing Guide (No Wall Street Jargon)</strong>
-        <button id="gd-close-btn" type="button" class="px-3 py-1 rounded-full bg-white border border-blue-200 text-slate-700 font-bold hover:bg-slate-50">Close &times;</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="gd-open-beginner-btn" type="button" class="px-3 py-1 rounded-full bg-[#137333] text-white font-bold hover:opacity-95">&#x1F331; New Investor A-to-Z Guide</button>
+          <button id="gd-open-daytrader-btn" type="button" class="px-3 py-1 rounded-full bg-[#1a73e8] text-white font-bold hover:opacity-95">&#x26A1; Day Trader Hub &amp; Tools</button>
+          <button id="gd-close-btn" type="button" class="px-3 py-1 rounded-full bg-white border border-blue-200 text-slate-700 font-bold hover:bg-slate-50">Close &times;</button>
+        </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         <div class="gf-sub p-3 space-y-1"><strong class="text-[#137333] block">Calls vs Puts (Options Flow)</strong><p class="text-slate-600 leading-snug"><strong>Calls</strong> are bets a stock goes UP. <strong>Puts</strong> are downside insurance or bets it goes DOWN. More Calls = traders expect gains.</p></div>
@@ -896,57 +900,628 @@
       <div id="inv-disclaimer" class="text-[11px] text-slate-500 px-1"></div>
     </div>
 
-    <div id="tab-help" class="tab-panel hidden space-y-5">
-      <div class="card p-5 bg-gradient-to-r from-sky-50 via-white to-emerald-50 border-sky-200">
+    <div id="tab-help" class="tab-panel hidden space-y-6">
+      <!-- HERO & SECTION SWITCHER -->
+      <div class="card p-5 bg-gradient-to-r from-emerald-50 via-white to-sky-50 border-emerald-200 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="max-w-3xl">
-            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold mb-2">BEGINNER-FRIENDLY GUIDE</div>
-            <h2 class="text-xl font-extrabold text-slate-900">Stock Parameters Explained Like You&apos;re 5 (and How to Use Them)</h2>
-            <p class="text-sm text-slate-600 mt-1">Every single number, badge, and chart line in MarketPulse translated into plain English &mdash; plus the exact playbook for how smart investors take advantage of each one.</p>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold mb-2">&#x1F393; COMPLETE INVESTOR &amp; DAY TRADER ACADEMY</div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Everything a New Investor Needs (Start to End) + Dedicated Day Trader Command Center</h2>
+            <p class="text-sm text-slate-600 mt-1">From opening your first tax-free account with $0 to picking compounders, placing limit orders, and building a winning portfolio &mdash; plus a complete intraday workbench, position-size &amp; R-multiple calculator, live session clock, and 6 high-probability setups for active day traders.</p>
           </div>
-          <div class="w-full sm:w-72">
-            <input id="help-search" type="search" placeholder="Search any term (e.g. RSI, P/E, Beta, TFSA)..." class="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
-            <div id="help-count" class="text-[11px] text-slate-500 mt-1.5 text-right"></div>
+          <div class="flex flex-col sm:items-end gap-2">
+            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Jump or Filter Section</span>
+            <div class="flex flex-wrap gap-1.5" id="help-section-switcher">
+              <button type="button" data-hsec="all" class="hsec-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#1a73e8] text-white shadow-xs transition">&#x1F5C2;&#xFE0F; All Sections</button>
+              <button type="button" data-hsec="beginner" class="hsec-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-emerald-300 text-[#137333] hover:bg-emerald-50 transition">&#x1F331; New Investor A-to-Z</button>
+              <button type="button" data-hsec="daytrader" class="hsec-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-50 transition">&#x26A1; Day Trader Hub</button>
+              <button type="button" data-hsec="glossary" class="hsec-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-sky-300 text-sky-700 hover:bg-sky-50 transition">&#x1F4D6; 40-Term Glossary</button>
+            </div>
           </div>
         </div>
 
-        <div class="mt-4 pt-4 border-t border-sky-200/70">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">5-Step Cheat Sheet Before You Buy Any Stock</div>
+        <div class="pt-3 border-t border-emerald-200/70">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">5-Step Golden Rulebook Before You Buy Any Stock</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
             <div class="p-2.5 rounded-lg bg-white border border-slate-200">
               <div class="font-extrabold text-sky-700">1. Check Safety Score</div>
-              <div class="text-slate-600 mt-0.5">Look for <b>70+</b> so you don&apos;t accidentally buy a shaky company.</div>
+              <div class="text-slate-600 mt-0.5">Look for <b>70+</b> so you don&apos;t accidentally buy a shaky or broken company.</div>
             </div>
             <div class="p-2.5 rounded-lg bg-white border border-slate-200">
               <div class="font-extrabold text-emerald-700">2. Wait for Buy Zone</div>
-              <div class="text-slate-600 mt-0.5">Don&apos;t chase green spikes. Buy near <b>Safety Floor</b> or inside <b>Buy Zone</b>.</div>
+              <div class="text-slate-600 mt-0.5">Don&apos;t chase green FOMO spikes. Buy near <b>Safety Floor</b> or inside <b>Buy Zone</b>.</div>
             </div>
             <div class="p-2.5 rounded-lg bg-white border border-slate-200">
               <div class="font-extrabold text-amber-700">3. Glance at RSI &amp; P/E</div>
-              <div class="text-slate-600 mt-0.5"><b>RSI &lt; 40</b> = on sale. <b>RSI &gt; 70</b> = too hot. Lower <b>P/E</b> = cheaper earnings.</div>
+              <div class="text-slate-600 mt-0.5"><b>RSI &lt; 40</b> = on sale. <b>RSI &gt; 70</b> = too hot. Lower <b>Forward P/E</b> = growing profits.</div>
             </div>
             <div class="p-2.5 rounded-lg bg-white border border-slate-200">
               <div class="font-extrabold text-indigo-700">4. Check Upside &amp; Div</div>
-              <div class="text-slate-600 mt-0.5">Positive <b>1Y Target Upside</b> + steady <b>Dividend Yield</b> pays you to wait.</div>
+              <div class="text-slate-600 mt-0.5">Positive <b>1Y Target Upside</b> + steady <b>Dividend Yield</b> pays you cash to wait.</div>
             </div>
             <div class="p-2.5 rounded-lg bg-white border border-slate-200">
               <div class="font-extrabold text-rose-700">5. Never Go All-In</div>
-              <div class="text-slate-600 mt-0.5">Buy in 2&ndash;3 small pieces, use <b>TFSA</b> for tax-free growth, and set alerts!</div>
+              <div class="text-slate-600 mt-0.5">Buy in 3 small tranches (<b>40/30/30</b>), use <b>TFSA/Roth</b> for 0% tax, and set alerts!</div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="gf-card p-5 space-y-2 bg-gradient-to-r from-emerald-50/70 via-white to-blue-50/70 border-emerald-200">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold text-slate-900">Keep Render Free Tier Awake 24/7 (Zero Cold Starts)</h3>
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold up-pill">Included in Repo</span>
-        </div>
-        <p class="text-xs text-slate-600 leading-relaxed">Render's free tier normally sleeps after 15 minutes of no traffic. A GitHub Actions workflow (<code>.github/workflows/keep-alive.yml</code>) is included in this project to ping <code>/health</code> every 14 minutes automatically. For extra reliability (GitHub cron can occasionally be delayed), you can also add a free 5-minute monitor on <b>UptimeRobot</b> or <b>cron-job.org</b> pointing to <code>https://market-pulse-cloud.onrender.com/health</code>.</p>
-      </div>
+      <!-- ===================================================================== -->
+      <!-- SECTION 1: NEW INVESTOR START-TO-END BLUEPRINT                         -->
+      <!-- ===================================================================== -->
+      <section id="new-investor-section" class="space-y-5">
+        <div class="card p-5 border-2 border-emerald-200 bg-gradient-to-br from-emerald-50/60 via-white to-teal-50/40 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold up-pill">PART 1 &bull; START-TO-END NEW INVESTOR MASTER GUIDE</span>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">&#x1F331; New Investor Blueprint: From Your First $100 to a Full Compounding Portfolio</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Follow these 6 phases in order. Every step is explained in plain English with zero confusing Wall Street jargon.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="ni-jump-alloc-btn" class="px-3.5 py-1.5 rounded-full bg-[#137333] text-white text-xs font-extrabold hover:opacity-95 shadow-xs">Build My Portfolio in Smart ROI &rarr;</button>
+            </div>
+          </div>
 
-      <div id="help-cats" class="flex flex-wrap items-center gap-2"></div>
-      <div id="help-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          <!-- Interactive 8-Step Readiness Checklist -->
+          <div class="gf-sub p-4 space-y-3 border-emerald-200 bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">&#x2705; Interactive 8-Step New Investor Launch Checklist (Click as You Complete Each Step)</h4>
+                <p class="text-[11px] text-slate-500">Your progress is automatically saved in your browser so you can track your journey from beginner to confident investor.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="ni-prog-lbl" class="num px-2.5 py-1 rounded-full text-xs font-extrabold up-pill">0 / 8 Completed (0%)</span>
+                <button type="button" id="ni-reset-steps-btn" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600">Reset</button>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div id="ni-prog-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-600 transition-all duration-300" style="width:0%"></div>
+            </div>
+            <div id="ni-checklist-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"></div>
+          </div>
+
+          <!-- PHASE 1 & PHASE 2 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Phase 1 -->
+            <div class="gf-sub p-4 space-y-3 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold up-pill">PHASE 1 OF 6</span>
+                <span class="text-[11px] font-bold text-slate-500">Before You Invest $1</span>
+              </div>
+              <h4 class="text-base font-extrabold text-slate-900">1. Financial Foundation &amp; Choosing the Right Tax-Free Account</h4>
+              <p class="text-xs text-slate-600 leading-relaxed">Why invest at all? Cash sitting in a normal bank account loses ~3% of its buying power every year to inflation. Investing at <strong>9%&ndash;11% per year</strong> doubles your money roughly every <strong>7 years</strong> (<strong>The Rule of 72</strong>: divide 72 by your annual return % to see how many years it takes to double).</p>
+              <div class="space-y-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200">
+                  <strong class="text-[#137333] block">Rule #1: Emergency Cushion &amp; High-Interest Debt First</strong>
+                  <p class="text-slate-700 mt-0.5">Never invest money you need for rent or tuition in the next 12 months. Keep <strong>3&ndash;6 months of living expenses</strong> in a safe High-Interest Savings / Cash ETF (earning ~4%&ndash;5%) so a market dip never forces you to sell at a loss. Pay off any 18%&ndash;22% credit card balance first &mdash; that&apos;s a guaranteed 20% tax-free return.</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-blue-50/70 border border-blue-200 space-y-1.5">
+                  <strong class="text-[#1967d2] block">Rule #2: Pick the Right Tax-Shelter Piggy Bank (Canada &amp; USA)</strong>
+                  <ul class="space-y-1 text-slate-700">
+                    <li>&bull; <strong>TFSA (Canada &mdash; Priority #1):</strong> 100% of your stock gains, dividends, and withdrawals are <strong>tax-free forever</strong>. Best for Canadian stocks (<code>RY.TO</code>, <code>SHOP.TO</code>, <code>ENB.TO</code>), CAD ETFs (<code>VFV.TO</code>, <code>XEQT.TO</code>), and high-growth US stocks (<code>NVDA</code>, <code>MSFT</code>). <em>Note: Don&apos;t day-trade inside a TFSA, and remember the IRS withholds 15% on US dividends in a TFSA.</em></li>
+                    <li>&bull; <strong>RRSP (Canada &mdash; Retirement &amp; US Dividend Shield):</strong> Contributions deduct from your taxable income today (big tax refund!). Under the Canada-US Tax Treaty, <strong>US-listed dividend stocks &amp; ETFs (<code>SCHD</code>, <code>O</code>, <code>JPM</code>, <code>CVX</code>) pay 0% US withholding tax inside an RRSP!</strong></li>
+                    <li>&bull; <strong>FHSA (Canada &mdash; First Home Buyers):</strong> Contribute up to $8,000/yr ($40,000 lifetime). Gives you an RRSP tax deduction going in <em>plus</em> a 100% tax-free withdrawal when buying your first home.</li>
+                    <li>&bull; <strong>Roth IRA &amp; 401(k) (USA):</strong> Always take 100% of your employer&apos;s 401(k) match first (instant 100% return), then fund a <strong>Roth IRA</strong> for 100% tax-free compounding.</li>
+                  </ul>
+                </div>
+                <div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200">
+                  <strong class="text-[#b06000] block">Rule #3: Avoid the Hidden 1.5%&ndash;2.0% Broker FX Conversion Trap</strong>
+                  <p class="text-slate-700 mt-0.5">Many apps charge $0 commission on CAD stocks but silently take <strong>1.5% to 2.0% each way</strong> when converting CAD &harr; USD. Always hold a <strong>USD sub-account</strong> (so selling a US stock keeps your cash in USD) or use low-FX brokers / CAD-traded S&amp;P 500 ETFs like <code>VFV.TO</code> for smaller trades.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Phase 2 -->
+            <div class="gf-sub p-4 space-y-3 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bl-pill">PHASE 2 OF 6</span>
+                <span class="text-[11px] font-bold text-slate-500">Click Any Ticker to Inspect</span>
+              </div>
+              <h4 class="text-base font-extrabold text-slate-900">2. What You Can Buy &mdash; Every Asset Class Explained Simply</h4>
+              <p class="text-xs text-slate-600 leading-relaxed">Think of your portfolio like building a house: you start with a rock-solid concrete foundation (Index ETFs &amp; Blue-Chips) before adding upper floors (Growth &amp; Moonshots).</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between"><strong class="text-slate-900">1. Broad Index ETFs</strong><span class="px-1.5 py-0.5 rounded text-[10px] font-bold up-pill">Low Risk &bull; 8&ndash;11%/yr</span></div>
+                  <p class="text-slate-600">One ticker buys 100&ndash;500+ top companies automatically. Self-cleansing: bad companies drop out, winners grow.</p>
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    <button type="button" data-q="SPY" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">SPY</button>
+                    <button type="button" data-q="QQQ" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">QQQ</button>
+                    <button type="button" data-q="VOO" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">VOO</button>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between"><strong class="text-slate-900">2. Blue-Chip Compounders</strong><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bl-pill">Med Risk &bull; 12&ndash;16%/yr</span></div>
+                  <p class="text-slate-600">Dominant global giants with massive cash profits, pricing power, and loyal customers.</p>
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    <button type="button" data-q="MSFT" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">MSFT</button>
+                    <button type="button" data-q="AAPL" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">AAPL</button>
+                    <button type="button" data-q="COST" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">COST</button>
+                    <button type="button" data-q="RY.TO" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">RY.TO</button>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between"><strong class="text-slate-900">3. Dividend Income Payers</strong><span class="px-1.5 py-0.5 rounded text-[10px] font-bold up-pill">Low-Med &bull; 3&ndash;6.5% Cash</span></div>
+                  <p class="text-slate-600">Banks, pipelines, utilities &amp; REITs that deposit real cash into your account every month or quarter.</p>
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    <button type="button" data-q="ENB.TO" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">ENB.TO</button>
+                    <button type="button" data-q="O" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">O</button>
+                    <button type="button" data-q="JPM" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">JPM</button>
+                    <button type="button" data-q="CVX" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">CVX</button>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between"><strong class="text-slate-900">4. High-Growth &amp; 2x/3x/100x</strong><span class="px-1.5 py-0.5 rounded text-[10px] font-bold am-pill">High Risk &bull; 18&ndash;35%+/yr</span></div>
+                  <p class="text-slate-600">Fast-expanding leaders in AI, Semiconductors, E-Commerce &amp; FinTech. Bigger swings, bigger multi-year upside.</p>
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    <button type="button" data-q="NVDA" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">NVDA</button>
+                    <button type="button" data-q="AVGO" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">AVGO</button>
+                    <button type="button" data-q="AMZN" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">AMZN</button>
+                    <button type="button" data-q="SHOP.TO" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">SHOP.TO</button>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between"><strong class="text-slate-900">5. Gold &amp; Hard-Asset Hedges</strong><span class="px-1.5 py-0.5 rounded text-[10px] font-bold am-pill">Crisis Shield</span></div>
+                  <p class="text-slate-600">Historically rises when inflation spikes, currencies weaken, or geopolitical fear hits stocks.</p>
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    <button type="button" data-q="GC=F" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">GC=F (Gold)</button>
+                    <button type="button" data-q="AEM" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">AEM</button>
+                    <button type="button" data-q="NEM" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">NEM</button>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between"><strong class="text-slate-900">6. Crypto Majors (2%&ndash;10% Cap)</strong><span class="px-1.5 py-0.5 rounded text-[10px] font-bold dn-pill">Very High Volatility</span></div>
+                  <p class="text-slate-600">24/7 digital assets. Keep allocation small (2%&ndash;10% max) and only buy during deep RSI &lt; 35 pullbacks.</p>
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    <button type="button" data-q="BTC-USD" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">BTC-USD</button>
+                    <button type="button" data-q="ETH-USD" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">ETH-USD</button>
+                    <button type="button" data-q="SOL-USD" class="q-btn px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-[10px] hover:border-[#1a73e8]">SOL-USD</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PHASE 3 & PHASE 4 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Phase 3 -->
+            <div class="gf-sub p-4 space-y-3 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold up-pill">PHASE 3 OF 6</span>
+                <span class="text-[11px] font-bold text-slate-500">The 60-Second Stock Filter</span>
+              </div>
+              <h4 class="text-base font-extrabold text-slate-900">3. How to Analyze Any Stock in 60 Seconds Before Buying</h4>
+              <p class="text-xs text-slate-600 leading-relaxed">Open any ticker in <strong>Quote &amp; Deep Dive</strong> and check these 6 things from top to bottom. If 5 out of 6 pass, you have a high-conviction investment:</p>
+              <ol class="space-y-2 text-xs text-slate-700">
+                <li class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>1. Safety Score &ge; 70/100:</strong> Combines trend health, profit stability, valuation, and volatility. Beginners should avoid anything under 55 (usually a falling knife or weak business).</li>
+                <li class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>2. Price Inside Buy Zone or Near Safety Floor:</strong> Look at the <em>Buy Zone</em> range and <em>Safety Floor (20D Support)</em>. If price is 15% above the Buy Zone, don&apos;t FOMO chase &mdash; click <strong>+ Watchlist</strong> and wait for a pullback.</li>
+                <li class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>3. RSI (0&ndash;100 Sale Meter) Between 30 and 55:</strong> <strong>RSI &lt; 35</strong> means the stock is on sale (oversold). <strong>RSI 35&ndash;55</strong> is a calm entry. <strong>RSI &gt; 70</strong> means overheated &mdash; wait for a dip.</li>
+                <li class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>4. Forward P/E Lower Than Trailing P/E:</strong> If Trailing P/E is 32x and Forward P/E is 24x, Wall Street expects earnings to grow fast over the next 12 months.</li>
+                <li class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>5. Price Above 200-Day Moving Average (SMA 200):</strong> Confirms the long-term institutional tide is flowing UP rather than stuck in a multi-year bear trend.</li>
+                <li class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>6. Next Earnings Date &gt; 7 Days Away:</strong> Companies report earnings 4 times a year. Never put a full position on 1&ndash;3 days before earnings when a stock can swing &plusmn;15% overnight.</li>
+              </ol>
+            </div>
+
+            <!-- Phase 4 -->
+            <div class="gf-sub p-4 space-y-3 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bl-pill">PHASE 4 OF 6</span>
+                <span class="text-[11px] font-bold text-slate-500">Execution &amp; Order Types</span>
+              </div>
+              <h4 class="text-base font-extrabold text-slate-900">4. How to Place Your First Trade (Order Types &amp; The 3-Tranche Rule)</h4>
+              <p class="text-xs text-slate-600 leading-relaxed">When you click &ldquo;Buy&rdquo; in your brokerage app, it asks for an <strong>Order Type</strong>. Choosing the right one saves you instant money:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200">
+                  <strong class="text-[#137333] block">&#x2714; Limit Order (Always Use This!)</strong>
+                  <p class="text-slate-700 mt-0.5">You type the <strong>exact maximum price</strong> you&apos;re willing to pay (e.g. $125.00 inside the MarketPulse Buy Zone). Your broker will only fill you at $125.00 or cheaper &mdash; never a penny more.</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200">
+                  <strong class="text-[#b06000] block">&#x26A0; Market Order (Avoid at Open)</strong>
+                  <p class="text-slate-700 mt-0.5">Tells the broker &ldquo;buy right now at whatever price sellers demand.&rdquo; At 9:30 AM or on small stocks, this can overcharge you by 0.5%&ndash;2%.</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-blue-50/70 border border-blue-200">
+                  <strong class="text-[#1967d2] block">&#x1F6E1; Stop-Loss / Stop-Limit Order</strong>
+                  <p class="text-slate-700 mt-0.5">An automatic safety net placed just below the <strong>Safety Floor</strong>. If bad news breaks and price drops to your stop, it sells automatically so a small -6% loss never becomes -50%.</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-purple-50/70 border border-purple-200">
+                  <strong class="text-purple-800 block">&#x1F4C8; Trailing Stop &amp; DRIP</strong>
+                  <p class="text-slate-700 mt-0.5">A <strong>Trailing Stop</strong> ratchets up behind a rising stock to lock in gains. <strong>DRIP</strong> automatically uses your cash dividends to buy more shares for free.</p>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900 text-white text-xs space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <strong class="text-emerald-400 font-extrabold">&#x1F3AF; The Pro 3-Tranche Pyramid Entry (40% / 30% / 30%)</strong>
+                  <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">Zero Regret Method</span>
+                </div>
+                <p class="text-slate-300 leading-relaxed">Suppose you want to invest <strong>$1,000</strong> into a stock. Never spend all $1,000 on one click! Split it into 3 pieces: <strong>Tranche 1 ($400 / 40%)</strong> inside the Buy Zone today &rarr; <strong>Tranche 2 ($300 / 30%)</strong> via a Limit Buy at the Safety Floor &rarr; <strong>Tranche 3 ($300 / 30%)</strong> once the uptrend bounces. If it rockets up immediately, you profit on your 40%; if it dips first, you get a bargain average cost!</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- PHASE 5 & PHASE 6 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Phase 5 -->
+            <div class="gf-sub p-4 space-y-3 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold up-pill">PHASE 5 OF 6</span>
+                <span class="text-[11px] font-bold text-slate-500">Portfolio Construction</span>
+              </div>
+              <h4 class="text-base font-extrabold text-slate-900">5. Three Ready-to-Copy Portfolio Blueprints &amp; Position Sizing Rules</h4>
+              <p class="text-xs text-slate-600">Pick the blueprint that matches your timeline, then follow the <strong>Golden Sizing Rule</strong>: never put more than <strong>5%&ndash;10%</strong> of your portfolio in any single individual stock (Index ETFs can be 50%+).</p>
+              <div class="space-y-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div class="flex items-center justify-between"><strong class="text-[#137333]">&#x1F6E1; Blueprint A: Sleep-Well Income &amp; Safety (1&ndash;5 Yr Horizon)</strong><span class="font-extrabold num text-slate-700">Target: ~8&ndash;10%/yr</span></div>
+                  <p class="text-slate-600 mt-0.5"><strong>50%</strong> Broad S&amp;P 500 ETF (<code>VOO</code> / <code>VFV.TO</code>) &bull; <strong>35%</strong> Dividend Compounders (<code>RY.TO</code>, <code>ENB.TO</code>, <code>O</code>, <code>JPM</code>) &bull; <strong>15%</strong> Gold &amp; Cash Buffer (<code>GC=F</code>).</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-blue-50/50 border border-blue-200">
+                  <div class="flex items-center justify-between"><strong class="text-[#1967d2]">&#x2696; Blueprint B: Balanced Core &amp; Growth (5&ndash;10+ Yr &mdash; Most Popular)</strong><span class="font-extrabold num text-slate-700">Target: ~11&ndash;14%/yr</span></div>
+                  <p class="text-slate-600 mt-0.5"><strong>55%</strong> Core Index ETFs (<code>SPY</code> + <code>QQQ</code>) &bull; <strong>30%</strong> Blue-Chip &amp; Dividend Leaders (<code>MSFT</code>, <code>COST</code>, <code>RY.TO</code>, <code>AAPL</code>) &bull; <strong>15%</strong> High-Growth Leaders (<code>NVDA</code>, <code>AMZN</code>).</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-purple-50/50 border border-purple-200">
+                  <div class="flex items-center justify-between"><strong class="text-purple-800">&#x1F680; Blueprint C: Aggressive Wealth Multiplier (10&ndash;20+ Yr Horizon)</strong><span class="font-extrabold num text-slate-700">Target: ~15&ndash;20%+/yr</span></div>
+                  <p class="text-slate-600 mt-0.5"><strong>40%</strong> Nasdaq/S&amp;P Core (<code>QQQ</code>) &bull; <strong>40%</strong> Secular Compounders (<code>NVDA</code>, <code>MSFT</code>, <code>AVGO</code>, <code>SHOP.TO</code>) &bull; <strong>20%</strong> Asymmetric 2x/3x/100x &amp; Crypto (<code>BTC-USD</code>).</p>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500"><strong>Rebalancing Tip:</strong> Check your <em>Portfolio vs. S&amp;P 500 (SPY) &amp; Correlation Heatmap</em> in the <strong>My Watchlist &amp; Portfolio</strong> tab once a quarter. If all your stocks show red 0.80+ correlation, add a defensive dividend or gold pick.</p>
+            </div>
+
+            <!-- Phase 6 -->
+            <div class="gf-sub p-4 space-y-3 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold dn-pill">PHASE 6 OF 6</span>
+                <span class="text-[11px] font-bold text-slate-500">Exit Rules &amp; Mistake Shield</span>
+              </div>
+              <h4 class="text-base font-extrabold text-slate-900">6. When to Sell, How to Lock In Profits &amp; 10 Beginner Traps to Avoid</h4>
+              <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200 text-xs space-y-1">
+                <strong class="text-[#137333] block">The 3 Rules for Knowing Exactly When to Sell:</strong>
+                <p class="text-slate-700"><strong>1. Trim Into Strength at Target 1 (TP1):</strong> When a stock hits its 1Y Target / Resistance and RSI climbs above 75, sell <strong>25%&ndash;33%</strong> to lock in cash profit and raise your stop-loss to breakeven on the rest.</p>
+                <p class="text-slate-700"><strong>2. Sell 100% If the Business Thesis or Safety Floor Breaks:</strong> If earnings collapse, a dividend is cut, or price breaks below its Safety Floor on heavy volume, exit calmly &mdash; never &ldquo;average down&rdquo; into a broken company.</p>
+                <p class="text-slate-700"><strong>3. Rebalance Oversized Winners:</strong> If one stock grows from 8% to 25% of your total net worth, trim 5% and rotate into your core ETF or undervalued Buy-Zone picks.</p>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <strong class="text-[#c5221f] block font-extrabold">The 10 Costliest Beginner Mistakes (Memorize These!):</strong>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11.5px] text-slate-700">
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>1. FOMO Chasing:</strong> Buying after a +30% week when RSI &gt; 78.</div>
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>2. Panic Selling Crashes:</strong> Selling quality ETFs during VIX &gt; 30 dips.</div>
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>3. 12%+ Yield Traps:</strong> Buying dying companies just for a fake dividend.</div>
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>4. Cutting Flowers, Watering Weeds:</strong> Selling winners early, holding losers.</div>
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>5. Margin / Borrowed Money:</strong> Never use margin loans as a beginner.</div>
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>6. Earnings Roulette:</strong> Going all-in the afternoon before earnings.</div>
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>7. Share-Price Illusion:</strong> Thinking a $5 stock is &ldquo;cheaper&rdquo; than a $400 stock.</div>
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>8. 100% One Sector:</strong> Putting every dollar in 5 identical tech stocks.</div>
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>9. Ignoring 2% FX Fees:</strong> Paying CAD&harr;USD conversion on every trade.</div>
+                  <div class="p-1.5 rounded bg-rose-50/60 border border-rose-100"><strong>10. No Cash Buffer:</strong> Investing rent money and being forced to sell low.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive New Investor Compounding & DCA Wealth Simulator -->
+          <div id="ni-calc-card" class="gf-sub p-4 bg-white border-2 border-emerald-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold up-pill">INTERACTIVE WEALTH &amp; DCA SIMULATOR</span>
+                <h4 class="text-base font-extrabold text-slate-900 mt-0.5">&#x1F4B0; New Investor Compounding, Monthly DCA &amp; Tax-Free TFSA/Roth Calculator</h4>
+                <p class="text-xs text-slate-500">See how your starting cash + monthly contributions compound over time &mdash; and how much extra money you keep inside a tax-free TFSA / Roth IRA.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <button type="button" data-nipreset="1000,200,10,10" class="ni-preset-btn px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 font-bold text-slate-700">$1k + $200/mo (10Y)</button>
+                <button type="button" data-nipreset="5000,500,15,11" class="ni-preset-btn px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 font-bold text-slate-700">$5k + $500/mo (15Y)</button>
+                <button type="button" data-nipreset="10000,1000,20,13" class="ni-preset-btn px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 font-bold text-slate-700">$10k + $1k/mo (20Y)</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Starting Amount ($)</label>
+                <input id="ni-init" type="number" min="0" step="100" value="2500" class="num w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-extrabold text-slate-900" />
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Monthly DCA Addition ($/mo)</label>
+                <input id="ni-monthly" type="number" min="0" step="25" value="400" class="num w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-extrabold text-slate-900" />
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Time Horizon (Years)</label>
+                <input id="ni-years" type="number" min="1" max="50" step="1" value="15" class="num w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-extrabold text-slate-900" />
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Portfolio Strategy &amp; Return %</label>
+                <select id="ni-rate" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900">
+                  <option value="7.5">Conservative Income &amp; ETFs (7.5%/yr)</option>
+                  <option value="10" selected>S&amp;P 500 Historical Average (10%/yr)</option>
+                  <option value="13">Balanced Core + Compounders (13%/yr)</option>
+                  <option value="17">Aggressive Growth &amp; 2x/3x Picks (17%/yr)</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Account Tax Treatment</label>
+                <select id="ni-tax" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900">
+                  <option value="0" selected>Tax-Free (TFSA / Roth IRA / FHSA &mdash; 0% Tax)</option>
+                  <option value="20">Taxable Account (~20% Cap Gains/Div Drag)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="ni-calc-results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            <div id="ni-calc-milestones" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 2: DEDICATED DAY TRADER COMMAND CENTER & PLAYBOOK             -->
+      <!-- ===================================================================== -->
+      <section id="day-trader-section" class="space-y-5">
+        <div class="card p-5 border-2 border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/50 space-y-5">
+          <!-- Day Trader Header & Live Session Clock -->
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="max-w-3xl">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800">PART 2 &bull; DEDICATED DAY TRADER COMMAND CENTER</span>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">&#x26A1; Day Trader Hub: Intraday Risk Calculator, Live Session Clock, Pre-Trade Gatekeeper &amp; 6 Pro Setups</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Day trading is 20% chart setups and 80% risk math, volume selection, and execution discipline. Use the live tools below before every trade.</p>
+            </div>
+            <div class="gf-sub p-3 bg-slate-900 text-white border-slate-800 min-w-[260px] space-y-1">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span class="text-slate-400 font-bold">NEW YORK / MARKET TIME (ET)</span>
+                <span id="dt-session-clock" class="num font-extrabold text-emerald-400">--:--:-- ET</span>
+              </div>
+              <div id="dt-session-badge" class="inline-block px-2 py-0.5 rounded text-[10.5px] font-extrabold bg-indigo-500/30 text-indigo-200">Checking Market Session...</div>
+              <p id="dt-session-advice" class="text-[11px] text-slate-300 leading-snug">Loading intraday volume window advice...</p>
+            </div>
+          </div>
+
+          <!-- Live Intraday Market Regime Strip -->
+          <div class="gf-sub p-3.5 bg-white border-indigo-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2">
+              <strong class="text-indigo-900 font-extrabold">&#x1F4E1; Live Intraday Tape &amp; Volatility Weather:</strong>
+              <span id="dt-regime-verdict" class="px-2.5 py-0.5 rounded-full font-extrabold bl-pill">Scanning S&amp;P / Nasdaq / VIX...</span>
+            </div>
+            <div id="dt-regime-pills" class="flex flex-wrap items-center gap-2 num text-[11px] font-bold"></div>
+          </div>
+
+          <!-- Interactive Tool 1 & Tool 2 Side-by-Side -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <!-- TOOL 1: Day Trader Position Size, Stop-Loss & R-Multiple Calculator (7 cols) -->
+            <div id="dt-calc-card" class="lg:col-span-7 gf-sub p-4 bg-white border-2 border-indigo-200 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800">TOOL 1 &bull; POSITION SIZE &amp; R-MULTIPLE ENGINE</span>
+                  <h4 class="text-base font-extrabold text-slate-900 mt-0.5">&#x1F9EE; Day-Trade Share Sizer, Risk/Reward &amp; 1R/2R/3R Scale-Out Ladder</h4>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input id="dt-sym-in" type="text" placeholder="Ticker (e.g. NVDA)" value="NVDA" class="w-28 px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-extrabold uppercase text-slate-900" />
+                  <button type="button" id="dt-load-sym-btn" class="px-2.5 py-1 rounded-lg bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-extrabold transition">Load Live Price</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1 text-[11px]">
+                <span class="text-slate-500 font-bold mr-1">1-Click Fill Live Quote:</span>
+                <button type="button" data-dtsym="NVDA" class="dt-qfill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 font-bold text-slate-800">NVDA</button>
+                <button type="button" data-dtsym="TSLA" class="dt-qfill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 font-bold text-slate-800">TSLA</button>
+                <button type="button" data-dtsym="AAPL" class="dt-qfill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 font-bold text-slate-800">AAPL</button>
+                <button type="button" data-dtsym="AMD" class="dt-qfill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 font-bold text-slate-800">AMD</button>
+                <button type="button" data-dtsym="META" class="dt-qfill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 font-bold text-slate-800">META</button>
+                <button type="button" data-dtsym="SPY" class="dt-qfill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 font-bold text-slate-800">SPY</button>
+                <button type="button" data-dtsym="QQQ" class="dt-qfill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 font-bold text-slate-800">QQQ</button>
+                <button type="button" data-dtsym="BTC-USD" class="dt-qfill px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 font-bold text-slate-800">BTC-USD</button>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">Account Size ($)</label>
+                  <input id="dt-acct" type="number" min="100" step="500" value="25000" class="num w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-extrabold text-slate-900" />
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">Max Risk % Per Trade</label>
+                  <select id="dt-risk-pct" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-slate-900">
+                    <option value="0.25">0.25% (Chop / Cold Streak)</option>
+                    <option value="0.5">0.50% (Conservative Pro)</option>
+                    <option value="1" selected>1.00% (Golden Standard)</option>
+                    <option value="1.5">1.50% (A+ High Conviction)</option>
+                    <option value="2">2.00% (Hard Max Cap)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">Direction</label>
+                  <select id="dt-dir" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-slate-900">
+                    <option value="LONG" selected>LONG (Buy &rarr; Sell Higher)</option>
+                    <option value="SHORT">SHORT (Sell &rarr; Cover Lower)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold text-slate-700 block mb-1">Entry Price ($)</label>
+                  <input id="dt-entry" type="number" min="0.0001" step="any" value="135.00" class="num w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-extrabold text-slate-900" />
+                </div>
+                <div>
+                  <label class="font-bold text-rose-700 block mb-1">Hard Stop-Loss ($)</label>
+                  <input id="dt-stop" type="number" min="0.0001" step="any" value="132.50" class="num w-full px-2.5 py-1.5 rounded-lg border border-rose-300 bg-rose-50/30 font-extrabold text-rose-900" />
+                </div>
+                <div>
+                  <label class="font-bold text-emerald-700 block mb-1">Profit Target ($)</label>
+                  <input id="dt-target" type="number" min="0.0001" step="any" value="141.00" class="num w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/30 font-extrabold text-emerald-900" />
+                </div>
+              </div>
+
+              <div id="dt-calc-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+              <div id="dt-calc-ladder" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+              <div id="dt-calc-note" class="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200"></div>
+            </div>
+
+            <!-- TOOL 2: Pre-Trade 6-Point Go/No-Go Flight Check (5 cols) -->
+            <div id="dt-checklist-card" class="lg:col-span-5 gf-sub p-4 bg-white border-2 border-indigo-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">TOOL 2 &bull; PRE-TRADE DISCIPLINE GATEKEEPER</span>
+                  <h4 class="text-base font-extrabold text-slate-900 mt-0.5">&#x1F6A6; 6-Point &ldquo;Go / No-Go&rdquo; Flight Check</h4>
+                </div>
+                <button type="button" id="dt-reset-checks-btn" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600">Clear</button>
+              </div>
+              <p class="text-xs text-slate-600">Click each box before placing your order. Professional day traders only risk full 1% size when at least 5 of 6 boxes are checked.</p>
+              <div id="dt-checklist-grid" class="space-y-1.5 text-xs"></div>
+              <div id="dt-verdict-box" class="p-3 rounded-xl border text-xs font-bold"></div>
+            </div>
+          </div>
+
+          <!-- TOOL 3: Live Intraday Setups & Momentum / VWAP Dip Radar -->
+          <div class="gf-sub p-4 bg-white border-indigo-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bl-pill">TOOL 3 &bull; LIVE INTRADAY SETUPS RADAR</span>
+                <h4 class="text-base font-extrabold text-slate-900 mt-0.5">&#x1F525; Live Intraday Momentum Leaders &amp; Support / Mean-Reversion Candidates</h4>
+                <p class="text-xs text-slate-500">Click <strong>Size Trade</strong> on any live ticker to load its live price, support stop-loss, and 2R target into the Day-Trade Calculator above, or click <strong>5D Chart</strong> to inspect intraday VWAP &amp; support levels.</p>
+              </div>
+              <button type="button" id="dt-refresh-radar-btn" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700">&#x21bb; Sync Live Tape</button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <div class="text-xs font-extrabold text-[#137333] uppercase tracking-wider">&#x1F680; Momentum &amp; Bullish Call-Flow Leaders (Trend / ORB / VWAP Plays)</div>
+                <div id="dt-mom-list" class="space-y-2 text-xs"></div>
+              </div>
+              <div class="space-y-2">
+                <div class="text-xs font-extrabold text-[#1967d2] uppercase tracking-wider">&#x1F3AF; Oversold / Support-Floor Bounce Watch (Mean-Reversion Plays)</div>
+                <div id="dt-dip-list" class="space-y-2 text-xs"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 Proven High-Probability Day Trading Setups -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800">THE DAY TRADER PLAYBOOK</span>
+                <h4 class="text-base font-extrabold text-slate-900 mt-0.5">&#x1F4D0; 6 Proven High-Probability Day Trading Setups (Exact Entry, Stop &amp; Target Rules)</h4>
+              </div>
+              <span class="text-xs text-slate-500">Master 1 or 2 setups &mdash; ignore everything else.</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+              <div class="gf-sub p-3.5 bg-white space-y-1.5 border-l-4 border-l-emerald-600">
+                <div class="flex items-center justify-between"><strong class="text-sm font-extrabold text-slate-900">1. VWAP Pullback &amp; Bounce</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-bold up-pill">Bread &amp; Butter Trend</span></div>
+                <p class="text-slate-600"><strong>What it is:</strong> Institutional algorithms buy pullbacks to the Volume-Weighted Average Price (VWAP) in an uptrend.</p>
+                <p class="text-slate-700"><strong>Entry Trigger:</strong> Stock gaps up or rallies on high volume above rising VWAP. Wait for the first calm pullback to touch VWAP on lower volume, then enter when the first 5-min candle closes green back above VWAP.</p>
+                <p class="text-rose-700"><strong>Hard Stop:</strong> 1 candle below VWAP / pullback low.</p>
+                <p class="text-emerald-700"><strong>Profit Target:</strong> Retest of Morning High (1.5R&ndash;2R), trail runner on 9 EMA.</p>
+              </div>
+              <div class="gf-sub p-3.5 bg-white space-y-1.5 border-l-4 border-l-blue-600">
+                <div class="flex items-center justify-between"><strong class="text-sm font-extrabold text-slate-900">2. Opening Range Breakout (ORB)</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bl-pill">9:35&ndash;10:15 AM ET</span></div>
+                <p class="text-slate-600"><strong>What it is:</strong> The first 5 or 15 minutes (9:30&ndash;9:45 AM ET) trap overnight buyers and sellers in a tight battle box.</p>
+                <p class="text-slate-700"><strong>Entry Trigger:</strong> Draw horizontal lines at the 15-min High and Low. Enter Long when a 5-min candle breaks &amp; closes above the Opening Range High on <strong>RVOL &ge; 1.5x</strong> (even better on the first retest of that breakout line).</p>
+                <p class="text-rose-700"><strong>Hard Stop:</strong> Just below VWAP or midpoint of the 15-min Opening Range.</p>
+                <p class="text-emerald-700"><strong>Profit Target:</strong> Range height added to breakout price (2R&ndash;3R).</p>
+              </div>
+              <div class="gf-sub p-3.5 bg-white space-y-1.5 border-l-4 border-l-teal-600">
+                <div class="flex items-center justify-between"><strong class="text-sm font-extrabold text-slate-900">3. Red-to-Green (R2G) Reclaim</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-bold up-pill">Short-Squeeze Fuel</span></div>
+                <p class="text-slate-600"><strong>What it is:</strong> A strong stock opens slightly red (-0.5% to -2%), shakes out panicked retail sellers, and reverses green through Yesterday&apos;s Close.</p>
+                <p class="text-slate-700"><strong>Entry Trigger:</strong> Mark Prior Day Close (PDC). When price reclaims VWAP and crosses UP through PDC on surging volume, early short-sellers are trapped and forced to buy to cover.</p>
+                <p class="text-rose-700"><strong>Hard Stop:</strong> Just below VWAP or the pre-reclaim consolidation low.</p>
+                <p class="text-emerald-700"><strong>Profit Target:</strong> Prior Day High (PDH) and +2R extension.</p>
+              </div>
+              <div class="gf-sub p-3.5 bg-white space-y-1.5 border-l-4 border-l-amber-500">
+                <div class="flex items-center justify-between"><strong class="text-sm font-extrabold text-slate-900">4. Support Sweep &amp; RSI Reversal</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-bold am-pill">Mean-Reversion</span></div>
+                <p class="text-slate-600"><strong>What it is:</strong> Stop-hunt flush below an obvious support floor (Safety Floor / Prior Day Low) that immediately snaps back.</p>
+                <p class="text-slate-700"><strong>Entry Trigger:</strong> Price briefly undercuts the Safety Floor with 5-min RSI &lt; 25, then prints a long lower-wick hammer candle closing back <em>above</em> the Safety Floor on a volume spike.</p>
+                <p class="text-rose-700"><strong>Hard Stop:</strong> $0.05&ndash;$0.15 below the flush wick low (tightest risk in trading!).</p>
+                <p class="text-emerald-700"><strong>Profit Target:</strong> Snap-back to intraday VWAP (often 2.5R&ndash;4R).</p>
+              </div>
+              <div class="gf-sub p-3.5 bg-white space-y-1.5 border-l-4 border-l-purple-600">
+                <div class="flex items-center justify-between"><strong class="text-sm font-extrabold text-slate-900">5. Relative Strength vs. SPY/QQQ</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bl-pill">Institutional Tell</span></div>
+                <p class="text-slate-600"><strong>What it is:</strong> Spot the stock that refuses to drop when the S&amp;P 500 (<code>SPY</code>) or Nasdaq (<code>QQQ</code>) pulls back in the morning.</p>
+                <p class="text-slate-700"><strong>Entry Trigger:</strong> While <code>SPY</code> makes a lower low at 10:15 AM, your stock makes a higher low above VWAP (institutions are quietly accumulating). Enter the moment <code>SPY</code> prints its first bounce candle.</p>
+                <p class="text-rose-700"><strong>Hard Stop:</strong> Below the stock&apos;s higher-low support shelf.</p>
+                <p class="text-emerald-700"><strong>Profit Target:</strong> New High of Day (HOD) breakout run.</p>
+              </div>
+              <div class="gf-sub p-3.5 bg-white space-y-1.5 border-l-4 border-l-rose-600">
+                <div class="flex items-center justify-between"><strong class="text-sm font-extrabold text-slate-900">6. Options Call Sweep &amp; Gamma Pin</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-bold dn-pill">Momentum Catalyst</span></div>
+                <p class="text-slate-600"><strong>What it is:</strong> Heavy institutional Call buying (&gt;70% Call Volume in MarketPulse Options Flow) forces market makers to buy shares to hedge.</p>
+                <p class="text-slate-700"><strong>Entry Trigger:</strong> Check the <strong>Quote &amp; Deep Dive &rarr; Options Flow</strong> panel. When Call Volume exceeds 70% with unusual volume at an overhead strike and price breaks above resistance + VWAP, ride the momentum toward that magnet strike.</p>
+                <p class="text-rose-700"><strong>Hard Stop:</strong> Below the breakout level / 9 EMA.</p>
+                <p class="text-emerald-700"><strong>Profit Target:</strong> The high-volume Call Strike magnet price.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily Schedule, Multi-Timeframe Stack, Level 2 & Survival Rules -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            <!-- Column 1: The 5 Intraday Time Windows -->
+            <div class="gf-sub p-4 bg-white space-y-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bl-pill">INTRADAY CLOCK</span>
+              <h5 class="text-sm font-extrabold text-slate-900">The 5 Daily Trading Windows (Eastern Time)</h5>
+              <ul class="space-y-2 text-slate-700">
+                <li><strong>1. Pre-Market Prep (7:00&ndash;9:30 AM ET):</strong> Check <code>ES=F</code>, <code>NQ=F</code>, <code>^VIX</code>, and 8:30 AM economic data (CPI/Jobs). Mark <strong>PMH</strong> (Pre-Market High), <strong>PML</strong> (Pre-Market Low), and <strong>PDH/PDL/PDC</strong> (Prior Day High/Low/Close).</li>
+                <li><strong>2. The Opening Drive (9:30&ndash;10:30 AM ET):</strong> <em>Best hour of the day.</em> Highest volume &amp; cleanest trends. Wait at least 5&ndash;15 mins after 9:30 AM for spreads to tighten and the Opening Range to form.</li>
+                <li><strong>3. Mid-Morning Continuation (10:30&ndash;11:30 AM ET):</strong> Second-chance VWAP pullbacks and European market close (11:30 AM ET) trend pivots.</li>
+                <li><strong>4. Midday Lunch Chop (11:30 AM&ndash;2:00 PM ET):</strong> Institutional desks go to lunch; volume drops 60% and algorithms hunt stops. <strong>Best move: step away or trade 1/4 size.</strong></li>
+                <li><strong>5. Power Hour &amp; Close (2:00&ndash;4:00 PM ET):</strong> Volume surges back. Watch for 2:00 PM bond/Fed moves, High-of-Day breakouts, and 3:50 PM MOC (Market-on-Close) imbalances.</li>
+              </ul>
+            </div>
+
+            <!-- Column 2: Multi-Timeframe Chart Stack & Level 2 / Tape Guide -->
+            <div class="gf-sub p-4 bg-white space-y-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold up-pill">TECHNICAL STACK &amp; LEVEL 2</span>
+              <h5 class="text-sm font-extrabold text-slate-900">Multi-Timeframe Alignment &amp; Level 2 Tape Rules</h5>
+              <div class="space-y-1.5 text-slate-700">
+                <div class="p-2 rounded bg-slate-50 border border-slate-200"><strong>Daily Chart (The Map):</strong> Find major Support (Safety Floor), Resistance, 50/200 SMA, and whether the stock has a clear &ldquo;room to run&rdquo; air pocket.</div>
+                <div class="p-2 rounded bg-slate-50 border border-slate-200"><strong>15-Min &amp; 5-Min Chart (The Setup):</strong> Identify the intraday trend, Opening Range box, and VWAP + 20 EMA trend slope.</div>
+                <div class="p-2 rounded bg-slate-50 border border-slate-200"><strong>1-Min Chart (The Sniper Trigger):</strong> Only use the 1-min chart to pinpoint your exact limit entry and tight stop-loss once the 5-min setup triggers.</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-blue-50/70 border border-blue-200 text-slate-700 space-y-1">
+                <strong class="text-[#1967d2] block">Level 2, Bid-Ask Spread &amp; Slippage Protection:</strong>
+                <p>&bull; <strong>Check the Spread:</strong> Bid = highest buyer; Ask = lowest seller. If a $50 stock has a $0.35 spread, avoid it! Stick to liquid leaders (<code>NVDA</code>, <code>AAPL</code>, <code>TSLA</code>, <code>AMD</code>, <code>SPY</code>, <code>QQQ</code>) with $0.01&ndash;$0.03 spreads.</p>
+                <p>&bull; <strong>RVOL (Relative Volume):</strong> Only day-trade stocks trading at <strong>1.5x to 3x+</strong> their normal time-of-day volume. No volume = no movement.</p>
+              </div>
+            </div>
+
+            <!-- Column 3: PDT Rule, Cash T+1, Canada Rules & 3-Strike Survival -->
+            <div class="gf-sub p-4 bg-white space-y-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold dn-pill">SURVIVAL &amp; ACCOUNT RULES</span>
+              <h5 class="text-sm font-extrabold text-slate-900">PDT Rule, Cash Accounts (T+1), Canada &amp; Risk Limits</h5>
+              <div class="space-y-2 text-slate-700">
+                <div class="p-2 rounded bg-amber-50/70 border border-amber-200">
+                  <strong class="text-[#b06000] block">US Pattern Day Trader (PDT) Rule &amp; The Cash Account Fix:</strong>
+                  <p class="mt-0.5">In the US, a <strong>Margin Account under $25,000</strong> is limited to <strong>3 day trades per rolling 5 business days</strong>. <strong>How to bypass it legally:</strong> Switch to a <strong>Cash Account</strong>! Under <strong>T+1 settlement</strong>, every dollar you trade today settles the very next morning &mdash; allowing unlimited day trades up to your daily settled cash balance (or trade Futures like <code>ES=F</code> / <code>NQ=F</code> which have zero PDT limit).</p>
+                </div>
+                <div class="p-2 rounded bg-rose-50/70 border border-rose-200">
+                  <strong class="text-[#c5221f] block">Canadian Day Traders (CRA TFSA Warning):</strong>
+                  <p class="mt-0.5">Canada has <strong>no $25,000 PDT rule</strong>, so you can day-trade with any account size. However, <strong>never day-trade inside a TFSA</strong> &mdash; CRA audits high-frequency TFSA trading as 100% taxable business income. Use a <strong>Non-Registered Margin/Cash account</strong> for day trading and keep your TFSA for swing/long-term investing.</p>
+                </div>
+                <div class="p-2 rounded bg-emerald-50/70 border border-emerald-200">
+                  <strong class="text-[#137333] block">The 3-Strike &amp; -2% Daily Circuit Breaker:</strong>
+                  <p class="mt-0.5">If you lose <strong>3 trades in a row</strong> OR hit <strong>-2% total account loss in one day</strong>, close your brokerage app immediately. 90% of blown accounts happen from afternoon &ldquo;revenge trading.&rdquo;</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 3: 40-TERM PLAIN-ENGLISH GLOSSARY & RENDER KEEP-ALIVE          -->
+      <!-- ===================================================================== -->
+      <section id="glossary-section" class="space-y-4">
+        <div class="card p-5 bg-gradient-to-r from-sky-50 via-white to-emerald-50 border-sky-200">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="max-w-2xl">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-800">PART 3 &bull; COMPLETE PLAIN-ENGLISH DICTIONARY</span>
+              <h3 class="text-lg font-extrabold text-slate-900 mt-1">&#x1F4D6; Every Stock, Option &amp; Day-Trading Parameter Explained Like You&apos;re 5</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Filter by category or search any term below to see what it means in plain English and how to profit from it.</p>
+            </div>
+            <div class="w-full sm:w-80">
+              <input id="help-search" type="search" placeholder="Search 40+ terms (e.g. VWAP, ORB, Limit, RVOL, TFSA)..." class="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <div id="help-count" class="text-[11px] text-slate-500 mt-1 text-right"></div>
+            </div>
+          </div>
+          <div id="help-cats" class="flex flex-wrap items-center gap-2 mt-4"></div>
+        </div>
+
+        <div id="help-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <div class="gf-card p-5 space-y-2 bg-gradient-to-r from-emerald-50/70 via-white to-blue-50/70 border-emerald-200">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">Keep Render Free Tier Awake 24/7 (Zero Cold Starts)</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold up-pill">Included in Repo</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">Render's free tier normally sleeps after 15 minutes of no traffic. A GitHub Actions workflow (<code>.github/workflows/keep-alive.yml</code>) is included in this project to ping <code>/health</code> every 14 minutes automatically. For extra reliability (GitHub cron can occasionally be delayed), you can also add a free 5-minute monitor on <b>UptimeRobot</b> or <b>cron-job.org</b> pointing to <code>https://market-pulse-cloud.onrender.com/health</code>.</p>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -1180,6 +1755,7 @@
       if (st.data) renderAnalyzeView(st.data);
       if (st.optionsData) renderOptionsView(st.optionsData);
       if (typeof renderMultiBagger === "function" && mbUi.loaded) renderMultiBagger();
+      if (typeof window.__mpUpdateDayTrader === "function") window.__mpUpdateDayTrader();
       renderWatchlist(); renderPortfolio(); renderAlerts();
     }
 
@@ -1932,6 +2508,7 @@
         return `${wrapTag}<div class="flex justify-between items-start gap-2"><strong class="text-slate-900 text-xs sm:text-sm leading-snug">${esc(ev.event)}</strong><span class="num text-[#b06000] font-bold text-[10.5px] shrink-0">${esc(ev.date)}</span></div><div class="text-[11px] font-bold text-[#137333]">${esc(ev.badge)}</div><p class="text-slate-600 leading-relaxed">${esc(fmtProse(ev.impact, "USD"))}</p>${closeTag}`;
       }).join("");
       document.getElementById("db-sectors").innerHTML = (d.sector_money_flow || []).map(s => `<div class="gf-sub p-3.5 text-xs space-y-1.5"><div class="flex justify-between items-center"><strong class="text-slate-900">${esc(s.sector)}</strong><span class="num px-1.5 py-0.5 rounded-md font-bold ${s.day_change_pct >= 0 ? 'up-pill' : 'dn-pill'}">${pct(s.day_change_pct)}</span></div><div class="text-[11px] font-bold text-[#1967d2]">${esc(s.flow_status)}</div><p class="text-[11px] text-slate-600 leading-relaxed">${esc(fmtProse(s.plain_english, "USD"))}</p></div>`).join("");
+      if (typeof window.__mpUpdateDayTrader === "function") window.__mpUpdateDayTrader();
       bindQuick();
     }
 
@@ -2508,6 +3085,18 @@
     }
 
     const HELP_TERMS = [
+      { cat: "New Investor Basics", term: "Limit Order vs. Market Order", eli5: "A Market Order buys right now at whatever price the seller demands. A Limit Order sets the exact maximum price tag you are willing to pay.", advantage: "Beginners should use Limit Orders 99% of the time (set inside the MarketPulse Buy Zone) so you never get overcharged by a sudden price spike at 9:30 AM." },
+      { cat: "New Investor Basics", term: "Stop-Loss & Trailing Stop Order", eli5: "An automatic ejection-seat button that sells your stock if it drops to a safety price you choose, protecting you from a big crash.", advantage: "Place your Stop-Loss slightly below the Safety Floor (20D Support). A Trailing Stop automatically moves UP behind a rising stock to lock in gains." },
+      { cat: "New Investor Basics", term: "Dollar-Cost Averaging (DCA) & 3-Tranche Entry", eli5: "Instead of dumping all your cash into a stock on one random Tuesday, you buy in smaller scheduled bites (like 40% now, 30% on a dip, 30% on confirmation).", advantage: "Takes 100% of the stress out of market timing. If the market drops after your first buy, your next tranche buys even more shares at a discount!" },
+      { cat: "New Investor Basics", term: "DRIP (Dividend Reinvestment) & Rule of 72", eli5: "DRIP automatically uses the cash dividends a company pays you to buy more shares of that company. Rule of 72: divide 72 by your annual return % to see how many years it takes your money to double.", advantage: "Turning on DRIP inside a tax-free account creates a snowball: more shares pay more dividends, which buy even more shares." },
+      { cat: "New Investor Basics", term: "FHSA, TFSA & RRSP (Canada) / Roth IRA (US)", eli5: "Government tax-shield accounts. TFSA & Roth IRA give 100% tax-free profits forever; RRSP & 401(k) cut your income tax bill today; FHSA gives both for your first home.", advantage: "Max out your tax-free accounts before using a regular taxable account. Hold US dividend payers inside an RRSP to skip the 15% US IRS dividend withholding tax." },
+      { cat: "New Investor Basics", term: "Broker FX Conversion Fees (USD/CAD Trap)", eli5: "The hidden 1.5% to 2.0% currency exchange fee many banks sneakily charge every time you buy or sell a US stock using Canadian dollars.", advantage: "Use a USD sub-account so selling a US stock stays in USD, or buy CAD-listed S&P 500 ETFs (like VFV.TO) to avoid losing 3%-4% on round-trip currency fees." },
+      { cat: "Day Trading", term: "RVOL (Relative Volume)", eli5: "Compares how many shares are trading right now against how many usually trade at this exact time of day. RVOL 2.5x = 2.5 times more action than normal.", advantage: "Day traders only trade stocks &ldquo;in play&rdquo; with RVOL >= 1.5x to 2.0x. High RVOL means institutions are active and breakouts actually follow through." },
+      { cat: "Day Trading", term: "Opening Range Breakout (ORB - 5m / 15m)", eli5: "The highest and lowest price reached during the first 5 or 15 minutes after the 9:30 AM bell forms a battle box. Breaking out of that box shows who won.", advantage: "Wait for the 9:45 AM 15-minute high/low to form. Enter when price breaks and closes above the box on high volume, with your stop at VWAP." },
+      { cat: "Day Trading", term: "Risk/Reward Ratio (R-Multiple & Win Rate Math)", eli5: "Compares how many dollars you risk losing if your stop-loss hits (1R) against how many dollars you stand to make at your target (2R or 3R).", advantage: "If you always demand at least 2:1 Reward-to-Risk (2R), you only need to be right 34% of the time to break even — and winning 50% makes you wildly profitable!" },
+      { cat: "Day Trading", term: "ATR (Average True Range) & Stop Sizing", eli5: "Measures how many dollars a stock typically bounces up and down in a normal day or 5-minute bar.", advantage: "Set your stop-loss at least 0.5x to 1x ATR away from your entry so normal random market noise doesn't wick you out before the real move." },
+      { cat: "Day Trading", term: "Level 2 Order Book, Bid-Ask Spread & Tape", eli5: "Bid is the highest price a buyer is offering; Ask is the lowest price a seller wants. The Spread is the gap between them.", advantage: "Stick to liquid stocks (SPY, QQQ, NVDA, AAPL, TSLA, AMD) with a tight $0.01-$0.03 spread. Wide spreads eat your profit the second you click buy." },
+      { cat: "Day Trading", term: "PDT Rule ($25k Margin), T+1 Cash & Short Squeeze", eli5: "US margin accounts under $25k can only make 3 day trades per 5 days (PDT rule). A Short Squeeze happens when traders betting a stock goes down are forced to panic-buy.", advantage: "Under $25k? Use a Cash Account — with T+1 settlement your cash settles the next morning for unlimited daily trades up to your cash balance! And never day-trade inside a Canadian TFSA." },
       { cat: "Price & Value", term: "Stock Price & Day Change %", eli5: "The price tag for 1 tiny slice of the company right now, plus whether today's price tag went up (green) or down (red) since yesterday.", advantage: "Never judge a company by share price alone — a $20 stock can be more expensive than a $500 stock. Use big red dips on healthy companies to buy cheaper." },
       { cat: "Price & Value", term: "Market Cap (Market Capitalization)", eli5: "If you bought EVERY single share of the company at today's price, this is the total price tag. Mega-cap ($200B+) = giant elephant; Small-cap (<$2B) = tiny puppy.", advantage: "Giant companies (Mega/Large Cap) are steadier during crashes and form a safe portfolio core. Smaller companies can grow faster but bounce wildly." },
       { cat: "Price & Value", term: "P/E Ratio (Price-to-Earnings)", eli5: "If you buy a lemonade stand for $20 and it makes $1 profit a year, your P/E is 20 — it takes 20 years of profit to pay you back.", advantage: "Compare P/E against companies in the SAME industry. A lower P/E than peers can mean a bargain; a super high P/E (50+) means investors expect huge future growth and will punish any slip." },
@@ -2544,7 +3133,7 @@
       const countEl = document.getElementById("help-count");
       const q = (document.getElementById("help-search")?.value || "").trim().toLowerCase();
       if (!catsBox || !grid) return;
-      const cats = ["All", "Price & Value", "Timing & Signals", "Dividends & Risk", "Options, Futures & ETFs"];
+      const cats = ["All", "New Investor Basics", "Day Trading", "Price & Value", "Timing & Signals", "Dividends & Risk", "Options, Futures & ETFs", "Portfolio & Tools"];
       catsBox.innerHTML = cats.map(c => `<button data-hcat="${c}" class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${helpCat === c ? "bg-sky-600 text-white border-sky-600 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"}">${c}</button>`).join("");
       catsBox.querySelectorAll("button").forEach(b => b.onclick = () => { helpCat = b.getAttribute("data-hcat"); renderHelp(); });
       const items = HELP_TERMS.filter(t => (helpCat === "All" || t.cat === helpCat) && (!q || `${t.term} ${t.cat} ${t.eli5} ${t.advantage}`.toLowerCase().includes(q)));
@@ -2568,6 +3157,549 @@
     };
     document.getElementById("help-search")?.addEventListener("input", renderHelp);
     renderHelp();
+
+    function initAcademyAndDayTrader() {
+      // 1. Section Switcher & Top Drawer Shortcuts
+      const setHelpSection = (mode, scrollTargetId = "") => {
+        const sBeg = document.getElementById("new-investor-section");
+        const sDt = document.getElementById("day-trader-section");
+        const sGl = document.getElementById("glossary-section");
+        if (sBeg) sBeg.classList.toggle("hidden", mode !== "all" && mode !== "beginner");
+        if (sDt) sDt.classList.toggle("hidden", mode !== "all" && mode !== "daytrader");
+        if (sGl) sGl.classList.toggle("hidden", mode !== "all" && mode !== "glossary");
+        document.querySelectorAll(".hsec-btn").forEach(btn => {
+          const act = btn.getAttribute("data-hsec") === mode;
+          btn.className = act
+            ? "hsec-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#1a73e8] text-white shadow-xs transition"
+            : "hsec-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition";
+        });
+        if (scrollTargetId) {
+          setTimeout(() => document.getElementById(scrollTargetId)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+        }
+      };
+      document.querySelectorAll(".hsec-btn").forEach(btn => {
+        btn.addEventListener("click", () => setHelpSection(btn.getAttribute("data-hsec") || "all"));
+      });
+      document.getElementById("gd-open-beginner-btn")?.addEventListener("click", () => {
+        document.getElementById("guide-drawer")?.classList.add("hidden");
+        switchTab("help");
+        setHelpSection("all", "new-investor-section");
+      });
+      document.getElementById("gd-open-daytrader-btn")?.addEventListener("click", () => {
+        document.getElementById("guide-drawer")?.classList.add("hidden");
+        switchTab("help");
+        setHelpSection("all", "day-trader-section");
+      });
+      document.getElementById("ni-jump-alloc-btn")?.addEventListener("click", () => {
+        const initV = Number(document.getElementById("ni-init")?.value || 2500);
+        const invAmt = document.getElementById("inv-amount");
+        if (invAmt && initV >= 50) invAmt.value = String(initV);
+        switchTab("invest");
+        document.getElementById("inv-run-btn")?.click();
+      });
+
+      // 2. Interactive 8-Step New Investor Readiness Checklist
+      const NI_STEPS = [
+        { id: "s1", title: "1. 3–6 Mo Emergency Buffer", desc: "Living expenses parked in safe HISA/Cash ETF so you never panic-sell stocks." },
+        { id: "s2", title: "2. High-Interest Debt Paid", desc: "Cleared any 18%–22% credit card balances before investing." },
+        { id: "s3", title: "3. Tax-Free Account Opened", desc: "Opened TFSA / FHSA / RRSP (Canada) or Roth IRA / 401k (US)." },
+        { id: "s4", title: "4. Low-FX / $0 Broker Set", desc: "Enabled USD sub-account or low-FX broker to avoid 2% currency fees." },
+        { id: "s5", title: "5. 60% Core ETF Selected", desc: "Picked a broad S&P 500 or Nasdaq spine (SPY, VOO, QQQ, VFV.TO)." },
+        { id: "s6", title: "6. 60-Second Stock Check", desc: "Checked Safety Score 70+, Buy Zone, Forward P/E & RSI < 60." },
+        { id: "s7", title: "7. Limit Order + 3 Tranches", desc: "Used a Limit Order inside the Buy Zone with 40% / 30% / 30% sizing." },
+        { id: "s8", title: "8. DCA, DRIP & Alerts Active", desc: "Turned on dividend reinvestment (DRIP) and set MarketPulse dip alerts." }
+      ];
+      let niDone = safeLoad("mp_ni_steps", "[]");
+      const renderNiChecklist = () => {
+        const grid = document.getElementById("ni-checklist-grid");
+        const bar = document.getElementById("ni-prog-bar");
+        const lbl = document.getElementById("ni-prog-lbl");
+        if (!grid) return;
+        const pctDone = Math.round((niDone.length / NI_STEPS.length) * 100);
+        if (bar) bar.style.width = `${pctDone}%`;
+        if (lbl) lbl.textContent = `${niDone.length} / ${NI_STEPS.length} Completed (${pctDone}%)`;
+        grid.innerHTML = NI_STEPS.map(s => {
+          const checked = niDone.includes(s.id);
+          return `<button type="button" data-nistep="${s.id}" class="text-left p-2.5 rounded-xl border transition flex items-start gap-2 ${checked ? "bg-emerald-50/90 border-emerald-400 text-emerald-950 shadow-2xs" : "bg-slate-50/70 border-slate-200 hover:border-emerald-300 text-slate-800"}">
+            <span class="mt-0.5 w-4 h-4 rounded flex items-center justify-center text-[10px] font-extrabold shrink-0 ${checked ? "bg-[#137333] text-white" : "bg-white border border-slate-300 text-transparent"}">&#x2713;</span>
+            <div class="min-w-0">
+              <div class="font-extrabold leading-tight ${checked ? "line-through decoration-emerald-600/60" : ""}">${s.title}</div>
+              <div class="text-[11px] text-slate-600 mt-0.5 leading-snug">${s.desc}</div>
+            </div>
+          </button>`;
+        }).join("");
+        grid.querySelectorAll("[data-nistep]").forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute("data-nistep");
+            if (!id) return;
+            if (niDone.includes(id)) niDone = niDone.filter(x => x !== id);
+            else niDone.push(id);
+            safeSave("mp_ni_steps", niDone);
+            renderNiChecklist();
+          };
+        });
+      };
+      document.getElementById("ni-reset-steps-btn")?.addEventListener("click", () => {
+        niDone = [];
+        safeSave("mp_ni_steps", niDone);
+        renderNiChecklist();
+      });
+      renderNiChecklist();
+
+      // 3. New Investor Compounding & DCA Wealth Simulator
+      const renderNiCalc = () => {
+        const resBox = document.getElementById("ni-calc-results");
+        const msBox = document.getElementById("ni-calc-milestones");
+        if (!resBox || !msBox) return;
+        const pfx = curPrefix();
+        const initAmt = Math.max(0, Number(document.getElementById("ni-init")?.value || 0));
+        const moAmt = Math.max(0, Number(document.getElementById("ni-monthly")?.value || 0));
+        const yrs = Math.min(50, Math.max(1, Number(document.getElementById("ni-years")?.value || 15)));
+        const annRate = Math.max(1, Number(document.getElementById("ni-rate")?.value || 10));
+        const taxDragPct = Math.max(0, Number(document.getElementById("ni-tax")?.value || 0));
+
+        const calcAtYear = (y, dragPct) => {
+          const effRate = (annRate * (1 - dragPct / 100)) / 100;
+          const mRate = effRate / 12;
+          const months = y * 12;
+          let bal = initAmt;
+          for (let m = 0; m < months; m++) bal = bal * (1 + mRate) + moAmt;
+          return bal;
+        };
+
+        const finalVal = calcAtYear(yrs, taxDragPct);
+        const taxFreeVal = calcAtYear(yrs, 0);
+        const taxableVal = calcAtYear(yrs, 20);
+        const taxSaved = Math.max(0, taxFreeVal - taxableVal);
+        const totalContributed = initAmt + moAmt * yrs * 12;
+        const totalProfit = Math.max(0, finalVal - totalContributed);
+        const passiveMonthly = (finalVal * 0.045) / 12;
+        const fM = (v) => pfx + Math.round(v).toLocaleString("en-US");
+
+        resBox.innerHTML = `
+          <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200">
+            <span class="text-[10.5px] font-bold text-emerald-800 uppercase">Projected Portfolio (${yrs}Y)</span>
+            <div class="num text-lg sm:text-xl font-extrabold text-[#137333] mt-0.5">${fM(finalVal)}</div>
+            <span class="text-[11px] text-slate-600">${(finalVal / Math.max(1, totalContributed)).toFixed(2)}x your contributed cash</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[10.5px] font-bold text-slate-500 uppercase">Total Cash You Put In</span>
+            <div class="num text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">${fM(totalContributed)}</div>
+            <span class="text-[11px] text-slate-500">${fM(initAmt)} start + ${fM(moAmt)}/mo</span>
+          </div>
+          <div class="p-3 rounded-xl bg-blue-50/80 border border-blue-200">
+            <span class="text-[10.5px] font-bold text-[#1967d2] uppercase">Pure Compound Growth</span>
+            <div class="num text-lg sm:text-xl font-extrabold text-[#1967d2] mt-0.5">+${fM(totalProfit)}</div>
+            <span class="text-[11px] text-slate-600">TFSA/Roth Tax Saved: <strong>${fM(taxSaved)}</strong></span>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200">
+            <span class="text-[10.5px] font-bold text-[#b06000] uppercase">Est. Passive Income (4.5% Yield)</span>
+            <div class="num text-lg sm:text-xl font-extrabold text-[#b06000] mt-0.5">${fM(passiveMonthly)}/mo</div>
+            <span class="text-[11px] text-slate-600">${fM(passiveMonthly * 12)}/yr without selling shares</span>
+          </div>`;
+
+        const mYears = [...new Set([Math.min(3, yrs), Math.min(5, yrs), Math.min(10, yrs), yrs])];
+        msBox.innerHTML = mYears.map(y => {
+          const v = calcAtYear(y, taxDragPct);
+          const c = initAmt + moAmt * y * 12;
+          return `<div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div><span class="text-[10px] font-bold text-slate-500 uppercase block">Year ${y} Milestone</span><strong class="num text-xs font-extrabold text-slate-900">${fM(v)}</strong></div>
+            <span class="num text-[10.5px] font-bold text-[#137333]">+${fM(Math.max(0, v - c))} gain</span>
+          </div>`;
+        }).join("");
+      };
+      ["ni-init", "ni-monthly", "ni-years", "ni-rate", "ni-tax"].forEach(id => {
+        document.getElementById(id)?.addEventListener("input", renderNiCalc);
+        document.getElementById(id)?.addEventListener("change", renderNiCalc);
+      });
+      document.querySelectorAll(".ni-preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const [i, m, y, r] = (btn.getAttribute("data-nipreset") || "2500,400,15,10").split(",");
+          if (document.getElementById("ni-init")) document.getElementById("ni-init").value = i;
+          if (document.getElementById("ni-monthly")) document.getElementById("ni-monthly").value = m;
+          if (document.getElementById("ni-years")) document.getElementById("ni-years").value = y;
+          if (document.getElementById("ni-rate")) document.getElementById("ni-rate").value = r;
+          renderNiCalc();
+        });
+      });
+      renderNiCalc();
+
+      // 4. Day Trader Live Eastern Time Session Clock & Regime Strip
+      const updateDtClockAndRegime = () => {
+        const clkEl = document.getElementById("dt-session-clock");
+        const bdgEl = document.getElementById("dt-session-badge");
+        const advEl = document.getElementById("dt-session-advice");
+        if (clkEl && bdgEl && advEl) {
+          const now = new Date();
+          let etParts = {};
+          try {
+            const fmtEt = new Intl.DateTimeFormat("en-US", {
+              timeZone: "America/New_York",
+              weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+            });
+            fmtEt.formatToParts(now).forEach(p => { etParts[p.type] = p.value; });
+          } catch (_) {}
+          const hr = Number(etParts.hour ?? now.getHours());
+          const min = Number(etParts.minute ?? now.getMinutes());
+          const sec = etParts.second ?? "00";
+          const wk = etParts.weekday || "Mon";
+          const mins = hr * 60 + min;
+          const isWeekend = wk === "Sat" || wk === "Sun";
+          clkEl.textContent = `${wk} ${String(hr).padStart(2, "0")}:${String(min).padStart(2, "0")}:${sec} ET`;
+
+          if (isWeekend) {
+            bdgEl.textContent = "WEEKEND • EQUITY MARKETS CLOSED (CRYPTO 24/7)";
+            bdgEl.className = "inline-block px-2 py-0.5 rounded text-[10.5px] font-extrabold bg-slate-700 text-slate-200";
+            advEl.textContent = "Review last week's trades, clean up your Watchlist dip targets, or trade BTC/SOL 24/7 with tight risk.";
+          } else if (mins >= 240 && mins < 570) {
+            bdgEl.textContent = "PRE-MARKET SESSION (4:00–9:30 AM ET)";
+            bdgEl.className = "inline-block px-2 py-0.5 rounded text-[10.5px] font-extrabold bg-amber-500/30 text-amber-300";
+            advEl.textContent = "Check ES=F, NQ=F & VIX. Mark Pre-Market High/Low (PMH/PML) & Prior Day Close. Use Limit Orders only.";
+          } else if (mins >= 570 && mins < 630) {
+            bdgEl.textContent = "🔥 OPENING DRIVE (9:30–10:30 AM ET • PRIME VOLUME)";
+            bdgEl.className = "inline-block px-2 py-0.5 rounded text-[10.5px] font-extrabold bg-emerald-500/30 text-emerald-300";
+            advEl.textContent = "Peak institutional volume! Wait 5–15m for the Opening Range (ORB) to form, then trade VWAP pullbacks & ORB breaks.";
+          } else if (mins >= 630 && mins < 690) {
+            bdgEl.textContent = "MID-MORNING TREND (10:30–11:30 AM ET)";
+            bdgEl.className = "inline-block px-2 py-0.5 rounded text-[10.5px] font-extrabold bg-sky-500/30 text-sky-300";
+            advEl.textContent = "European close at 11:30 AM ET. Look for trend continuation above VWAP or RSI < 25 support-sweep reversals.";
+          } else if (mins >= 690 && mins < 840) {
+            bdgEl.textContent = "⚠️ MIDDAY LUNCH CHOP (11:30 AM–2:00 PM ET)";
+            bdgEl.className = "inline-block px-2 py-0.5 rounded text-[10.5px] font-extrabold bg-rose-500/30 text-rose-300";
+            advEl.textContent = "Volume drops & breakout fakeouts spike. Protect morning profits — step away or cut max risk to 0.25%–0.5%.";
+          } else if (mins >= 840 && mins < 960) {
+            bdgEl.textContent = "⚡ POWER HOUR & CLOSE (2:00–4:00 PM ET)";
+            bdgEl.className = "inline-block px-2 py-0.5 rounded text-[10.5px] font-extrabold bg-indigo-500/30 text-indigo-200";
+            advEl.textContent = "Institutional volume returns! Watch High-of-Day breakouts, VWAP reclaims, and 3:50 PM MOC imbalances.";
+          } else {
+            bdgEl.textContent = "AFTER-HOURS / OVERNIGHT (4:00 PM–4:00 AM ET)";
+            bdgEl.className = "inline-block px-2 py-0.5 rounded text-[10.5px] font-extrabold bg-slate-700 text-slate-200";
+            advEl.textContent = "Regular session closed. Monitor earnings reactions, S&P/Nasdaq overnight futures, and set tomorrow's alerts.";
+          }
+        }
+
+        const vEl = document.getElementById("dt-regime-verdict");
+        const pEl = document.getElementById("dt-regime-pills");
+        if (vEl && pEl) {
+          const es = st.quotes["ES=F"] || st.quotes["^GSPC"];
+          const nq = st.quotes["NQ=F"];
+          const vix = st.quotes["^VIX"];
+          const esChg = Number(es?.change_pct ?? 0);
+          const nqChg = Number(nq?.change_pct ?? 0);
+          const vixPx = Number(vix?.price ?? 16.5);
+          if (vixPx >= 24) {
+            vEl.textContent = `HIGH VOLATILITY (VIX ${vixPx.toFixed(1)}) • Use Half Size (0.5% Risk) & Wider ATR Stops`;
+            vEl.className = "px-2.5 py-0.5 rounded-full font-extrabold dn-pill";
+          } else if (esChg > 0.25 && nqChg > 0.25) {
+            vEl.textContent = "BULLISH RISK-ON TAPE • Favor Long VWAP Pullbacks & Opening Range Breakouts";
+            vEl.className = "px-2.5 py-0.5 rounded-full font-extrabold up-pill";
+          } else if (esChg < -0.25 && nqChg < -0.25) {
+            vEl.textContent = "DEFENSIVE / RED TAPE • Focus on Relative-Strength Leaders or Oversold Support Bounces";
+            vEl.className = "px-2.5 py-0.5 rounded-full font-extrabold am-pill";
+          } else {
+            vEl.textContent = "BALANCED / ROTATIONAL TAPE • Trade Only High-RVOL Catalyst Stocks at Clean Levels";
+            vEl.className = "px-2.5 py-0.5 rounded-full font-extrabold bl-pill";
+          }
+          const pill = (lbl, qObj, isPts = true) => {
+            if (!qObj || qObj.price == null) return "";
+            const c = Number(qObj.change_pct || 0);
+            return `<span class="px-2.5 py-1 rounded-full border ${c >= 0 ? "bg-emerald-50 border-emerald-200 text-[#137333]" : "bg-rose-50 border-rose-200 text-[#c5221f]"}">${lbl}: ${isPts ? Number(qObj.price).toFixed(2) : fmtPx(qObj.price, "USD")} (${pct(c)})</span>`;
+          };
+          pEl.innerHTML = [
+            pill("S&P Fut", es),
+            pill("Nasdaq Fut", nq),
+            vix?.price ? `<span class="px-2.5 py-1 rounded-full border bg-slate-100 border-slate-200 text-slate-800">VIX Fear: ${Number(vix.price).toFixed(2)}</span>` : "",
+            `<span class="px-2.5 py-1 rounded-full border bg-blue-50 border-blue-200 text-[#1967d2]">USD/CAD: ${st.usdCad.toFixed(4)}</span>`
+          ].filter(Boolean).join("");
+        }
+      };
+      updateDtClockAndRegime();
+      setInterval(updateDtClockAndRegime, 1000);
+
+      // 5. Day Trader Position Size, Stop-Loss & R-Multiple Calculator
+      const renderDtCalc = () => {
+        const kpiBox = document.getElementById("dt-calc-kpis");
+        const ladBox = document.getElementById("dt-calc-ladder");
+        const noteBox = document.getElementById("dt-calc-note");
+        if (!kpiBox || !ladBox) return;
+        const pfx = curPrefix();
+        const acct = Math.max(100, Number(document.getElementById("dt-acct")?.value || 25000));
+        const riskPct = Math.max(0.05, Number(document.getElementById("dt-risk-pct")?.value || 1));
+        const dir = document.getElementById("dt-dir")?.value || "LONG";
+        const entry = Math.max(0.0001, Number(document.getElementById("dt-entry")?.value || 100));
+        const stop = Math.max(0.0001, Number(document.getElementById("dt-stop")?.value || 98));
+        const target = Math.max(0.0001, Number(document.getElementById("dt-target")?.value || 105));
+
+        const maxRiskDollars = (acct * riskPct) / 100;
+        const riskPerShare = Math.abs(entry - stop);
+        const rewardPerShare = dir === "LONG" ? (target - entry) : (entry - target);
+        const dirValid = dir === "LONG" ? (stop < entry && target > entry) : (stop > entry && target < entry);
+        const rawShares = riskPerShare > 0 ? maxRiskDollars / riskPerShare : 0;
+        const shares = entry >= 500 ? +rawShares.toFixed(3) : Math.max(1, Math.floor(rawShares));
+        const posValue = shares * entry;
+        const acctPctUsed = (posValue / acct) * 100;
+        const rMultiple = riskPerShare > 0 ? Math.max(0, rewardPerShare / riskPerShare) : 0;
+        const breakEvenWinRate = rMultiple > 0 ? (100 / (1 + rMultiple)) : 100;
+        const estProfit = Math.max(0, shares * rewardPerShare);
+        const dec = entry < 2 ? 4 : 2;
+        const fP = (v) => `${pfx}${Number(v).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec })}`;
+        const fD = (v) => `${pfx}${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        const sign = dir === "LONG" ? 1 : -1;
+        const p1R = entry + sign * riskPerShare;
+        const p2R = entry + sign * riskPerShare * 2;
+        const p3R = entry + sign * riskPerShare * 3;
+
+        kpiBox.innerHTML = `
+          <div class="p-2.5 rounded-xl bg-indigo-50/80 border border-indigo-200">
+            <span class="text-[10px] font-bold text-indigo-800 uppercase block">Exact Position Size</span>
+            <strong class="num text-base font-extrabold text-indigo-950">${shares} sh</strong>
+            <span class="num text-[10.5px] text-slate-600 block">${fD(posValue)} (${acctPctUsed.toFixed(0)}% of acct)</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-rose-50/80 border border-rose-200">
+            <span class="text-[10px] font-bold text-rose-800 uppercase block">Max Risk (-1R Stop)</span>
+            <strong class="num text-base font-extrabold text-[#c5221f]">-${fD(shares * riskPerShare)}</strong>
+            <span class="num text-[10.5px] text-slate-600 block">${fP(riskPerShare)}/sh (${((riskPerShare / entry) * 100).toFixed(2)}%)</span>
+          </div>
+          <div class="p-2.5 rounded-xl ${rMultiple >= 2 ? "bg-emerald-50/80 border-emerald-200" : "bg-amber-50/80 border-amber-200"} border">
+            <span class="text-[10px] font-bold uppercase block ${rMultiple >= 2 ? "text-[#137333]" : "text-[#b06000]"}">Reward : Risk Ratio</span>
+            <strong class="num text-base font-extrabold ${rMultiple >= 2 ? "text-[#137333]" : "text-[#b06000]"}">1 : ${rMultiple.toFixed(2)} R</strong>
+            <span class="num text-[10.5px] text-slate-600 block">Need ${breakEvenWinRate.toFixed(0)}% win rate to B/E</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200">
+            <span class="text-[10px] font-bold text-[#137333] uppercase block">Est. Profit at Target</span>
+            <strong class="num text-base font-extrabold text-[#137333]">+${fD(estProfit)}</strong>
+            <span class="num text-[10.5px] text-slate-600 block">+${fP(Math.max(0, rewardPerShare))}/sh (+${((Math.max(0, rewardPerShare) / entry) * 100).toFixed(2)}%)</span>
+          </div>`;
+
+        ladBox.innerHTML = `
+          <div class="p-2 rounded-lg bg-rose-50/60 border border-rose-200">
+            <span class="text-[10px] font-extrabold text-[#c5221f] block">HARD STOP (-1R)</span>
+            <strong class="num text-xs font-extrabold text-slate-900">${fP(stop)}</strong>
+            <span class="text-[10px] text-slate-500 block">Exit 100% if hit</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+            <span class="text-[10px] font-extrabold text-slate-700 block">+1R TARGET (B/E)</span>
+            <strong class="num text-xs font-extrabold text-slate-900">${fP(p1R)}</strong>
+            <span class="text-[10px] text-slate-500 block">Trim 1/3 (+${fD((shares * riskPerShare) / 3)}) &bull; Stop &rarr; Entry</span>
+          </div>
+          <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200">
+            <span class="text-[10px] font-extrabold text-[#137333] block">+2R CORE TARGET</span>
+            <strong class="num text-xs font-extrabold text-[#137333]">${fP(p2R)}</strong>
+            <span class="text-[10px] text-slate-600 block">Trim 1/3 (+${fD((shares * riskPerShare * 2) / 3)})</span>
+          </div>
+          <div class="p-2 rounded-lg bg-indigo-50/70 border border-indigo-200">
+            <span class="text-[10px] font-extrabold text-indigo-800 block">+3R RUNNER</span>
+            <strong class="num text-xs font-extrabold text-indigo-900">${fP(p3R)}</strong>
+            <span class="text-[10px] text-slate-600 block">Trail final 1/3 on 9 EMA</span>
+          </div>`;
+
+        if (noteBox) {
+          if (!dirValid) {
+            noteBox.innerHTML = `<strong class="text-[#c5221f]">&#x26A0; Check Price Levels:</strong> For a <strong>${dir}</strong> trade, your Stop-Loss must be ${dir === "LONG" ? "BELOW" : "ABOVE"} Entry and your Profit Target must be ${dir === "LONG" ? "ABOVE" : "BELOW"} Entry.`;
+          } else if (rMultiple < 1.5) {
+            noteBox.innerHTML = `<strong class="text-[#b06000]">&#x26A0; Low R:R Warning (${rMultiple.toFixed(2)}R):</strong> Professional day traders skip setups under <strong>1.5R–2.0R</strong>. Wait for a pullback closer to VWAP/Support to tighten your stop.`;
+          } else if (acctPctUsed > 50) {
+            noteBox.innerHTML = `<strong class="text-[#b06000]">&#x1F4A1; Buying-Power Note:</strong> This position uses <strong>${acctPctUsed.toFixed(0)}%</strong> of your total account cash (${fD(posValue)}), though your hard stop limits actual loss to <strong>${fD(shares * riskPerShare)} (${riskPct}%)</strong>.`;
+          } else {
+            noteBox.innerHTML = `<strong class="text-[#137333]">&#x2714; Pro Math Approved:</strong> Risking <strong>${fD(shares * riskPerShare)} (${riskPct}%)</strong> to make <strong>+${fD(estProfit)} (${rMultiple.toFixed(2)}R)</strong>. Scale out 1/3 at <strong>${fP(p1R)}</strong> and move your stop to breakeven (<strong>${fP(entry)}</strong>) for a risk-free runner!`;
+          }
+        }
+      };
+
+      const loadTickerIntoDtCalc = async (rawSym) => {
+        const sym = normalizeSym(rawSym);
+        if (!sym) return;
+        const symIn = document.getElementById("dt-sym-in");
+        if (symIn) symIn.value = sym;
+        let q = getLiveQuote(sym);
+        if (!q || !q.price) {
+          try {
+            const r = await fetch(`/api/analyze?symbol=${encodeURIComponent(sym)}&period=6mo`);
+            if (r.ok) {
+              const d = await r.json();
+              const nCur = inferNativeCur(sym, d.native_currency);
+              q = { price: d.price, native_currency: nCur, support_20d: d.trade_plan?.stop_loss || d.trade_plan?.buy_low, target: d.trade_plan?.take_profit_1 };
+              st.quotes[sym] = { ...(st.quotes[sym] || {}), ...q };
+            }
+          } catch (_) {}
+        }
+        if (!q || !q.price) {
+          showToast(`Could not load live price for ${sym}`, true);
+          return;
+        }
+        const nCur = inferNativeCur(sym, q.native_currency);
+        const px = toDispMoney(q.price, nCur) || q.price;
+        const dec = px < 2 ? 4 : 2;
+        const dir = document.getElementById("dt-dir")?.value || "LONG";
+        const stopDist = Math.max(px * 0.015, 0.05);
+        const stopPx = dir === "LONG" ? +(px - stopDist).toFixed(dec) : +(px + stopDist).toFixed(dec);
+        const tgtPx = dir === "LONG" ? +(px + stopDist * 2.4).toFixed(dec) : +(px - stopDist * 2.4).toFixed(dec);
+        if (document.getElementById("dt-entry")) document.getElementById("dt-entry").value = px.toFixed(dec);
+        if (document.getElementById("dt-stop")) document.getElementById("dt-stop").value = stopPx.toFixed(dec);
+        if (document.getElementById("dt-target")) document.getElementById("dt-target").value = tgtPx.toFixed(dec);
+        renderDtCalc();
+        showToast(`Loaded ${sym} @ ${curPrefix()}${px.toFixed(dec)} into Day-Trade Calculator`);
+      };
+
+      ["dt-acct", "dt-risk-pct", "dt-dir", "dt-entry", "dt-stop", "dt-target"].forEach(id => {
+        document.getElementById(id)?.addEventListener("input", renderDtCalc);
+        document.getElementById(id)?.addEventListener("change", renderDtCalc);
+      });
+      document.getElementById("dt-load-sym-btn")?.addEventListener("click", () => {
+        loadTickerIntoDtCalc(document.getElementById("dt-sym-in")?.value || "NVDA");
+      });
+      document.getElementById("dt-sym-in")?.addEventListener("keydown", e => {
+        if (e.key === "Enter") loadTickerIntoDtCalc(document.getElementById("dt-sym-in")?.value || "NVDA");
+      });
+      document.querySelectorAll(".dt-qfill").forEach(b => {
+        b.addEventListener("click", () => loadTickerIntoDtCalc(b.getAttribute("data-dtsym") || "NVDA"));
+      });
+      renderDtCalc();
+
+      // 6. Pre-Trade 6-Point Go/No-Go Gatekeeper
+      const DT_CHECKS = [
+        { id: "c1", label: "1. Trend & VWAP Alignment: Long above rising VWAP (or Short below falling VWAP) & aligned with SPY/QQQ?" },
+        { id: "c2", label: "2. High Relative Volume (RVOL >= 1.5x) or fresh breaking news / >65% options flow catalyst?" },
+        { id: "c3", label: "3. Clean Level Entry: Entering at VWAP pullback, Opening Range break, or Support — NOT chasing a 3rd vertical candle?" },
+        { id: "c4", label: "4. Hard Stop-Loss Placed: Exact invalidation price entered in system BEFORE entry & risking <= 1% of account?" },
+        { id: "c5", label: "5. Asymmetric Reward (>= 2:1 R:R): Room to next resistance ceiling is at least 2x my stop distance?" },
+        { id: "c6", label: "6. Session & Mindset Check: Outside 11:30–1:30 chop, zero revenge/FOMO, and well above my -2% daily loss limit?" }
+      ];
+      let dtChecked = ["c1", "c2", "c3", "c4", "c5", "c6"];
+      const renderDtChecks = () => {
+        const box = document.getElementById("dt-checklist-grid");
+        const vBox = document.getElementById("dt-verdict-box");
+        if (!box || !vBox) return;
+        box.innerHTML = DT_CHECKS.map(c => {
+          const on = dtChecked.includes(c.id);
+          return `<button type="button" data-dtchk="${c.id}" class="w-full text-left p-2 rounded-lg border transition flex items-start gap-2 ${on ? "bg-indigo-50/80 border-indigo-300 text-slate-900 font-semibold" : "bg-slate-50 border-slate-200 text-slate-600"}">
+            <span class="mt-0.5 w-4 h-4 rounded flex items-center justify-center text-[10px] font-extrabold shrink-0 ${on ? "bg-indigo-600 text-white" : "bg-white border border-slate-300 text-transparent"}">&#x2713;</span>
+            <span class="leading-snug">${c.label}</span>
+          </button>`;
+        }).join("");
+        const cnt = dtChecked.length;
+        if (cnt === 6) {
+          vBox.className = "p-3 rounded-xl border text-xs font-extrabold bg-emerald-50 border-emerald-300 text-[#137333]";
+          vBox.innerHTML = `&#x1F7E2; 6/6 GREEN LIGHT (A+ SETUP) &mdash; Full 1% risk size permitted. Enter with your Limit Order and immediately place your Hard Stop.`;
+        } else if (cnt >= 4) {
+          vBox.className = "p-3 rounded-xl border text-xs font-extrabold bg-amber-50 border-amber-300 text-[#b06000]";
+          vBox.innerHTML = `&#x1F7E1; ${cnt}/6 B-GRADE SETUP &mdash; Missing ${6 - cnt} confirmation(s). Cut position size in HALF (0.5% max risk) and take quicker 1.5R profits.`;
+        } else {
+          vBox.className = "p-3 rounded-xl border text-xs font-extrabold bg-rose-50 border-rose-300 text-[#c5221f]";
+          vBox.innerHTML = `&#x1F534; ${cnt}/6 NO-GO (HIGH CHOP / FOMO RISK) &mdash; Stand down! Sitting in cash and protecting your capital is a winning trade.`;
+        }
+      };
+      document.getElementById("dt-checklist-grid")?.addEventListener("click", (e) => {
+        const btn = e.target?.closest?.("[data-dtchk]");
+        if (!btn) return;
+        const id = btn.getAttribute("data-dtchk");
+        if (!id) return;
+        if (dtChecked.includes(id)) dtChecked = dtChecked.filter(x => x !== id);
+        else dtChecked.push(id);
+        renderDtChecks();
+      });
+      document.getElementById("dt-reset-checks-btn")?.addEventListener("click", () => {
+        dtChecked = [];
+        renderDtChecks();
+      });
+      renderDtChecks();
+
+      // 7. Live Intraday Setups & Momentum / Dip Radar
+      const renderDtLiveRadar = () => {
+        const momBox = document.getElementById("dt-mom-list");
+        const dipBox = document.getElementById("dt-dip-list");
+        if (!momBox || !dipBox) return;
+        const poolMap = new Map();
+        const b = st.briefing || {};
+        [...(b.top_5_must_buys || []), ...(b.stock_picks || []), ...(b.tsx_picks || []), ...(b.crypto_picks || [])].forEach(it => {
+          if (it?.symbol && it?.price) poolMap.set(it.symbol, it);
+        });
+        Object.entries(st.quotes || {}).forEach(([sym, q]) => {
+          if (sym && q?.price && !sym.startsWith("^") && !sym.endsWith("=F") && sym !== "CAD=X" && !poolMap.has(sym)) {
+            poolMap.set(sym, { symbol: sym, name: q.name || sym, price: q.price, change_pct: q.change_pct || 0, support_20d: q.support_20d, native_currency: q.native_currency, rsi: q.rsi, options: q.options });
+          }
+        });
+        const all = Array.from(poolMap.values());
+        if (!all.length) {
+          momBox.innerHTML = `<div class="p-3 rounded-lg bg-slate-50 text-slate-500">Loading live market quotes...</div>`;
+          dipBox.innerHTML = `<div class="p-3 rounded-lg bg-slate-50 text-slate-500">Loading live support levels...</div>`;
+          return;
+        }
+        const momList = [...all].sort((a, b) => (Number(b.change_pct || 0) + (Number(b.options?.call_vol_pct || 50) - 50) * 0.05) - (Number(a.change_pct || 0) + (Number(a.options?.call_vol_pct || 50) - 50) * 0.05)).slice(0, 4);
+        const dipList = [...all].sort((a, b) => {
+          const aDist = a.support_20d > 0 ? Math.abs(a.price - a.support_20d) / a.price : 0.1;
+          const bDist = b.support_20d > 0 ? Math.abs(b.price - b.support_20d) / b.price : 0.1;
+          return (aDist + Number(a.change_pct || 0) * 0.01) - (bDist + Number(b.change_pct || 0) * 0.01);
+        }).slice(0, 4);
+
+        const renderRow = (it, isMom) => {
+          const nCur = inferNativeCur(it.symbol, it.native_currency);
+          const chg = Number(it.change_pct || 0);
+          const callPct = it.options?.call_vol_pct;
+          const sup = it.support_20d || (it.price * 0.97);
+          return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <strong class="text-slate-900 font-extrabold">${esc(it.symbol)}</strong>
+                <span class="num font-extrabold text-slate-800">${fmtPx(it.price, nCur)}</span>
+                <span class="num px-1.5 py-0.5 rounded text-[10px] font-extrabold ${chg >= 0 ? "up-pill" : "dn-pill"}">${pct(chg)}</span>
+                ${callPct ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bl-pill">${callPct}% Calls</span>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${isMom ? `Intraday Stop Floor: ${fmtPx(it.price * 0.985, nCur)} &bull; 2R Target: ${fmtPx(it.price * 1.035, nCur)}` : `Near Safety Floor: ${fmtPx(sup, nCur)} &bull; Bounce Target: ${fmtPx(it.price * 1.03, nCur)}`}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-dtsize="${esc(it.symbol)}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px]">Size Trade</button>
+              <button type="button" data-dtchart="${esc(it.symbol)}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-[#1a73e8] text-slate-800 font-bold text-[11px]">5D Chart &rarr;</button>
+            </div>
+          </div>`;
+        };
+
+        momBox.innerHTML = momList.map(it => renderRow(it, true)).join("");
+        dipBox.innerHTML = dipList.map(it => renderRow(it, false)).join("");
+
+        document.querySelectorAll("[data-dtsize]").forEach(btn => {
+          btn.onclick = () => {
+            const sym = btn.getAttribute("data-dtsize");
+            if (sym) {
+              loadTickerIntoDtCalc(sym);
+              document.getElementById("dt-calc-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          };
+        });
+        document.querySelectorAll("[data-dtchart]").forEach(btn => {
+          btn.onclick = () => {
+            const sym = btn.getAttribute("data-dtchart");
+            if (!sym) return;
+            st.vwap = true; st.levels = true; st.sma20 = true;
+            switchTab("deepdive");
+            loadAsset(sym, "5d");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          };
+        });
+      };
+
+      document.getElementById("dt-refresh-radar-btn")?.addEventListener("click", () => {
+        updateDtClockAndRegime();
+        renderDtLiveRadar();
+        showToast("Synced Day Trader Radar with live tape!");
+      });
+      document.querySelector('[data-tab="help"]')?.addEventListener("click", () => {
+        updateDtClockAndRegime();
+        renderNiCalc();
+        renderDtCalc();
+        renderDtLiveRadar();
+        bindQuick();
+      });
+      window.__mpUpdateDayTrader = () => {
+        updateDtClockAndRegime();
+        renderNiCalc();
+        renderDtCalc();
+        renderDtLiveRadar();
+      };
+      renderDtLiveRadar();
+    }
+    initAcademyAndDayTrader();
 
     document.querySelectorAll(".nav-tab").forEach(b => b.onclick = () => switchTab(b.getAttribute("data-tab")));
     const sCache = {}, sIn = document.getElementById("ticker-input"), sDd = document.getElementById("search-dd");
