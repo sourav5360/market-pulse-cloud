@@ -101,6 +101,11 @@ const DISPLAY_NAMES: Record<string, string> = {
   "BNS.TO": "Bank of Nova Scotia (TSX)", "CNR.TO": "Canadian National Railway (TSX)",
   "EMA.TO": "Emera Inc. (TSX)", "PPL.TO": "Pembina Pipeline Corp. (TSX)", "SLF.TO": "Sun Life Financial (TSX)",
   PEP: "PepsiCo, Inc.", VZ: "Verizon Communications", O: "Realty Income Corp.",
+  VOO: "Vanguard S&P 500 ETF", SCHD: "Schwab US Dividend Equity ETF",
+  JEPI: "JPMorgan Equity Premium Income ETF", JEPQ: "JPMorgan Nasdaq Equity Premium Income ETF",
+  SMH: "VanEck Semiconductor ETF", SGOV: "iShares 0-3 Month Treasury Bond ETF",
+  BND: "Vanguard Total Bond Market ETF", GLD: "SPDR Gold Shares ETF",
+  "BRK-B": "Berkshire Hathaway Inc.", "VDY.TO": "Vanguard FTSE Canadian High Dividend ETF (TSX)",
 };
 
 const FUNDAMENTALS_DB: Record<string, any> = {
@@ -137,6 +142,17 @@ const FUNDAMENTALS_DB: Record<string, any> = {
   "SOL-USD": { sector: "Fast Payments Blockchain", industry: "Fast Blockchain", dividend_yield_pct: 6.2, cagr_5y: 24.0, moat_rating: "Very Fast Speed & Pennies-Low Fees", when_to_sell_rule: "High-risk growth crypto; only buy small amounts on dips.", beta: 2.85, target_mean_price: 220, recommendation: "DYNAMIC" },
   "LINK-USD": { sector: "Real-World Data Oracles", industry: "Crypto Data Bridge", dividend_yield_pct: 4.8, cagr_5y: 20.0, moat_rating: "Connects Banks & Real Data to Blockchains", when_to_sell_rule: "Hold for bank tokenization; buy gradually on dips.", beta: 2.3, target_mean_price: 25.00, recommendation: "DYNAMIC" },
   "AVAX-USD": { sector: "Custom Institutional Chains", industry: "Smart Contracts", dividend_yield_pct: 5.5, cagr_5y: 21.0, moat_rating: "Custom Sub-Networks Built for Finance", when_to_sell_rule: "High-volatility coin; use small position sizing on dips.", beta: 2.7, target_mean_price: 45.00, recommendation: "DYNAMIC" },
+  VOO: { sector: "Top 500 US Companies", industry: "Broad Market ETF", trailing_pe: 24.5, forward_pe: 21.8, dividend_yield_pct: 1.3, cagr_5y: 13.5, moat_rating: "S&P 500 Core Wealth Builder (0.03% Fee)", when_to_sell_rule: "Core forever index ETF; keep adding steadily on dips.", beta: 1.0, profit_margin_pct: 20.0, revenue_growth_pct: 10.0, roe_pct: 24.0, debt_to_equity: 45.0, recommendation: "DYNAMIC" },
+  QQQ: { sector: "Nasdaq-100 Tech & AI", industry: "Growth ETF", trailing_pe: 31.0, forward_pe: 26.5, dividend_yield_pct: 0.6, cagr_5y: 16.8, moat_rating: "Top 100 Nasdaq Innovation & AI Leaders", when_to_sell_rule: "Strong multi-year growth engine; accumulate on 5%+ pullbacks.", beta: 1.18, profit_margin_pct: 24.0, revenue_growth_pct: 16.0, roe_pct: 32.0, debt_to_equity: 42.0, recommendation: "DYNAMIC" },
+  SMH: { sector: "AI & Semiconductor Basket", industry: "Semiconductor ETF", trailing_pe: 29.0, forward_pe: 24.0, dividend_yield_pct: 0.45, cagr_5y: 19.5, moat_rating: "Top 25 Global AI Chip Leaders", when_to_sell_rule: "Cyclical high-growth sector; trim into vertical spikes & add on dips.", beta: 1.48, profit_margin_pct: 32.0, revenue_growth_pct: 28.0, roe_pct: 35.0, debt_to_equity: 30.0, recommendation: "DYNAMIC" },
+  SCHD: { sector: "US Quality Dividends", industry: "Dividend ETF", trailing_pe: 16.5, forward_pe: 15.8, dividend_yield_pct: 3.7, cagr_5y: 10.8, div_streak: "100+ Dividend Growers", moat_rating: "100 Cash-Rich US Dividend Payers", when_to_sell_rule: "Hold long term and reinvest rising quarterly dividends.", beta: 0.78, profit_margin_pct: 18.0, revenue_growth_pct: 7.5, roe_pct: 22.0, debt_to_equity: 48.0, recommendation: "DYNAMIC" },
+  JEPI: { sector: "Monthly Covered-Call Income", industry: "Monthly Income ETF", trailing_pe: 18.5, forward_pe: 17.5, dividend_yield_pct: 7.4, cagr_5y: 8.5, div_streak: "Monthly cash payouts", moat_rating: "Low-Volatility Stocks + Monthly Cash Income", when_to_sell_rule: "Designed for monthly income + smoother ride in choppy markets.", beta: 0.62, profit_margin_pct: 20.0, revenue_growth_pct: 8.0, roe_pct: 20.0, debt_to_equity: 40.0, is_income_etf: true, recommendation: "DYNAMIC" },
+  JEPQ: { sector: "Monthly Tech Income", industry: "Monthly Income ETF", trailing_pe: 25.0, forward_pe: 22.0, dividend_yield_pct: 9.2, cagr_5y: 11.5, div_streak: "Monthly cash payouts", moat_rating: "Nasdaq-100 Growth + High Monthly Payouts", when_to_sell_rule: "Collect high monthly payouts while participating in Nasdaq upside.", beta: 0.88, profit_margin_pct: 22.0, revenue_growth_pct: 14.0, roe_pct: 28.0, debt_to_equity: 38.0, is_income_etf: true, recommendation: "DYNAMIC" },
+  SGOV: { sector: "US Treasury Bills (Cash Shield)", industry: "Short-Term T-Bills", trailing_pe: 10.0, forward_pe: 10.0, dividend_yield_pct: 4.35, cagr_5y: 4.5, div_streak: "Monthly US Govt Yield", moat_rating: "0–3 Month US Treasury Bills (Near-Zero Dip)", when_to_sell_rule: "Ultra-safe cash shield; deploy slowly when stocks drop 10%+.", beta: 0.01, profit_margin_pct: 25.0, revenue_growth_pct: 4.5, roe_pct: 15.0, debt_to_equity: 0, is_preservation_bond: true, max_1y_upside_pct: 0.5, recommendation: "DYNAMIC" },
+  BND: { sector: "Investment-Grade US Bonds", industry: "Core Bond ETF", trailing_pe: 12.0, forward_pe: 12.0, dividend_yield_pct: 4.05, cagr_5y: 4.8, div_streak: "Monthly bond interest", moat_rating: "10,000+ US Gov & High-Grade Bonds", when_to_sell_rule: "Stability ballast that pays monthly interest and softens crashes.", beta: 0.18, profit_margin_pct: 20.0, revenue_growth_pct: 5.0, roe_pct: 14.0, debt_to_equity: 0, is_preservation_bond: true, max_1y_upside_pct: 4.5, recommendation: "DYNAMIC" },
+  GLD: { sector: "Physical Gold Bullion", industry: "Inflation & Crisis Shield", trailing_pe: 15.0, forward_pe: 15.0, dividend_yield_pct: 0, cagr_5y: 11.8, moat_rating: "Physical Gold Vaults (Crisis & Currency Shield)", when_to_sell_rule: "Hold 10%–20% as long-term purchasing-power protection.", beta: 0.14, profit_margin_pct: 25.0, revenue_growth_pct: 10.0, roe_pct: 16.0, debt_to_equity: 0, is_preservation_asset: true, max_1y_upside_pct: 14.0, recommendation: "DYNAMIC" },
+  "BRK-B": { sector: "Fortress Conglomerate & Cash", industry: "Diversified Holdings", trailing_pe: 21.5, forward_pe: 20.2, dividend_yield_pct: 0, cagr_5y: 13.5, moat_rating: "Buffett Fortress ($300B+ T-Bills + Essential Assets)", when_to_sell_rule: "Ultimate defensive compounder; hold for decades.", beta: 0.78, profit_margin_pct: 22.0, revenue_growth_pct: 9.0, roe_pct: 16.5, debt_to_equity: 21.0, recommendation: "DYNAMIC" },
+  "VDY.TO": { sector: "Canadian High-Yield Equities", industry: "TSX Income ETF", trailing_pe: 13.8, forward_pe: 12.5, dividend_yield_pct: 4.35, cagr_5y: 10.2, div_streak: "Monthly CAD payouts", moat_rating: "Top Canadian Banks, Pipelines & Telecoms", when_to_sell_rule: "Great TFSA CAD income engine; reinvest monthly payouts.", beta: 0.80, profit_margin_pct: 20.0, revenue_growth_pct: 8.2, roe_pct: 15.5, debt_to_equity: 42.0, is_income_etf: true, recommendation: "DYNAMIC" },
 };
 
 const STOCKS_SCAN_SYMS = ["NVDA", "GOOGL", "MSFT", "AMZN", "META", "AVGO", "AAPL", "COST", "JPM", "NEM", "AEM", "XOM", "CVX"];
@@ -1295,8 +1311,14 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   const nativeCurrency = isPointFuture ? "PTS" : (tick?.currency === "CAD" || symbol.endsWith(".TO") || symbol.endsWith(".V") || symbol.endsWith(".NE") || symbol === "CAD=X" ? "CAD" : "USD");
 
   const dynGrowthTarget = Number((price * (1 + Math.min(0.28, (dbF.cagr_5y || 15) / 100 + 0.04))).toFixed(dec));
-  let effTarget = dbF.target_mean_price ? Math.max(dbF.target_mean_price, Number((price * 1.12).toFixed(dec))) : Math.max(Number((high_52w * 1.05).toFixed(dec)), dynGrowthTarget);
-  if (newsSummary?.latest_street_pt && newsSummary.latest_street_pt > price * 0.5 && newsSummary.latest_street_pt < price * 3.5) {
+  let effTarget = dbF.is_preservation_bond
+    ? Number((price * (1 + (dbF.max_1y_upside_pct ?? 2.0) / 100)).toFixed(dec))
+    : dbF.is_preservation_asset
+      ? Math.max(Number((high_52w * 1.04).toFixed(dec)), Number((price * (1 + (dbF.max_1y_upside_pct ?? 10) / 100)).toFixed(dec)))
+      : dbF.target_mean_price
+        ? Math.max(dbF.target_mean_price, Number((price * 1.12).toFixed(dec)))
+        : Math.max(Number((high_52w * 1.05).toFixed(dec)), dynGrowthTarget);
+  if (!dbF.is_preservation_bond && newsSummary?.latest_street_pt && newsSummary.latest_street_pt > price * 0.5 && newsSummary.latest_street_pt < price * 3.5) {
     effTarget = Number(((effTarget * 0.5) + (newsSummary.latest_street_pt * 0.5)).toFixed(dec));
   }
 
@@ -1478,6 +1500,10 @@ async function scanSymbols(syms: string[], bypass = false) {
         div_last_date: d.fundamentals.dividend_last_date || null,
         div_growth_1y: d.fundamentals.dividend_growth_1y_pct ?? null,
         cagr_5y: cagr, forward_pe: f.forward_pe || "—",
+        beta: f.beta ?? 1.0,
+        revenue_growth_pct: f.revenue_growth_pct ?? 10.0,
+        ann_volatility_pct: d.ann_volatility_pct ?? null,
+        max_drawdown_pct: d.max_drawdown_pct ?? null,
         when_to_sell_rule: f.when_to_sell_rule || "Hold 3–5+ years and buy dips.",
         action, why_buy_today,
         live_news_mood: nSum?.overall_mood || "Active",
@@ -2574,53 +2600,83 @@ async function handleDigest(codeParam: string | null, method: string, bodyText?:
   return { ok: true, title, summary, lines, count: items.length, sent };
 }
 
-async function handleAllocate(amountParam = "5000", horizonParam = "long", riskParam = "balanced", currencyParam = "USD", bypass = false) {
+async function handleAllocate(amountParam = "5000", horizonParam = "long", riskParam = "balanced", currencyParam = "USD", bypass = false, styleParam = "balanced") {
   const amount = Math.min(100_000_000, Math.max(10, Number(amountParam) || 5000));
   const horizon = horizonParam === "short" || horizonParam === "blend" ? horizonParam : "long";
   const risk = riskParam === "conservative" || riskParam === "aggressive" ? riskParam : "balanced";
   const currency = currencyParam === "CAD" ? "CAD" : "USD";
-  const cacheKey = `allocate_v1_${horizon}_${risk}_${currency}`;
+  const style = styleParam === "income" || styleParam === "growth" || styleParam === "preservation" ? styleParam : "balanced";
+  const cacheKey = `allocate_v2_${style}_${horizon}_${risk}_${currency}`;
   const cachedBase = getCached(cacheKey, 45_000, bypass);
 
   let base: any = cachedBase;
   if (!base) {
+    const extraSyms =
+      style === "income"
+        ? (currency === "CAD" ? ["SCHD", "JEPI", "JEPQ", "VDY.TO", "VOO"] : ["SCHD", "JEPI", "JEPQ", "VOO"])
+        : style === "growth"
+          ? ["QQQ", "VOO", "SMH", "BRK-B"]
+          : style === "preservation"
+            ? (currency === "CAD" ? ["SGOV", "BND", "GLD", "BRK-B", "VOO", "SCHD", "VDY.TO"] : ["SGOV", "BND", "GLD", "BRK-B", "VOO", "SCHD"])
+            : ["VOO", "QQQ", "SCHD", "SGOV"];
+
     const [briefing, etfList] = await Promise.all([
       handleDailyBriefing(bypass),
-      scanSymbols(["VOO", "QQQ", "SCHD"], bypass),
+      scanSymbols(extraSyms, bypass),
     ]);
     const usdCad = Number(briefing?.fx?.usd_cad || 1.42) || 1.42;
 
     const tagged = new Map<string, any>();
-    const addPool = (arr: any[], assetClass: string) => {
+    const classifyExtra = (sym: string) => {
+      if (sym === "SGOV" || sym === "BND") return "Bond / Cash ETF";
+      if (sym === "GLD") return "Gold ETF";
+      if (sym === "JEPI" || sym === "JEPQ" || sym === "SCHD" || sym === "VDY.TO") return "Income ETF";
+      if (sym === "BRK-B") return "Fortress Equity";
+      return "ETF";
+    };
+    const addPool = (arr: any[], defaultClass: string, useExtraClassifier = false) => {
       for (const x of arr || []) {
         if (!x?.symbol) continue;
-        const prev = tagged.get(x.symbol);
-        if (!prev) {
-          tagged.set(x.symbol, { ...x, asset_class: assetClass });
+        if (!tagged.has(x.symbol)) {
+          tagged.set(x.symbol, { ...x, asset_class: useExtraClassifier ? classifyExtra(x.symbol) : defaultClass });
         }
       }
     };
-    addPool(etfList, "ETF");
+    addPool(etfList, "ETF", true);
     addPool(briefing?.top_5_must_buys, "Stock");
     addPool(briefing?.wait_or_watch_list, "Stock");
     addPool(briefing?.top_5_dividends, "Dividend");
     addPool(briefing?.top_5_canadian, "Canadian");
     addPool(briefing?.top_5_crypto, "Crypto");
 
+    const PRESERVATION_WHITELIST = new Set(["SGOV", "BND", "GLD", "BRK-B", "VOO", "SCHD", "VDY.TO", "PEP", "COST", "JPM", "RY.TO", "EMA.TO", "AEM", "NEM", "CNR.TO"]);
+    const BOND_SYMS = new Set(["SGOV", "BND"]);
+
     const candidates = Array.from(tagged.values()).map((x) => {
-      const upside = Math.max(-10, Math.min(45, Number(x.analyst_upside_pct || 0)));
-      const cagr = Math.max(4, Math.min(35, Number(x.cagr_5y || 12)));
-      const divY = Math.max(0, Math.min(12, Number(x.div_yield || 0)));
+      const fMeta = FUNDAMENTALS_DB[x.symbol] || {};
+      const upside = BOND_SYMS.has(x.symbol)
+        ? Math.max(0, Math.min(8, Number(x.analyst_upside_pct || fMeta.max_1y_upside_pct || 1.5)))
+        : Math.max(-10, Math.min(45, Number(x.analyst_upside_pct || 0)));
+      const cagr = BOND_SYMS.has(x.symbol)
+        ? Math.max(4, Math.min(7, Number(x.cagr_5y || 4.5)))
+        : Math.max(4, Math.min(35, Number(x.cagr_5y || 12)));
+      const divY = Math.max(0, Math.min(12, Number(x.div_yield || fMeta.dividend_yield_pct || 0)));
       const conv = Number(x.conviction_score || 60);
       const chk = Number(x.checklist_score || 65);
+      const beta = Number(x.beta ?? fMeta.beta ?? 1.0);
+      const revGrowth = Number(x.revenue_growth_pct ?? fMeta.revenue_growth_pct ?? 10);
+      const annVol = Number(x.ann_volatility_pct ?? (beta <= 0.2 ? 4 : beta * 18));
+      const maxDd = Number(x.max_drawdown_pct ?? (beta <= 0.2 ? -2 : -beta * 12));
       const stopPct = Math.max(2, Math.abs(Number(x.stop_loss_pct || 8)));
       const inBuyZone = Boolean(x.buy_high && x.price && x.price <= x.buy_high);
       const isStrongBuy = String(x.action || "").includes("STRONG BUY");
       const isWait = String(x.action || "").includes("WAIT") || String(x.action || "").includes("WATCH");
-      const isEtf = x.asset_class === "ETF";
-      const isDiv = x.asset_class === "Dividend" || divY >= 2.5;
+      const isAnyEtf = x.asset_class.includes("ETF");
+      const isIncomeEtf = x.asset_class === "Income ETF";
+      const isDiv = x.asset_class === "Dividend" || isIncomeEtf || divY >= 2.5;
       const isCrypto = x.asset_class === "Crypto";
       const rrRatio = Number((Math.max(1, upside) / stopPct).toFixed(2));
+      const cadBonus = currency === "CAD" && x.native_currency === "CAD" ? 7 : 0;
 
       const shortScore =
         upside * 1.45 +
@@ -2629,26 +2685,73 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
         (inBuyZone ? 14 : 0) +
         (isStrongBuy ? 10 : 0) -
         (isWait ? 14 : 0) +
-        (currency === "CAD" && x.native_currency === "CAD" ? 5 : 0);
+        cadBonus;
 
       const longScore =
         cagr * 2.2 +
         divY * 2.4 +
         chk * 0.55 +
         conv * 0.4 +
-        (isEtf ? (risk === "conservative" ? 26 : risk === "balanced" ? 16 : 8) : 0) +
+        (isAnyEtf ? (risk === "conservative" ? 24 : risk === "balanced" ? 14 : 6) : 0) +
         (isDiv && risk !== "aggressive" ? 8 : 0) -
+        (BOND_SYMS.has(x.symbol) && style !== "preservation" ? 35 : 0) -
         (isCrypto && risk === "conservative" ? 999 : isCrypto && risk === "balanced" ? 12 : 0) +
-        (currency === "CAD" && x.native_currency === "CAD" ? 5 : 0);
+        cadBonus;
+
+      const effDiv = Math.min(8.5, divY) + Math.max(0, divY - 8.5) * 0.3;
+      const incomeScore =
+        effDiv * 11.5 +
+        chk * 0.55 +
+        conv * 0.4 +
+        Math.max(-18, (1.15 - beta) * 16) +
+        Math.max(-12, (26 - annVol) * 0.45) +
+        (inBuyZone ? 10 : 0) +
+        (isIncomeEtf ? 16 : 0) +
+        (x.symbol === "SCHD" ? (risk === "conservative" ? 26 : 18) : 0) +
+        (risk === "aggressive" && (x.symbol === "JEPQ" || x.symbol === "JEPI" || x.symbol === "O" || x.symbol === "VZ" || x.symbol === "ENB.TO") ? 14 : 0) +
+        (horizon === "short" ? upside * 0.45 + (inBuyZone ? 8 : 0) : cagr * 0.85) +
+        cadBonus;
+
+      const growthScore =
+        cagr * 2.75 +
+        revGrowth * 0.35 +
+        upside * 1.15 +
+        conv * 0.5 +
+        (inBuyZone ? 11 : 0) +
+        (x.symbol === "QQQ" ? 18 : x.symbol === "SMH" && risk === "aggressive" ? 16 : x.symbol === "VOO" && risk === "conservative" ? 16 : 0) +
+        (horizon === "short" ? upside * 0.85 : cagr * 0.6) -
+        (isCrypto && risk !== "aggressive" ? 999 : 0) +
+        cadBonus;
+
+      const preservationScore =
+        chk * 0.6 +
+        Math.max(-25, (1.0 - beta) * 32) +
+        Math.max(-20, (24 - annVol) * 0.85) +
+        Math.max(-20, (20 + maxDd) * 0.75) +
+        divY * 3.8 +
+        (BOND_SYMS.has(x.symbol) ? (risk === "conservative" ? 34 : 22) : 0) +
+        (x.symbol === "GLD" ? 26 : 0) +
+        (x.symbol === "BRK-B" || x.symbol === "VOO" ? (risk === "aggressive" ? 26 : 16) : 0) +
+        (x.symbol === "SCHD" || x.symbol === "VDY.TO" ? 16 : 0) +
+        (horizon === "long" ? cagr * 0.9 : 0) +
+        cadBonus;
 
       const blendScore = shortScore * 0.45 + longScore * 0.55;
-      const activeScore = horizon === "short" ? shortScore : horizon === "long" ? longScore : blendScore;
+      let activeScore = horizon === "short" ? shortScore : horizon === "long" ? longScore : blendScore;
+      if (style === "income") activeScore = incomeScore;
+      else if (style === "growth") activeScore = growthScore;
+      else if (style === "preservation") activeScore = preservationScore;
 
       return {
         ...x,
         upside_clamped: Number(upside.toFixed(1)),
         cagr_clamped: Number(cagr.toFixed(1)),
         div_yield_clamped: Number(divY.toFixed(2)),
+        beta: Number(beta.toFixed(2)),
+        ann_volatility_pct: Number(annVol.toFixed(1)),
+        max_drawdown_pct: Number(maxDd.toFixed(1)),
+        is_bond: BOND_SYMS.has(x.symbol),
+        is_income_etf: Boolean(fMeta.is_income_etf),
         in_buy_zone: inBuyZone,
         rr_ratio: rrRatio,
         short_score: Number(shortScore.toFixed(1)),
@@ -2658,9 +2761,23 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
     });
 
     const filtered = candidates.filter((c) => {
-      if (risk === "conservative") return c.asset_class !== "Crypto" && (c.checklist_score || 0) >= 60;
-      if (risk === "balanced") return c.asset_class !== "Crypto" || c.symbol === "BTC-USD";
-      return true;
+      if (style === "income") {
+        if (c.asset_class === "Crypto" || c.is_bond || c.symbol === "GLD") return false;
+        return c.div_yield_clamped >= 2.2 || c.symbol === "SCHD" || c.symbol === "JEPI" || c.symbol === "JEPQ" || c.symbol === "VDY.TO";
+      }
+      if (style === "growth") {
+        if (c.is_bond || c.symbol === "GLD" || c.symbol === "JEPI" || c.symbol === "VZ" || c.symbol === "O" || c.symbol === "EMA.TO") return false;
+        if (risk !== "aggressive" && c.asset_class === "Crypto") return false;
+        if (risk === "conservative" && c.beta > 1.35) return false;
+        return true;
+      }
+      if (style === "preservation") {
+        if (c.asset_class === "Crypto") return false;
+        return PRESERVATION_WHITELIST.has(c.symbol) || (c.beta <= 0.85 && (c.checklist_score || 0) >= 65);
+      }
+      if (risk === "conservative") return c.asset_class !== "Crypto" && !c.is_bond && (c.checklist_score || 0) >= 60;
+      if (risk === "balanced") return (!c.is_bond && c.asset_class !== "Crypto") || c.symbol === "BTC-USD";
+      return !c.is_bond;
     });
 
     filtered.sort((a, b) => b.active_score - a.active_score);
@@ -2674,45 +2791,96 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       return true;
     };
 
-    if (horizon === "long") {
-      if (risk !== "aggressive") addPick(filtered.find((c) => c.symbol === "VOO") || filtered.find((c) => c.asset_class === "ETF"), "Core Market Compounder");
+    if (style === "income") {
+      if (currency === "CAD") {
+        addPick(filtered.find((c) => c.symbol === "VDY.TO") || filtered.find((c) => c.symbol === "SCHD"), "Canadian Dividend Core ETF");
+        addPick(filtered.find((c) => c.symbol === (risk === "aggressive" ? "JEPQ" : "JEPI")) || filtered.find((c) => c.symbol === "SCHD"), "Monthly Cash-Flow ETF");
+      } else {
+        addPick(filtered.find((c) => c.symbol === "SCHD"), "Dividend Growth ETF Anchor");
+        addPick(filtered.find((c) => c.symbol === (risk === "aggressive" ? "JEPQ" : "JEPI")), "Monthly Premium Income ETF");
+      }
+      addPick(filtered.find((c) => c.symbol === "O"), "Monthly REIT Rent Check");
+    } else if (style === "growth") {
+      addPick(filtered.find((c) => c.symbol === "QQQ"), "Nasdaq Growth ETF Core");
+      if (risk === "aggressive") addPick(filtered.find((c) => c.symbol === "SMH") || filtered.find((c) => c.symbol === "VOO"), "AI & Chip Basket ETF");
+      else addPick(filtered.find((c) => c.symbol === "VOO"), "Core S&P 500 Compounder");
+    } else if (style === "preservation") {
+      addPick(filtered.find((c) => c.symbol === "SGOV"), "US T-Bill Cash Shield");
+      addPick(filtered.find((c) => c.symbol === "BND"), "Investment-Grade Bond Buffer");
+      addPick(filtered.find((c) => c.symbol === "GLD") || filtered.find((c) => c.symbol === "AEM"), "Gold Inflation Shield");
+      addPick(filtered.find((c) => c.symbol === "BRK-B") || filtered.find((c) => c.symbol === "VOO"), "Fortress Compounder");
+      addPick(filtered.find((c) => c.symbol === (currency === "CAD" ? "RY.TO" : "SCHD") && !seen.has(c.symbol)) || filtered.find((c) => !seen.has(c.symbol)), "Defensive Dividend Moat");
+    } else if (horizon === "long") {
+      if (risk !== "aggressive") addPick(filtered.find((c) => c.symbol === "VOO") || filtered.find((c) => c.asset_class.includes("ETF")), "Core Market Compounder");
       if (risk === "conservative") addPick(filtered.find((c) => c.symbol === "SCHD") || filtered.find((c) => c.asset_class === "Dividend"), "Dividend Anchor");
-      else addPick(filtered.find((c) => c.symbol === "QQQ") || filtered.find((c) => c.asset_class === "ETF" && !seen.has(c.symbol)), "Growth ETF Engine");
+      else addPick(filtered.find((c) => c.symbol === "QQQ") || filtered.find((c) => c.asset_class.includes("ETF") && !seen.has(c.symbol)), "Growth ETF Engine");
     } else if (horizon === "blend") {
-      addPick(filtered.find((c) => c.asset_class === "ETF"), "Long-Term Core ETF");
-      addPick(filtered.find((c) => c.short_score && c.asset_class !== "ETF"), "Short-Term ROI Leader");
+      addPick(filtered.find((c) => c.asset_class.includes("ETF")), "Long-Term Core ETF");
+      addPick(filtered.find((c) => c.short_score && !c.asset_class.includes("ETF")), "Short-Term ROI Leader");
     }
 
     for (const c of filtered) {
       if (picks.length >= 5) break;
       if (c.asset_class === "Crypto" && picks.some((p) => p.asset_class === "Crypto")) continue;
+      if (currency === "USD" && style === "income" && c.native_currency === "CAD" && picks.filter((p) => p.native_currency === "CAD").length >= 1) continue;
       const role =
-        horizon === "short"
-          ? c.in_buy_zone
-            ? "Buy-Zone Bounce"
-            : "High-Upside Swing"
-          : horizon === "blend"
-            ? c.long_score >= c.short_score
-              ? "Long-Term Compounder"
-              : "Tactical Upside"
-            : c.div_yield_clamped >= 3
-              ? "Dividend Compounder"
-              : "High-CAGR Growth";
+        style === "income"
+          ? c.native_currency === "CAD"
+            ? "Canadian TFSA Cash Payer"
+            : c.div_yield_clamped >= 5
+              ? "High-Yield Cash Engine"
+              : "Dividend King Compounder"
+          : style === "growth"
+            ? c.asset_class === "Crypto"
+              ? "Asymmetric Growth Sleeve"
+              : c.in_buy_zone
+                ? "Discounted Growth Entry"
+                : "High-CAGR Compounder"
+            : style === "preservation"
+              ? "Low-Volatility Safety Anchor"
+              : horizon === "short"
+                ? c.in_buy_zone
+                  ? "Buy-Zone Bounce"
+                  : "High-Upside Swing"
+                : horizon === "blend"
+                  ? c.long_score >= c.short_score
+                    ? "Long-Term Compounder"
+                    : "Tactical Upside"
+                  : c.div_yield_clamped >= 3
+                    ? "Dividend Compounder"
+                    : "High-CAGR Growth";
       addPick(c, role);
     }
 
-    // Assign weights based on score + risk caps, then normalize to 100%
-    const rawWeights = picks.map((p, idx) => {
-      let w = Math.max(10, p.active_score - (filtered[Math.min(filtered.length - 1, 6)]?.active_score || 0) + 25);
-      if (p.asset_class === "ETF" && horizon === "long" && risk !== "aggressive") w *= 1.35;
-      if (p.asset_class === "Crypto") w = Math.min(w, risk === "aggressive" ? 25 : 10);
-      if (idx === 0) w *= 1.1;
-      return w;
-    });
-    const wSum = rawWeights.reduce((s, w) => s + w, 0) || 1;
-    let pcts = rawWeights.map((w) => Math.max(5, Math.round((w / wSum) * 100)));
-    const diff = 100 - pcts.reduce((s, p) => s + p, 0);
-    if (pcts.length) pcts[0] += diff;
+    // Assign weights tailored to style + risk, normalized to 100%
+    let pcts: number[] = [];
+    if (style === "preservation") {
+      const presetByRisk: Record<string, number[]> = {
+        conservative: [30, 25, 15, 15, 15],
+        balanced: [20, 15, 15, 25, 25],
+        aggressive: [15, 10, 15, 35, 25],
+      };
+      const tpl = presetByRisk[risk] || presetByRisk.balanced;
+      pcts = picks.map((_, i) => tpl[i] ?? 10);
+      const s = pcts.reduce((a, b) => a + b, 0) || 100;
+      pcts = pcts.map((w) => Math.max(5, Math.round((w / s) * 100)));
+      pcts[0] += 100 - pcts.reduce((a, b) => a + b, 0);
+    } else {
+      const rawWeights = picks.map((p, idx) => {
+        const spread = Math.max(0, p.active_score - (filtered[Math.min(filtered.length - 1, 6)]?.active_score || 0));
+        let w = style === "income" ? Math.min(34, 18 + Math.sqrt(spread) * 2.1) : Math.max(12, spread + 25);
+        if (style === "income" && (p.symbol === "SCHD" || p.symbol === "JEPI" || p.symbol === "VDY.TO")) w *= 1.2;
+        if (style === "growth" && (p.symbol === "QQQ" || p.symbol === "VOO" || p.symbol === "SMH")) w *= 1.25;
+        if (style === "balanced" && p.asset_class.includes("ETF") && horizon === "long" && risk !== "aggressive") w *= 1.35;
+        if (p.asset_class === "Crypto") w = Math.min(w, risk === "aggressive" ? 20 : 10);
+        if (idx === 0) w *= 1.08;
+        return w;
+      });
+      const wSum = rawWeights.reduce((s, w) => s + w, 0) || 1;
+      pcts = rawWeights.map((w) => Math.max(10, Math.round((w / wSum) * 100)));
+      const diff = 100 - pcts.reduce((s, p) => s + p, 0);
+      if (pcts.length) pcts[0] += diff;
+    }
 
     base = {
       updated_at: new Date().toISOString(),
@@ -2731,20 +2899,35 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
     else if (currency === "CAD" && nativeCurr === "USD") allocInNative = allocUser / usdCad;
 
     const estShares = p.price > 0 ? Number((allocInNative / p.price).toFixed(3)) : 0;
-    const est1yPct =
+    let est1yPct =
       horizon === "short"
         ? Number((p.upside_clamped * 0.75 + p.div_yield_clamped).toFixed(1))
         : Number((p.cagr_clamped * 0.6 + p.upside_clamped * 0.4 + p.div_yield_clamped).toFixed(1));
-    const estAnnualCagr = Number(Math.min(30, Math.max(5, p.cagr_clamped + p.div_yield_clamped * 0.5)).toFixed(1));
+    let estAnnualCagr = Number(Math.min(30, Math.max(4.5, p.cagr_clamped + p.div_yield_clamped * 0.5)).toFixed(1));
+
+    if (p.is_bond) {
+      est1yPct = Number(Math.min(9.5, p.upside_clamped + p.div_yield_clamped).toFixed(1));
+      estAnnualCagr = Number(Math.min(7.5, Math.max(3.8, p.div_yield_clamped + p.upside_clamped * 0.25)).toFixed(1));
+    } else if (p.is_income_etf) {
+      est1yPct = Number(Math.min(18, Math.max(p.div_yield_clamped, p.upside_clamped * 0.4 + p.div_yield_clamped)).toFixed(1));
+      estAnnualCagr = Number(Math.min(14, Math.max(6.5, p.cagr_clamped * 0.45 + p.div_yield_clamped * 0.65)).toFixed(1));
+    }
+
     const proj1y = Number((allocUser * (1 + est1yPct / 100)).toFixed(2));
     const proj5y = Number((allocUser * Math.pow(1 + estAnnualCagr / 100, 5)).toFixed(2));
     const proj10y = Number((allocUser * Math.pow(1 + estAnnualCagr / 100, 10)).toFixed(2));
     const annualDiv = Number(((allocUser * p.div_yield_clamped) / 100).toFixed(2));
 
     const whyHere =
-      horizon === "short"
-        ? `${p.role}: ${p.in_buy_zone ? "Currently inside its Buy Zone" : `${p.upside_clamped >= 0 ? "+" : ""}${p.upside_clamped}% est. 1Y analyst upside`} • Conviction ${p.conviction_score}/100 • Risk/Reward ${p.rr_ratio}x.`
-        : `${p.role}: ~${p.cagr_clamped}% historical 5Y growth${p.div_yield_clamped > 0 ? ` + ${p.div_yield_clamped}% dividend yield` : ""} • Quality score ${p.checklist_score}/100.`;
+      style === "income"
+        ? `${p.role}: Pays ~${p.div_yield_clamped}% annual cash yield (est. ${currency === "CAD" ? "CA$" : "$"}${annualDiv.toFixed(2)}/yr on this slice) • Beta ${p.beta}x • Quality ${p.checklist_score}/100.`
+        : style === "preservation"
+          ? `${p.role}: Ultra-defensive Beta ${p.beta}x with ~${p.ann_volatility_pct}% volatility (6M max dip ${p.max_drawdown_pct}%)${p.div_yield_clamped > 0 ? ` + ${p.div_yield_clamped}% cash yield` : ""}.`
+          : style === "growth"
+            ? `${p.role}: ~${p.cagr_clamped}% 5Y growth pace${p.upside_clamped > 0 ? ` + ${p.upside_clamped}% 1Y analyst upside` : ""}${p.in_buy_zone ? " • Inside Buy Zone!" : ""} • Conviction ${p.conviction_score}/100.`
+            : horizon === "short"
+              ? `${p.role}: ${p.in_buy_zone ? "Currently inside its Buy Zone" : `${p.upside_clamped >= 0 ? "+" : ""}${p.upside_clamped}% est. 1Y analyst upside`} • Conviction ${p.conviction_score}/100 • Risk/Reward ${p.rr_ratio}x.`
+              : `${p.role}: ~${p.cagr_clamped}% historical 5Y growth${p.div_yield_clamped > 0 ? ` + ${p.div_yield_clamped}% dividend yield` : ""} • Quality score ${p.checklist_score}/100.`;
 
     return {
       symbol: p.symbol,
@@ -2765,6 +2948,9 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       conviction_score: p.conviction_score,
       checklist_score: p.checklist_score,
       div_yield: p.div_yield_clamped,
+      beta: p.beta,
+      ann_volatility_pct: p.ann_volatility_pct,
+      max_drawdown_pct: p.max_drawdown_pct,
       est_1y_roi_pct: est1yPct,
       est_annual_cagr_pct: estAnnualCagr,
       projected_1y: proj1y,
@@ -2779,6 +2965,31 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
   const tot5y = Number(picks.reduce((s: number, x: any) => s + x.projected_5y, 0).toFixed(2));
   const tot10y = Number(picks.reduce((s: number, x: any) => s + x.projected_10y, 0).toFixed(2));
   const totDiv = Number(picks.reduce((s: number, x: any) => s + x.annual_dividend, 0).toFixed(2));
+  const monthlyDiv = Number((totDiv / 12).toFixed(2));
+  const portYieldPct = Number(picks.reduce((s: number, x: any) => s + (x.div_yield * x.weight_pct) / 100, 0).toFixed(2));
+  const portBeta = Number(picks.reduce((s: number, x: any) => s + ((x.beta ?? 1.0) * x.weight_pct) / 100, 0).toFixed(2));
+  const portVolPct = Number(picks.reduce((s: number, x: any) => s + ((x.ann_volatility_pct ?? 16) * x.weight_pct) / 100, 0).toFixed(1));
+  const portMaxDdPct = Number(picks.reduce((s: number, x: any) => s + ((x.max_drawdown_pct ?? -10) * x.weight_pct) / 100, 0).toFixed(1));
+
+  const styleLabels: Record<string, string> = {
+    income: "💵 Income & Cash Flow",
+    growth: "🚀 Growth & Compounding",
+    preservation: "🛡️ Wealth Preservation",
+    balanced: "⚖️ Balanced All-Rounder",
+  };
+
+  const strategySummary =
+    style === "income"
+      ? `Income Style (${horizon}, ${risk} risk): Targets reliable monthly & quarterly cash flow (~${portYieldPct}% portfolio yield, ~${currency === "CAD" ? "CA$" : "$"}${monthlyDiv.toFixed(2)}/mo) from dividend ETFs, REITs, pipelines & blue chips.`
+      : style === "growth"
+        ? `Growth Style (${horizon}, ${risk} risk): Maximizes long-term compounding & upside across Nasdaq/semiconductor ETFs and high-CAGR AI/cloud leaders (Portfolio Beta ${portBeta}x).`
+        : style === "preservation"
+          ? `Wealth Preservation Style (${horizon}, ${risk} risk): Protects principal and softens market crashes using US T-Bills (SGOV), Bonds (BND), Gold (GLD) & fortress blue chips (Beta ${portBeta}x • 6M Max Dip ${portMaxDdPct}%).`
+          : horizon === "short"
+            ? `Balanced Blend — Short-Term ROI (${risk} risk): Prioritizes buy-zone entries, analyst 1-year upside, and tight stop-loss risk/reward ratios.`
+            : horizon === "blend"
+              ? `Balanced Blend — Short + Long ROI (${risk} risk): Pairs a core long-term compounding sleeve with high-conviction 1–12 month upside setups.`
+              : `Balanced Blend — Long-Term ROI (${risk} risk): Optimizes for multi-year compounding (5Y CAGR + dividend yield + quality moat) with ETF diversification.`;
 
   return {
     ok: true,
@@ -2786,14 +2997,11 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
     amount,
     currency,
     usd_cad: usdCad,
+    style,
+    style_label: styleLabels[style] || styleLabels.balanced,
     horizon,
     risk,
-    strategy_summary:
-      horizon === "short"
-        ? `Short-Term Max ROI (1–12 Months, ${risk} risk): Prioritizes buy-zone entries, analyst 1-year upside, and tight stop-loss risk/reward ratios.`
-        : horizon === "blend"
-          ? `Balanced Short + Long ROI (${risk} risk): Pairs a core long-term compounding sleeve with high-conviction 1–12 month upside setups.`
-          : `Long-Term Max ROI (3–10+ Years, ${risk} risk): Optimizes for multi-year compounding (5Y CAGR + dividend yield + quality moat) with ETF diversification.`,
+    strategy_summary: strategySummary,
     totals: {
       invested: amount,
       projected_1y: tot1y,
@@ -2803,9 +3011,14 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       projected_10y: tot10y,
       roi_10y_pct: Number((((tot10y - amount) / amount) * 100).toFixed(1)),
       annual_dividend: totDiv,
+      monthly_dividend: monthlyDiv,
+      portfolio_yield_pct: portYieldPct,
+      portfolio_beta: portBeta,
+      est_volatility_pct: portVolPct,
+      weighted_6m_max_dd_pct: portMaxDdPct,
     },
     picks,
-    disclaimer: "Educational planning estimates based on live prices, historical 5Y growth, analyst targets, and dividend yields. Not personalized financial advice.",
+    disclaimer: "Educational planning estimates based on live prices, historical 5Y growth, analyst targets, volatility/beta, and dividend yields. Not personalized financial advice.",
   };
 }
 

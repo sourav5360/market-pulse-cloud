@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v15-gurus-shortterm-pulse
+        value: v16-roi-portfolio-styles

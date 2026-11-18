@@ -21,7 +21,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v15-gurus-shortterm-pulse";
+const BUILD_TAG = "v16-roi-portfolio-styles";
 
 const srv = Bun.serve({
   hostname: "0.0.0.0",
@@ -108,7 +108,8 @@ const srv = Bun.serve({
             g("horizon", "long"),
             g("risk", "balanced"),
             g("currency", "USD"),
-            f
+            f,
+            g("style", "balanced")
           ),
       };
 
