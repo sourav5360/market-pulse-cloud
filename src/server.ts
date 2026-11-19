@@ -21,7 +21,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v16-roi-portfolio-styles";
+const BUILD_TAG = "v17-verified-sources-insider";
 
 const srv = Bun.serve({
   hostname: "0.0.0.0",
@@ -63,7 +63,9 @@ const srv = Bun.serve({
         "/api/macro": () => a.handleMacro(f),
         "/api/futures": () => a.handleFutures(f),
         "/api/options": () => a.handleOptions(g("symbol", "NVDA"), f),
-        "/api/analyze": () => a.handleAnalyze(g("symbol", "NVDA"), g("period", "6mo"), f),
+        "/api/analyze": () => a.handleAnalyze(g("symbol", "NVDA"), g("period", "6mo"), f, true, true),
+        "/api/gurus": () => a.handleGurus(f),
+        "/api/insider": () => a.handleInsider(g("symbol", "NVDA"), g("mode", "all"), f),
         "/api/news": () => a.handleNews(g("symbol", "NVDA"), f),
         "/api/watchlist-scan": () => a.handleWatchlistScan(g("symbols"), f),
         "/api/sector-top": () =>

@@ -161,19 +161,30 @@ const DIV_SCAN_SYMS = ["ENB.TO", "O", "PEP", "VZ", "EMA.TO", "PPL.TO", "SLF.TO",
 const CRYPTO_SCAN_SYMS = ["BTC-USD", "ETH-USD", "SOL-USD", "LINK-USD", "AVAX-USD"];
 
 const MACRO_EVENTS_SCHEDULE = [
-  { event: "US Fed Interest Rate Decision", date: "2026-12-09", region: "US", importance: "HIGH", note: "Sets US borrowing rates — lower rates usually boost stocks; surprises cause big swings." },
-  { event: "Bank of Canada Interest Rate Decision", date: "2026-12-09", region: "CA", importance: "HIGH", note: "Moves Canadian mortgage rates, bank/dividend stocks, and USD/CAD exchange rate." },
-  { event: "US Inflation Report (CPI)", date: "2026-12-10", region: "US", importance: "HIGH", note: "Shows if everyday prices are cooling down — lower inflation helps stocks rally." },
-  { event: "US Inflation Report (CPI - Dec)", date: "2027-01-13", region: "US", importance: "HIGH", note: "Key 8:30 AM ET price report that tells the Fed whether rates can stay low." },
-  { event: "Bank of Canada Rate & Economy Report", date: "2027-01-27", region: "CA", importance: "HIGH", note: "Sets Canadian rates and shares Canada's growth forecast." },
-  { event: "US Fed Interest Rate Decision", date: "2027-01-27", region: "US", importance: "HIGH", note: "First US Federal Reserve rate meeting of 2027." },
-  { event: "Bank of Canada Interest Rate Decision", date: "2027-03-03", region: "CA", importance: "MED", note: "Spring Canadian interest rate update." },
-  { event: "US Fed Rate & Forecast Update", date: "2027-03-17", region: "US", importance: "HIGH", note: "Shows where Fed members expect interest rates to go this year." },
-  { event: "Canada & US Dual Rate Decision Day", date: "2027-04-28", region: "CA/US", importance: "HIGH", note: "Both central banks announce rates on the same day — watch USD/CAD!" },
-  { event: "Bank of Canada Interest Rate Decision", date: "2027-06-02", region: "CA", importance: "MED", note: "June Canadian interest rate decision." },
-  { event: "US Fed Rate & Economy Forecast", date: "2027-06-09", region: "US", importance: "HIGH", note: "Mid-year US rate and economic outlook update." },
-  { event: "Bank of Canada Rate & Economy Report", date: "2027-07-21", region: "CA", importance: "MED", note: "Summer Canadian rate decision and outlook." },
-  { event: "US Fed Interest Rate Decision", date: "2027-07-28", region: "US", importance: "HIGH", note: "Summer US interest rate announcement." },
+  { event: "US Fed FOMC Rate Decision & Projections", date: "2026-12-09", time_et: "2:00 PM ET", region: "US", importance: "HIGH", source: "Federal Reserve", source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", note: "Sets US borrowing rates + quarterly SEP projections — lower rates usually boost stocks; surprises cause big swings." },
+  { event: "Bank of Canada Policy Rate Decision", date: "2026-12-09", time_et: "9:45 AM ET", region: "CA", importance: "HIGH", source: "Bank of Canada", source_url: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/", note: "Moves Canadian mortgage rates, bank/dividend stocks, and USD/CAD exchange rate." },
+  { event: "US Inflation Report (Nov 2026 CPI)", date: "2026-12-10", time_et: "8:30 AM ET", region: "US", importance: "HIGH", source: "U.S. BLS", source_url: "https://www.bls.gov/schedule/news_release/cpi.htm", note: "Official BLS CPI report — cooling inflation supports lower rates and equity multiples." },
+  { event: "US Inflation Report (Dec 2026 CPI)", date: "2027-01-13", time_et: "8:30 AM ET", region: "US", importance: "HIGH", source: "U.S. BLS", source_url: "https://www.bls.gov/schedule/news_release/cpi.htm", note: "First BLS inflation release of 2027 at 8:30 AM ET." },
+  { event: "Bank of Canada Rate & MPR Report", date: "2027-01-27", time_et: "9:45 AM ET", region: "CA", importance: "HIGH", source: "Bank of Canada", source_url: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/", note: "Sets Canadian policy rate alongside quarterly Monetary Policy Report (MPR)." },
+  { event: "US Fed FOMC Interest Rate Decision", date: "2027-01-27", time_et: "2:00 PM ET", region: "US", importance: "HIGH", source: "Federal Reserve", source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", note: "First US Federal Reserve policy decision of 2027." },
+  { event: "US Inflation Report (Jan 2027 CPI)", date: "2027-02-11", time_et: "8:30 AM ET", region: "US", importance: "HIGH", source: "U.S. BLS", source_url: "https://www.bls.gov/schedule/news_release/cpi.htm", note: "January 2027 CPI inflation reading at 8:30 AM ET." },
+  { event: "Bank of Canada Policy Rate Decision", date: "2027-03-03", time_et: "9:45 AM ET", region: "CA", importance: "MED", source: "Bank of Canada", source_url: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/", note: "Spring Canadian interest rate decision." },
+  { event: "US Inflation Report (Feb 2027 CPI)", date: "2027-03-10", time_et: "8:30 AM ET", region: "US", importance: "HIGH", source: "U.S. BLS", source_url: "https://www.bls.gov/schedule/news_release/cpi.htm", note: "February 2027 BLS CPI inflation release." },
+  { event: "US Fed FOMC Rate Decision & Projections", date: "2027-03-17", time_et: "2:00 PM ET", region: "US", importance: "HIGH", source: "Federal Reserve", source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", note: "Includes updated Fed Dot Plot projections and Chair press conference." },
+  { event: "US Inflation Report (Mar 2027 CPI)", date: "2027-04-13", time_et: "8:30 AM ET", region: "US", importance: "HIGH", source: "U.S. BLS", source_url: "https://www.bls.gov/schedule/news_release/cpi.htm", note: "March 2027 BLS CPI inflation release." },
+  { event: "Bank of Canada & US FOMC Rate Day", date: "2027-04-28", time_et: "9:45 AM / 2:00 PM ET", region: "CA/US", importance: "HIGH", source: "BoC & Federal Reserve", source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", note: "BoC announces at 9:45 AM ET (with MPR) and US FOMC announces at 2:00 PM ET — watch USD/CAD!" },
+  { event: "US Inflation Report (Apr 2027 CPI)", date: "2027-05-12", time_et: "8:30 AM ET", region: "US", importance: "HIGH", source: "U.S. BLS", source_url: "https://www.bls.gov/schedule/news_release/cpi.htm", note: "April 2027 BLS CPI inflation release." },
+  { event: "Bank of Canada Policy Rate Decision", date: "2027-06-02", time_et: "9:45 AM ET", region: "CA", importance: "MED", source: "Bank of Canada", source_url: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/", note: "June Canadian interest rate decision." },
+  { event: "US Fed FOMC Rate Decision & Projections", date: "2027-06-09", time_et: "2:00 PM ET", region: "US", importance: "HIGH", source: "Federal Reserve", source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", note: "Mid-year FOMC rate decision + Summary of Economic Projections." },
+  { event: "US Inflation Report (May 2027 CPI)", date: "2027-06-10", time_et: "8:30 AM ET", region: "US", importance: "HIGH", source: "U.S. BLS", source_url: "https://www.bls.gov/schedule/news_release/cpi.htm", note: "May 2027 BLS CPI inflation release." },
+  { event: "US Inflation Report (Jun 2027 CPI)", date: "2027-07-14", time_et: "8:30 AM ET", region: "US", importance: "HIGH", source: "U.S. BLS", source_url: "https://www.bls.gov/schedule/news_release/cpi.htm", note: "June 2027 BLS CPI inflation release." },
+  { event: "Bank of Canada Rate & MPR Report", date: "2027-07-21", time_et: "9:45 AM ET", region: "CA", importance: "MED", source: "Bank of Canada", source_url: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/", note: "Summer Canadian rate decision + Monetary Policy Report." },
+  { event: "US Fed FOMC Interest Rate Decision", date: "2027-07-28", time_et: "2:00 PM ET", region: "US", importance: "HIGH", source: "Federal Reserve", source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", note: "July 2027 US Federal Reserve rate decision." },
+  { event: "Bank of Canada Policy Rate Decision", date: "2027-09-08", time_et: "9:45 AM ET", region: "CA", importance: "MED", source: "Bank of Canada", source_url: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/", note: "September 2027 Canadian interest rate decision." },
+  { event: "US Fed FOMC Rate Decision & Projections", date: "2027-09-15", time_et: "2:00 PM ET", region: "US", importance: "HIGH", source: "Federal Reserve", source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", note: "September 2027 FOMC rate decision + SEP projections." },
+  { event: "Bank of Canada Rate & MPR Report", date: "2027-10-27", time_et: "9:45 AM ET", region: "CA", importance: "MED", source: "Bank of Canada", source_url: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/", note: "October 2027 Canadian rate decision + MPR." },
+  { event: "US Fed FOMC Interest Rate Decision", date: "2027-11-17", time_et: "2:00 PM ET", region: "US", importance: "HIGH", source: "Federal Reserve", source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", note: "November 2027 FOMC interest rate decision." },
+  { event: "Bank of Canada Policy Rate Decision", date: "2027-12-08", time_et: "9:45 AM ET", region: "CA", importance: "MED", source: "Bank of Canada", source_url: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/", note: "Final scheduled 2027 Bank of Canada decision." },
 ];
 
 function getUpcomingMacroEvents() {
@@ -514,6 +525,459 @@ function cleanHtmlEntities(s: string): string {
     .replace(/&ldquo;|&rdquo;/g, '"')
     .replace(/<[^>]+>/g, "")
     .trim();
+}
+
+const SEC_UA = {
+  "User-Agent": "MarketPulseCloud/1.0 research@marketpulse.app",
+  "Accept": "application/json, text/xml, */*",
+};
+const NAS_UA = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+  "Accept": "application/json",
+  "Origin": "https://www.nasdaq.com",
+  "Referer": "https://www.nasdaq.com/",
+};
+const CUSIP_CACHE = new Map<string, { ticker: string | null; name: string; securityType: string }>();
+
+function xmlTag(block: string, tag: string): string {
+  const m = block.match(new RegExp(`<(?:[a-zA-Z0-9_]+:)?${tag}[^>]*>([\\s\\S]*?)<\\/(?:[a-zA-Z0-9_]+:)?${tag}>`, "i"));
+  return m ? m[1].trim() : "";
+}
+function xmlVal(block: string, tag: string): string {
+  const inner = xmlTag(block, tag);
+  if (!inner) return "";
+  return cleanHtmlEntities(xmlTag(inner, "value") || inner);
+}
+function xmlAll(block: string, tag: string): string[] {
+  return block.match(new RegExp(`<(?:[a-zA-Z0-9_]+:)?${tag}[^>]*>[\\s\\S]*?<\\/(?:[a-zA-Z0-9_]+:)?${tag}>`, "gi")) || [];
+}
+
+let _yfCrumbInflight: Promise<{ cookie: string; crumb: string } | null> | null = null;
+const YF_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+/** Obtain & cache a Yahoo Finance session cookie + crumb for verified quoteSummary modules (single-flight locked). */
+async function getYahooCrumb(forceRefresh = false): Promise<{ cookie: string; crumb: string } | null> {
+  const hit = getCached("yf_crumb_v1", 21_600_000, forceRefresh);
+  if (hit) return hit;
+  if (_yfCrumbInflight) return _yfCrumbInflight;
+  _yfCrumbInflight = (async () => {
+    try {
+      const r1 = await fetch("https://fc.yahoo.com", { headers: { "User-Agent": YF_UA }, redirect: "manual", signal: AbortSignal.timeout(4500) });
+      const rawSet = (r1.headers as any).getSetCookie ? (r1.headers as any).getSetCookie() : [r1.headers.get("set-cookie") || ""];
+      const cookie = (rawSet as string[]).map((c) => String(c || "").split(";")[0]).filter(Boolean).join("; ");
+      if (!cookie) return null;
+      for (const host of ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]) {
+        const r2 = await fetch(`https://${host}/v1/test/getcrumb`, {
+          headers: { "User-Agent": YF_UA, Cookie: cookie },
+          signal: AbortSignal.timeout(4500),
+        });
+        const crumb = r2.ok ? (await r2.text()).trim() : "";
+        if (crumb && !crumb.includes("<") && crumb.length < 40) {
+          return setCached("yf_crumb_v1", { cookie, crumb });
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      _yfCrumbInflight = null;
+    }
+  })();
+  return _yfCrumbInflight;
+}
+
+/** Fetch live fundamental, valuation, ownership, and insider summary from Yahoo Finance v10. */
+async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
+  const normSym = normSymInput(symbol);
+  if (!normSym || normSym.endsWith("=F") || normSym.startsWith("^") || normSym.endsWith("=X") || normSym.endsWith("-USD")) return null;
+  const ck = `yqs:${normSym}`;
+  const hit = getCached(ck, 900_000, bypass);
+  if (hit) return hit;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const auth = await getYahooCrumb(attempt > 0);
+    if (!auth) break;
+    try {
+      const mods = "summaryDetail,defaultKeyStatistics,financialData,majorHoldersBreakdown,netSharePurchaseActivity,insiderTransactions,assetProfile";
+      const host = attempt === 0 ? "query1.finance.yahoo.com" : "query2.finance.yahoo.com";
+      const u = `https://${host}/v10/finance/quoteSummary/${encodeURIComponent(normSym)}?modules=${mods}&crumb=${encodeURIComponent(auth.crumb)}`;
+      const res = await fetch(u, {
+        headers: { "User-Agent": YF_UA, Cookie: auth.cookie },
+        signal: AbortSignal.timeout(5500),
+      });
+      if ((res.status === 401 || res.status === 403) && attempt === 0) { CACHE.delete("yf_crumb_v1"); continue; }
+      if (!res.ok) return null;
+      const j: any = await res.json();
+      const d = j?.quoteSummary?.result?.[0];
+      if (!d) return null;
+      const sd = d.summaryDetail || {}, ks = d.defaultKeyStatistics || {}, fd = d.financialData || {};
+      const mh = d.majorHoldersBreakdown || {}, np = d.netSharePurchaseActivity || {}, ap = d.assetProfile || {};
+      const rawPct = (obj: any) => (obj?.raw != null && Number.isFinite(Number(obj.raw)) ? Number((Number(obj.raw) * 100).toFixed(2)) : null);
+      const rawNum = (obj: any, dec = 2) => (obj?.raw != null && Number.isFinite(Number(obj.raw)) ? Number(Number(obj.raw).toFixed(dec)) : null);
+      const divRaw = sd.yield?.raw ?? ks.yield?.raw ?? sd.dividendYield?.raw ?? sd.trailingAnnualDividendYield?.raw;
+      const out = {
+        source: "Yahoo Finance QuoteSummary",
+        as_of: new Date().toISOString(),
+        sector: ap.sector || null,
+        industry: ap.industry || null,
+        trailing_pe: rawNum(sd.trailingPE, 2),
+        forward_pe: rawNum(ks.forwardPE ?? sd.forwardPE, 2),
+        beta: rawNum(sd.beta ?? ks.beta ?? ks.beta3Year, 2),
+        market_cap: sd.marketCap?.raw ?? null,
+        total_assets: sd.totalAssets?.raw ?? null,
+        dividend_yield_pct: divRaw != null && Number.isFinite(Number(divRaw)) && Number(divRaw) > 0 ? Number((Number(divRaw) * 100).toFixed(2)) : null,
+        profit_margin_pct: rawPct(fd.profitMargins),
+        revenue_growth_pct: rawPct(fd.revenueGrowth),
+        roe_pct: rawPct(fd.returnOnEquity),
+        debt_to_equity: rawNum(fd.debtToEquity, 2),
+        target_mean_price: rawNum(fd.targetMeanPrice, 2),
+        target_high_price: rawNum(fd.targetHighPrice, 2),
+        target_low_price: rawNum(fd.targetLowPrice, 2),
+        analyst_count: fd.numberOfAnalystOpinions?.raw ?? null,
+        recommendation_key: fd.recommendationKey ? String(fd.recommendationKey).toUpperCase().replace(/_/g, " ") : null,
+        insiders_pct_held: rawPct(mh.insidersPercentHeld),
+        institutions_pct_held: rawPct(mh.institutionsPercentHeld),
+        institutions_count: mh.institutionsCount?.raw ?? null,
+        net_insider_6m: np?.netInfoCount?.raw != null ? {
+          buy_count: np.buyInfoCount?.raw ?? 0,
+          buy_shares: np.buyInfoShares?.raw ?? 0,
+          sell_count: np.sellInfoCount?.raw ?? 0,
+          sell_shares: np.sellInfoShares?.raw ?? 0,
+          net_shares: np.netInfoShares?.raw ?? 0,
+          total_insider_shares: np.totalInsiderShares?.raw ?? null,
+        } : null,
+        insider_transactions: (d.insiderTransactions?.transactions || []).slice(0, 40).map((t: any) => {
+          const insiderName = String(t.filerName || "Insider").trim();
+          const role = String(t.filerRelation || "Officer/Director").trim();
+          const txt = String(t.transactionText || "").trim();
+          const low = txt.toLowerCase();
+          const isIssuer = /\(issuer\)/i.test(insiderName) || /\bissuer\b/i.test(role);
+          const shares = Number(t.shares?.raw ?? 0);
+          const val = Number(t.value?.raw ?? 0);
+          const px = shares > 0 && val > 0 ? Number((val / shares).toFixed(2)) : 0;
+          const baseCode = low.includes("purchase") || low.includes("buy") ? "P" : low.includes("sale") || low.includes("sell") ? "S" : low.includes("award") || low.includes("grant") ? "A" : "M";
+          const code = isIssuer ? "I" : baseCode;
+          const tx_label = isIssuer
+            ? (baseCode === "P" ? "🏦 Corporate Buyback (Issuer)" : "🏦 Corporate Issuer Event")
+            : (FORM4_CODE_LABELS[code] || txt || "Disclosed Trade");
+          return {
+            insider: insiderName,
+            role,
+            code,
+            tx_label,
+            ad: code === "S" ? "D" : "A",
+            tx_date: t.startDate?.fmt || "",
+            file_date: t.startDate?.fmt || "",
+            shares,
+            price: px,
+            value_usd: val,
+            post_shares: null,
+            is_10b5_1: false,
+            text: txt,
+            ownership: t.ownership === "I" ? "Indirect" : "Direct",
+            source: /\.(TO|V|NE|CN)$/.test(normSym) ? "Yahoo Finance / SEDI (Canadian Disclosures)" : "Yahoo Finance / Disclosures",
+            sec_url: null,
+          };
+        }),
+      };
+      return setCached(ck, out);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** Fetch live Nasdaq analyst consensus target & ratings for US-listed tickers. */
+async function fetchNasdaqTargetConsensus(symbol: string, bypass = false) {
+  const normSym = normSymInput(symbol);
+  if (!normSym || /\.(TO|V|NE|CN)$/.test(normSym) || normSym.endsWith("-USD") || normSym.endsWith("=F") || normSym.startsWith("^") || normSym.endsWith("=X")) return null;
+  const ck = `nq_tgt:${normSym}`;
+  const hit = getCached(ck, 300_000, bypass);
+  if (hit !== null) return hit;
+  try {
+    const qSym = normSym.replace("-", ".");
+    const res = await fetch(`https://api.nasdaq.com/api/analyst/${encodeURIComponent(qSym)}/targetprice`, {
+      headers: NAS_UA,
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return setCached(ck, null);
+    const j: any = await res.json();
+    const ov = j?.data?.consensusOverview;
+    if (!ov || !ov.priceTarget) return setCached(ck, null);
+    return setCached(ck, {
+      source: "Nasdaq Analyst Consensus",
+      target_mean: Number(ov.priceTarget),
+      target_high: ov.highPriceTarget ? Number(ov.highPriceTarget) : null,
+      target_low: ov.lowPriceTarget ? Number(ov.lowPriceTarget) : null,
+      buy: Number(ov.buy || 0),
+      hold: Number(ov.hold || 0),
+      sell: Number(ov.sell || 0),
+    });
+  } catch {
+    return setCached(ck, null);
+  }
+}
+
+/** Fetch live Nasdaq insider transaction summary (3M/12M open-market counts) + recent rows. */
+async function fetchNasdaqInsiderSummary(symbol: string, bypass = false) {
+  const normSym = normSymInput(symbol);
+  if (!normSym || /\.(TO|V|NE|CN)$/.test(normSym) || normSym.endsWith("-USD") || normSym.endsWith("=F") || normSym.startsWith("^")) return null;
+  const ck = `nq_ins:${normSym}`;
+  const hit = getCached(ck, 300_000, bypass);
+  if (hit !== null) return hit;
+  try {
+    const qSym = normSym.replace("-", ".");
+    const res = await fetch(`https://api.nasdaq.com/api/company/${encodeURIComponent(qSym)}/insider-trades`, {
+      headers: NAS_UA,
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return setCached(ck, null);
+    const j: any = await res.json();
+    const data = j?.data;
+    if (!data) return setCached(ck, null);
+    const cntRows: any[] = data.numberOfTrades?.rows || [];
+    const shRows: any[] = data.numberOfSharesTraded?.rows || [];
+    const pickCnt = (label: string) => cntRows.find((r) => String(r.insiderTrade || "").toLowerCase().includes(label));
+    const pickSh = (label: string) => shRows.find((r) => String(r.insiderTrade || "").toLowerCase().includes(label));
+    const buyCnt = pickCnt("open market buy");
+    const sellCnt = pickCnt("sell");
+    const buySh = pickSh("bought");
+    const sellSh = pickSh("sold");
+    const tableRows: any[] = data.transactionTable?.table?.rows || [];
+    return setCached(ck, {
+      source: "Nasdaq Insider Trades",
+      buys_3m: Number(String(buyCnt?.months3 || "0").replace(/,/g, "")) || 0,
+      buys_12m: Number(String(buyCnt?.months12 || "0").replace(/,/g, "")) || 0,
+      sells_3m: Number(String(sellCnt?.months3 || "0").replace(/,/g, "")) || 0,
+      sells_12m: Number(String(sellCnt?.months12 || "0").replace(/,/g, "")) || 0,
+      shares_bought_3m: Number(String(buySh?.months3 || "0").replace(/,/g, "")) || 0,
+      shares_sold_3m: Number(String(sellSh?.months3 || "0").replace(/,/g, "")) || 0,
+      shares_bought_12m: Number(String(buySh?.months12 || "0").replace(/,/g, "")) || 0,
+      shares_sold_12m: Number(String(sellSh?.months12 || "0").replace(/,/g, "")) || 0,
+      rows: tableRows.slice(0, 30),
+    });
+  } catch {
+    return setCached(ck, null);
+  }
+}
+
+/** Load & cache the official SEC EDGAR company_tickers.json mapping (Ticker <-> 10-digit CIK). */
+async function fetchSecTickersMap(bypass = false): Promise<Map<string, { cik: string; title: string }>> {
+  const hit = getCached("sec_tickers_map_v1", 86_400_000, bypass);
+  if (hit) return hit;
+  const map = new Map<string, { cik: string; title: string }>();
+  try {
+    const res = await fetch("https://www.sec.gov/files/company_tickers.json", { headers: SEC_UA, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return map;
+    const j: any = await res.json();
+    for (const v of Object.values(j) as any[]) {
+      const tk = String(v?.ticker || "").trim().toUpperCase();
+      const cik = String(v?.cik_str || "").padStart(10, "0");
+      const title = String(v?.title || "").trim();
+      if (!tk || !cik) continue;
+      map.set(tk, { cik, title });
+      if (tk.includes("-")) map.set(tk.replace("-", "."), { cik, title });
+      if (tk.includes(".")) map.set(tk.replace(".", "-"), { cik, title });
+    }
+    return setCached("sec_tickers_map_v1", map);
+  } catch {
+    return map;
+  }
+}
+
+const FORM4_CODE_LABELS: Record<string, string> = {
+  P: "Open-Market Buy",
+  S: "Open-Market Sale",
+  A: "Grant / Stock Award",
+  M: "Option Exercise",
+  F: "Tax Withholding",
+  G: "Gift Transfer",
+  C: "Derivative Conversion",
+  D: "Disposition to Issuer",
+  J: "Other Acquisition/Disp.",
+};
+
+/** Parse an official SEC EDGAR Form 4 XML document into structured insider transactions. */
+function parseForm4Xml(xml: string, fileDate: string, xmlUrl: string, htmlUrl: string) {
+  const symbol = cleanHtmlEntities(xmlTag(xml, "issuerTradingSymbol")).toUpperCase();
+  const issuerName = cleanHtmlEntities(xmlTag(xml, "issuerName"));
+  const issuerCik = xmlTag(xml, "issuerCik").replace(/^0+/, "");
+  const periodOfReport = xmlTag(xml, "periodOfReport") || fileDate;
+  const aff10b5One = xmlTag(xml, "aff10b5One") === "1" || /true/i.test(xmlTag(xml, "aff10b5One"));
+  const footnotes = cleanHtmlEntities(xmlTag(xml, "footnotes"));
+  const is10b5 = aff10b5One || /10b5-1/i.test(footnotes);
+
+  const owners = xmlAll(xml, "reportingOwner");
+  const ownerNames = owners.map((o) => cleanHtmlEntities(xmlTag(o, "rptOwnerName"))).filter(Boolean);
+  const o0 = owners[0] || "";
+  const isDir = xmlTag(o0, "isDirector") === "1" || /true/i.test(xmlTag(o0, "isDirector"));
+  const isOff = xmlTag(o0, "isOfficer") === "1" || /true/i.test(xmlTag(o0, "isOfficer"));
+  const is10p = xmlTag(o0, "isTenPercentOwner") === "1" || /true/i.test(xmlTag(o0, "isTenPercentOwner"));
+  const officerTitle = cleanHtmlEntities(xmlTag(o0, "officerTitle"));
+  const role = officerTitle && officerTitle.toLowerCase() !== "see remarks"
+    ? officerTitle
+    : (isDir && is10p ? "Director & 10% Owner" : isDir ? "Director" : is10p ? "10% Owner" : isOff ? "Officer" : "Insider");
+
+  const txns: any[] = [];
+  for (const tx of xmlAll(xml, "nonDerivativeTransaction")) {
+    const code = cleanHtmlEntities(xmlTag(xmlTag(tx, "transactionCoding"), "transactionCode")).toUpperCase();
+    if (!code) continue;
+    const txDate = xmlVal(tx, "transactionDate") || periodOfReport || fileDate;
+    const shares = Number(xmlVal(tx, "transactionShares") || 0);
+    const price = Number(xmlVal(tx, "transactionPricePerShare") || 0);
+    const ad = xmlVal(tx, "transactionAcquiredDisposedCode").toUpperCase();
+    const postShares = Number(xmlVal(tx, "sharesOwnedFollowingTransaction") || 0);
+    const ownership = xmlVal(tx, "directOrIndirectOwnership").toUpperCase() === "I" ? "Indirect" : "Direct";
+    const valueUsd = shares > 0 && price > 0 ? Number((shares * price).toFixed(2)) : 0;
+    txns.push({
+      symbol,
+      issuer_name: issuerName,
+      issuer_cik: issuerCik,
+      insider: ownerNames.join(", ") || "Insider",
+      role,
+      code,
+      tx_label: FORM4_CODE_LABELS[code] || `Form 4 Code ${code}`,
+      ad,
+      tx_date: txDate,
+      file_date: fileDate,
+      shares: Math.round(shares * 100) / 100,
+      price: price > 0 ? Number(price.toFixed(price < 2 ? 4 : 2)) : 0,
+      value_usd: valueUsd,
+      post_shares: Math.round(postShares),
+      ownership,
+      is_10b5_1: is10b5,
+      source: "SEC EDGAR Form 4",
+      sec_url: htmlUrl || xmlUrl,
+      xml_url: xmlUrl,
+    });
+  }
+  return txns;
+}
+
+/** Fetch up to N recent official SEC EDGAR Form 4 filings for a US-listed symbol. */
+async function fetchSecInsidersForSymbol(symbol: string, maxFilings = 12, bypass = false) {
+  const normSym = normSymInput(symbol);
+  if (!normSym || /\.(TO|V|NE|CN)$/.test(normSym) || normSym.endsWith("-USD") || normSym.endsWith("=F") || normSym.startsWith("^")) return null;
+  const ck = `sec_f4_sym:${normSym}:${maxFilings}`;
+  const hit = getCached(ck, 300_000, bypass);
+  if (hit !== null) return hit;
+
+  try {
+    const tMap = await fetchSecTickersMap(bypass);
+    const info = tMap.get(normSym) || tMap.get(normSym.replace("-", "."));
+    if (!info) return setCached(ck, null);
+
+    const subRes = await fetch(`https://data.sec.gov/submissions/CIK${info.cik}.json`, { headers: SEC_UA, signal: AbortSignal.timeout(7000) });
+    if (!subRes.ok) return setCached(ck, null);
+    const sub: any = await subRes.json();
+    const rec = sub?.filings?.recent;
+    const forms: string[] = rec?.form || [];
+    const indices: number[] = [];
+    for (let i = 0; i < forms.length && indices.length < maxFilings; i++) {
+      if (forms[i] === "4" || forms[i] === "4/A") indices.push(i);
+    }
+    const cikNum = Number(info.cik);
+    const txns: any[] = [];
+    for (let i = 0; i < indices.length; i += 4) {
+      const batch = indices.slice(i, i + 4);
+      const res = await Promise.all(batch.map(async (idx) => {
+        try {
+          const accRaw = String(rec.accessionNumber[idx] || "");
+          const acc = accRaw.replace(/-/g, "");
+          const pDoc = String(rec.primaryDocument[idx] || "");
+          const rawXmlDoc = pDoc.replace(/^xsl[^/]+\//, "");
+          if (!acc || !rawXmlDoc.toLowerCase().endsWith(".xml")) return [];
+          const xmlUrl = `https://www.sec.gov/Archives/edgar/data/${cikNum}/${acc}/${rawXmlDoc}`;
+          const htmlUrl = pDoc.includes("/")
+            ? `https://www.sec.gov/Archives/edgar/data/${cikNum}/${acc}/${pDoc}`
+            : `https://www.sec.gov/Archives/edgar/data/${cikNum}/${acc}/${accRaw}-index.htm`;
+          const xr = await fetch(xmlUrl, { headers: SEC_UA, signal: AbortSignal.timeout(5500) });
+          if (!xr.ok) return [];
+          return parseForm4Xml(await xr.text(), String(rec.filingDate[idx] || ""), xmlUrl, htmlUrl);
+        } catch {
+          return [];
+        }
+      }));
+      for (const arr of res) txns.push(...arr);
+    }
+    txns.sort((a, b) => (b.tx_date || b.file_date).localeCompare(a.tx_date || a.file_date) || b.value_usd - a.value_usd);
+    return setCached(ck, {
+      symbol: normSym,
+      cik: info.cik,
+      entity_name: sub?.name || info.title || normSym,
+      filings_checked: indices.length,
+      sec_submissions_url: `https://www.sec.gov/edgar/browse/?CIK=${info.cik}`,
+      transactions: txns,
+    });
+  } catch {
+    return setCached(ck, null);
+  }
+}
+
+/** Batch-resolve 13F CUSIP/CINS codes to public stock/ETF tickers via OpenFIGI + Yahoo Search fallback. */
+async function resolveCusipsToTickers(entries: { cusip: string; name: string }[]): Promise<Map<string, { ticker: string | null; name: string; securityType: string }>> {
+  const missing = entries.filter((e) => e.cusip && !CUSIP_CACHE.has(e.cusip));
+  for (let i = 0; i < missing.length; i += 10) {
+    const chunk = missing.slice(i, i + 10);
+    try {
+      const jobs = chunk.map((e) => ({
+        idType: /^[A-Z]/.test(e.cusip) ? "ID_CINS" : "ID_CUSIP",
+        idValue: e.cusip,
+        exchCode: "US",
+      }));
+      const res = await fetch("https://api.openfigi.com/v3/mapping", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(jobs),
+        signal: AbortSignal.timeout(7000),
+      });
+      if (res.ok) {
+        const arr: any[] = await res.json();
+        chunk.forEach((e, idx) => {
+          const data: any[] = arr[idx]?.data || [];
+          const pref = data.find((x) => x.securityType === "Common Stock" || x.securityType === "ETP" || x.securityType === "ADR" || x.securityType === "REIT") || data[0];
+          if (pref?.ticker) {
+            CUSIP_CACHE.set(e.cusip, {
+              ticker: String(pref.ticker).toUpperCase().replace("/", "-"),
+              name: String(pref.name || e.name).trim(),
+              securityType: String(pref.securityType || "Equity"),
+            });
+          }
+        });
+      }
+    } catch {}
+  }
+
+  // Fallback via Yahoo Finance search for any unresolved international/CINS CUSIPs
+  const stillMissing = entries.filter((e) => e.cusip && !CUSIP_CACHE.has(e.cusip)).slice(0, 10);
+  if (stillMissing.length) {
+    await Promise.all(stillMissing.map(async (e) => {
+      try {
+        const q = e.name.replace(/\b(INC|CORP|CO|LTD|PLC|HLDGS|HLDNGS|COM|NEW|CL [AB])\b\.?/gi, "").trim();
+        const r = await fetch(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=3&newsCount=0`, {
+          headers: { "User-Agent": "Mozilla/5.0" },
+          signal: AbortSignal.timeout(4000),
+        });
+        const j: any = r.ok ? await r.json() : null;
+        const eq = (j?.quotes || []).find((x: any) => x.quoteType === "EQUITY" || x.quoteType === "ETF");
+        CUSIP_CACHE.set(e.cusip, {
+          ticker: eq?.symbol ? String(eq.symbol).toUpperCase() : null,
+          name: cleanHtmlEntities(e.name),
+          securityType: eq?.quoteType || "Unlisted / Foreign",
+        });
+      } catch {
+        CUSIP_CACHE.set(e.cusip, { ticker: null, name: cleanHtmlEntities(e.name), securityType: "Unlisted" });
+      }
+    }));
+  }
+
+  for (const e of entries) {
+    if (e.cusip && !CUSIP_CACHE.has(e.cusip)) {
+      CUSIP_CACHE.set(e.cusip, { ticker: null, name: cleanHtmlEntities(e.name), securityType: "Unlisted / Foreign" });
+    }
+  }
+  return CUSIP_CACHE;
 }
 
 function formatAge(tsMs: number): string {
@@ -1257,20 +1721,24 @@ async function handleMacro(bypass = false) {
   return setCached("macro_overview_stocks_crypto_v4", { updated_at: new Date().toISOString(), fx, assets, ratios, upcoming_events: getUpcomingMacroEvents() });
 }
 
-async function handleAnalyze(symbol: string, period: string, bypass = false, withOptions = true) {
+async function handleAnalyze(symbol: string, period: string, bypass = false, withOptions = true, withInsider = false) {
   symbol = normSymInput(symbol);
-  const ck = `analyze_v5:${symbol}:${period}:${withOptions ? "o" : "s"}`;
+  const ck = `analyze_v6:${symbol}:${period}:${withOptions ? "o" : "s"}:${withInsider ? "i" : "n"}`;
   const hit = getCached(ck, 20_000, bypass);
   if (hit) return hit;
 
   const pMap: Record<string, number> = { "1mo": 22, "3mo": 66, "6mo": 126, ytd: 180, "1y": 252, "2y": 504 };
-  const [raw, tick, newsSummary, macroRegime, optionsSummary, earningsInfo] = await Promise.all([
+  const [raw, tick, newsSummary, macroRegime, optionsSummary, earningsInfo, yq, nqTgt, secIns, nqIns] = await Promise.all([
     fetchYahooHistory(symbol, period === "2y" ? "5y" : "2y", bypass),
     fetchRealtimeTick(symbol, bypass).catch(() => null),
     handleNews(symbol, bypass).catch(() => null),
     fetchMacroRegime(bypass),
     withOptions ? handleOptions(symbol, bypass).catch(() => null) : Promise.resolve(getCached(`opts:${symbol}`, 180_000, false)),
     fetchEarningsInfo(symbol, bypass).catch(() => null),
+    fetchYahooQuoteSummary(symbol, bypass).catch(() => null),
+    fetchNasdaqTargetConsensus(symbol, bypass).catch(() => null),
+    withInsider ? fetchSecInsidersForSymbol(symbol, 10, bypass).catch(() => null) : Promise.resolve(null),
+    withInsider ? fetchNasdaqInsiderSummary(symbol, bypass).catch(() => null) : Promise.resolve(null),
   ]);
 
   const all = computeTechnicals(raw);
@@ -1310,29 +1778,50 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   const isFuture = symbol.endsWith("=F") || symbol.startsWith("^");
   const nativeCurrency = isPointFuture ? "PTS" : (tick?.currency === "CAD" || symbol.endsWith(".TO") || symbol.endsWith(".V") || symbol.endsWith(".NE") || symbol === "CAD=X" ? "CAD" : "USD");
 
-  const dynGrowthTarget = Number((price * (1 + Math.min(0.28, (dbF.cagr_5y || 15) / 100 + 0.04))).toFixed(dec));
+  // Compute realized 2Y historical compound growth from chart bars when available
+  const yrsSpan = Math.max(0.5, all.length / 252);
+  const realizedCagr = all[0]?.close > 0 && price > all[0].close * 0.2
+    ? Number(Math.max(4, Math.min(26, (Math.pow(price / all[0].close, 1 / yrsSpan) - 1) * 100)).toFixed(1))
+    : null;
+  const liveStreetTarget = nqTgt?.target_mean || yq?.target_mean_price || null;
+  const targetSource = dbF.is_preservation_bond
+    ? "Bond Yield Projection"
+    : nqTgt?.target_mean
+      ? "Nasdaq Wall St. Consensus"
+      : yq?.target_mean_price
+        ? "Yahoo Finance Analyst Consensus"
+        : newsSummary?.latest_street_pt
+          ? "Live Analyst Wire"
+          : "52W / Historical Trend Estimate";
+
+  const dynGrowthTarget = Number((price * (1 + Math.min(0.24, ((realizedCagr ?? dbF.cagr_5y ?? 14) / 100) + 0.03))).toFixed(dec));
   let effTarget = dbF.is_preservation_bond
     ? Number((price * (1 + (dbF.max_1y_upside_pct ?? 2.0) / 100)).toFixed(dec))
     : dbF.is_preservation_asset
       ? Math.max(Number((high_52w * 1.04).toFixed(dec)), Number((price * (1 + (dbF.max_1y_upside_pct ?? 10) / 100)).toFixed(dec)))
-      : dbF.target_mean_price
-        ? Math.max(dbF.target_mean_price, Number((price * 1.12).toFixed(dec)))
+      : liveStreetTarget
+        ? Number(liveStreetTarget.toFixed(dec))
         : Math.max(Number((high_52w * 1.05).toFixed(dec)), dynGrowthTarget);
   if (!dbF.is_preservation_bond && newsSummary?.latest_street_pt && newsSummary.latest_street_pt > price * 0.5 && newsSummary.latest_street_pt < price * 3.5) {
-    effTarget = Number(((effTarget * 0.5) + (newsSummary.latest_street_pt * 0.5)).toFixed(dec));
+    effTarget = liveStreetTarget
+      ? Number(((effTarget * 0.75) + (newsSummary.latest_street_pt * 0.25)).toFixed(dec))
+      : Number(newsSummary.latest_street_pt.toFixed(dec));
   }
 
   const divInfo = !isCrypto && !isFuture ? getCached(`div:${symbol}`, 180_000, false) : null;
-  const liveDivYield = !isCrypto && !isFuture && divInfo?.annual_div > 0 && price > 0
-    ? Number(((divInfo.annual_div / price) * 100).toFixed(2))
+  const liveDivYield = !isCrypto && !isFuture
+    ? (divInfo?.annual_div > 0 && price > 0 ? Number(((divInfo.annual_div / price) * 100).toFixed(2)) : (yq?.dividend_yield_pct ?? null))
     : (dbF.dividend_yield_pct ?? null);
 
   const fundamentals = {
     name: displayName, symbol,
     quote_type: isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : symbol === "CAD=X" ? "FX" : "EQUITY",
-    sector: dbF.sector || (isCrypto ? "Cryptocurrency" : isFuture ? "Global Futures / Index" : nativeCurrency === "CAD" ? "Canadian Stocks (TSX)" : "US Stocks"),
-    industry: dbF.industry || (nativeCurrency === "CAD" ? "TSX Blue-Chip" : "Global Markets"),
-    trailing_pe: dbF.trailing_pe ?? null, forward_pe: dbF.forward_pe ?? null,
+    sector: yq?.sector || dbF.sector || (isCrypto ? "Cryptocurrency" : isFuture ? "Global Futures / Index" : nativeCurrency === "CAD" ? "Canadian Stocks (TSX)" : "US Stocks"),
+    industry: yq?.industry || dbF.industry || (nativeCurrency === "CAD" ? "TSX Blue-Chip" : "Global Markets"),
+    trailing_pe: yq?.trailing_pe ?? null,
+    forward_pe: yq?.forward_pe ?? null,
+    beta: yq?.beta ?? dbF.beta ?? null,
+    market_cap: yq?.market_cap ?? null,
     dividend_yield_pct: liveDivYield,
     dividend_annual: divInfo?.annual_div ?? null,
     dividend_freq: divInfo?.freq_label ?? null,
@@ -1340,12 +1829,20 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     dividend_last_amt: divInfo?.last_amt ?? null,
     dividend_growth_1y_pct: divInfo?.growth_1y_pct ?? null,
     dividend_streak: dbF.div_streak ?? null,
-    cagr_5y: dbF.cagr_5y ?? 16.0,
-    moat_rating: dbF.moat_rating ?? (isCrypto ? "Digital Network" : isFuture ? "Futures Contract" : "Established Business"),
+    cagr_5y: realizedCagr ?? dbF.cagr_5y ?? 14.0,
+    moat_rating: dbF.moat_rating ?? (yq?.industry ? `${yq.sector || "Sector"} • ${yq.industry}` : (isCrypto ? "Digital Network" : isFuture ? "Futures Contract" : "Public Equity")),
     when_to_sell_rule: dbF.when_to_sell_rule ?? "Hold 3–5+ years and buy slowly on dips when RSI drops under 35.",
-    profit_margin_pct: dbF.profit_margin_pct ?? null, revenue_growth_pct: dbF.revenue_growth_pct ?? null,
-    roe_pct: dbF.roe_pct ?? null, debt_to_equity: dbF.debt_to_equity ?? null,
+    profit_margin_pct: yq?.profit_margin_pct ?? null,
+    revenue_growth_pct: yq?.revenue_growth_pct ?? null,
+    roe_pct: yq?.roe_pct ?? null,
+    debt_to_equity: yq?.debt_to_equity ?? null,
     target_mean_price: effTarget,
+    target_low_price: nqTgt?.target_low ?? yq?.target_low_price ?? null,
+    target_high_price: nqTgt?.target_high ?? yq?.target_high_price ?? null,
+    analyst_count: yq?.analyst_count ?? (nqTgt ? nqTgt.buy + nqTgt.hold + nqTgt.sell : null),
+    analyst_consensus: nqTgt ? `${nqTgt.buy} Buy / ${nqTgt.hold} Hold / ${nqTgt.sell} Sell` : (yq?.recommendation_key || null),
+    target_source: targetSource,
+    fundamentals_source: yq ? "Yahoo Finance Live QuoteSummary" : "Chart Technicals & Dividend Events",
     recommendation: "DYNAMIC",
   };
 
@@ -1405,6 +1902,16 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     trade_plan.plain_summary = `📅 Earnings Report ${earningsInfo.date_label} (${whenTxt}${earningsInfo.eps_forecast != null ? `, Profit Est $${earningsInfo.eps_forecast}/sh` : ""}) — stocks often swing big around earnings day. ${trade_plan.plain_summary}`;
   }
 
+  const verified_sources: { name: string; detail: string; url?: string }[] = [
+    { name: "Yahoo Finance Live Chart & FX", detail: `Live quote & technicals (${tick?.quoteTimeIso?.slice(0, 16).replace("T", " ") || "real-time"})` },
+  ];
+  if (yq) verified_sources.push({ name: "Yahoo Finance QuoteSummary", detail: "Live P/E, margins, ROE, Beta, analyst target & ownership" });
+  if (nqTgt) verified_sources.push({ name: "Nasdaq Analyst Consensus", detail: `$${nqTgt.target_mean} avg target (${nqTgt.buy} Buy / ${nqTgt.hold} Hold / ${nqTgt.sell} Sell)` });
+  if (earningsInfo) verified_sources.push({ name: "Nasdaq Earnings Calendar", detail: `${earningsInfo.date_label}` });
+  if (optionsSummary?.available) verified_sources.push({ name: optionsSummary.source || "CBOE Options Chain", detail: `${optionsSummary.contracts_count || 0} live contracts` });
+  if (secIns) verified_sources.push({ name: "SEC EDGAR Form 4", detail: `${secIns.transactions.length} legal insider transactions`, url: secIns.sec_submissions_url });
+  else if (nqIns) verified_sources.push({ name: "Nasdaq Insider Trades", detail: `${nqIns.buys_12m} buys / ${nqIns.sells_12m} sells (12M)` });
+
   return setCached(ck, {
     symbol, period, native_currency: nativeCurrency, fx: macroRegime.fx,
     price, reg_price: tick?.regPrice ?? latest.close, ext_price: tick?.extPrice ?? null,
@@ -1422,6 +1929,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       latest_rating_note: newsSummary.latest_rating_note, top_headline: newsSummary.top_headline,
     } : null,
     live_options_summary: optionsSummary?.available ? {
+      source: optionsSummary.source || "CBOE Live Options Chain",
       verdict: optionsSummary.verdict, tone: optionsSummary.tone,
       oi_winner: optionsSummary.oi_winner, vol_winner: optionsSummary.vol_winner,
       call_vol_pct: optionsSummary.call_vol_pct, put_vol_pct: optionsSummary.put_vol_pct,
@@ -1430,6 +1938,21 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       top_call_strikes: optionsSummary.top_call_strikes || [],
       top_put_strikes: optionsSummary.top_put_strikes || [],
     } : null,
+    ownership: yq ? {
+      insiders_pct_held: yq.insiders_pct_held,
+      institutions_pct_held: yq.institutions_pct_held,
+      institutions_count: yq.institutions_count,
+      net_insider_6m: yq.net_insider_6m,
+    } : null,
+    insider_summary: secIns || nqIns || yq?.insider_transactions?.length ? {
+      sec_url: secIns?.sec_submissions_url || null,
+      buys_3m: nqIns?.buys_3m ?? (secIns ? secIns.transactions.filter((x: any) => x.code === "P").length : (yq?.net_insider_6m?.buy_count ?? 0)),
+      sells_3m: nqIns?.sells_3m ?? (secIns ? secIns.transactions.filter((x: any) => x.code === "S").length : (yq?.net_insider_6m?.sell_count ?? 0)),
+      buys_12m: nqIns?.buys_12m ?? yq?.net_insider_6m?.buy_count ?? null,
+      sells_12m: nqIns?.sells_12m ?? yq?.net_insider_6m?.sell_count ?? null,
+      recent: (secIns?.transactions || yq?.insider_transactions || []).slice(0, 6),
+    } : null,
+    verified_sources,
     earnings_info: earningsInfo || null,
     macro_regime: { riskTone: macroRegime.riskTone, esChg: macroRegime.esChg, vix: macroRegime.vix },
     trade_plan, fundamentals,
@@ -1499,9 +2022,13 @@ async function scanSymbols(syms: string[], bypass = false) {
         div_streak: d.fundamentals.dividend_streak || f.div_streak || null,
         div_last_date: d.fundamentals.dividend_last_date || null,
         div_growth_1y: d.fundamentals.dividend_growth_1y_pct ?? null,
-        cagr_5y: cagr, forward_pe: f.forward_pe || "—",
-        beta: f.beta ?? 1.0,
-        revenue_growth_pct: f.revenue_growth_pct ?? 10.0,
+        cagr_5y: d.fundamentals.cagr_5y || cagr,
+        forward_pe: d.fundamentals.forward_pe ?? d.fundamentals.trailing_pe ?? "—",
+        trailing_pe: d.fundamentals.trailing_pe ?? null,
+        beta: d.fundamentals.beta ?? f.beta ?? 1.0,
+        revenue_growth_pct: d.fundamentals.revenue_growth_pct ?? f.revenue_growth_pct ?? 10.0,
+        profit_margin_pct: d.fundamentals.profit_margin_pct ?? null,
+        roe_pct: d.fundamentals.roe_pct ?? null,
         ann_volatility_pct: d.ann_volatility_pct ?? null,
         max_drawdown_pct: d.max_drawdown_pct ?? null,
         when_to_sell_rule: f.when_to_sell_rule || "Hold 3–5+ years and buy dips.",
@@ -1572,7 +2099,7 @@ async function handleDailyBriefing(bypass = false) {
     { sector: "US Market Futures (Early View)", tickers: "ES=F • NQ=F • YM=F", flow_status: futures.tone, day_change_pct: futures.equity_avg_pct, plain_english: `S&P Futures at ${es.price.toLocaleString()} (${es.change_pct >= 0 ? "+" : ""}${es.change_pct}%), Nasdaq Futures ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}%. Fear Meter (VIX) at ${vix.price} (under 20 is calm).` },
     { sector: "Crypto Market (24/7)", tickers: "BTC-USD • ETH-USD • SOL-USD", flow_status: btc.change_pct >= 0 ? "⚡ BUYERS ACTIVE" : "📉 PULLBACK / SWING", day_change_pct: Number(((btc.change_pct + eth.change_pct) / 2).toFixed(2)), plain_english: `Live Bitcoin $${btc.price.toLocaleString()} (${btc.change_pct >= 0 ? "+" : ""}${btc.change_pct}%), Ethereum $${eth.price.toLocaleString()}.` },
     { sector: "Gold (Inflation Safety)", tickers: "GC=F • SI=F • NEM • AEM", flow_status: gold.change_pct >= 0 ? "🪙 BUYERS WANT SAFETY" : "⚖️ HOLDING STEADY", day_change_pct: Number((gold.change_pct || 0).toFixed(2)), plain_english: `Gold trading live at $${gold.price.toLocaleString()}/oz (${gold.change_pct >= 0 ? "+" : ""}${gold.change_pct}%). Gold tends to hold value during worries.` },
-    { sector: "US / Canadian Dollar & Oil", tickers: "CAD=X • CL=F • RY.TO • ENB.TO", flow_status: `🇨🇦 USD/CAD ${fx.usd_cad}`, day_change_pct: Number((fx.chg_pct || 0).toFixed(2)), plain_english: `$1 US costs CA$${fx.usd_cad} Canadian (${fx.chg_pct >= 0 ? "+" : ""}${fx.chg_pct}%). Oil at $${wti.price}/bbl.` },
+    { sector: "US / Canadian Dollar & Oil", tickers: "CAD=X • CL=F • RY.TO • ENB.TO", flow_status: `🇨🇦 USD/CAD ${fx.usd_cad}`, day_change_pct: Number((fx.chg_pct || 0).toFixed(2)), plain_english: `1 USD = ${fx.usd_cad} CAD (${fx.chg_pct >= 0 ? "+" : ""}${fx.chg_pct}%). WTI Oil at $${wti.price}/bbl.` },
   ];
 
   const liveEventCards = (wire.articles || []).slice(0, 6).map((a: any) => ({
@@ -1599,7 +2126,7 @@ async function handleDailyBriefing(bypass = false) {
     breaking_wire: wire.articles || [],
     what_is_happening: {
       headline: wire.top_headline?.title || "Live Market, Dividend, Futures & News Feed",
-      plain_english_overview: `Right now: S&P Futures ${es.change_pct >= 0 ? "+" : ""}${es.change_pct}% | Nasdaq ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}% | Gold $${gold.price.toLocaleString()} | Bitcoin $${btc.price.toLocaleString()} | $1 USD = CA$${fx.usd_cad}`,
+      plain_english_overview: `Right now: S&P Futures ${es.change_pct >= 0 ? "+" : ""}${es.change_pct}% | Nasdaq ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}% | Gold $${gold.price.toLocaleString()} | Bitcoin $${btc.price.toLocaleString()} | 1 USD = ${fx.usd_cad} CAD`,
     },
     upcoming_events: getUpcomingMacroEvents(),
     top_5_must_buys, top_5_canadian, top_5_dividends, top_5_crypto, wait_or_watch_list, sector_money_flow,
@@ -1614,7 +2141,7 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
       .split(",")
       .map((s) => normSymInput(s))
       .filter(Boolean)
-  )).slice(0, 32);
+  )).slice(0, 50);
   const [fx, rows] = await Promise.all([
     fetchFxRate(bypass),
     Promise.all(syms.map(async (sym) => {
@@ -1626,7 +2153,7 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
         const hasCatalyst = Boolean(nSum?.has_leadership_event || nSum?.has_downgrade || nSum?.has_upgrade || (nSum?.bearish_pct || 0) >= 35);
         return {
           symbol: d.symbol,
-          name: f.name || d.fundamentals?.name || sym,
+          name: d.fundamentals?.name || f.name || sym,
           native_currency: d.native_currency,
           price: d.price,
           change_pct: d.change_pct,
@@ -1634,7 +2161,7 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
           support_20d: d.support_20d,
           target: d.trade_plan?.take_profit_1,
           stop_loss: d.trade_plan?.stop_loss,
-          sector: f.sector || d.fundamentals?.sector || "Global Markets",
+          sector: d.fundamentals?.sector || f.sector || "Global Markets",
           div_yield: d.fundamentals?.dividend_yield_pct ?? f.dividend_yield_pct ?? 0,
           action: d.trade_plan?.action,
           earnings_info: d.earnings_info || null,
@@ -2154,7 +2681,10 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
   const r2 = (n: number) => Math.round(n * 100) / 100;
 
   try {
-    const row: any = await fetchYahooChartRaw(sym, "2y", "1d", true);
+    const [row, yq]: any[] = await Promise.all([
+      fetchYahooChartRaw(sym, "2y", "1d", true),
+      fetchYahooQuoteSummary(sym, bypass).catch(() => null),
+    ]);
     const m = row?.meta, q = row?.indicators?.quote?.[0];
     const num = (a: any[]) => (a || []).filter((v) => typeof v === "number" && isFinite(v));
     const cl = num(q?.close), hi = num(q?.high), lo = num(q?.low);
@@ -2189,13 +2719,16 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
     const yrsSpan = Math.max(0.5, cl.length / 252);
     const histTotalMultiple = pxStart > 0 ? px / pxStart : 1;
     const histCagrPct = histTotalMultiple > 0 ? r2((Math.pow(histTotalMultiple, 1 / yrsSpan) - 1) * 100) : seed.baseCagr;
+    const dSum = Object.values(row?.events?.dividends || {}).filter((d: any) => d?.amount > 0 && d.date >= Date.now() / 1000 - 31968000).reduce((s: number, d: any) => s + Number(d.amount || 0), 0);
+    const liveDivY = px > 0 && dSum > 0 ? r2((dSum / px) * 100) : (yq?.dividend_yield_pct ?? 0);
 
-    const fund = FUNDAMENTALS_DB[sym] || {};
+    const liveRevG = yq?.revenue_growth_pct != null ? Math.max(0, Math.min(80, yq.revenue_growth_pct)) : null;
+    const growthAnchor = liveRevG != null ? (seed.baseCagr * 0.55 + liveRevG * 0.45) : seed.baseCagr;
     const blendedCagr = Math.max(
       seed.tier === "100X" ? 38 : seed.tier === "3X" ? 26 : 16,
       Math.min(
         seed.tier === "100X" ? 68 : seed.tier === "3X" ? 48 : 34,
-        Math.round(seed.baseCagr * 0.65 + Math.max(0, Math.min(80, histCagrPct)) * 0.35)
+        Math.round(growthAnchor * 0.65 + Math.max(0, Math.min(80, histCagrPct)) * 0.35)
       )
     );
 
@@ -2254,7 +2787,11 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
       conviction_score: mbScore,
       signal,
       risk_level: riskLevel,
-      div_yield: Number(fund.dividend_yield_pct || 0),
+      div_yield: Number(liveDivY || 0),
+      revenue_growth_pct: yq?.revenue_growth_pct ?? null,
+      analyst_target: yq?.target_mean_price ?? null,
+      verified_source: yq ? "Yahoo Finance Chart & QuoteSummary" : "Yahoo Finance 2Y Chart",
+      scenario_note: "Hypothetical compound scenario (2Y chart CAGR + growth model), not guaranteed",
       targets: {
         price_2x: fmtTarget(2),
         years_2x: calcYrs(2, blendedCagr),
@@ -3022,4 +3559,525 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
   };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate };
+const GURU_MANAGERS = [
+  { id: "buffett", name: "Warren Buffett", fund: "Berkshire Hathaway Inc.", cik: "0001067983", style: "MOAT", styleBadge: "Wide-Moat Value & Blue-Chip Compounders", philosophy: "Buy durable competitive moats with strong cash flow and pricing power, and hold across multi-decade market cycles.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001067983" },
+  { id: "ackman", name: "Bill Ackman", fund: "Pershing Square Inc.", cik: "0002026053", style: "GROWTH", styleBadge: "Concentrated Free-Cash-Flow Compounders", philosophy: "Concentrate capital in 8–12 simple, predictable, free-cash-flow generative market leaders with high barriers to entry.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0002026053" },
+  { id: "druckenmiller", name: "Stanley Druckenmiller", fund: "Duquesne Family Office LLC", cik: "0001536411", style: "GROWTH", styleBadge: "Secular Inflections, Biotech & AI Tech", philosophy: "Identify multi-quarter macro and technology inflection points early, concentrate into winners, and rotate decisively.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001536411" },
+  { id: "lilu", name: "Li Lu", fund: "Himalaya Capital Management LLC", cik: "0001709323", style: "MOAT", styleBadge: "Ultra-Concentrated Value Monopolies", philosophy: "Wait patiently for rare mispricings in dominant global businesses, then hold a concentrated 6–10 stock portfolio.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001709323" },
+  { id: "gerstner", name: "Brad Gerstner", fund: "Altimeter Capital Management, LP", cik: "0001541617", style: "GROWTH", styleBadge: "AI Compute, Software & Digital Platforms", philosophy: "Back category-defining cloud software, AI infrastructure, and digital consumer franchises with expanding operating leverage.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001541617" },
+  { id: "akre", name: "Chuck Akre", fund: "Akre Capital Management LLC", cik: "0001112520", style: "MOAT", styleBadge: "Three-Legged Stool High-ROE Compounders", philosophy: "Focus on extraordinary businesses earning high returns on capital with long reinvestment runways and trustworthy leadership.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001112520" },
+  { id: "smith", name: "Terry Smith", fund: "Fundsmith LLP", cik: "0001569205", style: "MOAT", styleBadge: "High-ROCE Global Quality Compounders", philosophy: "Buy resilient global businesses earning high cash returns on capital, don't overpay, and minimize portfolio turnover.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001569205" },
+  { id: "dalio", name: "Bridgewater Associates", fund: "Bridgewater Associates, LP (Ray Dalio Founded)", cik: "0001350694", style: "MACRO", styleBadge: "All-Weather Diversified Global Equities", philosophy: "Spread risk across broad equity indices, technology leaders, healthcare, and inflation hedges rather than betting on one outcome.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001350694" },
+  { id: "tepper", name: "David Tepper", fund: "Appaloosa LP", cik: "0001656456", style: "MACRO", styleBadge: "Catalyst Macro, Memory & Tech Contrarian", philosophy: "Combine top-down liquidity analysis with high-conviction positions in cyclical AI hardware, semiconductors, and global tech.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001656456" },
+  { id: "klarman", name: "Seth Klarman", fund: "Baupost Group LLC", cik: "0001061768", style: "MOAT", styleBadge: "Margin-of-Safety Value Investing", philosophy: "Protect downside first by buying cash-generative businesses and special situations well below conservative intrinsic value.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001061768" },
+  { id: "cpp", name: "CPP Investments", fund: "Canada Pension Plan Investment Board", cik: "0001283718", style: "MACRO", styleBadge: "Canadian National Pension 13F Equities", philosophy: "Canada's national pension manager investing globally across institutional core technology, financials, healthcare, and real assets.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001283718" },
+  { id: "burry", name: "Michael Burry", fund: "Scion Asset Management, LLC", cik: "0001649339", style: "MACRO", styleBadge: "Deep-Value Contrarian (Archived Last 13F)", philosophy: "Buy out-of-favor contrarian turnarounds trading at depressed multiples; shown with last official SEC 13F report date.", source_url: "https://www.sec.gov/edgar/browse/?CIK=0001649339", archived: true },
+];
+
+function parse13fInfoTable(xml: string) {
+  const rows = xmlAll(xml, "infoTable");
+  const byCusip = new Map<string, { cusip: string; name: string; value: number; shares: number }>();
+  let optionsCount = 0;
+  for (const r of rows) {
+    const putCall = xmlTag(r, "putCall").toUpperCase();
+    if (putCall) { optionsCount++; continue; }
+    const cusip = cleanHtmlEntities(xmlTag(r, "cusip")).toUpperCase();
+    if (!cusip) continue;
+    const name = cleanHtmlEntities(xmlTag(r, "nameOfIssuer"));
+    const val = Number(xmlTag(r, "value") || 0);
+    const shrs = Number(xmlTag(r, "sshPrnamt") || 0);
+    const prev = byCusip.get(cusip);
+    if (prev) { prev.value += val; prev.shares += shrs; }
+    else byCusip.set(cusip, { cusip, name, value: val, shares: shrs });
+  }
+  const items = Array.from(byCusip.values()).sort((a, b) => b.value - a.value);
+  const ratios = items.slice(0, 10).filter((x) => x.shares > 0).map((x) => x.value / x.shares).sort((a, b) => a - b);
+  const medRatio = ratios[Math.floor(ratios.length / 2)] || 100;
+  const mult = medRatio < 1.5 ? 1000 : 1;
+  const totalVal = items.reduce((s, x) => s + x.value * mult, 0);
+  return { items, totalVal, mult, optionsCount };
+}
+
+async function fetchOneGuru13F(g: typeof GURU_MANAGERS[number], bypass = false) {
+  const ck = `guru_13f:${g.cik}`;
+  const hit = getCached(ck, 21_600_000, bypass);
+  if (hit) return hit;
+
+  try {
+    const subRes = await fetch(`https://data.sec.gov/submissions/CIK${g.cik}.json`, { headers: SEC_UA, signal: AbortSignal.timeout(8000) });
+    if (!subRes.ok) return null;
+    const sub: any = await subRes.json();
+    const rec = sub?.filings?.recent;
+    const forms: string[] = rec?.form || [];
+    const idxList: number[] = [];
+    for (let i = 0; i < forms.length && idxList.length < 2; i++) {
+      if (forms[i] === "13F-HR") idxList.push(i);
+    }
+    if (!idxList.length) return null;
+
+    const cikNum = Number(g.cik);
+    const loadXml = async (idx: number) => {
+      const accRaw = String(rec.accessionNumber[idx] || "");
+      const acc = accRaw.replace(/-/g, "");
+      const dirRes = await fetch(`https://www.sec.gov/Archives/edgar/data/${cikNum}/${acc}/index.json`, { headers: SEC_UA, signal: AbortSignal.timeout(7000) });
+      if (!dirRes.ok) return null;
+      const dir: any = await dirRes.json();
+      const xmlFile = (dir?.directory?.item || []).map((x: any) => String(x.name || "")).find((n: string) => n.toLowerCase().endsWith(".xml") && !n.toLowerCase().includes("primary"));
+      if (!xmlFile) return null;
+      const xmlRes = await fetch(`https://www.sec.gov/Archives/edgar/data/${cikNum}/${acc}/${xmlFile}`, { headers: SEC_UA, signal: AbortSignal.timeout(9000) });
+      if (!xmlRes.ok) return null;
+      const parsed = parse13fInfoTable(await xmlRes.text());
+      return {
+        ...parsed,
+        filed: String(rec.filingDate[idx] || ""),
+        period: String(rec.reportDate[idx] || ""),
+        accRaw,
+        filingUrl: `https://www.sec.gov/Archives/edgar/data/${cikNum}/${acc}/${accRaw}-index.htm`,
+      };
+    };
+
+    const [cur, prev] = await Promise.all([
+      loadXml(idxList[0]),
+      idxList[1] != null ? loadXml(idxList[1]).catch(() => null) : Promise.resolve(null),
+    ]);
+    if (!cur || !cur.items.length) return null;
+
+    const prevMap = new Map<string, number>();
+    if (prev) prev.items.forEach((x) => prevMap.set(x.cusip, x.shares));
+
+    const topHoldings = cur.items.slice(0, 8).map((x) => {
+      const prevSh = prevMap.get(x.cusip) ?? 0;
+      let move = "HOLD", qoqPct: number | null = null;
+      if (!prev) move = "REPORTED";
+      else if (prevSh === 0 && x.shares > 0) move = "NEW BUY";
+      else if (prevSh > 0) {
+        qoqPct = Number((((x.shares - prevSh) / prevSh) * 100).toFixed(1));
+        if (qoqPct >= 5) move = `ADDED +${qoqPct}%`;
+        else if (qoqPct <= -5) move = `TRIMMED ${qoqPct}%`;
+        else move = "CORE HOLD";
+      }
+      const usdVal = x.value * cur.mult;
+      return {
+        cusip: x.cusip,
+        issuer_name: x.name,
+        shares: Math.round(x.shares),
+        prev_shares: Math.round(prevSh),
+        value_usd: Math.round(usdVal),
+        raw_value: x.value,
+        weight_pct: Number(((usdVal / (cur.totalVal || 1)) * 100).toFixed(2)),
+        move,
+        qoq_pct: qoqPct,
+      };
+    });
+
+    return setCached(ck, {
+      ...g,
+      entity_name: sub?.name || g.fund,
+      filed_date: cur.filed,
+      period_date: cur.period,
+      prev_period_date: prev?.period || null,
+      filing_url: cur.filingUrl,
+      holdings_count: cur.items.length,
+      options_count: cur.optionsCount,
+      total_value_usd: Math.round(cur.totalVal),
+      mult: cur.mult,
+      holdings: topHoldings,
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Verified SEC EDGAR 13F-HR Superinvestor Portfolios + Live Short-Term Market Pulse. */
+async function handleGurus(bypass = false) {
+  const ck = "gurus_live_v1";
+  const hit = getCached(ck, 60_000, bypass);
+  if (hit) return hit;
+
+  // Fetch managers in polite pools of 3 (SEC rate-limit friendly; individual 13Fs are cached 6h)
+  const rawGurus: any[] = [];
+  for (let i = 0; i < GURU_MANAGERS.length; i += 3) {
+    const res = await Promise.all(GURU_MANAGERS.slice(i, i + 3).map((g) => fetchOneGuru13F(g, bypass)));
+    for (const r of res) if (r) rawGurus.push(r);
+  }
+
+  // Batch-resolve all top CUSIPs to exchange tickers via OpenFIGI + Yahoo search fallback
+  const cusipEntries: { cusip: string; name: string }[] = [];
+  const seenC = new Set<string>();
+  for (const g of rawGurus) {
+    for (const h of g.holdings || []) {
+      if (!seenC.has(h.cusip)) { seenC.add(h.cusip); cusipEntries.push({ cusip: h.cusip, name: h.issuer_name }); }
+    }
+  }
+  const cMap = await resolveCusipsToTickers(cusipEntries);
+
+  // Gather all unique tradable tickers + short-term macro indicators (ES=F, NQ=F, ^VIX, GC=F)
+  const symSet = new Set<string>(["ES=F", "NQ=F", "^VIX", "GC=F"]);
+  for (const g of rawGurus) {
+    for (const h of g.holdings || []) {
+      const m = cMap.get(h.cusip);
+      if (m?.ticker) symSet.add(m.ticker);
+    }
+  }
+
+  // Fetch live quotes + 20D/RSI technicals in batched parallel calls
+  const allSyms = Array.from(symSet);
+  const quotesMap: Record<string, any> = {};
+  const [fx] = await Promise.all([
+    fetchFxRate(bypass),
+    (async () => {
+      for (let i = 0; i < allSyms.length; i += 14) {
+        const batch = allSyms.slice(i, i + 14);
+        await Promise.all(batch.map(async (sym) => {
+          try {
+            const it = await scanSectorSym(sym, sym.endsWith(".TO") ? "TSX" : "US", "EQUITY", bypass);
+            if (it) quotesMap[sym] = it;
+            else {
+              const t = await fetchRealtimeTick(sym, bypass);
+              quotesMap[sym] = {
+                symbol: sym, name: DISPLAY_NAMES[sym] || t.longName || sym, native_currency: t.currency || "USD",
+                price: t.livePrice, change_pct: t.regChgPct ?? 0, rsi: null, support_20d: null, div_yield: 0,
+              };
+            }
+          } catch {}
+        }));
+      }
+    })(),
+  ]);
+
+  // Attach resolved tickers & re-verify 13F multiplier against live market price
+  const managers = rawGurus.map((g) => {
+    const hs = (g.holdings || []).map((h: any) => {
+      const info = cMap.get(h.cusip);
+      const ticker = info?.ticker || null;
+      const q = ticker ? quotesMap[ticker] : null;
+      return {
+        ...h,
+        sym: ticker || h.issuer_name.split(" ")[0],
+        ticker,
+        security_type: info?.securityType || "Equity",
+        live_price: q?.price ?? null,
+        change_pct: q?.change_pct ?? null,
+        rsi: q?.rsi ?? null,
+        support_20d: q?.support_20d ?? null,
+        div_yield: q?.div_yield ?? null,
+        native_currency: q?.native_currency || "USD",
+      };
+    });
+
+    // Double check AUM scale vs live stock price
+    let correctedTotalUsd = g.total_value_usd;
+    const priceChecked = hs.filter((x: any) => x.live_price > 2 && x.shares > 0 && x.raw_value > 0);
+    if (priceChecked.length >= 2) {
+      const ratios = priceChecked.map((x: any) => (x.raw_value / x.shares) / x.live_price).sort((a: number, b: number) => a - b);
+      const med = ratios[Math.floor(ratios.length / 2)];
+      if (med < 0.01 && g.mult === 1) {
+        correctedTotalUsd = g.total_value_usd * 1000;
+        hs.forEach((x: any) => { x.value_usd *= 1000; });
+      } else if (med > 100 && g.mult === 1000) {
+        correctedTotalUsd = Math.round(g.total_value_usd / 1000);
+        hs.forEach((x: any) => { x.value_usd = Math.round(x.value_usd / 1000); });
+      }
+    }
+
+    const topSumW = hs.reduce((s: number, x: any) => s + (x.weight_pct || 0), 0) || 1;
+    const finalHoldings = hs.map((x: any) => ({
+      ...x,
+      copy_weight_pct: Number(((x.weight_pct / topSumW) * 100).toFixed(1)),
+    }));
+    return {
+      ...g,
+      total_value_usd: correctedTotalUsd,
+      top8_coverage_pct: Number(topSumW.toFixed(1)),
+      holdings: finalHoldings,
+    };
+  });
+
+  // Compute Consensus Most-Owned Verified Tickers across active (non-archived) 13F managers
+  const consensusMap = new Map<string, { sym: string; name: string; count: number; owners: string[] }>();
+  const qoqMoves: any[] = [];
+  for (const m of managers) {
+    if (m.archived) continue;
+    for (const h of m.holdings || []) {
+      if (h.ticker && quotesMap[h.ticker]) {
+        const cur = consensusMap.get(h.ticker) || { sym: h.ticker, name: quotesMap[h.ticker].name || h.issuer_name, count: 0, owners: [] };
+        if (!cur.owners.includes(m.name)) { cur.count++; cur.owners.push(m.name); }
+        consensusMap.set(h.ticker, cur);
+      }
+      if (h.move === "NEW BUY" || String(h.move).startsWith("ADDED") || String(h.move).startsWith("TRIMMED")) {
+        qoqMoves.push({
+          guru: m.name,
+          fund: m.fund,
+          filed_date: m.filed_date,
+          filing_url: m.filing_url,
+          sym: h.ticker || h.issuer_name,
+          ticker: h.ticker,
+          issuer_name: h.issuer_name,
+          action: h.move,
+          weight_pct: h.weight_pct,
+          value_usd: h.value_usd,
+          qoq_pct: h.qoq_pct,
+          priority: h.move === "NEW BUY" ? 3 : h.move.startsWith("ADDED") ? 2 : 1,
+        });
+      }
+    }
+  }
+  const consensus = Array.from(consensusMap.values()).sort((a, b) => b.count - a.count).slice(0, 10);
+  qoqMoves.sort((a, b) => b.priority - a.priority || b.weight_pct - a.weight_pct);
+
+  return setCached(ck, {
+    ok: true,
+    updated_at: new Date().toISOString(),
+    source: "SEC EDGAR Official Form 13F-HR & OpenFIGI + Yahoo Finance Live Quotes",
+    fx,
+    macro_tape: {
+      es: quotesMap["ES=F"] || null,
+      nq: quotesMap["NQ=F"] || null,
+      vix: quotesMap["^VIX"] || null,
+      gold: quotesMap["GC=F"] || null,
+    },
+    quotes: quotesMap,
+    consensus,
+    recent_13f_moves: qoqMoves.slice(0, 8),
+    managers,
+  });
+}
+
+/** Verified Legal Insider Trading Tracker (SEC EDGAR Form 4 + Nasdaq + Yahoo Ownership/SEDI). */
+async function handleInsider(symbolParam = "", modeParam = "all", bypass = false) {
+  const sym = normSymInput(symbolParam || "NVDA") || "NVDA";
+  const mode = String(modeParam || "all").toLowerCase();
+
+  // Market-wide Form 4 stream + mega-cap insider leaders (cached 8m)
+  const marketCacheKey = "insider_market_wide_v1";
+  const loadMarketRadar = async () => {
+    const hit = getCached(marketCacheKey, 480_000, bypass);
+    if (hit) return hit;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const past4d = new Date(Date.now() - 4 * 86_400_000).toISOString().slice(0, 10);
+    let eftsHits: any[] = [];
+    try {
+      const rE = await fetch(`https://efts.sec.gov/LATEST/search-index?forms=4&dateRange=custom&startdt=${past4d}&enddt=${today}`, {
+        headers: SEC_UA,
+        signal: AbortSignal.timeout(7500),
+      });
+      if (rE.ok) {
+        const jE: any = await rE.json();
+        eftsHits = (jE?.hits?.hits || []).slice(0, 80);
+      }
+    } catch {}
+
+    // Deduplicate by accession prefix/issuer so we sample diverse companies quickly
+    const chosen: any[] = [];
+    const seenIssuers = new Set<string>();
+    for (const h of eftsHits) {
+      const src = h._source || {};
+      const ciks: string[] = src.ciks || [];
+      const issuerKey = ciks[ciks.length - 1] || src.adsh || h._id;
+      if (seenIssuers.has(issuerKey)) continue;
+      seenIssuers.add(issuerKey);
+      chosen.push(h);
+      if (chosen.length >= 30) break;
+    }
+
+    const parsedTxns: any[] = [];
+    for (let i = 0; i < chosen.length; i += 6) {
+      const res = await Promise.all(chosen.slice(i, i + 6).map(async (h) => {
+        try {
+          const src = h._source || {};
+          const [adsh, fname] = String(h._id || "").split(":");
+          const issuerCikNum = Number(src.ciks?.[src.ciks.length - 1] || src.ciks?.[0] || 0);
+          if (!issuerCikNum || !adsh || !fname) return [];
+          const acc = adsh.replace(/-/g, "");
+          const rawFname = fname.replace(/^xsl[^/]+\//, "");
+          const xmlUrl = `https://www.sec.gov/Archives/edgar/data/${issuerCikNum}/${acc}/${rawFname}`;
+          const htmlUrl = src.xsl
+            ? `https://www.sec.gov/Archives/edgar/data/${issuerCikNum}/${acc}/${src.xsl}/${rawFname}`
+            : `https://www.sec.gov/Archives/edgar/data/${issuerCikNum}/${acc}/${adsh}-index.htm`;
+          const xr = await fetch(xmlUrl, { headers: SEC_UA, signal: AbortSignal.timeout(5000) });
+          if (!xr.ok) return [];
+          return parseForm4Xml(await xr.text(), String(src.file_date || ""), xmlUrl, htmlUrl);
+        } catch {
+          return [];
+        }
+      }));
+      for (const a of res) parsedTxns.push(...a);
+    }
+
+    const buys = parsedTxns.filter((t) => t.code === "P" && t.symbol && t.shares > 0 && t.value_usd >= 2000)
+      .sort((a, b) => b.file_date.localeCompare(a.file_date) || b.value_usd - a.value_usd)
+      .slice(0, 12);
+    const sales = parsedTxns.filter((t) => t.code === "S" && t.symbol && t.shares > 0 && t.value_usd >= 10000)
+      .sort((a, b) => b.file_date.localeCompare(a.file_date) || b.value_usd - a.value_usd)
+      .slice(0, 12);
+
+    // Enrich top buys & sales with live quotes so users see Insider Cost vs Current Price
+    const topTickers = Array.from(new Set([...buys.slice(0, 8), ...sales.slice(0, 8)].map((x) => x.symbol))).slice(0, 14);
+    const livePx: Record<string, { price: number; change_pct: number | null }> = {};
+    await Promise.all(topTickers.map(async (tk) => {
+      try {
+        const q = await fetchRealtimeTick(tk, false);
+        if (q?.livePrice) livePx[tk] = { price: q.livePrice, change_pct: q.regChgPct ?? null };
+      } catch {}
+    }));
+    const attachLive = (arr: any[]) => arr.map((t) => {
+      const q = livePx[t.symbol];
+      return {
+        ...t,
+        live_price: q?.price ?? null,
+        live_chg_pct: q?.change_pct ?? null,
+        vs_insider_pct: q?.price && t.price > 0 ? Number((((q.price - t.price) / t.price) * 100).toFixed(1)) : null,
+      };
+    });
+
+    // Also pull 3M/12M official Nasdaq open-market insider counts across major market leaders
+    const LEADERS = ["NVDA", "AAPL", "MSFT", "AMZN", "META", "TSLA", "GOOGL", "OXY", "INTC", "JPM"];
+    const leaders = (await Promise.all(LEADERS.map(async (tk) => {
+      const [nq, q] = await Promise.all([
+        fetchNasdaqInsiderSummary(tk, false).catch(() => null),
+        fetchRealtimeTick(tk, false).catch(() => null),
+      ]);
+      if (!nq) return null;
+      return {
+        symbol: tk,
+        price: q?.livePrice ?? null,
+        change_pct: q?.regChgPct ?? null,
+        buys_3m: nq.buys_3m,
+        sells_3m: nq.sells_3m,
+        buys_12m: nq.buys_12m,
+        sells_12m: nq.sells_12m,
+        shares_bought_12m: nq.shares_bought_12m,
+        shares_sold_12m: nq.shares_sold_12m,
+        top_recent: nq.rows?.[0] || null,
+      };
+    }))).filter(Boolean);
+
+    return setCached(marketCacheKey, {
+      scanned_filings: chosen.length,
+      window: `${past4d} to ${today}`,
+      market_buys: attachLive(buys),
+      market_sales: attachLive(sales),
+      recent_filings: parsedTxns.filter((t) => t.symbol && t.shares > 0).slice(0, 20),
+      leaders,
+    });
+  };
+
+  // Searched Ticker Deep SEC Form 4 + Nasdaq + Yahoo Ownership/SEDI + Live Quote
+  const [secData, nqData, yqData, tick, radar] = await Promise.all([
+    fetchSecInsidersForSymbol(sym, 14, bypass),
+    fetchNasdaqInsiderSummary(sym, bypass),
+    fetchYahooQuoteSummary(sym, bypass),
+    fetchRealtimeTick(sym, bypass).catch(() => null),
+    loadMarketRadar(),
+  ]);
+
+  const isCa = /\.(TO|V|NE|CN)$/.test(sym);
+  let txns: any[] = [];
+  let dataSource = isCa ? "Canada SEDI / Yahoo Finance (.TO)" : "SEC EDGAR Official Form 4";
+  if (secData?.transactions?.length) {
+    txns = secData.transactions;
+  } else if (yqData?.insider_transactions?.length) {
+    dataSource = isCa ? "Yahoo Finance / SEDI (Canadian Disclosures)" : "Yahoo Finance Insider Disclosures";
+    txns = yqData.insider_transactions.map((t: any) => ({
+      ...t,
+      symbol: sym,
+      issuer_name: DISPLAY_NAMES[sym] || sym,
+      source: t.source || dataSource,
+    }));
+  }
+
+  const livePrice = tick?.livePrice ?? null;
+  const enrichedTxns = txns.map((t) => ({
+    ...t,
+    vs_insider_pct: livePrice && t.price > 0 ? Number((((livePrice - t.price) / t.price) * 100).toFixed(1)) : null,
+  }));
+
+  const pBuys = enrichedTxns.filter((t) => t.code === "P");
+  const sSales = enrichedTxns.filter((t) => t.code === "S");
+  const iBuybacks = enrichedTxns.filter((t) => t.code === "I");
+  const sPlanSales = sSales.filter((t) => t.is_10b5_1);
+  const sDiscSales = sSales.filter((t) => !t.is_10b5_1);
+  const buysUsd = Number(pBuys.reduce((s, x) => s + (x.value_usd || 0), 0).toFixed(2));
+  const sellsUsd = Number(sSales.reduce((s, x) => s + (x.value_usd || 0), 0).toFixed(2));
+  const buybackUsd = Number(iBuybacks.reduce((s, x) => s + (x.value_usd || 0), 0).toFixed(2));
+  const execBuys = pBuys.filter((t) => /ceo|chief executive|cfo|chief financial|president|chair/i.test(t.role || "")).length;
+
+  let signal = "⚖️ NEUTRAL / GRANTS & ROUTINE";
+  let signalTone = "nt";
+  let signalDetail = "Recent disclosures are mostly scheduled equity awards, option exercises, or routine tax withholdings.";
+  if (pBuys.length >= 2 && buysUsd > sellsUsd * 0.5) {
+    signal = "🟢 STRONG CLUSTER INSIDER BUYING";
+    signalTone = "up";
+    signalDetail = `${pBuys.length} open-market cash purchases ($${buysUsd.toLocaleString()})${execBuys ? ` including ${execBuys} C-Suite buy(s)` : ""} — strong conviction signal.`;
+  } else if (pBuys.length >= 1 && pBuys.length >= sDiscSales.length) {
+    signal = "🟢 NET INSIDER CASH BUYING";
+    signalTone = "up";
+    signalDetail = `${pBuys.length} open-market cash buy(s) totaling $${buysUsd.toLocaleString()} outpacing discretionary sales.`;
+  } else if (sDiscSales.length >= 2 && sellsUsd > buysUsd * 3) {
+    signal = "🔴 DISCRETIONARY INSIDER SELLING";
+    signalTone = "dn";
+    signalDetail = `${sDiscSales.length} unscheduled open-market sales totaling $${Math.round(sDiscSales.reduce((s, x) => s + x.value_usd, 0)).toLocaleString()} vs ${pBuys.length} open buys.`;
+  } else if (sPlanSales.length >= 1 && sSales.length > 0) {
+    signal = "🟡 SCHEDULED 10b5-1 PLAN SELLING";
+    signalTone = "am";
+    signalDetail = `${sPlanSales.length} of ${sSales.length} open-market sales were executed under pre-scheduled Rule 10b5-1 trading plans (often automated diversification/taxes).`;
+  } else if (sSales.length > 0 && pBuys.length === 0) {
+    signal = "🟡 MODERATE INSIDER SELLING";
+    signalTone = "am";
+    signalDetail = `${sSales.length} open-market sale(s) ($${sellsUsd.toLocaleString()}) with no recent open-market buys.`;
+  } else if (iBuybacks.length > 0) {
+    signal = "🏦 CORPORATE SHARE BUYBACKS (ISSUER)";
+    signalTone = "bl";
+    signalDetail = `${iBuybacks.length} corporate issuer repurchase disclosures (${buybackUsd ? "$" + Math.round(buybackUsd).toLocaleString() : "NCIB"}; e.g., TSX normal-course issuer bid) — verify executive trades on Canada SEDI.`;
+  } else if (isCa) {
+    signal = "🇨🇦 CANADA SEDI DISCLOSURES (.TO)";
+    signalTone = "bl";
+    signalDetail = "Canadian TSX companies file executive & director insider trades on SEDI (sedi.ca) rather than US SEC Form 4.";
+  }
+
+  const filteredTxns = mode === "buys"
+    ? enrichedTxns.filter((t) => t.code === "P")
+    : mode === "sells"
+      ? enrichedTxns.filter((t) => t.code === "S")
+      : enrichedTxns;
+
+  return {
+    ok: true,
+    updated_at: new Date().toISOString(),
+    symbol: sym,
+    entity_name: secData?.entity_name || tick?.longName || DISPLAY_NAMES[sym] || sym,
+    live_price: livePrice,
+    live_chg_pct: tick?.regChgPct ?? null,
+    native_currency: sym.endsWith(".TO") || tick?.currency === "CAD" ? "CAD" : "USD",
+    data_source: dataSource,
+    sec_submissions_url: secData?.sec_submissions_url || null,
+    ownership: yqData ? {
+      insiders_pct_held: yqData.insiders_pct_held,
+      institutions_pct_held: yqData.institutions_pct_held,
+      institutions_count: yqData.institutions_count,
+    } : null,
+    summary: {
+      signal,
+      signal_tone: signalTone,
+      signal_detail: signalDetail,
+      recent_open_buys: pBuys.length,
+      recent_open_sales: sSales.length,
+      sales_10b5_1: sPlanSales.length,
+      sales_discretionary: sDiscSales.length,
+      buys_usd: buysUsd,
+      sells_usd: sellsUsd,
+      buys_3m: nqData?.buys_3m ?? pBuys.length,
+      sells_3m: nqData?.sells_3m ?? sSales.length,
+      buys_12m: nqData?.buys_12m ?? yqData?.net_insider_6m?.buy_count ?? null,
+      sells_12m: nqData?.sells_12m ?? yqData?.net_insider_6m?.sell_count ?? null,
+      shares_bought_12m: nqData?.shares_bought_12m ?? null,
+      shares_sold_12m: nqData?.shares_sold_12m ?? null,
+    },
+    transactions: filteredTxns.slice(0, 35),
+    all_transactions_count: enrichedTxns.length,
+    market_radar: radar,
+  };
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider };

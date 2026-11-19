@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v16-roi-portfolio-styles
+        value: v17-verified-sources-insider
