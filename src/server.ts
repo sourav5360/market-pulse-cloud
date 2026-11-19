@@ -21,11 +21,12 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v17-verified-sources-insider";
+const BUILD_TAG = "v18-penny-stocks-verified";
 
 const srv = Bun.serve({
   hostname: "0.0.0.0",
   port: Number(Bun.env.PORT || 8000),
+  idleTimeout: 120,
   async fetch(req) {
     const u = new URL(req.url);
     const p = u.pathname;
@@ -81,6 +82,8 @@ const srv = Bun.serve({
           a.handleEmergingMarkets(g("region", "ALL"), g("type", "ALL"), g("sort", "score"), g("q"), f),
         "/api/multibagger": () =>
           a.handleMultiBagger(g("tier", "ALL"), g("sort", "score"), g("q"), g("symbol"), f),
+        "/api/penny-stocks": () =>
+          a.handlePennyStocks(g("tier", "ALL"), g("cat", "ALL"), g("sort", "score"), g("q"), g("symbol"), f),
         "/api/alerts": async () =>
           a.handleAlerts(
             q.get("code"),

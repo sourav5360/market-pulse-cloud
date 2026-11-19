@@ -118,6 +118,7 @@
       <nav class="flex flex-wrap items-center gap-1 border-t border-slate-100 -mb-px py-0.5">
         <button data-tab="picks" class="nav-tab nav-tab-active rounded-t-lg">Today&apos;s Best Picks</button>
         <button data-tab="multibagger" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F680; 2x / 3x / 100x Potential</button>
+        <button data-tab="penny" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1FA99; Penny Stocks</button>
         <button data-tab="find" class="nav-tab nav-tab-idle rounded-t-lg">Find Stocks &amp; Sectors</button>
         <button data-tab="emerging" class="nav-tab nav-tab-idle rounded-t-lg">Emerging Markets</button>
         <button data-tab="compare" class="nav-tab nav-tab-idle rounded-t-lg">Compare Stocks</button>
@@ -816,6 +817,100 @@
         <div id="mb-meta" class="text-xs text-slate-500 font-semibold">Analyzing live multi-bagger candidates...</div>
         <div id="mb-results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           <div class="col-span-full text-xs text-slate-500 py-6">Scanning live Yahoo Finance prices, 52-week ranges, RSI &amp; compounding trajectories...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5B: PENNY STOCKS & SUB-$10 FUTURE LEADERS -->
+    <div id="tab-penny" class="tab-panel hidden space-y-5">
+      <div class="gf-card p-5 space-y-4 border-l-4 border-l-amber-500">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="max-w-3xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200">&#x1FA99; PENNY &amp; SUB-$10 FUTURE WATCH</span>
+              <span id="ps-count-pill" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bl-pill num">Scanning Live Markets...</span>
+              <span id="ps-buyzone-pill" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold up-pill num">-- in Buy Zone</span>
+              <span id="ps-insider-pill" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold am-pill num">-- w/ Insider Buys</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">High-Upside Under-$5 Penny Stocks &amp; Sub-$10 Future Leaders</h2>
+            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">Curated emerging tech, AI robotics, defense drones, nuclear SMR, solid-state battery, space, quantum &amp; TSX-V juniors ranked using verified <b>Yahoo live prices &amp; liquidity</b>, <b>Nasdaq SEC cash runway &amp; revenue YoY</b>, <b>Wall St. targets</b>, and <b>SEC EDGAR / Form 4 insider filings</b>.</p>
+          </div>
+          <div class="gf-soft p-3 space-y-1.5 min-w-[260px]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="ps-calc-label" class="font-extrabold text-slate-700">Small Position ($500):</span>
+              <input id="ps-invest-in" type="number" value="500" min="25" step="50" class="num w-24 bg-white border border-slate-300 focus:border-amber-500 rounded-full px-2.5 py-0.5 text-xs font-extrabold text-amber-700 focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[10.5px] pt-0.5">
+              <div class="bg-white rounded-lg border border-blue-200 px-1.5 py-1"><span class="text-slate-500 block text-[9.5px]">If 2x Double</span><strong id="ps-prev-2x" class="num text-[#1967d2] font-extrabold">$1,000</strong></div>
+              <div class="bg-white rounded-lg border border-purple-200 px-1.5 py-1"><span class="text-slate-500 block text-[9.5px]">If 5x Surge</span><strong id="ps-prev-5x" class="num text-purple-700 font-extrabold">$2,500</strong></div>
+              <div class="bg-white rounded-lg border border-emerald-300 px-1.5 py-1"><span class="text-slate-500 block text-[9.5px]">If 10x Scale</span><strong id="ps-prev-10x" class="num text-[#137333] font-extrabold">$5,000</strong></div>
+            </div>
+            <div class="text-[10px] text-amber-800 font-semibold text-center">Scenario math only &mdash; size each penny pick at 1%–2% max</div>
+          </div>
+        </div>
+
+        <!-- Price Tier Filter Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5" id="ps-tier-cards">
+          <button type="button" data-pstier="ALL" class="ps-tier-btn text-left p-2.5 rounded-xl border-2 border-[#1a73e8] bg-blue-50/50 transition">
+            <div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-[#1a73e8]">All Sub-$10</strong><span id="ps-cnt-all" class="num text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white text-[#1a73e8]">24</span></div>
+            <p class="text-[10.5px] text-slate-600 mt-0.5">All curated penny &amp; sub-$10 watch</p>
+          </button>
+          <button type="button" data-pstier="UNDER2" class="ps-tier-btn text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:border-amber-400 transition">
+            <div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-slate-900">&#x1FA99; Under $2.50</strong><span id="ps-cnt-under2" class="num text-[11px] font-bold px-2 py-0.5 rounded-full am-pill">--</span></div>
+            <p class="text-[10.5px] text-slate-500 mt-0.5">Lowest share-price turnarounds</p>
+          </button>
+          <button type="button" data-pstier="UNDER5" class="ps-tier-btn text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-400 transition">
+            <div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-slate-900">&#x1F4B5; Under $5 (SEC)</strong><span id="ps-cnt-under5" class="num text-[11px] font-bold px-2 py-0.5 rounded-full up-pill">--</span></div>
+            <p class="text-[10.5px] text-slate-500 mt-0.5">Official SEC penny threshold (&lt;$5)</p>
+          </button>
+          <button type="button" data-pstier="5TO10" class="ps-tier-btn text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:border-purple-400 transition">
+            <div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-slate-900">&#x1F680; $5–$10 Scaling</strong><span id="ps-cnt-5to10" class="num text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">--</span></div>
+            <p class="text-[10.5px] text-slate-500 mt-0.5">Graduated institutional small-caps</p>
+          </button>
+          <button type="button" data-pstier="CANADA" class="ps-tier-btn text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:border-rose-400 transition">
+            <div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-slate-900">&#x1F1E8;&#x1F1E6; TSX / .V</strong><span id="ps-cnt-ca" class="num text-[11px] font-bold px-2 py-0.5 rounded-full ca-pill">--</span></div>
+            <p class="text-[10.5px] text-slate-500 mt-0.5">Canadian CAD future small-caps</p>
+          </button>
+        </div>
+
+        <!-- Theme Filter + Sort + Custom Penny Scanner -->
+        <div class="gf-soft p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+            <select id="ps-cat" class="gf-in text-xs font-bold text-slate-700">
+              <option value="ALL">All Future Themes (4)</option>
+              <option value="AI_ROBOTICS">AI, Robotics &amp; Defense Drones</option>
+              <option value="CLEAN_NUCLEAR">Nuclear, Batteries &amp; Metals</option>
+              <option value="SPACE_QUANTUM">Space, Air Taxis &amp; Quantum</option>
+              <option value="BIO_CANADA">AI Biotech, Turnarounds &amp; .TO/.V</option>
+            </select>
+            <select id="ps-sort" class="gf-in text-xs font-bold text-slate-700">
+              <option value="score">Sort: Best Penny Quality Score</option>
+              <option value="upside">Sort: Highest Wall St. Target Upside</option>
+              <option value="runway">Sort: Safest Cash Runway (Years)</option>
+              <option value="cheapest">Sort: Lowest Share Price</option>
+              <option value="volume">Sort: Most Liquid ($ Volume / Day)</option>
+              <option value="dip">Sort: Biggest 52W High Discount</option>
+            </select>
+            <input id="ps-q" type="text" placeholder="Filter ticker or trend (e.g. Robotics, Nuclear, SOUN, PNG.V)..." class="gf-in text-xs flex-1 min-w-[170px]" />
+            <button type="button" id="ps-filter-btn" class="px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-900 text-white font-bold">Filter</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200">
+            <span class="text-[11px] font-extrabold text-amber-800">Test Any Penny:</span>
+            <input id="ps-custom-sym" type="text" placeholder="e.g. RR, RZLV, URG, AMPX" class="gf-in w-44 uppercase font-bold text-xs" />
+            <button type="button" id="ps-analyze-btn" class="px-3.5 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-sm">Scan Live &rarr;</button>
+          </div>
+        </div>
+
+        <div id="ps-custom-box" class="hidden"></div>
+
+        <!-- Risk & Verification Guide -->
+        <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-[11.5px] text-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div><strong>&#x26A0;&#xFE0F; Penny Stock Survival Rule (No Guarantees):</strong> Under-$5 stocks swing violently (&plusmn;30–70%) and can dilute shareholders via secondary offerings. Look for <b>Cash Runway &ge; 2+ yrs</b>, <b>Daily Volume &ge; $2M/day</b>, real revenue scaling, and verify SEC Form 10-K/Form 4 filings directly on <b>sec.gov</b> before investing.</div>
+        </div>
+
+        <div id="ps-meta" class="text-xs text-slate-500 font-semibold">Scanning verified penny &amp; sub-$10 stocks...</div>
+        <div id="ps-results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div class="col-span-full text-xs text-slate-500 py-6">Loading live Yahoo Finance quotes, Nasdaq SEC cash runway, Wall St. consensus targets &amp; Form 4 insider counts...</div>
         </div>
       </div>
     </div>
@@ -2123,6 +2218,7 @@
       if (st.data) renderAnalyzeView(st.data);
       if (st.optionsData) renderOptionsView(st.optionsData);
       if (typeof renderMultiBagger === "function" && mbUi.loaded) renderMultiBagger();
+      if (typeof renderPennyStocks === "function" && psUi.loaded) renderPennyStocks();
       if (typeof window.__mpUpdateDayTrader === "function") window.__mpUpdateDayTrader();
       renderWatchlist(); renderPortfolio(); renderAlerts();
     }
@@ -2276,6 +2372,7 @@
         b.className = "nav-tab rounded-t-lg inline-flex items-center gap-1.5 " + (active ? "nav-tab-active" : "nav-tab-idle");
       });
       if (t === "deepdive") setTimeout(drawCharts, 30);
+      if (t === "penny" && !psUi.loaded && typeof loadPennyStocks === "function") loadPennyStocks(false);
       if (t === "gurus" && typeof window.__mpEnsureGurus === "function") window.__mpEnsureGurus();
       if (t === "insider" && typeof window.__mpEnsureInsider === "function") window.__mpEnsureInsider();
     }
@@ -3137,12 +3234,21 @@
           <p class="text-[11px] text-slate-600">${nCur === 'USD' ? 'Canada Tax Tip: Hold US dividend stocks inside an RRSP to skip the 15% US dividend tax (TFSA pays 15% withholding).' : 'Canada Tax Tip: Canadian TSX dividends like this qualify in a TFSA or RRSP with zero US withholding tax.'}</p>`;
         } else { divBox.classList.add("hidden"); divBox.innerHTML = ""; }
       }
+      const fmtCapVal = (mc) => {
+        const v = toDispMoney(mc, nCur);
+        if (!v || v <= 0) return null;
+        if (v >= 1e12) return `${curPrefix()}${(v / 1e12).toFixed(2)}T`;
+        if (v >= 1e9) return `${curPrefix()}${(v / 1e9).toFixed(2)}B`;
+        return `${curPrefix()}${Math.round(v / 1e6)}M`;
+      };
+      const mcapTxt = fmtCapVal(f.market_cap);
       const peTxt = (f.trailing_pe || f.forward_pe) ? `${f.trailing_pe ? f.trailing_pe + "x" : "—"} / ${f.forward_pe ? f.forward_pe + "x Fwd" : "—"}` : "N/A";
       const marginTxt = f.profit_margin_pct != null ? `${f.profit_margin_pct}% Margin${f.roe_pct != null ? " • " + f.roe_pct + "% ROE" : ""}` : (f.roe_pct != null ? `${f.roe_pct}% ROE` : "N/A");
       const mList = [
         { k: "P/E (Trailing / Fwd)", v: peTxt },
         { k: "Margins & ROE (Live)", v: marginTxt },
         { k: "Rev Growth / Beta", v: `${f.revenue_growth_pct != null ? f.revenue_growth_pct + "% YoY" : cagr5 + "% 5Y"} • ${f.beta != null ? f.beta + "x Beta" : "Beta —"}` },
+        { k: "Market Cap (Live)", v: mcapTxt || "—" },
         { k: "Big-Buyer Avg (VWAP)", v: fmtPx(d.latest_vwap, nCur) },
         { k: "Sale Speed (RSI)", v: d.latest_rsi ?? "—" },
         { k: "20D Floor / Ceiling", v: `${fmtPx(d.support_20d, nCur)} / ${fmtPx(d.resistance_20d, nCur)}` },
@@ -3156,8 +3262,8 @@
       const insJump = document.getElementById("dd-open-insider-btn");
       if (insJump) {
         insJump.onclick = () => {
-          switchTab("insider");
           if (typeof window.__mpLoadInsider === "function") window.__mpLoadInsider(d.symbol, "all", false);
+          switchTab("insider");
           window.scrollTo({ top: 0, behavior: "smooth" });
         };
       }
@@ -3363,9 +3469,11 @@
     async function loadAsset(sym = st.sym, per = st.period, fresh = false) {
       const cleanSym = normalizeSym(sym) || "NVDA";
       st.sym = cleanSym; st.period = per; document.getElementById("ticker-input").value = st.sym;
-      const r = await fetch(`/api/analyze?symbol=${encodeURIComponent(st.sym)}&period=${per}${fresh ? "&fresh=1" : ""}`);
-      if (!r.ok) { showToast(`Could not load "${cleanSym}" — check symbol spelling.`, true); return; }
-      const d = await r.json(); st.data = d; stampLive(); renderAnalyzeView(d); loadNews(st.sym, fresh); loadOptions(st.sym, fresh);
+      try {
+        const r = await fetch(`/api/analyze?symbol=${encodeURIComponent(st.sym)}&period=${per}${fresh ? "&fresh=1" : ""}`);
+        if (!r.ok) { showToast(`Could not load "${cleanSym}" — check symbol spelling.`, true); return; }
+        const d = await r.json(); st.data = d; stampLive(); renderAnalyzeView(d); loadNews(st.sym, fresh); loadOptions(st.sym, fresh);
+      } catch (_) {}
     }
 
     function fmtAxis(v, nCur = "USD") {
@@ -4742,6 +4850,7 @@
       let insData = null;
       let insLoading = false;
       let insLoadedOnce = false;
+      let insReqSeq = 0;
       let insSym = "NVDA";
       let insMode = "all";
 
@@ -4880,9 +4989,10 @@
       };
 
       const loadInsider = async (sym = insSym, mode = insMode, fresh = false) => {
-        if (insLoading && !fresh) return;
+        const mySeq = ++insReqSeq;
         insSym = (sym || "NVDA").trim().toUpperCase();
         insMode = mode || "all";
+        insLoadedOnce = true;
         const inEl = document.getElementById("ins-sym-in");
         if (inEl) inEl.value = insSym;
         document.querySelectorAll(".imode-btn").forEach(b => {
@@ -4894,17 +5004,17 @@
         if (statusEl) statusEl.textContent = `Fetching live SEC EDGAR Form 4 filings for ${insSym}...`;
         try {
           const r = await fetch(`/api/insider?symbol=${encodeURIComponent(insSym)}&mode=${encodeURIComponent(insMode)}${fresh ? "&fresh=1" : ""}`);
+          if (mySeq !== insReqSeq) return;
           if (r.ok) {
             insData = await r.json();
-            insLoadedOnce = true;
             renderInsiderView();
           } else if (statusEl) {
             statusEl.textContent = `Unable to load Form 4 data for ${insSym}`;
           }
         } catch (_) {
-          if (statusEl) statusEl.textContent = `Network error loading SEC Form 4s for ${insSym}`;
+          if (mySeq === insReqSeq && statusEl) statusEl.textContent = `Network error loading SEC Form 4s for ${insSym}`;
         } finally {
-          insLoading = false;
+          if (mySeq === insReqSeq) insLoading = false;
         }
       };
 
@@ -4925,6 +5035,12 @@
       });
       document.querySelectorAll(".insq-btn").forEach(b => {
         b.addEventListener("click", () => loadInsider(b.getAttribute("data-insq") || "NVDA", insMode, false));
+      });
+      document.getElementById("ins-deepdive-btn")?.addEventListener("click", () => {
+        const sym = insSym || (insData && insData.symbol) || "NVDA";
+        switchTab("deepdive");
+        loadAsset(sym, st.period || "5d");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       });
       document.getElementById("tab-insider")?.addEventListener("click", (e) => {
         const btn = e.target?.closest?.("[data-insload]");
@@ -5032,11 +5148,12 @@
     ["sma20", "sma50", "vwap", "levels"].forEach(k => document.getElementById("t-" + k).onchange = e => { st[k] = e.target.checked; drawCharts(); });
     window.addEventListener("resize", () => { if (st.tab === "deepdive") drawCharts(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden && st.autoRefresh) refreshAll(false); });
-    setInterval(() => { if (st.autoRefresh && !document.hidden) refreshAll(true); }, 30000);
+    setInterval(() => { if (st.autoRefresh && !document.hidden) refreshAll(false); }, 30000);
 
     // === V8 FEATURES: EMERGING MARKETS, COMPARE, BUY/WAIT, WHAT-IF, NOTES, FOLDERS, CSV IMPORT, ALERTS, PWA ===
     const emUi = { region: "ALL", type: "ALL", items: [], loaded: false };
     const mbUi = { tier: "ALL", items: [], summary: null, custom: null, loaded: false, investAmt: 2500 };
+    const psUi = { tier: "ALL", cat: "ALL", items: [], summary: null, custom: null, loaded: false, investAmt: 500 };
     let deferredPwaPrompt = null;
 
     function renderMultiBaggerCard(it, isSpotlight = false) {
@@ -5240,6 +5357,234 @@
         renderMultiBagger();
       } catch (_) {
         if (meta) meta.textContent = "Could not load Multi-Bagger scan right now.";
+      }
+    }
+
+    function renderPennyCard(it, isSpotlight = false) {
+      const nCur = inferNativeCur(it.symbol, it.native_currency);
+      const pfx = curPrefix();
+      const invDisp = Math.max(25, Number(document.getElementById("ps-invest-in")?.value || psUi.investAmt || 500));
+      const dispPx = toDispMoney(it.price, nCur) || it.price;
+      const sh = Math.max(0.01, +(invDisp / dispPx).toFixed(dispPx < 5 ? 1 : 2));
+      const rawShNative = Math.max(0.01, +(fromDispToNative(invDisp, nCur) / it.price).toFixed(2));
+      const watchedSet = new Set((st.watchlist || []).map(x => normalizeSym(x.symbol)));
+      const isWatched = watchedSet.has(it.symbol);
+      const tierPillCls = it.price_tier === "UNDER2"
+        ? "am-pill"
+        : it.price_tier === "UNDER5"
+        ? "up-pill"
+        : it.price_tier === "5TO10"
+        ? "bg-purple-100 text-purple-800 border border-purple-200"
+        : "nt-pill";
+      const sigColor = it.signal.includes("DILUTION")
+        ? "bg-[#c5221f] text-white"
+        : it.signal.includes("STRONG") || it.signal.includes("BUY IN ZONE")
+        ? "bg-[#137333] text-white"
+        : it.signal.includes("MOMENTUM")
+        ? "bg-[#1a73e8] text-white"
+        : "am-pill";
+      const buyZoneStr = `${fmtPx(it.buy_low, nCur)} – ${fmtPx(it.buy_high, nCur)}`;
+      const tpDefault = it.analyst_target && it.analyst_target > it.price
+        ? it.analyst_target
+        : Number((it.price * 2).toFixed(it.price < 2 ? 4 : 2));
+      const fmtCap = (m) => m == null ? "—" : (m >= 1000 ? `$${(m / 1000).toFixed(2)}B` : `$${m}M`);
+      const cashLine = it.cash_m != null
+        ? `$${it.cash_m >= 1000 ? (it.cash_m / 1000).toFixed(2) + "B" : it.cash_m + "M"}`
+        : "N/A";
+      const runwayLine = it.cash_status || (it.operating_cf_m != null ? `CF ${it.operating_cf_m >= 0 ? "+" : ""}$${it.operating_cf_m}M` : "See Filings");
+      const revTxt = it.revenue_growth_pct != null
+        ? `${it.revenue_growth_pct >= 0 ? "+" : ""}${it.revenue_growth_pct}% YoY`
+        : it.early_revenue
+        ? "Early Commercial Ramp"
+        : `1Y: ${pct(it.return_1y_pct)}`;
+      const insTxt = it.insiders_buys_3m != null
+        ? `3M: ${it.insiders_buys_3m}B / ${it.insiders_sells_3m}S${it.insiders_buys_12m ? ` • 12M: ${it.insiders_buys_12m}B` : ""}`
+        : (it.is_canada ? "Canada SEDI (.TO/.V)" : "See SEC Form 4");
+      const tgtHtml = it.analyst_target
+        ? `<strong class="num text-xs font-extrabold ${it.analyst_upside_pct > 0 ? "text-[#137333]" : "text-slate-700"}">${fmtPx(it.analyst_target, nCur)} (${it.analyst_upside_pct >= 0 ? "+" : ""}${it.analyst_upside_pct}%)</strong>`
+        : `<strong class="num text-xs font-extrabold ${it.discount_from_high_pct >= 15 ? "text-[#137333]" : "text-slate-700"}">${it.discount_from_high_pct > 0 ? `-${it.discount_from_high_pct}% off ${fmtPx(it.high_52w, nCur)}` : "Near 52W High"}</strong>`;
+
+      return `<div class="${isSpotlight ? "gf-card p-4 border-2 border-amber-500 bg-amber-50/25" : "gf-sub p-4"} flex flex-col justify-between gap-3 text-xs">
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${tierPillCls}">${esc(it.price_tier_label)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bl-pill">${esc(it.cat_label)}</span>
+                ${nCur === "CAD" ? '<span class="px-1.5 py-0.5 rounded ca-pill text-[9.5px] font-extrabold">TSX CAD</span>' : ""}
+                ${isSpotlight ? '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-amber-600 text-white">CUSTOM SCAN</span>' : ""}
+              </div>
+              <div class="flex items-baseline gap-2 mt-1.5">
+                <button type="button" data-q="${esc(it.symbol)}" class="q-btn text-base font-extrabold text-slate-900 hover:text-[#1a73e8]">${esc(it.symbol)}</button>
+                <span class="text-slate-500 text-[11px] font-medium truncate">${esc(it.name)}</span>
+              </div>
+              <div class="text-[11px] font-bold text-[#1967d2] mt-0.5">${esc(it.theme)}</div>
+            </div>
+            ${ringSvg(it.penny_score || 60)}
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+            <div>
+              <span class="text-[10px] text-slate-500 block">Live Price &bull; ${sh} sh / ${pfx}${invDisp}</span>
+              <div class="flex items-center gap-1.5">
+                <strong class="num text-sm font-extrabold text-slate-900">${fmtPx(it.price, nCur)}</strong>
+                <span class="num text-[10.5px] font-bold px-1.5 py-0.5 rounded ${it.change_pct >= 0 ? "up-pill" : "dn-pill"}">${pct(it.change_pct)}</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] text-slate-500 block">${it.analyst_target ? "Wall St. Consensus Target" : "52W High Discount"}</span>
+              ${tgtHtml}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+            <span class="px-2 py-0.5 rounded-full ${sigColor}">${esc(it.signal)}</span>
+            <span class="px-2 py-0.5 rounded-md ${it.rsi < 40 ? "up-pill" : it.rsi > 70 ? "dn-pill" : "nt-pill"}">RSI ${it.rsi}</span>
+            <span class="px-2 py-0.5 rounded-md ${it.avg_dollar_vol_m < 1 ? "dn-pill" : "nt-pill"}">${it.is_canada ? "CA$" : "$"}${it.avg_dollar_vol_m}M/day</span>
+            ${it.analyst_consensus ? `<span class="px-2 py-0.5 rounded-md bl-pill">${esc(it.analyst_consensus)}</span>` : ""}
+          </div>
+
+          <!-- Verified Penny Fundamental & Survival Metrics -->
+          <div class="grid grid-cols-2 gap-1.5 p-2 rounded-xl bg-slate-50 border border-slate-200 text-[10.5px]">
+            <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
+              <span class="text-[9.5px] text-slate-500 block">Cash &amp; Runway (SEC)</span>
+              <strong class="num font-extrabold ${String(runwayLine).includes("Dilution") ? "text-[#c5221f]" : "text-[#137333]"} block truncate">${esc(cashLine)} &bull; ${esc(runwayLine)}</strong>
+            </div>
+            <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
+              <span class="text-[9.5px] text-slate-500 block">Market Cap / 1Y Move</span>
+              <strong class="num font-extrabold text-slate-800 block truncate">${esc(fmtCap(it.market_cap_m))} &bull; ${pct(it.return_1y_pct)}</strong>
+            </div>
+            <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
+              <span class="text-[9.5px] text-slate-500 block">Revenue Signal (YoY)</span>
+              <strong class="num font-bold text-slate-800 block truncate">${esc(revTxt)}</strong>
+            </div>
+            <div class="bg-white rounded-lg border border-slate-200 px-2 py-1.5">
+              <span class="text-[9.5px] text-slate-500 block">Insiders &bull; <button type="button" data-psins="${esc(it.symbol)}" class="text-[#1a73e8] hover:underline font-extrabold">Form 4s &rarr;</button></span>
+              <strong class="num font-bold ${(it.insiders_buys_3m || 0) > 0 ? "text-[#137333]" : "text-slate-700"} block truncate">${esc(insTxt)}</strong>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-600 leading-relaxed"><strong class="text-slate-800">Future Catalyst:</strong> ${esc(it.catalyst)}</p>
+          <p class="text-[10.5px] text-amber-900 bg-amber-50/70 border border-amber-200/80 rounded-lg px-2 py-1 leading-snug"><strong>Key Risk:</strong> ${esc(it.risk_note)}</p>
+
+          <div class="flex flex-wrap items-center gap-1 pt-0.5 text-[9.5px]">
+            ${(it.verified_sources || []).map(src => src.url
+              ? `<a href="${esc(src.url)}" target="_blank" rel="noopener" title="${esc(src.detail)}" class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[#137333] font-bold hover:bg-emerald-100">${esc(src.name)} &#8599;</a>`
+              : `<span title="${esc(src.detail)}" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${esc(src.name)}</span>`).join("")}
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-500">Ideal Dip Buy Zone:</span>
+            <strong class="num text-[#1967d2]">${esc(buyZoneStr)}</strong>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button type="button" data-psown="${esc(it.symbol)}" data-nc="${nCur}" data-tp="${it.price}" data-tsh="${rawShNative}" data-ttp="${tpDefault}" data-tsl="${it.support_20d}" class="py-1.5 px-2 rounded-lg up-pill hover:bg-[#137333] hover:text-white font-bold text-[10.5px] transition">+ Own</button>
+            <button type="button" data-pswl="${esc(it.symbol)}" data-wlp="${it.price}" data-wlsup="${it.buy_high || it.support_20d || ""}" class="py-1.5 px-2 rounded-lg ${isWatched ? "bg-[#1a73e8] text-white" : "nt-pill hover:bg-blue-50 hover:text-[#1a73e8]"} font-bold text-[10.5px] transition">${isWatched ? "Watching" : "+ Watch Dip"}</button>
+            <button type="button" data-q="${esc(it.symbol)}" class="q-btn py-1.5 px-2 rounded-lg bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold text-[10.5px] transition">Deep Dive &rarr;</button>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function renderPennyStocks() {
+      const pfx = curPrefix();
+      const invIn = document.getElementById("ps-invest-in");
+      const invAmt = Math.max(25, Number(invIn?.value || psUi.investAmt || 500));
+      psUi.investAmt = invAmt;
+      const lbl = document.getElementById("ps-calc-label");
+      if (lbl) lbl.textContent = `Position (${st.currency}):`;
+      const p2 = document.getElementById("ps-prev-2x"), p5 = document.getElementById("ps-prev-5x"), p10 = document.getElementById("ps-prev-10x");
+      if (p2) p2.textContent = `${pfx}${(invAmt * 2).toLocaleString()}`;
+      if (p5) p5.textContent = `${pfx}${(invAmt * 5).toLocaleString()}`;
+      if (p10) p10.textContent = `${pfx}${(invAmt * 10).toLocaleString()}`;
+
+      const s = psUi.summary;
+      if (s) {
+        const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+        setT("ps-count-pill", `${s.total_scanned} Live Verified`);
+        setT("ps-buyzone-pill", `${s.in_buy_zone_count} in Buy Zone`);
+        setT("ps-insider-pill", `${s.insider_buying_count} w/ Insider Buys`);
+        setT("ps-cnt-all", s.total_scanned);
+        setT("ps-cnt-under2", s.count_under2);
+        setT("ps-cnt-under5", s.count_under5);
+        setT("ps-cnt-5to10", s.count_5to10);
+        setT("ps-cnt-ca", s.count_canada);
+      }
+
+      const cBox = document.getElementById("ps-custom-box");
+      if (cBox) {
+        if (psUi.custom) {
+          cBox.classList.remove("hidden");
+          cBox.innerHTML = `<div class="space-y-2"><div class="flex items-center justify-between"><strong class="text-xs font-extrabold text-amber-800">&#x1F50D; Custom Penny / Small-Cap Scan: ${esc(psUi.custom.symbol)}</strong><button type="button" id="ps-clear-custom" class="text-xs font-bold text-slate-500 hover:text-slate-900">Dismiss &times;</button></div>${renderPennyCard(psUi.custom, true)}</div>`;
+          document.getElementById("ps-clear-custom")?.addEventListener("click", () => { psUi.custom = null; renderPennyStocks(); });
+        } else {
+          cBox.classList.add("hidden");
+          cBox.innerHTML = "";
+        }
+      }
+
+      const grid = document.getElementById("ps-results-grid"), meta = document.getElementById("ps-meta");
+      if (!grid) return;
+      const list = psUi.items || [];
+      if (meta) meta.textContent = `Showing ${list.length} verified penny / sub-$10 stocks (${psUi.tier === "UNDER5" ? "Under $5 SEC Penny" : psUi.tier === "UNDER2" ? "Under $2.50" : psUi.tier === "5TO10" ? "$5–$10 Graduated" : psUi.tier === "CANADA" ? "Canada .TO/.V" : "All Sub-$10"} • Position test: ${pfx}${invAmt.toLocaleString()})`;
+      if (!list.length) {
+        grid.innerHTML = '<div class="col-span-full text-xs text-slate-500 py-6">No stocks matched this price band or filter. Try switching to All Sub-$10 or clearing the search input.</div>';
+        return;
+      }
+      grid.innerHTML = list.map(it => renderPennyCard(it, false)).join("");
+      bindQuick();
+      document.querySelectorAll("[data-psins]").forEach(btn => btn.onclick = () => {
+        const sym = btn.getAttribute("data-psins");
+        if (sym && typeof window.__mpLoadInsider === "function") {
+          window.__mpLoadInsider(sym, "all");
+          switchTab("insider");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+      document.querySelectorAll("[data-psown]").forEach(btn => btn.onclick = () => {
+        const sym = btn.getAttribute("data-psown"), nativeCurrency = btn.getAttribute("data-nc") || "USD";
+        const buyPrice = parseFloat(btn.getAttribute("data-tp")), shares = parseFloat(btn.getAttribute("data-tsh")), tp1 = parseFloat(btn.getAttribute("data-ttp")), stopLoss = parseFloat(btn.getAttribute("data-tsl"));
+        const i = st.activeTrades.findIndex(x => normalizeSym(x.symbol) === sym);
+        const rec = { symbol: sym, buyPrice, shares, tp1, stopLoss, nativeCurrency, acct: "TFSA", entryFx: st.usdCad };
+        if (i >= 0) st.activeTrades[i] = rec; else st.activeTrades.unshift(rec);
+        safeSave("mp_at", st.activeTrades); renderPortfolio(); showToast(`Added ${sym} to My Holdings (Target: ${fmtPx(tp1, nativeCurrency)})`); switchTab("portfolio");
+      });
+      document.querySelectorAll("[data-pswl]").forEach(btn => btn.onclick = (e) => {
+        e.stopPropagation();
+        const sym = btn.getAttribute("data-pswl"), p = parseFloat(btn.getAttribute("data-wlp")), sup = parseFloat(btn.getAttribute("data-wlsup"));
+        const target = (!isNaN(sup) && sup > 0 && sup <= p) ? +sup.toFixed(p < 2 ? 4 : 2) : +(p * 0.92).toFixed(p < 2 ? 4 : 2);
+        upsertWatchItem(sym, target, "Penny Future Watchlist", false, false);
+        renderPennyStocks();
+      });
+    }
+
+    async function loadPennyStocks(fresh = false, customSym = "") {
+      const meta = document.getElementById("ps-meta");
+      if (meta) meta.textContent = customSym ? `Scanning ${customSym} + verified penny leaders...` : "Scanning live prices, SEC cash runway, Wall St. consensus targets & insider buys...";
+      const sort = document.getElementById("ps-sort")?.value || "score";
+      const q = document.getElementById("ps-q")?.value?.trim() || "";
+      const cat = document.getElementById("ps-cat")?.value || psUi.cat || "ALL";
+      psUi.cat = cat;
+      try {
+        const url = `/api/penny-stocks?tier=${encodeURIComponent(psUi.tier)}&cat=${encodeURIComponent(cat)}&sort=${encodeURIComponent(sort)}&q=${encodeURIComponent(q)}&symbol=${encodeURIComponent(customSym)}&fresh=${fresh ? 1 : 0}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const d = await res.json();
+        if (d.fx) updateFxRate(d.fx);
+        psUi.items = d.items || [];
+        if (d.summary) psUi.summary = d.summary;
+        if (customSym && d.custom_analyzed) {
+          psUi.custom = d.custom_analyzed;
+          showToast(`Scanned ${d.custom_analyzed.symbol} @ ${fmtPx(d.custom_analyzed.price, inferNativeCur(d.custom_analyzed.symbol, d.custom_analyzed.native_currency))} (${d.custom_analyzed.signal})`);
+        } else if (customSym && !d.custom_analyzed) {
+          showToast(`Could not find ticker "${customSym}". Check symbol and try again.`, true);
+        }
+        psUi.loaded = true;
+        renderPennyStocks();
+      } catch (_) {
+        if (meta) meta.textContent = "Could not load Penny Stocks scan right now.";
       }
     }
 
@@ -5479,6 +5824,31 @@
       });
       document.querySelector('[data-tab="emerging"]')?.addEventListener("click", () => { if (!emUi.loaded) loadEmergingMarkets(false); });
       document.querySelector('[data-tab="multibagger"]')?.addEventListener("click", () => { if (!mbUi.loaded) loadMultiBagger(false); });
+      document.querySelector('[data-tab="penny"]')?.addEventListener("click", () => { if (!psUi.loaded) loadPennyStocks(false); });
+      document.querySelectorAll(".ps-tier-btn").forEach(b => b.onclick = () => {
+        psUi.tier = b.getAttribute("data-pstier") || "ALL";
+        document.querySelectorAll(".ps-tier-btn").forEach(x => {
+          const act = x === b;
+          x.className = `ps-tier-btn text-left p-2.5 rounded-xl transition ${act ? "border-2 border-[#1a73e8] bg-blue-50/50" : "border border-slate-200 bg-white hover:border-amber-400"}`;
+        });
+        loadPennyStocks(false);
+      });
+      document.getElementById("ps-cat")?.addEventListener("change", e => { psUi.cat = e.target.value || "ALL"; loadPennyStocks(false); });
+      document.getElementById("ps-sort")?.addEventListener("change", () => loadPennyStocks(false));
+      document.getElementById("ps-filter-btn")?.addEventListener("click", () => loadPennyStocks(false));
+      document.getElementById("ps-q")?.addEventListener("keydown", e => { if (e.key === "Enter") loadPennyStocks(false); });
+      document.getElementById("ps-invest-in")?.addEventListener("input", () => renderPennyStocks());
+      document.getElementById("ps-analyze-btn")?.addEventListener("click", () => {
+        const sym = normalizeSym(document.getElementById("ps-custom-sym")?.value || "");
+        if (!sym) { showToast("Enter any penny or small-cap ticker (e.g. RR, RZLV, URG, AMPX).", true); return; }
+        loadPennyStocks(false, sym);
+      });
+      document.getElementById("ps-custom-sym")?.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          const sym = normalizeSym(document.getElementById("ps-custom-sym")?.value || "");
+          if (sym) loadPennyStocks(false, sym);
+        }
+      });
       document.querySelectorAll(".mb-tier-btn").forEach(b => b.onclick = () => {
         mbUi.tier = b.getAttribute("data-mbtier") || "ALL";
         document.querySelectorAll(".mb-tier-btn").forEach(x => {

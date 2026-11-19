@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v17-verified-sources-insider
+        value: v18-penny-stocks-verified
