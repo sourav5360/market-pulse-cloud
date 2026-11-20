@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v20-yahoo-plus-eli5
+        value: v22-yahoo-pro-eli5

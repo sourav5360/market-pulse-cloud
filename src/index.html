@@ -3326,14 +3326,22 @@
       }
       box.classList.remove("hidden");
       const activeTab = box.getAttribute("data-yptab") || "all";
+      const finPeriod = box.getAttribute("data-ypfin") || "annual";
       const f = d.fundamentals || {};
+      const qs = yp.quote_summary || {};
       const val = yp.valuation || {};
+      const ts = yp.trading_stats || {};
       const fh = yp.financial_health || {};
       const sd = yp.short_and_div || {};
       const ap = yp.analyst_plus || {};
       const ep = yp.earnings_plus || {};
       const prof = yp.profile || {};
       const fv = yp.fair_value || {};
+      const fsData = yp.financial_statements || {};
+      const filings = yp.sec_filings || [];
+      const own = d.ownership || null;
+      const ins = d.insider_summary || null;
+      const opt = d.live_options_summary || null;
       const px = Number(d.price || 0);
       const nCur = d.native_currency || "USD";
 
@@ -3347,10 +3355,82 @@
         if (abs >= 1e3) return sign + "$" + (abs / 1e3).toFixed(1) + "K";
         return sign + "$" + abs.toFixed(0);
       };
+      const fmtInt = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v).toLocaleString() : "—");
       const fmtNum = (v, suf = "") => (v != null && Number.isFinite(Number(v)) ? Number(v).toFixed(2) + suf : "—");
       const fmtPct = (v) => (v != null && Number.isFinite(Number(v)) ? (Number(v) > 0 ? "+" : "") + Number(v).toFixed(2) + "%" : "—");
+      const kvRow = (lbl, valTxt, hint = "") => `
+        <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 text-xs">
+          <span class="text-slate-600" title="${esc(hint)}">${lbl}${hint ? ` <span class="text-[10px] text-slate-400">(${esc(hint)})</span>` : ""}</span>
+          <strong class="num font-bold text-slate-900 text-right shrink-0">${valTxt}</strong>
+        </div>`;
 
-      // Build 5-year-old plain-English story
+      const clamp = (n, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Math.round(n)));
+      const gradeFromScore = (s) => {
+        if (s >= 90) return { g: "A+", cls: "up-pill" };
+        if (s >= 80) return { g: "A", cls: "up-pill" };
+        if (s >= 72) return { g: "B+", cls: "up-pill" };
+        if (s >= 64) return { g: "B", cls: "bl-pill" };
+        if (s >= 54) return { g: "C+", cls: "nt-pill" };
+        if (s >= 44) return { g: "C", cls: "nt-pill" };
+        if (s >= 32) return { g: "D", cls: "dn-pill" };
+        return { g: "F", cls: "dn-pill" };
+      };
+
+      const fpe = val.forward_pe;
+      const peg = val.peg_ratio;
+      const fvUp = fv.upside_pct ?? 0;
+      const valScore = clamp(
+        50 + (fvUp > 0 ? Math.min(25, fvUp * 0.7) : Math.max(-20, fvUp * 0.5))
+        + (peg != null ? (peg < 1 ? 18 : peg < 1.8 ? 8 : -10) : 0)
+        + (fpe != null ? (fpe < 18 ? 12 : fpe < 28 ? 4 : -8) : 0)
+      );
+
+      const revG = fh.revenue_growth_pct ?? f.revenue_growth_pct ?? 0;
+      const earnG = fh.earnings_growth_pct ?? 0;
+      const fwdEpsG = ep.trend?.find(t => t.period === "0y")?.eps_growth_pct ?? ep.trend?.[0]?.eps_growth_pct ?? 0;
+      const growthScore = clamp(45 + Math.min(25, revG * 0.6) + Math.min(20, (fwdEpsG || earnG) * 0.4));
+
+      const pm = fh.profit_margin_pct ?? f.profit_margin_pct ?? 0;
+      const gm = fh.gross_margin_pct ?? 0;
+      const roe = fh.roe_pct ?? f.roe_pct ?? 0;
+      const profScore = clamp(35 + Math.min(25, pm * 0.8) + Math.min(20, gm * 0.25) + Math.min(20, roe * 0.5));
+
+      const cashVal = Number(fh.total_cash || 0), debtVal = Number(fh.total_debt || 0);
+      const currR = fh.current_ratio ?? 1.2;
+      const fcf = Number(fh.free_cash_flow || 0);
+      const healthScore = clamp(
+        45 + (cashVal >= debtVal ? 22 : -12)
+        + (currR >= 2 ? 18 : currR >= 1.2 ? 10 : -10)
+        + (fcf > 0 ? 15 : -15)
+      );
+
+      const beatsCount = (ep.history || []).filter(q => (q.surprise_pct ?? 0) >= 0).length;
+      const pastScore = clamp(45 + beatsCount * 10 + (roe > 15 ? 12 : 0) + (pm > 15 ? 8 : 0));
+
+      const divY = f.dividend_yield_pct ?? 0;
+      const payR = sd.payout_ratio_pct ?? 0;
+      const divScore = divY > 0 ? clamp(50 + Math.min(30, divY * 8) + (payR > 0 && payR < 65 ? 20 : 0)) : 25;
+
+      const sma50 = val.fifty_day_avg || d.latest_sma50 || px;
+      const sma200 = val.two_hundred_day_avg || d.latest_sma200 || px;
+      const momScore = clamp(50 + (px >= sma50 ? 15 : -12) + (px >= sma200 ? 20 : -15) + ((ts.fifty_two_week_chg_pct ?? 0) > 0 ? 15 : -5));
+
+      const upRevs = (ep.trend || []).reduce((s, t) => s + (t.rev_up_30d || 0), 0);
+      const dnRevs = (ep.trend || []).reduce((s, t) => s + (t.rev_down_30d || 0), 0);
+      const revScore = (upRevs + dnRevs) > 0 ? clamp(50 + ((upRevs - dnRevs) / (upRevs + dnRevs)) * 45) : 55;
+
+      const overallQuant = Math.round((valScore + growthScore + profScore + healthScore + momScore + revScore) / 6);
+      const moatLabel = (gm >= 55 && roe >= 20) ? "Wide Moat (Castle Wall!)" : (gm >= 35 && pm >= 10) ? "Narrow Moat (Good Shield)" : "No Strong Moat (Lots of Rivals)";
+      const moatExplain = (gm >= 55 && roe >= 20)
+        ? "Very hard for competitors to copy them — they keep huge profits on every sale."
+        : (gm >= 35 && pm >= 10)
+          ? "They have a solid brand or tech edge, though competitors still chase them."
+          : "Easy for rivals to compete on price, so profits can get squeezed.";
+
+      const epsTtm = qs.trailing_eps;
+      const bvps = qs.book_value;
+      const grahamNum = (epsTtm > 0 && bvps > 0) ? Math.sqrt(22.5 * epsTtm * bvps) : null;
+
       const fvUpside = fv.upside_pct;
       const recWord = ap.recommendation_key ? ap.recommendation_key.toLowerCase() : "hold";
       const recFriendly = recWord.includes("strong buy") ? "really love this stock (Strong Buy)"
@@ -3372,208 +3452,455 @@
       const span = Math.max(1, tHigh - tLow);
       const pxPct = tHigh > tLow ? Math.max(2, Math.min(98, ((px - tLow) / span) * 100)) : 50;
       const meanPct = tHigh > tLow ? Math.max(2, Math.min(98, ((tMean - tLow) / span) * 100)) : 50;
-
       const curTrend = ap.trend?.[0];
       const tTotal = curTrend ? (curTrend.strongBuy + curTrend.buy + curTrend.hold + curTrend.sell + curTrend.strongSell) : 0;
 
       const showSec = (k) => activeTab === "all" || activeTab === k;
       const tabBtn = (k, lbl) => {
         const on = activeTab === k;
-        return `<button type="button" data-ypbtn="${k}" class="px-3 py-1.5 rounded-full text-xs font-extrabold transition ${on ? "bg-[#7e22ce] text-white shadow-sm" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}">${lbl}</button>`;
+        return `<button type="button" data-ypbtn="${k}" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition border ${on ? "bg-[#7e22ce] text-white border-[#7e22ce] shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-purple-50 hover:text-[#7e22ce]"}">${lbl}</button>`;
       };
 
-      const secAnalyst = showSec("analyst") ? `
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-50/70 to-white p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">YAHOO FINANCE PLUS • FAIR VALUE</span>
-                <h4 class="text-sm font-extrabold text-slate-900 mt-1">Is This Stock Cheap or Pricey Right Now?</h4>
-              </div>
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${fvPillCls}">${esc(fv.status || "Fair Value")}</span>
-            </div>
-            ${tHigh > tLow ? `<div class="space-y-2 pt-1">
-              <div class="flex justify-between text-[11px] font-bold text-slate-500">
-                <span>Lowest Guess: <strong class="num text-slate-800">${fmtPx(tLow, nCur)}</strong></span>
-                <span>Average Guess: <strong class="num text-purple-700">${fmtPx(tMean, nCur)}</strong></span>
-                <span>Highest Guess: <strong class="num text-slate-800">${fmtPx(tHigh, nCur)}</strong></span>
-              </div>
-              <div class="relative h-3 rounded-full bg-slate-200 overflow-visible">
-                <div class="absolute top-0 bottom-0 w-1 bg-purple-600 rounded-full" style="left:${meanPct}%" title="Average Target"></div>
-                <div class="absolute -top-1 w-5 h-5 rounded-full bg-slate-900 border-2 border-white shadow" style="left:calc(${pxPct}% - 10px)" title="Today's Price"></div>
-              </div>
-              <div class="flex justify-between items-center text-[11px] text-slate-600">
-                <span>&#x2B24; Black dot = Today (${fmtPx(px, nCur)})</span>
-                <span>&#x1F7EA; Purple line = Experts' Target (${fvUpside != null ? (fvUpside >= 0 ? "+" : "") + fvUpside + "%" : "—"})</span>
-              </div>
-            </div>` : `<div class="text-xs text-slate-500">No analyst price target range available for this symbol.</div>`}
+      const dayRng = qs.day_low != null && qs.day_high != null ? `${fmtPx(qs.day_low, nCur)} - ${fmtPx(qs.day_high, nCur)}` : "—";
+      const wk52Rng = qs.fifty_two_week_low != null && qs.fifty_two_week_high != null ? `${fmtPx(qs.fifty_two_week_low, nCur)} - ${fmtPx(qs.fifty_two_week_high, nCur)}` : "—";
+      const bidTxt = qs.bid != null ? `${fmtPx(qs.bid, nCur)}${qs.bid_size ? " x " + qs.bid_size : ""}` : "—";
+      const askTxt = qs.ask != null ? `${fmtPx(qs.ask, nCur)}${qs.ask_size ? " x " + qs.ask_size : ""}` : "—";
+      const divStr = sd.dividend_rate != null ? `${fmtPx(sd.dividend_rate, nCur)} (${f.dividend_yield_pct != null ? f.dividend_yield_pct + "%" : "—"})` : (f.dividend_yield_pct ? `${f.dividend_yield_pct}%` : "N/A");
 
-            ${tTotal > 0 ? `<div class="pt-2 border-t border-purple-100 space-y-2">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-extrabold text-slate-800">What ${tTotal} Wall Street Experts Say:</span>
-                <span class="font-extrabold text-purple-800">${esc(ap.recommendation_key || "—")}</span>
-              </div>
-              <div class="flex h-3.5 rounded-full overflow-hidden bg-slate-100">
-                <div style="width:${(curTrend.strongBuy / tTotal) * 100}%" class="bg-[#137333]" title="Strong Buy ${curTrend.strongBuy}"></div>
-                <div style="width:${(curTrend.buy / tTotal) * 100}%" class="bg-[#34a853]" title="Buy ${curTrend.buy}"></div>
-                <div style="width:${(curTrend.hold / tTotal) * 100}%" class="bg-[#fbbc04]" title="Hold ${curTrend.hold}"></div>
-                <div style="width:${(curTrend.sell / tTotal) * 100}%" class="bg-[#ea4335]" title="Sell ${curTrend.sell}"></div>
-                <div style="width:${(curTrend.strongSell / tTotal) * 100}%" class="bg-[#a50e0e]" title="Strong Sell ${curTrend.strongSell}"></div>
-              </div>
-              <div class="flex flex-wrap gap-2 text-[10.5px] font-bold">
-                <span class="text-[#137333]">&#x25CF; Strong Buy: ${curTrend.strongBuy}</span>
-                <span class="text-[#1e8e3e]">&#x25CF; Buy: ${curTrend.buy}</span>
-                <span class="text-[#b06000]">&#x25CF; Hold: ${curTrend.hold}</span>
-                <span class="text-[#c5221f]">&#x25CF; Sell: ${curTrend.sell + curTrend.strongSell}</span>
-              </div>
-            </div>` : ""}
-          </div>
-
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h4 class="text-sm font-extrabold text-slate-900">&#x1F4E2; Recent Expert Rating Changes</h4>
-              <span class="text-[10.5px] text-slate-500 font-semibold">Upgrades &amp; Downgrades</span>
-            </div>
-            ${ap.upgrades?.length ? `<div class="overflow-x-auto max-h-56 overflow-y-auto rounded-xl border border-slate-100">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-500">
-                    <th class="py-1.5 px-2.5">Bank / Firm</th>
-                    <th class="py-1.5 px-2.5">What They Did</th>
-                    <th class="py-1.5 px-2.5">Price Goal</th>
-                    <th class="py-1.5 px-2.5 text-right">Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${ap.upgrades.slice(0, 8).map(u => {
-                    const act = u.action === "up" ? { l: "Upgraded", c: "up-pill" }
-                      : u.action === "down" ? { l: "Downgraded", c: "dn-pill" }
-                      : u.action === "init" ? { l: "Started", c: "bl-pill" }
-                      : { l: "Kept", c: "nt-pill" };
-                    const gradeTxt = u.from_grade && u.to_grade && u.from_grade !== u.to_grade ? `${u.from_grade} → ${u.to_grade}` : (u.to_grade || "—");
-                    const ptTxt = u.pt_current ? (u.pt_prior ? `${fmtPx(u.pt_prior, nCur)} → ${fmtPx(u.pt_current, nCur)}` : fmtPx(u.pt_current, nCur)) : "—";
-                    return `<tr class="border-b border-slate-100 hover:bg-slate-50">
-                      <td class="py-1.5 px-2.5 font-bold text-slate-900">${esc(u.firm)}</td>
-                      <td class="py-1.5 px-2.5"><span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${act.c}">${act.l}</span> <span class="text-[11px] text-slate-600">${esc(gradeTxt)}</span></td>
-                      <td class="py-1.5 px-2.5 num font-bold text-slate-800">${esc(ptTxt)}</td>
-                      <td class="py-1.5 px-2.5 num text-right text-slate-500">${esc(u.date)}</td>
-                    </tr>`;
-                  }).join("")}
-                </tbody>
-              </table>
-            </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No recent analyst rating changes found.</div>`}
-          </div>
-        </div>` : "";
-
-      const secEarnings = showSec("earnings") ? `
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h4 class="text-sm font-extrabold text-slate-900">&#x1F3C6; Report Card: Did They Beat Profit Expectations?</h4>
-                <p class="text-[11px] text-slate-500">Every 3 months companies report profit per share (EPS). Green = beat the goal!</p>
-              </div>
-              ${sd.next_earnings_date ? `<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[#b06000] text-[10.5px] font-extrabold">Next Report: ${esc(sd.next_earnings_date)}</span>` : ""}
-            </div>
-            ${ep.history?.length ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              ${ep.history.map(q => {
-                const beat = (q.surprise_pct ?? 0) >= 0;
-                return `<div class="rounded-xl p-2.5 border ${beat ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"}">
-                  <div class="text-[10px] font-bold text-slate-500">${esc(q.quarter || q.period)}</div>
-                  <div class="text-xs font-extrabold mt-0.5 ${beat ? "text-[#137333]" : "text-[#c5221f]"}">${beat ? "BEAT" : "MISSED"} ${q.surprise_pct != null ? (q.surprise_pct > 0 ? "+" : "") + q.surprise_pct + "%" : ""}</div>
-                  <div class="text-[10.5px] num text-slate-700 mt-1">Made: <strong>$${q.eps_actual ?? "—"}</strong></div>
-                  <div class="text-[10px] num text-slate-500">Goal: $${q.eps_est ?? "—"}</div>
-                </div>`;
-              }).join("")}
-            </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No quarterly earnings history available.</div>`}
-          </div>
-
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+      const secSummary = showSec("summary") ? `
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
             <div>
-              <h4 class="text-sm font-extrabold text-slate-900">&#x1F680; How Fast Is It Expected to Grow?</h4>
-              <p class="text-[11px] text-slate-500">Experts' guesses for future sales &amp; profit growth</p>
+              <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">YAHOO SUMMARY</span>
+              <h4 class="text-sm font-extrabold text-slate-900 mt-1">Key Quote Summary (Today's Price Tag &amp; Basics)</h4>
             </div>
-            ${ep.trend?.length ? `<div class="overflow-x-auto rounded-xl border border-slate-100">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-500">
-                    <th class="py-1.5 px-2.5">Timeframe</th>
-                    <th class="py-1.5 px-2.5 text-right">Profit/Sh Goal</th>
-                    <th class="py-1.5 px-2.5 text-right">Profit Growth</th>
-                    <th class="py-1.5 px-2.5 text-right">Sales Goal</th>
-                    <th class="py-1.5 px-2.5 text-right">Sales Growth</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${ep.trend.map(t => {
-                    const pLbl = t.period === "0q" ? "This Quarter" : t.period === "+1q" ? "Next Quarter" : t.period === "0y" ? "This Year" : "Next Year";
-                    return `<tr class="border-b border-slate-100">
-                      <td class="py-1.5 px-2.5 font-bold text-slate-900">${pLbl}</td>
-                      <td class="py-1.5 px-2.5 text-right num font-bold">$${t.eps_avg ?? "—"}</td>
-                      <td class="py-1.5 px-2.5 text-right num font-extrabold ${(t.eps_growth_pct ?? 0) >= 0 ? "text-[#137333]" : "text-[#c5221f]"}">${fmtPct(t.eps_growth_pct)}</td>
-                      <td class="py-1.5 px-2.5 text-right num">${esc(t.rev_fmt || fmtBig(t.rev_avg))}</td>
-                      <td class="py-1.5 px-2.5 text-right num font-extrabold ${(t.rev_growth_pct ?? 0) >= 0 ? "text-[#137333]" : "text-[#c5221f]"}">${fmtPct(t.rev_growth_pct)}</td>
-                    </tr>`;
-                  }).join("")}
-                </tbody>
-              </table>
-            </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No forward growth estimates available.</div>`}
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${fvPillCls}">${esc(fv.status || "Fair Value")}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-0">
+            <div>
+              ${kvRow("Previous Close", fmtPx(qs.prev_close, nCur), "Yesterday's finish")}
+              ${kvRow("Open", fmtPx(qs.open, nCur), "First price today")}
+              ${kvRow("Bid", bidTxt, "Highest buyer offer")}
+              ${kvRow("Ask", askTxt, "Lowest seller offer")}
+              ${kvRow("Day's Range", dayRng, "Today's low to high")}
+              ${kvRow("52 Week Range", wk52Rng, "1-year low to high")}
+              ${kvRow("Volume", fmtInt(qs.volume), "Shares traded today")}
+              ${kvRow("Avg. Volume", fmtInt(qs.avg_volume), "Normal daily shares")}
+            </div>
+            <div>
+              ${kvRow("Market Cap", fmtBig(qs.market_cap || f.market_cap), "Total company value")}
+              ${kvRow("Beta (5Y Monthly)", fmtNum(qs.beta ?? f.beta), "1.0 = normal bounce")}
+              ${kvRow("PE Ratio (TTM)", fmtNum(qs.trailing_pe ?? val.trailing_pe, "x"), "Years to earn price")}
+              ${kvRow("EPS (TTM)", qs.trailing_eps != null ? fmtPx(qs.trailing_eps, nCur) : "—", "Profit per 1 share")}
+              ${kvRow("Earnings Date", esc(sd.next_earnings_date || d.earnings_info?.next_date || "—"), "Next report card")}
+              ${kvRow("Forward Dividend &amp; Yield", esc(divStr), "Cash paid to owners")}
+              ${kvRow("Ex-Dividend Date", esc(sd.ex_dividend_date || "—"), "Must own before date")}
+              ${kvRow("1y Target Est", fv.target_price ? fmtPx(fv.target_price, nCur) : "—", "Experts' 1-yr goal")}
+            </div>
           </div>
         </div>` : "";
 
-      const cashVal = Number(fh.total_cash || 0), debtVal = Number(fh.total_debt || 0);
-      const cdMax = Math.max(1, cashVal, debtVal);
-      const secHealth = showSec("health") ? `
-        <div class="space-y-4">
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h4 class="text-sm font-extrabold text-slate-900">&#x1F4B0; Piggy Bank Check: Cash vs. Debt &amp; Money Making</h4>
-                <p class="text-[11px] text-slate-500">Is this company safe, profitable, and able to pay its bills easily?</p>
-              </div>
-              ${fh.current_ratio != null ? `<span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold ${fh.current_ratio >= 1.5 ? "up-pill" : fh.current_ratio >= 1.0 ? "nt-pill" : "dn-pill"}">Bill-Paying Safety: ${fh.current_ratio}x ${fh.current_ratio >= 1.5 ? "(Very Safe!)" : "(Watch)"}</span>` : ""}
+      const quantFactors = [
+        ["Valuation (Is It On Sale?)", valScore, "Compares today's price to profits & target"],
+        ["Growth (Growing Fast?)", growthScore, "How fast sales & profits are climbing"],
+        ["Profitability (Money Maker?)", profScore, "How many cents of profit per $1 of sales"],
+        ["Financial Health (Safe Piggy Bank?)", healthScore, "Cash vs. debt & extra cash left over"],
+        ["Momentum (Price Going Up?)", momScore, "Is stock beating its 50-day & 200-day avg?"],
+        ["Analyst Revisions (Experts Raising Goals?)", revScore, "More experts raising guesses vs lowering"],
+      ];
+      const swsPillars = [
+        ["Value", valScore, "Cheap vs fair price"],
+        ["Future", growthScore, "Expected growth"],
+        ["Past", pastScore, "Beat report cards"],
+        ["Health", healthScore, "Cash > debt safety"],
+        ["Dividend", divScore, "Cash bonus paid"],
+      ];
+      const qOv = gradeFromScore(overallQuant);
+
+      const secProTools = showSec("pro_tools") ? `
+        <div class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/50 via-white to-purple-50/40 p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-amber-100">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase">PAID SOFTWARE PRO SUITE • EXPLAINED FOR A 5-YEAR-OLD</span>
+              <h4 class="text-sm font-extrabold text-slate-900 mt-1">&#x1F48E; Morningstar Moat, Seeking Alpha Quant Grades, Simply Wall St 5-Pillar &amp; TipRanks Smart Money</h4>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-              <div class="space-y-2">
-                <div>
-                  <div class="flex justify-between text-xs font-bold mb-1"><span>&#x1F4B5; Cash in Bank</span><span class="num text-[#137333]">${fmtBig(cashVal)}</span></div>
-                  <div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-[#137333] rounded-full" style="width:${Math.round((cashVal / cdMax) * 100)}%"></div></div>
-                </div>
-                <div>
-                  <div class="flex justify-between text-xs font-bold mb-1"><span>&#x1F4B3; Total Debt Owed</span><span class="num text-[#c5221f]">${fmtBig(debtVal)}</span></div>
-                  <div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-[#ea4335] rounded-full" style="width:${Math.round((debtVal / cdMax) * 100)}%"></div></div>
-                </div>
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${qOv.cls}">Overall Quant Grade: ${qOv.g} (${overallQuant}/100)</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <strong class="text-xs font-extrabold text-slate-900">&#x1F393; Report Card Grades (Seeking Alpha Quant Style)</strong>
+                <span class="text-[10px] text-slate-500">A+ = Amazing • F = Weak</span>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">Extra Cash Left (FCF)</span><strong class="num text-slate-900">${fmtBig(fh.free_cash_flow)}</strong><span class="text-[9.5px] text-slate-400 block">After paying all bills</span></div>
-                <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">Total Yearly Sales</span><strong class="num text-slate-900">${fmtBig(fh.total_revenue)}</strong><span class="text-[9.5px] text-slate-400 block">${fmtPct(fh.revenue_growth_pct)} vs last yr</span></div>
-                <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">Profit Kept / $1</span><strong class="num text-[#137333]">${fh.profit_margin_pct != null ? fh.profit_margin_pct + "%" : "—"}</strong><span class="text-[9.5px] text-slate-400 block">Gross: ${fh.gross_margin_pct != null ? fh.gross_margin_pct + "%" : "—"}</span></div>
+              <div class="space-y-2">
+                ${quantFactors.map(([name, sc, why]) => {
+                  const gr = gradeFromScore(sc);
+                  return `<div class="flex items-center justify-between gap-2 text-xs border-b border-slate-100 pb-1.5">
+                    <div>
+                      <div class="font-bold text-slate-800">${name}</div>
+                      <div class="text-[10px] text-slate-500">${why}</div>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${gr.cls}">${gr.g}</span>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <strong class="text-xs font-extrabold text-slate-900">&#x2744;&#xFE0F; 5-Pillar Health Meter (Simply Wall St Style)</strong>
+                <span class="text-[10px] text-slate-500">0–100 score per pillar</span>
+              </div>
+              <div class="space-y-2">
+                ${swsPillars.map(([lbl, sc, hint]) => `
+                  <div>
+                    <div class="flex justify-between text-xs mb-0.5">
+                      <span><strong class="text-slate-800">${lbl}</strong> <span class="text-[10px] text-slate-400">(${hint})</span></span>
+                      <strong class="num text-slate-900">${sc}/100</strong>
+                    </div>
+                    <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full rounded-full ${sc >= 70 ? "bg-[#137333]" : sc >= 45 ? "bg-[#fbbc04]" : "bg-[#ea4335]"}" style="width:${sc}%"></div>
+                    </div>
+                  </div>`).join("")}
               </div>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-            <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 font-bold block">Price vs Profit (P/E)</span><strong class="num text-sm font-extrabold text-slate-900">${fmtNum(val.trailing_pe, "x")}</strong><span class="text-[10px] text-slate-500 block mt-0.5">Forward: ${fmtNum(val.forward_pe, "x")} • Years to pay back price</span></div>
-            <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 font-bold block">PEG &amp; Price/Sales</span><strong class="num text-sm font-extrabold text-slate-900">${fmtNum(val.peg_ratio)} / ${fmtNum(val.price_to_sales, "x")}</strong><span class="text-[10px] text-slate-500 block mt-0.5">PEG &lt; 1.5 = good growth value</span></div>
-            <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 font-bold block">People Betting Down (Short)</span><strong class="num text-sm font-extrabold text-slate-900">${sd.short_pct_float != null ? sd.short_pct_float + "%" : "—"}</strong><span class="text-[10px] text-slate-500 block mt-0.5">${sd.short_ratio != null ? sd.short_ratio + " days to cover" : "Share of float shorted"}</span></div>
-            <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 font-bold block">Cash Dividend &amp; Payout</span><strong class="num text-sm font-extrabold text-slate-900">${sd.dividend_rate != null ? "$" + sd.dividend_rate + "/yr" : "No Div"}</strong><span class="text-[10px] text-slate-500 block mt-0.5">${sd.ex_dividend_date ? "Ex-Div: " + sd.ex_dividend_date : (sd.payout_ratio_pct != null ? "Payout: " + sd.payout_ratio_pct + "%" : "Reinvests profits")}</span></div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1">
+              <div class="text-[10px] font-extrabold uppercase text-purple-800">&#x1F3F0; Morningstar-Style Moat</div>
+              <div class="text-sm font-extrabold text-slate-900">${moatLabel}</div>
+              <p class="text-[11px] text-slate-600">${moatExplain}</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1">
+              <div class="text-[10px] font-extrabold uppercase text-emerald-800">&#x1F9EE; Intrinsic Fair Value Check</div>
+              <div class="text-sm font-extrabold text-slate-900">Wall St: ${fv.target_price ? fmtPx(fv.target_price, nCur) : "—"}${grahamNum ? ` • Graham: ${fmtPx(grahamNum, nCur)}` : ""}</div>
+              <p class="text-[11px] text-slate-600">Benjamin Graham's classic formula &amp; analyst targets estimate what 1 share is truly worth.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1">
+              <div class="text-[10px] font-extrabold uppercase text-sky-800">&#x1F433; TipRanks Smart Money Radar</div>
+              <div class="text-sm font-extrabold text-slate-900">${opt ? `Options: ${opt.vol_winner || "Balanced"} (P/C ${opt.put_call_vol_ratio ?? "—"})` : "Options: Normal"}</div>
+              <p class="text-[11px] text-slate-600">${ins ? `Insiders 12M: ${ins.buys_12m ?? 0} buys vs ${ins.sells_12m ?? 0} sells. ` : ""}Short interest: ${sd.short_pct_float != null ? sd.short_pct_float + "% of float" : "Low/Normal"}.</p>
+            </div>
           </div>
+        </div>` : "";
+
+      const secStatistics = showSec("statistics") ? `
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+          <div class="pb-2 border-b border-slate-100">
+            <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">YAHOO STATISTICS</span>
+            <h4 class="text-sm font-extrabold text-slate-900 mt-1">Valuation Measures, Financial Highlights &amp; Share Stats (With Simple Meanings)</h4>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/50">
+              <div class="text-xs font-extrabold text-slate-900 mb-2 pb-1 border-b border-slate-200">&#x1F3F7;&#xFE0F; Valuation Measures (Price Tags)</div>
+              ${kvRow("Market Cap", fmtBig(qs.market_cap || f.market_cap), "Total price of company")}
+              ${kvRow("Enterprise Value", fmtBig(val.enterprise_value), "Price + debt - cash")}
+              ${kvRow("Trailing P/E", fmtNum(val.trailing_pe, "x"), "Price vs past 1yr profit")}
+              ${kvRow("Forward P/E", fmtNum(val.forward_pe, "x"), "Price vs next yr profit")}
+              ${kvRow("PEG Ratio (5yr exp.)", fmtNum(val.peg_ratio), "< 1.5 = good growth deal")}
+              ${kvRow("Price / Sales (ttm)", fmtNum(val.price_to_sales, "x"), "Price vs $1 of sales")}
+              ${kvRow("Price / Book (mrq)", fmtNum(val.price_to_book, "x"), "Price vs stuff owned")}
+              ${kvRow("EV / Revenue", fmtNum(val.ev_to_revenue, "x"), "Total value vs sales")}
+              ${kvRow("EV / EBITDA", fmtNum(val.ev_to_ebitda, "x"), "Total value vs core cash")}
+            </div>
+            <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/50">
+              <div class="text-xs font-extrabold text-slate-900 mb-2 pb-1 border-b border-slate-200">&#x1F4B0; Financial Highlights (Money Health)</div>
+              ${kvRow("Profit Margin", fh.profit_margin_pct != null ? fh.profit_margin_pct + "%" : "—", "Cents kept per $1 sale")}
+              ${kvRow("Operating Margin", fh.operating_margin_pct != null ? fh.operating_margin_pct + "%" : "—", "Profit before tax")}
+              ${kvRow("Gross Margin", fh.gross_margin_pct != null ? fh.gross_margin_pct + "%" : "—", "Sales minus item cost")}
+              ${kvRow("Return on Assets", fh.roa_pct != null ? fh.roa_pct + "%" : "—", "Profit from stuff owned")}
+              ${kvRow("Return on Equity", fh.roe_pct != null ? fh.roe_pct + "%" : "—", "Profit on owners' money")}
+              ${kvRow("Revenue (ttm)", fmtBig(fh.total_revenue), "Total yearly sales")}
+              ${kvRow("Quarterly Rev Growth", fmtPct(fh.revenue_growth_pct), "Sales jump vs last yr")}
+              ${kvRow("Quarterly Earn Growth", fmtPct(fh.earnings_growth_pct), "Profit jump vs last yr")}
+              ${kvRow("Total Cash (mrq)", fmtBig(fh.total_cash), "Money in piggy bank")}
+              ${kvRow("Total Debt (mrq)", fmtBig(fh.total_debt), "Total IOUs owed")}
+              ${kvRow("Current Ratio", fmtNum(fh.current_ratio, "x"), "> 1.5x = pays bills easy")}
+              ${kvRow("Operating Cash Flow", fmtBig(fh.operating_cash_flow), "Cash from main business")}
+              ${kvRow("Free Cash Flow", fmtBig(fh.free_cash_flow), "Extra cash left over")}
+            </div>
+            <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/50">
+              <div class="text-xs font-extrabold text-slate-900 mb-2 pb-1 border-b border-slate-200">&#x1F4C8; Trading &amp; Share Stats</div>
+              ${kvRow("52-Week Change", fmtPct(ts.fifty_two_week_chg_pct), "1-year stock move")}
+              ${kvRow("S&amp;P500 52W Change", fmtPct(ts.sp500_52w_chg_pct), "Market 1-year move")}
+              ${kvRow("50-Day Moving Avg", fmtPx(val.fifty_day_avg, nCur), "Recent 2.5-mo avg")}
+              ${kvRow("200-Day Moving Avg", fmtPx(val.two_hundred_day_avg, nCur), "Big 1-year trend line")}
+              ${kvRow("Avg Vol (10 day)", fmtInt(ts.avg_volume_10d ?? qs.avg_volume_10d), "Daily shares traded")}
+              ${kvRow("Shares Outstanding", fmtBig(sd.shares_outstanding).replace("$", ""), "Total shares created")}
+              ${kvRow("Float", fmtBig(sd.float_shares).replace("$", ""), "Shares public can buy")}
+              ${kvRow("% Held by Insiders", own?.insiders_pct_held != null ? own.insiders_pct_held + "%" : "—", "Bosses' own shares")}
+              ${kvRow("% Held by Inst.", own?.institutions_pct_held != null ? own.institutions_pct_held + "%" : "—", "Big funds' shares")}
+              ${kvRow("Shares Short", fmtBig(sd.shares_short).replace("$", ""), "Bets stock goes down")}
+              ${kvRow("Short Ratio / % Float", `${fmtNum(sd.short_ratio)}d / ${sd.short_pct_float != null ? sd.short_pct_float + "%" : "—"}`, "Bear bet pressure")}
+              ${kvRow("Payout Ratio", sd.payout_ratio_pct != null ? sd.payout_ratio_pct + "%" : "—", "% profit paid as div")}
+              ${kvRow("Last Split", ts.last_split_factor ? `${esc(ts.last_split_factor)} (${esc(ts.last_split_date || "")})` : "—", "Pizza slices split")}
+            </div>
+          </div>
+        </div>` : "";
+
+      const finRows = finPeriod === "quarterly" ? (fsData.quarterly || []) : (fsData.annual || []);
+      const renderFinTable = (title, hint, metrics) => {
+        if (!finRows.length) return `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No ${finPeriod} ${title} rows returned.</div>`;
+        return `
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-50 px-3 py-2 border-b border-slate-200 flex items-center justify-between">
+              <strong class="text-xs font-extrabold text-slate-900">${title}</strong>
+              <span class="text-[10.5px] text-slate-500">${hint}</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-white border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-500">
+                    <th class="py-1.5 px-3">Breakdown</th>
+                    ${finRows.map(r => `<th class="py-1.5 px-3 text-right num">${esc(r.date)}</th>`).join("")}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${metrics.map(([label, key, bold]) => `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 ${bold ? "bg-slate-50/60" : ""}">
+                      <td class="py-1.5 px-3 ${bold ? "font-extrabold text-slate-900" : "text-slate-700"}">${label}</td>
+                      ${finRows.map(r => {
+                        const v = r[key];
+                        const cls = v != null && v < 0 ? "text-[#c5221f]" : "text-slate-800";
+                        return `<td class="py-1.5 px-3 text-right num ${bold ? "font-extrabold" : ""} ${cls}">${fmtBig(v)}</td>`;
+                      }).join("")}
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      };
+
+      const cdMax = Math.max(1, cashVal, debtVal);
+      const secFinancials = showSec("financials") ? `
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">YAHOO FINANCIALS</span>
+              <h4 class="text-sm font-extrabold text-slate-900 mt-1">Income Statement, Balance Sheet &amp; Cash Flow (Piggy Bank Check)</h4>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-ypfin="annual" class="px-2.5 py-1 rounded-lg text-xs font-extrabold border ${finPeriod === "annual" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}">Annual</button>
+              <button type="button" data-ypfin="quarterly" class="px-2.5 py-1 rounded-lg text-xs font-extrabold border ${finPeriod === "quarterly" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}">Quarterly</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+            <div class="space-y-2">
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1"><span>&#x1F4B5; Cash in Bank (Piggy Bank)</span><span class="num text-[#137333]">${fmtBig(cashVal)}</span></div>
+                <div class="h-3 rounded-full bg-white border border-slate-200 overflow-hidden"><div class="h-full bg-[#137333] rounded-full" style="width:${Math.round((cashVal / cdMax) * 100)}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1"><span>&#x1F4B3; Total Debt Owed (IOUs)</span><span class="num text-[#c5221f]">${fmtBig(debtVal)}</span></div>
+                <div class="h-3 rounded-full bg-white border border-slate-200 overflow-hidden"><div class="h-full bg-[#ea4335] rounded-full" style="width:${Math.round((debtVal / cdMax) * 100)}%"></div></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5"><span class="text-[10px] text-slate-500 block">Extra Cash (FCF)</span><strong class="num text-slate-900">${fmtBig(fh.free_cash_flow)}</strong></div>
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5"><span class="text-[10px] text-slate-500 block">Yearly Sales</span><strong class="num text-slate-900">${fmtBig(fh.total_revenue)}</strong></div>
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5"><span class="text-[10px] text-slate-500 block">Bill Safety (Curr.)</span><strong class="num text-[#137333]">${fh.current_ratio != null ? fh.current_ratio + "x" : "—"}</strong></div>
+            </div>
+          </div>
+          ${renderFinTable("Income Statement", "How much they sold &amp; kept as profit", [
+            ["Total Revenue (All Sales)", "TotalRevenue", true],
+            ["Cost of Revenue (Making Stuff)", "CostOfRevenue", false],
+            ["Gross Profit (Left After Cost)", "GrossProfit", true],
+            ["Operating Income (Before Tax)", "OperatingIncome", false],
+            ["Net Income (Final Profit)", "NetIncome", true],
+          ])}
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${renderFinTable("Balance Sheet", "What they own vs. what they owe", [
+              ["Total Assets (Everything Owned)", "TotalAssets", true],
+              ["Cash &amp; Equivalents (Piggy Bank)", "CashAndCashEquivalents", false],
+              ["Total Debt (IOUs Owed)", "TotalDebt", false],
+              ["Stockholders' Equity (Net Worth)", "StockholdersEquity", true],
+            ])}
+            ${renderFinTable("Cash Flow", "Real cash coming in &amp; going out", [
+              ["Operating Cash Flow (Cash In)", "OperatingCashFlow", true],
+              ["Capital Expenditure (Gear Bought)", "CapitalExpenditure", false],
+              ["Free Cash Flow (Extra Cash Left)", "FreeCashFlow", true],
+            ])}
+          </div>
+        </div>` : "";
+
+      const secAnalysis = showSec("analysis") ? `
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-50/70 to-white p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">YAHOO ANALYSIS • FAIR VALUE</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">Analyst Price Targets &amp; Recommendation Trends</h4>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold ${fvPillCls}">${esc(fv.status || "Fair Value")}</span>
+              </div>
+              ${tHigh > tLow ? `<div class="space-y-2 pt-1">
+                <div class="flex justify-between text-[11px] font-bold text-slate-500">
+                  <span>Lowest Guess: <strong class="num text-slate-800">${fmtPx(tLow, nCur)}</strong></span>
+                  <span>Average Guess: <strong class="num text-purple-700">${fmtPx(tMean, nCur)}</strong></span>
+                  <span>Highest Guess: <strong class="num text-slate-800">${fmtPx(tHigh, nCur)}</strong></span>
+                </div>
+                <div class="relative h-3 rounded-full bg-slate-200 overflow-visible">
+                  <div class="absolute top-0 bottom-0 w-1 bg-purple-600 rounded-full" style="left:${meanPct}%" title="Average Target"></div>
+                  <div class="absolute -top-1 w-5 h-5 rounded-full bg-slate-900 border-2 border-white shadow" style="left:calc(${pxPct}% - 10px)" title="Today's Price"></div>
+                </div>
+                <div class="flex justify-between items-center text-[11px] text-slate-600">
+                  <span>&#x2B24; Today: ${fmtPx(px, nCur)}</span>
+                  <span>&#x1F7EA; Target Upside: ${fvUpside != null ? (fvUpside >= 0 ? "+" : "") + fvUpside + "%" : "—"}</span>
+                </div>
+              </div>` : `<div class="text-xs text-slate-500">No analyst price target range available.</div>`}
+              ${tTotal > 0 ? `<div class="pt-2 border-t border-purple-100 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-extrabold text-slate-800">What ${tTotal} Wall Street Experts Say:</span>
+                  <span class="font-extrabold text-purple-800">${esc(ap.recommendation_key || "—")}</span>
+                </div>
+                <div class="flex h-3.5 rounded-full overflow-hidden bg-slate-100">
+                  <div style="width:${(curTrend.strongBuy / tTotal) * 100}%" class="bg-[#137333]"></div>
+                  <div style="width:${(curTrend.buy / tTotal) * 100}%" class="bg-[#34a853]"></div>
+                  <div style="width:${(curTrend.hold / tTotal) * 100}%" class="bg-[#fbbc04]"></div>
+                  <div style="width:${(curTrend.sell / tTotal) * 100}%" class="bg-[#ea4335]"></div>
+                  <div style="width:${(curTrend.strongSell / tTotal) * 100}%" class="bg-[#a50e0e]"></div>
+                </div>
+                <div class="flex flex-wrap gap-2 text-[10.5px] font-bold">
+                  <span class="text-[#137333]">&#x25CF; Strong Buy: ${curTrend.strongBuy}</span>
+                  <span class="text-[#1e8e3e]">&#x25CF; Buy: ${curTrend.buy}</span>
+                  <span class="text-[#b06000]">&#x25CF; Hold: ${curTrend.hold}</span>
+                  <span class="text-[#c5221f]">&#x25CF; Sell: ${curTrend.sell + curTrend.strongSell}</span>
+                </div>
+              </div>` : ""}
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-extrabold text-slate-900">&#x1F4E2; Upgrades &amp; Downgrades (Experts Changing Minds)</h4>
+                <span class="text-[10.5px] text-slate-500 font-semibold">Recent Firm Actions</span>
+              </div>
+              ${ap.upgrades?.length ? `<div class="overflow-x-auto max-h-56 overflow-y-auto rounded-xl border border-slate-100">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead><tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-500"><th class="py-1.5 px-2.5">Firm</th><th class="py-1.5 px-2.5">What They Did</th><th class="py-1.5 px-2.5">Price Goal</th><th class="py-1.5 px-2.5 text-right">Date</th></tr></thead>
+                  <tbody>
+                    ${ap.upgrades.slice(0, 10).map(u => {
+                      const act = u.action === "up" ? { l: "Upgraded", c: "up-pill" } : u.action === "down" ? { l: "Downgraded", c: "dn-pill" } : u.action === "init" ? { l: "Started", c: "bl-pill" } : { l: "Kept", c: "nt-pill" };
+                      const gradeTxt = u.from_grade && u.to_grade && u.from_grade !== u.to_grade ? `${u.from_grade} → ${u.to_grade}` : (u.to_grade || "—");
+                      const ptTxt = u.pt_current ? (u.pt_prior ? `${fmtPx(u.pt_prior, nCur)} → ${fmtPx(u.pt_current, nCur)}` : fmtPx(u.pt_current, nCur)) : "—";
+                      return `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="py-1.5 px-2.5 font-bold text-slate-900">${esc(u.firm)}</td><td class="py-1.5 px-2.5"><span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${act.c}">${act.l}</span> <span class="text-[11px] text-slate-600">${esc(gradeTxt)}</span></td><td class="py-1.5 px-2.5 num font-bold text-slate-800">${esc(ptTxt)}</td><td class="py-1.5 px-2.5 num text-right text-slate-500">${esc(u.date)}</td></tr>`;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No recent analyst rating changes found.</div>`}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">&#x1F3C6; Earnings History (Quarterly Report Cards)</h4>
+                  <p class="text-[11px] text-slate-500">Green = made more profit per share than experts guessed!</p>
+                </div>
+                ${sd.next_earnings_date ? `<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[#b06000] text-[10.5px] font-extrabold">Next: ${esc(sd.next_earnings_date)}</span>` : ""}
+              </div>
+              ${ep.history?.length ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                ${ep.history.map(q => {
+                  const beat = (q.surprise_pct ?? 0) >= 0;
+                  return `<div class="rounded-xl p-2.5 border ${beat ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"}">
+                    <div class="text-[10px] font-bold text-slate-500">${esc(q.quarter || q.period)}</div>
+                    <div class="text-xs font-extrabold mt-0.5 ${beat ? "text-[#137333]" : "text-[#c5221f]"}">${beat ? "BEAT" : "MISSED"} ${q.surprise_pct != null ? (q.surprise_pct > 0 ? "+" : "") + q.surprise_pct + "%" : ""}</div>
+                    <div class="text-[10.5px] num text-slate-700 mt-1">Made: <strong>$${q.eps_actual ?? "—"}</strong></div>
+                    <div class="text-[10px] num text-slate-500">Goal: $${q.eps_est ?? "—"}</div>
+                  </div>`;
+                }).join("")}
+              </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No quarterly earnings history available.</div>`}
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">&#x1F680; Earnings &amp; Revenue Estimates + Revisions</h4>
+                <p class="text-[11px] text-slate-500">Future growth goals &amp; how many experts raised (↑) vs cut (↓) guesses in 30 days</p>
+              </div>
+              ${ep.trend?.length ? `<div class="overflow-x-auto rounded-xl border border-slate-100">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead><tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-500"><th class="py-1.5 px-2.5">Period</th><th class="py-1.5 px-2.5 text-right">EPS Goal</th><th class="py-1.5 px-2.5 text-right">Profit Growth</th><th class="py-1.5 px-2.5 text-right">Sales Goal</th><th class="py-1.5 px-2.5 text-right">Sales Growth</th><th class="py-1.5 px-2.5 text-right">30d Rev</th></tr></thead>
+                  <tbody>
+                    ${ep.trend.map(t => {
+                      const pLbl = t.period === "0q" ? "This Qtr" : t.period === "+1q" ? "Next Qtr" : t.period === "0y" ? "This Year" : "Next Year";
+                      return `<tr class="border-b border-slate-100"><td class="py-1.5 px-2.5 font-bold text-slate-900">${pLbl}</td><td class="py-1.5 px-2.5 text-right num font-bold">$${t.eps_avg ?? "—"}</td><td class="py-1.5 px-2.5 text-right num font-extrabold ${(t.eps_growth_pct ?? 0) >= 0 ? "text-[#137333]" : "text-[#c5221f]"}">${fmtPct(t.eps_growth_pct)}</td><td class="py-1.5 px-2.5 text-right num">${esc(t.rev_fmt || fmtBig(t.rev_avg))}</td><td class="py-1.5 px-2.5 text-right num font-extrabold ${(t.rev_growth_pct ?? 0) >= 0 ? "text-[#137333]" : "text-[#c5221f]"}">${fmtPct(t.rev_growth_pct)}</td><td class="py-1.5 px-2.5 text-right num text-[10.5px]"><span class="text-[#137333] font-bold">↑${t.rev_up_30d || 0}</span> / <span class="text-[#c5221f] font-bold">↓${t.rev_down_30d || 0}</span></td></tr>`;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No forward growth estimates available.</div>`}
+            </div>
+          </div>
+        </div>` : "";
+
+      const secHolders = showSec("holders") ? `
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+          <div class="pb-2 border-b border-slate-100">
+            <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">YAHOO HOLDERS</span>
+            <h4 class="text-sm font-extrabold text-slate-900 mt-1">Who Owns This Company? (Bosses, Big Banks &amp; Mutual Funds)</h4>
+          </div>
+          ${own ? `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 block">Bosses &amp; Insiders Own</span><strong class="num text-base font-extrabold text-slate-900">${own.insiders_pct_held != null ? own.insiders_pct_held + "%" : "—"}</strong></div>
+              <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 block">Big Banks &amp; Funds Own</span><strong class="num text-base font-extrabold text-slate-900">${own.institutions_pct_held != null ? own.institutions_pct_held + "%" : "—"}</strong></div>
+              <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 block">% of Public Shares Held</span><strong class="num text-base font-extrabold text-slate-900">${own.institutions_float_pct_held != null ? own.institutions_float_pct_held + "%" : "—"}</strong></div>
+              <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 block">Total Big Institutions</span><strong class="num text-base font-extrabold text-slate-900">${fmtInt(own.institutions_count)}</strong></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="rounded-xl border border-slate-200 overflow-hidden">
+                <div class="bg-slate-50 px-3 py-2 border-b border-slate-200 text-xs font-extrabold text-slate-900">&#x1F3E6; Top Institutional Holders (Big Wall Street Funds)</div>
+                <div class="overflow-x-auto max-h-60 overflow-y-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead><tr class="bg-white border-b border-slate-200 text-[10px] uppercase text-slate-500"><th class="py-1.5 px-2.5">Holder</th><th class="py-1.5 px-2.5 text-right">Shares</th><th class="py-1.5 px-2.5 text-right">% Out</th><th class="py-1.5 px-2.5 text-right">Value</th></tr></thead>
+                    <tbody>
+                      ${(own.institution_holders || []).slice(0, 10).map(h => `<tr class="border-b border-slate-100"><td class="py-1.5 px-2.5 font-bold text-slate-900">${esc(h.organization)}</td><td class="py-1.5 px-2.5 text-right num">${esc(h.shares_fmt || fmtInt(h.shares))}</td><td class="py-1.5 px-2.5 text-right num">${h.pct_held != null ? h.pct_held + "%" : "—"}</td><td class="py-1.5 px-2.5 text-right num">${fmtBig(h.value)}</td></tr>`).join("") || `<tr><td colspan="4" class="p-3 text-slate-500">No institutional rows available.</td></tr>`}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="rounded-xl border border-slate-200 overflow-hidden">
+                <div class="bg-slate-50 px-3 py-2 border-b border-slate-200 text-xs font-extrabold text-slate-900">&#x1F4BC; Top Mutual Fund Holders (Retirement &amp; Index Funds)</div>
+                <div class="overflow-x-auto max-h-60 overflow-y-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead><tr class="bg-white border-b border-slate-200 text-[10px] uppercase text-slate-500"><th class="py-1.5 px-2.5">Fund</th><th class="py-1.5 px-2.5 text-right">Shares</th><th class="py-1.5 px-2.5 text-right">% Out</th><th class="py-1.5 px-2.5 text-right">Value</th></tr></thead>
+                    <tbody>
+                      ${(own.fund_holders || []).slice(0, 10).map(h => `<tr class="border-b border-slate-100"><td class="py-1.5 px-2.5 font-bold text-slate-900">${esc(h.organization)}</td><td class="py-1.5 px-2.5 text-right num">${esc(h.shares_fmt || fmtInt(h.shares))}</td><td class="py-1.5 px-2.5 text-right num">${h.pct_held != null ? h.pct_held + "%" : "—"}</td><td class="py-1.5 px-2.5 text-right num">${fmtBig(h.value)}</td></tr>`).join("") || `<tr><td colspan="4" class="p-3 text-slate-500">No mutual fund rows available.</td></tr>`}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">See the Ownership card above or Insider Tracker tab for detailed holder filings.</div>`}
         </div>` : "";
 
       const secProfile = showSec("profile") ? `
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
             <div>
-              <h4 class="text-sm font-extrabold text-slate-900">&#x1F3E2; What Does ${esc(f.name || d.symbol)} Actually Do? &amp; Who Runs It?</h4>
-              <p class="text-[11px] text-slate-500">${esc(prof.hq || "")}${prof.employees ? " • " + Number(prof.employees).toLocaleString() + " employees" : ""}${prof.website ? ` • <a href="${esc(prof.website)}" target="_blank" rel="noopener" class="text-[#1a73e8] font-bold hover:underline">${esc(prof.website.replace(/^https?:\/\//, ""))} &#x2197;</a>` : ""}</p>
+              <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">YAHOO PROFILE &amp; SEC FILINGS</span>
+              <h4 class="text-sm font-extrabold text-slate-900 mt-1">&#x1F3E2; ${esc(f.name || d.symbol)} — Company Profile, Key Executives &amp; Official Filings</h4>
+              <p class="text-[11px] text-slate-500">${esc(prof.address || prof.hq || "")}${prof.phone ? " • " + esc(prof.phone) : ""}${prof.employees ? " • " + fmtInt(prof.employees) + " employees" : ""}${prof.website ? ` • <a href="${esc(prof.website)}" target="_blank" rel="noopener" class="text-[#1a73e8] font-bold hover:underline">${esc(prof.website.replace(/^https?:\/\//, ""))} &#x2197;</a>` : ""}</p>
             </div>
             ${prof.governance ? `<span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold ${prof.governance.overall <= 4 ? "up-pill" : prof.governance.overall <= 7 ? "nt-pill" : "dn-pill"}">Governance Risk: ${prof.governance.overall}/10 (${prof.governance.overall <= 4 ? "Low Risk" : prof.governance.overall <= 7 ? "Moderate" : "Higher Risk"})</span>` : ""}
           </div>
           ${prof.summary ? `<p class="text-xs text-slate-700 leading-relaxed">${esc(prof.summary)}</p>` : ""}
-          ${prof.officers?.length ? `<div class="pt-2 border-t border-slate-100">
-            <div class="text-[10.5px] font-extrabold uppercase text-slate-500 mb-2">Top Bosses (Executives)</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
-              ${prof.officers.map(o => `<div class="gf-soft p-2.5"><strong class="text-slate-900 block">${esc(o.name)}</strong><span class="text-[10.5px] text-slate-500 block">${esc(o.title)}</span>${o.pay_fmt ? `<span class="num text-[10px] font-bold text-slate-700">Pay: $${esc(o.pay_fmt)}</span>` : ""}</div>`).join("")}
+          ${prof.officers?.length ? `<div>
+            <div class="text-[10.5px] font-extrabold uppercase text-slate-500 mb-2">Key Executives (Top Bosses)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+              ${prof.officers.map(o => `<div class="gf-soft p-2.5"><strong class="text-slate-900 block">${esc(o.name)}</strong><span class="text-[10px] text-slate-500 block">${esc(o.title)}</span><div class="flex flex-wrap gap-2 mt-1 text-[10px] text-slate-700">${o.pay_fmt ? `<span class="num font-bold">Pay: $${esc(o.pay_fmt)}</span>` : ""}${o.age ? `<span>Age: ${o.age}</span>` : ""}</div></div>`).join("")}
+            </div>
+          </div>` : ""}
+          ${filings.length ? `<div class="pt-2 border-t border-slate-100">
+            <div class="text-[10.5px] font-extrabold uppercase text-slate-500 mb-2">Recent SEC Filings (Official Government Papers: 10-K = Yearly, 10-Q = Quarterly, 8-K = Big News)</div>
+            <div class="overflow-x-auto max-h-52 overflow-y-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead><tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500"><th class="py-1.5 px-2.5">Date</th><th class="py-1.5 px-2.5">Form</th><th class="py-1.5 px-2.5">Description</th><th class="py-1.5 px-2.5 text-right">Filing</th></tr></thead>
+                <tbody>
+                  ${filings.slice(0, 10).map(sf => `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="py-1.5 px-2.5 num text-slate-600">${esc(sf.date)}</td><td class="py-1.5 px-2.5"><span class="px-1.5 py-0.5 rounded bg-slate-100 font-extrabold text-[10px] text-slate-800">${esc(sf.type)}</span></td><td class="py-1.5 px-2.5 text-slate-800">${esc(sf.title)}</td><td class="py-1.5 px-2.5 text-right">${sf.url ? `<a href="${esc(sf.url)}" target="_blank" rel="noopener" class="text-[#1a73e8] font-bold hover:underline">View &#x2197;</a>` : "—"}</td></tr>`).join("")}
+                </tbody>
+              </table>
             </div>
           </div>` : ""}
         </div>` : "";
@@ -3581,15 +3908,18 @@
       box.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <div>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-purple-100 text-purple-800">YAHOO FINANCE &amp; PLUS • EXPLAINED SIMPLY</span>
-            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Everything Experts Look At — Explained So Anyone Can Understand</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-purple-100 text-purple-800">YAHOO FINANCE + PAID PRO TOOLS • EXPLAINED FOR A 5-YEAR-OLD</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Complete Yahoo Finance &amp; Paid-Software Pro Hub</h3>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             ${tabBtn("all", "All Sections")}
-            ${tabBtn("analyst", "Experts & Fair Value")}
-            ${tabBtn("earnings", "Earnings & Growth")}
-            ${tabBtn("health", "Money Health")}
-            ${tabBtn("profile", "Company & Bosses")}
+            ${tabBtn("summary", "Summary")}
+            ${tabBtn("pro_tools", "Pro Paid Tools")}
+            ${tabBtn("statistics", "Statistics")}
+            ${tabBtn("financials", "Financials")}
+            ${tabBtn("analysis", "Analysis")}
+            ${tabBtn("holders", "Holders")}
+            ${tabBtn("profile", "Profile &amp; SEC")}
           </div>
         </div>
         <div class="rounded-2xl bg-gradient-to-r from-emerald-50 via-sky-50 to-purple-50 border border-sky-200 p-4 space-y-1.5">
@@ -3597,14 +3927,23 @@
           <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${eli5Parts.join(" ") || "Live Yahoo Finance fundamentals loaded below."}</p>
           ${shortSummary ? `<p class="text-[11.5px] text-slate-600"><strong>What they do:</strong> ${esc(shortSummary)}</p>` : ""}
         </div>
-        ${secAnalyst}
-        ${secEarnings}
-        ${secHealth}
+        ${secSummary}
+        ${secProTools}
+        ${secAnalysis}
+        ${secFinancials}
+        ${secStatistics}
+        ${secHolders}
         ${secProfile}
       `;
       box.querySelectorAll("[data-ypbtn]").forEach(btn => {
         btn.addEventListener("click", () => {
           box.setAttribute("data-yptab", btn.getAttribute("data-ypbtn") || "all");
+          renderYahooPlusWidget(d);
+        });
+      });
+      box.querySelectorAll("[data-ypfin]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          box.setAttribute("data-ypfin", btn.getAttribute("data-ypfin") || "annual");
           renderYahooPlusWidget(d);
         });
       });

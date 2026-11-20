@@ -598,7 +598,7 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
     const auth = await getYahooCrumb(attempt > 0);
     if (!auth) break;
     try {
-      const mods = "summaryDetail,defaultKeyStatistics,financialData,majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,netSharePurchaseActivity,insiderTransactions,assetProfile,recommendationTrend,earningsTrend,earningsHistory,upgradeDowngradeHistory,calendarEvents";
+      const mods = "summaryDetail,defaultKeyStatistics,financialData,price,majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,netSharePurchaseActivity,insiderTransactions,assetProfile,recommendationTrend,earningsTrend,earningsHistory,upgradeDowngradeHistory,calendarEvents,secFilings";
       const host = attempt === 0 ? "query1.finance.yahoo.com" : "query2.finance.yahoo.com";
       const u = `https://${host}/v10/finance/quoteSummary/${encodeURIComponent(normSym)}?modules=${mods}&crumb=${encodeURIComponent(auth.crumb)}`;
       const res = await fetch(u, {
@@ -610,7 +610,7 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
       const j: any = await res.json();
       const d = j?.quoteSummary?.result?.[0];
       if (!d) return null;
-      const sd = d.summaryDetail || {}, ks = d.defaultKeyStatistics || {}, fd = d.financialData || {};
+      const sd = d.summaryDetail || {}, ks = d.defaultKeyStatistics || {}, fd = d.financialData || {}, pr = d.price || {};
       const mh = d.majorHoldersBreakdown || {}, np = d.netSharePurchaseActivity || {}, ap = d.assetProfile || {};
       const rawPct = (obj: any) => (obj?.raw != null && Number.isFinite(Number(obj.raw)) ? Number((Number(obj.raw) * 100).toFixed(2)) : null);
       const rawNum = (obj: any, dec = 2) => (obj?.raw != null && Number.isFinite(Number(obj.raw)) ? Number(Number(obj.raw).toFixed(dec)) : null);
@@ -718,11 +718,17 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
         profile: {
           summary: ap.longBusinessSummary ? String(ap.longBusinessSummary).trim() : null,
           website: ap.website || null,
+          phone: ap.phone || null,
+          address: [ap.address1, ap.city, ap.state, ap.zip, ap.country].filter(Boolean).join(", ") || null,
           hq: [ap.city, ap.state, ap.country].filter(Boolean).join(", ") || null,
           employees: ap.fullTimeEmployees ?? null,
-          officers: (ap.companyOfficers || []).slice(0, 5).map((o: any) => ({
+          sector: ap.sector || null,
+          industry: ap.industry || null,
+          officers: (ap.companyOfficers || []).slice(0, 8).map((o: any) => ({
             name: String(o.name || "").trim(),
             title: String(o.title || "").trim(),
+            age: o.age ?? null,
+            year_born: o.yearBorn ?? null,
             pay_fmt: o.totalPay?.fmt || null,
           })),
           governance: ap.overallRisk != null ? {
@@ -733,6 +739,49 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
             shareholder_rights: ap.shareHolderRightsRisk ?? null,
           } : null,
         },
+        quote_summary: {
+          prev_close: rawNum(sd.previousClose ?? pr.regularMarketPreviousClose, 2),
+          open: rawNum(sd.open ?? pr.regularMarketOpen, 2),
+          bid: rawNum(sd.bid, 2),
+          bid_size: sd.bidSize?.raw ?? null,
+          ask: rawNum(sd.ask, 2),
+          ask_size: sd.askSize?.raw ?? null,
+          day_low: rawNum(sd.dayLow ?? pr.regularMarketDayLow, 2),
+          day_high: rawNum(sd.dayHigh ?? pr.regularMarketDayHigh, 2),
+          fifty_two_week_low: rawNum(sd.fiftyTwoWeekLow, 2),
+          fifty_two_week_high: rawNum(sd.fiftyTwoWeekHigh, 2),
+          volume: sd.volume?.raw ?? pr.regularMarketVolume?.raw ?? null,
+          avg_volume: sd.averageVolume?.raw ?? null,
+          avg_volume_10d: sd.averageVolume10days?.raw ?? null,
+          market_cap: sd.marketCap?.raw ?? pr.marketCap?.raw ?? null,
+          beta: rawNum(sd.beta ?? ks.beta ?? ks.beta3Year, 2),
+          trailing_pe: rawNum(sd.trailingPE, 2),
+          trailing_eps: rawNum(ks.trailingEps, 2),
+          forward_eps: rawNum(ks.forwardEps, 2),
+          book_value: rawNum(ks.bookValue, 2),
+          exchange: pr.exchangeName || pr.exchange || null,
+          quote_type: pr.quoteType || null,
+          currency: sd.currency || pr.currency || null,
+        },
+        trading_stats: {
+          fifty_two_week_chg_pct: rawPct(ks["52WeekChange"]),
+          sp500_52w_chg_pct: rawPct(ks.SandP52WeekChange),
+          avg_volume_3m: sd.averageVolume?.raw ?? null,
+          avg_volume_10d: sd.averageVolume10days?.raw ?? null,
+          shares_short_prior: ks.sharesShortPriorMonth?.raw ?? null,
+          short_pct_shares_out: rawPct(ks.shortPercentOfSharesOut),
+          last_split_factor: ks.lastSplitFactor || null,
+          last_split_date: ks.lastSplitDate?.fmt || null,
+          most_recent_quarter: ks.mostRecentQuarter?.fmt || null,
+          last_fiscal_year_end: ks.lastFiscalYearEnd?.fmt || null,
+          next_fiscal_year_end: ks.nextFiscalYearEnd?.fmt || null,
+        },
+        sec_filings: (d.secFilings?.filings || []).slice(0, 15).map((f: any) => ({
+          date: f.date || "",
+          type: String(f.type || "").trim(),
+          title: String(f.title || "").trim(),
+          url: f.edgarUrl || null,
+        })),
         valuation: {
           trailing_pe: rawNum(sd.trailingPE, 2),
           forward_pe: rawNum(ks.forwardPE ?? sd.forwardPE, 2),
@@ -836,6 +885,72 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
     }
   }
   return null;
+}
+
+/** Fetch Annual & Quarterly Income Statement, Balance Sheet & Cash Flow from Yahoo Finance timeseries API. */
+async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
+  const normSym = normSymInput(symbol);
+  if (!normSym || normSym.endsWith("=F") || normSym.startsWith("^") || normSym.endsWith("=X") || normSym.endsWith("-USD")) return null;
+  const ck = `yfts:${normSym}`;
+  const hit = getCached(ck, 900_000, bypass);
+  if (hit !== null) return hit;
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const p1 = now - 86400 * 1600;
+    const annualTypes = [
+      "annualTotalRevenue", "annualCostOfRevenue", "annualGrossProfit", "annualOperatingIncome", "annualNetIncome",
+      "annualTotalAssets", "annualCashAndCashEquivalents", "annualTotalDebt", "annualStockholdersEquity",
+      "annualOperatingCashFlow", "annualCapitalExpenditure", "annualFreeCashFlow",
+    ];
+    const quarterlyTypes = [
+      "quarterlyTotalRevenue", "quarterlyGrossProfit", "quarterlyOperatingIncome", "quarterlyNetIncome",
+      "quarterlyTotalAssets", "quarterlyCashAndCashEquivalents", "quarterlyTotalDebt", "quarterlyStockholdersEquity",
+      "quarterlyOperatingCashFlow", "quarterlyCapitalExpenditure", "quarterlyFreeCashFlow",
+    ];
+    const types = [...annualTypes, ...quarterlyTypes].join(",");
+    const res = await fetch(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(normSym)}?type=${types}&period1=${p1}&period2=${now}`, {
+      headers: { "User-Agent": YF_UA },
+      signal: AbortSignal.timeout(5500),
+    });
+    if (!res.ok) return setCached(ck, null);
+    const j: any = await res.json();
+    const list: any[] = j?.timeseries?.result || [];
+    if (!list.length) return setCached(ck, null);
+
+    const buildTable = (prefix: string, fields: string[]) => {
+      const byDate = new Map<string, any>();
+      for (const item of list) {
+        const t = item?.meta?.type?.[0];
+        if (!t || !t.startsWith(prefix)) continue;
+        const pts: any[] = item[t] || [];
+        const key = t.slice(prefix.length);
+        for (const p of pts) {
+          const dt = String(p?.asOfDate || "").slice(0, 10);
+          if (!dt) continue;
+          if (!byDate.has(dt)) byDate.set(dt, { date: dt });
+          byDate.get(dt)[key] = p?.reportedValue?.raw ?? null;
+        }
+      }
+      const rows = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+      return rows.map((r) => {
+        const out: any = { date: r.date };
+        for (const f of fields) out[f] = r[f] ?? null;
+        return out;
+      });
+    };
+
+    const flds = [
+      "TotalRevenue", "CostOfRevenue", "GrossProfit", "OperatingIncome", "NetIncome",
+      "TotalAssets", "CashAndCashEquivalents", "TotalDebt", "StockholdersEquity",
+      "OperatingCashFlow", "CapitalExpenditure", "FreeCashFlow",
+    ];
+    return setCached(ck, {
+      annual: buildTable("annual", flds),
+      quarterly: buildTable("quarterly", flds),
+    });
+  } catch {
+    return setCached(ck, null);
+  }
 }
 
 /** Fetch live Nasdaq analyst consensus target & ratings for US-listed tickers. */
@@ -1978,7 +2093,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   if (hit) return hit;
 
   const pMap: Record<string, number> = { "1mo": 22, "3mo": 66, "6mo": 126, ytd: 180, "1y": 252, "2y": 504 };
-  const [raw, tick, newsSummary, macroRegime, optionsSummary, earningsInfo, yq, nqTgt, secIns, nqIns] = await Promise.all([
+  const [raw, tick, newsSummary, macroRegime, optionsSummary, earningsInfo, yq, yfts, nqTgt, secIns, nqIns] = await Promise.all([
     fetchYahooHistory(symbol, period === "2y" ? "5y" : "2y", bypass),
     fetchRealtimeTick(symbol, bypass).catch(() => null),
     handleNews(symbol, bypass).catch(() => null),
@@ -1986,6 +2101,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     withOptions ? handleOptions(symbol, bypass).catch(() => null) : Promise.resolve(getCached(`opts:${symbol}`, 180_000, false)),
     fetchEarningsInfo(symbol, bypass).catch(() => null),
     fetchYahooQuoteSummary(symbol, bypass).catch(() => null),
+    withInsider ? fetchYahooFinancialsTimeseries(symbol, bypass).catch(() => null) : Promise.resolve(null),
     fetchNasdaqTargetConsensus(symbol, bypass).catch(() => null),
     withInsider ? fetchSecInsidersForSymbol(symbol, 10, bypass).catch(() => null) : Promise.resolve(null),
     withInsider ? fetchNasdaqInsiderSummary(symbol, bypass).catch(() => null) : Promise.resolve(null),
@@ -2212,15 +2328,78 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       recent: (secIns?.transactions || yq?.insider_transactions || []).slice(0, 6),
     } : null,
     verified_sources,
-    yahoo_plus: yq ? {
-      profile: yq.profile || null,
-      valuation: yq.valuation || null,
-      financial_health: yq.financial_health || null,
-      short_and_div: yq.short_and_div || null,
-      analyst_plus: yq.analyst_plus || null,
-      earnings_plus: yq.earnings_plus || null,
+    yahoo_plus: (yq || yfts || nqFin || nqTgt) ? {
+      profile: yq?.profile || (fundamentals?.sector ? {
+        summary: null, website: null, phone: null, address: null, hq: null,
+        employees: null, sector: fundamentals.sector, industry: null, officers: [], governance: null,
+      } : null),
+      quote_summary: yq?.quote_summary || {
+        prev_close: basePrev ? Number(basePrev.toFixed(dec)) : null,
+        open: latest?.open ? Number(latest.open.toFixed(dec)) : null,
+        bid: null, bid_size: null, ask: null, ask_size: null,
+        day_low: latest?.low ? Number(latest.low.toFixed(dec)) : null,
+        day_high: latest?.high ? Number(latest.high.toFixed(dec)) : null,
+        fifty_two_week_low: Number(low_52w.toFixed(dec)),
+        fifty_two_week_high: Number(high_52w.toFixed(dec)),
+        volume: latest?.volume ?? null,
+        avg_volume: null, avg_volume_10d: null,
+        market_cap: fundamentals?.market_cap ?? null,
+        beta: fundamentals?.beta ?? null,
+        trailing_pe: fundamentals?.trailing_pe ?? null,
+        trailing_eps: null, forward_eps: null, book_value: null,
+        exchange: null, quote_type: null, currency: native_currency,
+      },
+      valuation: yq?.valuation || {
+        trailing_pe: fundamentals?.trailing_pe ?? null,
+        forward_pe: fundamentals?.forward_pe ?? null,
+        peg_ratio: null, price_to_sales: null, price_to_book: null,
+        ev_to_revenue: null, ev_to_ebitda: null, enterprise_value: null,
+        fifty_day_avg: Number((sma50 || price).toFixed(dec)),
+        two_hundred_day_avg: Number((sma200 || price).toFixed(dec)),
+        fifty_two_week_low: Number(low_52w.toFixed(dec)),
+        fifty_two_week_high: Number(high_52w.toFixed(dec)),
+      },
+      trading_stats: yq?.trading_stats || null,
+      financial_health: yq?.financial_health || (nqFin ? {
+        total_cash: nqFin.cash_and_st_inv ?? null,
+        total_cash_per_share: null,
+        total_debt: nqFin.total_debt ?? null,
+        total_revenue: nqFin.annual_revenue ?? null,
+        revenue_per_share: null,
+        gross_margin_pct: null, operating_margin_pct: null, ebitda_margin_pct: null,
+        profit_margin_pct: fundamentals?.profit_margin_pct ?? null,
+        roe_pct: fundamentals?.roe_pct ?? null, roa_pct: null,
+        free_cash_flow: nqFin.free_cash_flow ?? null,
+        operating_cash_flow: nqFin.operating_cash_flow ?? null,
+        current_ratio: nqFin.current_ratio ?? null, quick_ratio: null,
+        revenue_growth_pct: fundamentals?.revenue_growth_pct ?? null,
+        earnings_growth_pct: null,
+      } : null),
+      short_and_div: yq?.short_and_div || {
+        shares_outstanding: null, float_shares: null, shares_short: null,
+        short_ratio: null, short_pct_float: null,
+        dividend_rate: fundamentals?.dividend_annual ?? null,
+        payout_ratio_pct: null, five_yr_avg_yield_pct: null,
+        ex_dividend_date: fundamentals?.dividend_last_date ?? null,
+        dividend_date: null,
+        next_earnings_date: earningsInfo?.next_date ?? null,
+      },
+      analyst_plus: yq?.analyst_plus || (nqTgt ? {
+        target_low: nqTgt.target_low,
+        target_mean: nqTgt.target_mean,
+        target_median: nqTgt.target_mean,
+        target_high: nqTgt.target_high,
+        analyst_count: (nqTgt.buy || 0) + (nqTgt.hold || 0) + (nqTgt.sell || 0),
+        recommendation_key: nqTgt.buy > nqTgt.hold + nqTgt.sell ? "BUY" : "HOLD",
+        recommendation_mean: null,
+        trend: [{ period: "0m", strongBuy: 0, buy: nqTgt.buy || 0, hold: nqTgt.hold || 0, sell: nqTgt.sell || 0, strongSell: 0 }],
+        upgrades: [],
+      } : null),
+      earnings_plus: yq?.earnings_plus || null,
+      financial_statements: yfts || null,
+      sec_filings: yq?.sec_filings || [],
       fair_value: (() => {
-        const tgt = yq.analyst_plus?.target_mean ?? effTarget;
+        const tgt = yq?.analyst_plus?.target_mean ?? nqTgt?.target_mean ?? effTarget;
         const upside = price > 0 && tgt > 0 ? Number((((tgt - price) / price) * 100).toFixed(1)) : null;
         const status = upside == null ? "Fair Value" : upside >= 12 ? "Undervalued (On Sale)" : upside <= -8 ? "Overvalued (Pricey)" : "Near Fair Value";
         return { target_price: tgt, upside_pct: upside, status };
