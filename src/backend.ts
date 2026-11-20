@@ -2347,7 +2347,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         beta: fundamentals?.beta ?? null,
         trailing_pe: fundamentals?.trailing_pe ?? null,
         trailing_eps: null, forward_eps: null, book_value: null,
-        exchange: null, quote_type: null, currency: native_currency,
+        exchange: null, quote_type: null, currency: nativeCurrency,
       },
       valuation: yq?.valuation || {
         trailing_pe: fundamentals?.trailing_pe ?? null,
