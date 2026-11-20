@@ -474,6 +474,9 @@
         </div>
         <div id="a-insider-summary" class="text-xs text-slate-500">Loading verified SEC EDGAR Form 4 and institutional ownership data...</div>
       </div>
+
+      <!-- MAJOR HOLDERS: INSTITUTIONS, MUTUAL FUNDS & INDIVIDUAL INSIDERS (YAHOO FINANCE) -->
+      <div id="dd-holders-card" class="gf-card p-5 sm:p-6 space-y-4 hidden"></div>
     </div>
 
     <!-- TAB 3: FUTURES, MACRO & LIVE NEWS -->
@@ -1322,6 +1325,9 @@
           </table>
         </div>
       </div>
+
+      <!-- MAJOR HOLDERS: INSTITUTIONS, MUTUAL FUNDS & INDIVIDUAL INSIDERS (YAHOO FINANCE) -->
+      <div id="ins-holders-card" class="card p-5 space-y-4 hidden"></div>
 
       <!-- MARKET-WIDE LIVE SEC FORM 4 RADAR + TRACKED STOCKS LEADERBOARD -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
@@ -3299,9 +3305,148 @@
           insBox.innerHTML = ownHtml + caBanner + `<p class="text-[11.5px] text-slate-600">${isCa ? "Canadian TSX stocks report insider transactions on SEDI (sedi.ca) rather than US SEC Form 4." : "No recent Form 4 equity trades found for this asset class (or ETF/Index without Section 16 insider filings)."} ${insSum?.sec_url ? `<a href="${esc(insSum.sec_url)}" target="_blank" rel="noopener" class="font-bold text-[#1a73e8] hover:underline">Verify on SEC EDGAR &#x2197;</a>` : ""}</p>`;
         }
       }
+      renderHoldersWidget("dd-holders-card", d.ownership, d.symbol);
 
       renderWhatIfSim(d, nCur);
       if (st.tab === "deepdive") drawCharts();
+    }
+
+    function renderHoldersWidget(containerId, own, symbol) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      const inst = own?.institution_holders || [];
+      const funds = own?.fund_holders || [];
+      const inds = own?.individual_holders || [];
+      const hasAny = own && (inst.length || funds.length || inds.length || own.institutions_pct_held != null || own.insiders_pct_held != null);
+      if (!hasAny) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      const activeMode = box.getAttribute("data-hmode") || "all";
+      const fmtVal = (v, fmtStr) => {
+        if (fmtStr) return "$" + fmtStr;
+        const n = Number(v || 0);
+        if (!n) return "—";
+        if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+        if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+        if (n >= 1e3) return "$" + Math.round(n).toLocaleString();
+        return "$" + n.toFixed(0);
+      };
+      const fmtSh = (v, fmtStr) => {
+        const n = Number(v || 0);
+        if (!n) return fmtStr || "—";
+        return n.toLocaleString();
+      };
+      const fmtChg = (c) => {
+        if (c == null || !Number.isFinite(Number(c))) return '<span class="text-slate-400">—</span>';
+        const num = Number(c);
+        const cls = num > 0 ? "text-[#137333] font-bold" : num < 0 ? "text-[#c5221f] font-bold" : "text-slate-500";
+        return `<span class="num ${cls}">${num > 0 ? "+" : ""}${num.toFixed(2)}%</span>`;
+      };
+      const mkInstTable = (rows, title, icon, emptyMsg) => `
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">${icon} ${title} <span class="num text-slate-500 font-bold">(${rows.length})</span></h4>
+          </div>
+          ${rows.length ? `<div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[10px] font-extrabold uppercase text-slate-500">
+                  <th class="py-2 px-3">Holder</th>
+                  <th class="py-2 px-3 text-right">Shares</th>
+                  <th class="py-2 px-3">Date Reported</th>
+                  <th class="py-2 px-3 text-right">% Out</th>
+                  <th class="py-2 px-3 text-right">Value</th>
+                  <th class="py-2 px-3 text-right">% Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => `<tr class="border-b border-slate-100 hover:bg-slate-50/80">
+                  <td class="py-2 px-3 font-bold text-slate-900">${esc(r.organization)}</td>
+                  <td class="py-2 px-3 text-right num font-semibold text-slate-800">${fmtSh(r.shares, r.shares_fmt)}</td>
+                  <td class="py-2 px-3 num text-slate-500">${esc(r.report_date || "—")}</td>
+                  <td class="py-2 px-3 text-right num font-bold text-[#1967d2]">${r.pct_held != null ? Number(r.pct_held).toFixed(2) + "%" : "—"}</td>
+                  <td class="py-2 px-3 text-right num font-extrabold text-slate-900">${fmtVal(r.value, r.value_fmt)}</td>
+                  <td class="py-2 px-3 text-right">${fmtChg(r.pct_change)}</td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50 border border-slate-200">${emptyMsg}</div>`}
+        </div>`;
+
+      const mkIndTable = (rows) => `
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">&#x1F464; Top Individual / Insider Holders <span class="num text-slate-500 font-bold">(${rows.length})</span></h4>
+          </div>
+          ${rows.length ? `<div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[10px] font-extrabold uppercase text-slate-500">
+                  <th class="py-2 px-3">Individual / Insider</th>
+                  <th class="py-2 px-3">Relation</th>
+                  <th class="py-2 px-3">Latest Transaction</th>
+                  <th class="py-2 px-3 text-right">Direct Shares</th>
+                  <th class="py-2 px-3 text-right">Indirect Shares</th>
+                  <th class="py-2 px-3 text-right">Total Shares</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => `<tr class="border-b border-slate-100 hover:bg-slate-50/80">
+                  <td class="py-2 px-3 font-bold text-slate-900">${esc(r.name)}</td>
+                  <td class="py-2 px-3 text-slate-600">${esc(r.relation || "—")}</td>
+                  <td class="py-2 px-3 text-slate-600">${esc(r.transaction || "—")}${r.latest_trans_date ? ` <span class="num text-slate-400">(${esc(r.latest_trans_date)})</span>` : ""}</td>
+                  <td class="py-2 px-3 text-right num font-semibold text-slate-800">${r.shares_direct ? Number(r.shares_direct).toLocaleString() : "—"}</td>
+                  <td class="py-2 px-3 text-right num font-semibold text-slate-800">${r.shares_indirect ? Number(r.shares_indirect).toLocaleString() : "—"}</td>
+                  <td class="py-2 px-3 text-right num font-extrabold text-[#137333]">${r.total_shares ? Number(r.total_shares).toLocaleString() : "—"}</td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50 border border-slate-200">No individual insider holdings reported on Yahoo Finance for ${esc(symbol)}.</div>`}
+        </div>`;
+
+      const tabBtn = (mode, label) => {
+        const act = activeMode === mode;
+        return `<button type="button" data-hmode-btn="${mode}" class="${act ? "bg-slate-900 text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-700"} px-3 py-1.5 rounded-full text-[11px] font-extrabold transition">${label}</button>`;
+      };
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bl-pill">YAHOO FINANCE HOLDERS &bull; SEC 13F / N-PORT / FORM 4</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">&#x1F3DB;&#xFE0F; Major Holders: Institutions, Mutual Funds &amp; Individual Holders (${esc(symbol)})</h3>
+          </div>
+          <a href="https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/holders/" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Verify on Yahoo Finance &#x2197;</a>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="gf-soft p-3"><span class="text-[10px] text-slate-500 block">% Held by All Insiders</span><strong class="num text-base font-extrabold text-slate-900">${own.insiders_pct_held != null ? own.insiders_pct_held + "%" : "—"}</strong></div>
+          <div class="gf-soft p-3"><span class="text-[10px] text-slate-500 block">% Held by Institutions</span><strong class="num text-base font-extrabold text-[#1967d2]">${own.institutions_pct_held != null ? own.institutions_pct_held + "%" : "—"}</strong></div>
+          <div class="gf-soft p-3"><span class="text-[10px] text-slate-500 block">% of Float Held by Inst.</span><strong class="num text-base font-extrabold text-[#1967d2]">${own.institutions_float_pct_held != null ? own.institutions_float_pct_held + "%" : "—"}</strong></div>
+          <div class="gf-soft p-3"><span class="text-[10px] text-slate-500 block">Institutions Holding Shares</span><strong class="num text-base font-extrabold text-slate-900">${own.institutions_count != null ? Number(own.institutions_count).toLocaleString() : "—"}</strong></div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          ${tabBtn("all", `All 3 Views (${inst.length + funds.length + inds.length})`)}
+          ${tabBtn("inst", `Top Institutions (${inst.length})`)}
+          ${tabBtn("fund", `Mutual Funds (${funds.length})`)}
+          ${tabBtn("indiv", `Individual Holders (${inds.length})`)}
+        </div>
+
+        <div class="space-y-5">
+          ${(activeMode === "all" || activeMode === "inst") ? mkInstTable(inst, "Top Institutional Holders", "&#x1F3DB;&#xFE0F;", `No institutional holdings data reported for ${esc(symbol)}.`) : ""}
+          ${(activeMode === "all" || activeMode === "fund") ? mkInstTable(funds, "Top Mutual Fund Holders", "&#x1F4BC;", `No mutual fund holdings data reported for ${esc(symbol)}.`) : ""}
+          ${(activeMode === "all" || activeMode === "indiv") ? mkIndTable(inds) : ""}
+        </div>`;
+
+      box.querySelectorAll("[data-hmode-btn]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          box.setAttribute("data-hmode", btn.getAttribute("data-hmode-btn") || "all");
+          renderHoldersWidget(containerId, own, symbol);
+        });
+      });
     }
 
     function renderWhatIfSim(d, nCur) {
@@ -4940,6 +5085,7 @@
             </tr>`;
           }).join("") : `<tr><td colspan="7" class="py-6 text-center text-slate-500">${d.symbol.endsWith(".TO") ? "Canadian TSX stocks report insider trades on SEDI (sedi.ca) rather than US SEC Form 4." : "No matching SEC Form 4 equity transactions found for this filter mode (try 'All Form 4s')."}</td></tr>`;
         }
+        renderHoldersWidget("ins-holders-card", own, d.symbol);
 
         const radar = d.market_radar || {};
         const renderRadarList = (list, el, isBuy) => {

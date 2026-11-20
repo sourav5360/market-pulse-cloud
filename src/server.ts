@@ -21,7 +21,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v18-penny-stocks-verified";
+const BUILD_TAG = "v19-holders-breakdown";
 
 const srv = Bun.serve({
   hostname: "0.0.0.0",
@@ -116,6 +116,7 @@ const srv = Bun.serve({
             f,
             g("style", "balanced")
           ),
+        "/api/holders": () => a.handleHolders(g("symbol", "NVDA"), f),
       };
 
       if (routes[p]) return j(await routes[p]());

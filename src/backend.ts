@@ -598,7 +598,7 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
     const auth = await getYahooCrumb(attempt > 0);
     if (!auth) break;
     try {
-      const mods = "summaryDetail,defaultKeyStatistics,financialData,majorHoldersBreakdown,netSharePurchaseActivity,insiderTransactions,assetProfile";
+      const mods = "summaryDetail,defaultKeyStatistics,financialData,majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,netSharePurchaseActivity,insiderTransactions,assetProfile";
       const host = attempt === 0 ? "query1.finance.yahoo.com" : "query2.finance.yahoo.com";
       const u = `https://${host}/v10/finance/quoteSummary/${encodeURIComponent(normSym)}?modules=${mods}&crumb=${encodeURIComponent(auth.crumb)}`;
       const res = await fetch(u, {
@@ -637,7 +637,43 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
         recommendation_key: fd.recommendationKey ? String(fd.recommendationKey).toUpperCase().replace(/_/g, " ") : null,
         insiders_pct_held: rawPct(mh.insidersPercentHeld),
         institutions_pct_held: rawPct(mh.institutionsPercentHeld),
+        institutions_float_pct_held: rawPct(mh.institutionsFloatPercentHeld),
         institutions_count: mh.institutionsCount?.raw ?? null,
+        institution_holders: (d.institutionOwnership?.ownershipList || []).slice(0, 15).map((h: any) => ({
+          organization: String(h.organization || "Institution").trim(),
+          shares: Number(h.position?.raw ?? 0),
+          shares_fmt: h.position?.fmt || "",
+          pct_held: rawPct(h.pctHeld),
+          value: Number(h.value?.raw ?? 0),
+          value_fmt: h.value?.fmt || "",
+          pct_change: rawPct(h.pctChange),
+          report_date: h.reportDate?.fmt || "",
+        })),
+        fund_holders: (d.fundOwnership?.ownershipList || []).slice(0, 15).map((h: any) => ({
+          organization: String(h.organization || "Mutual Fund").trim(),
+          shares: Number(h.position?.raw ?? 0),
+          shares_fmt: h.position?.fmt || "",
+          pct_held: rawPct(h.pctHeld),
+          value: Number(h.value?.raw ?? 0),
+          value_fmt: h.value?.fmt || "",
+          pct_change: rawPct(h.pctChange),
+          report_date: h.reportDate?.fmt || "",
+        })),
+        individual_holders: (d.insiderHolders?.holders || []).slice(0, 15).map((h: any) => {
+          const direct = Number(h.positionDirect?.raw ?? 0);
+          const indirect = Number(h.positionIndirect?.raw ?? 0);
+          return {
+            name: String(h.name || "Individual").trim(),
+            relation: String(h.relation || "Insider / Individual").trim(),
+            transaction: String(h.transactionDescription || "").trim(),
+            latest_trans_date: h.latestTransDate?.fmt || "",
+            shares_direct: direct,
+            direct_date: h.positionDirectDate?.fmt || "",
+            shares_indirect: indirect,
+            indirect_date: h.positionIndirectDate?.fmt || "",
+            total_shares: direct + indirect,
+          };
+        }),
         net_insider_6m: np?.netInfoCount?.raw != null ? {
           buy_count: np.buyInfoCount?.raw ?? 0,
           buy_shares: np.buyInfoShares?.raw ?? 0,
@@ -2046,8 +2082,12 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     ownership: yq ? {
       insiders_pct_held: yq.insiders_pct_held,
       institutions_pct_held: yq.institutions_pct_held,
+      institutions_float_pct_held: yq.institutions_float_pct_held,
       institutions_count: yq.institutions_count,
       net_insider_6m: yq.net_insider_6m,
+      institution_holders: yq.institution_holders || [],
+      fund_holders: yq.fund_holders || [],
+      individual_holders: yq.individual_holders || [],
     } : null,
     insider_summary: secIns || nqIns || yq?.insider_transactions?.length ? {
       sec_url: secIns?.sec_submissions_url || null,
@@ -4470,7 +4510,11 @@ async function handleInsider(symbolParam = "", modeParam = "all", bypass = false
     ownership: yqData ? {
       insiders_pct_held: yqData.insiders_pct_held,
       institutions_pct_held: yqData.institutions_pct_held,
+      institutions_float_pct_held: yqData.institutions_float_pct_held,
       institutions_count: yqData.institutions_count,
+      institution_holders: yqData.institution_holders || [],
+      fund_holders: yqData.fund_holders || [],
+      individual_holders: yqData.individual_holders || [],
     } : null,
     summary: {
       signal,
@@ -4495,4 +4539,22 @@ async function handleInsider(symbolParam = "", modeParam = "all", bypass = false
   };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider };
+/** Live Major Holders, Institutional, Mutual Fund & Individual Holders (Yahoo Finance QuoteSummary). */
+async function handleHolders(symbolParam = "NVDA", bypass = false) {
+  const sym = normSymInput(symbolParam || "NVDA") || "NVDA";
+  const yq = await fetchYahooQuoteSummary(sym, bypass).catch(() => null);
+  return {
+    symbol: sym,
+    as_of: new Date().toISOString(),
+    source: yq ? "Yahoo Finance QuoteSummary (SEC 13F / N-PORT / Form 4)" : "Unavailable",
+    insiders_pct_held: yq?.insiders_pct_held ?? null,
+    institutions_pct_held: yq?.institutions_pct_held ?? null,
+    institutions_float_pct_held: yq?.institutions_float_pct_held ?? null,
+    institutions_count: yq?.institutions_count ?? null,
+    institution_holders: yq?.institution_holders || [],
+    fund_holders: yq?.fund_holders || [],
+    individual_holders: yq?.individual_holders || [],
+  };
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders };
