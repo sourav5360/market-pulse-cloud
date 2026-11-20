@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v19-holders-breakdown
+        value: v20-yahoo-plus-eli5

@@ -598,7 +598,7 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
     const auth = await getYahooCrumb(attempt > 0);
     if (!auth) break;
     try {
-      const mods = "summaryDetail,defaultKeyStatistics,financialData,majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,netSharePurchaseActivity,insiderTransactions,assetProfile";
+      const mods = "summaryDetail,defaultKeyStatistics,financialData,majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,netSharePurchaseActivity,insiderTransactions,assetProfile,recommendationTrend,earningsTrend,earningsHistory,upgradeDowngradeHistory,calendarEvents";
       const host = attempt === 0 ? "query1.finance.yahoo.com" : "query2.finance.yahoo.com";
       const u = `https://${host}/v10/finance/quoteSummary/${encodeURIComponent(normSym)}?modules=${mods}&crumb=${encodeURIComponent(auth.crumb)}`;
       const res = await fetch(u, {
@@ -715,6 +715,120 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
             sec_url: null,
           };
         }),
+        profile: {
+          summary: ap.longBusinessSummary ? String(ap.longBusinessSummary).trim() : null,
+          website: ap.website || null,
+          hq: [ap.city, ap.state, ap.country].filter(Boolean).join(", ") || null,
+          employees: ap.fullTimeEmployees ?? null,
+          officers: (ap.companyOfficers || []).slice(0, 5).map((o: any) => ({
+            name: String(o.name || "").trim(),
+            title: String(o.title || "").trim(),
+            pay_fmt: o.totalPay?.fmt || null,
+          })),
+          governance: ap.overallRisk != null ? {
+            overall: Number(ap.overallRisk),
+            audit: ap.auditRisk ?? null,
+            board: ap.boardRisk ?? null,
+            compensation: ap.compensationRisk ?? null,
+            shareholder_rights: ap.shareHolderRightsRisk ?? null,
+          } : null,
+        },
+        valuation: {
+          trailing_pe: rawNum(sd.trailingPE, 2),
+          forward_pe: rawNum(ks.forwardPE ?? sd.forwardPE, 2),
+          peg_ratio: rawNum(ks.pegRatio, 2),
+          price_to_sales: rawNum(sd.priceToSalesTrailing12Months, 2),
+          price_to_book: rawNum(ks.priceToBook, 2),
+          ev_to_revenue: rawNum(ks.enterpriseToRevenue, 2),
+          ev_to_ebitda: rawNum(ks.enterpriseToEbitda, 2),
+          enterprise_value: ks.enterpriseValue?.raw ?? null,
+          fifty_day_avg: rawNum(sd.fiftyDayAverage, 2),
+          two_hundred_day_avg: rawNum(sd.twoHundredDayAverage, 2),
+          fifty_two_week_low: rawNum(sd.fiftyTwoWeekLow, 2),
+          fifty_two_week_high: rawNum(sd.fiftyTwoWeekHigh, 2),
+        },
+        financial_health: {
+          total_cash: fd.totalCash?.raw ?? null,
+          total_cash_per_share: rawNum(fd.totalCashPerShare, 2),
+          total_debt: fd.totalDebt?.raw ?? null,
+          total_revenue: fd.totalRevenue?.raw ?? null,
+          revenue_per_share: rawNum(fd.revenuePerShare, 2),
+          gross_margin_pct: rawPct(fd.grossMargins),
+          operating_margin_pct: rawPct(fd.operatingMargins),
+          ebitda_margin_pct: rawPct(fd.ebitdaMargins),
+          profit_margin_pct: rawPct(fd.profitMargins),
+          roe_pct: rawPct(fd.returnOnEquity),
+          roa_pct: rawPct(fd.returnOnAssets),
+          free_cash_flow: fd.freeCashflow?.raw ?? null,
+          operating_cash_flow: fd.operatingCashflow?.raw ?? null,
+          current_ratio: rawNum(fd.currentRatio, 2),
+          quick_ratio: rawNum(fd.quickRatio, 2),
+          revenue_growth_pct: rawPct(fd.revenueGrowth),
+          earnings_growth_pct: rawPct(fd.earningsGrowth),
+        },
+        short_and_div: {
+          shares_outstanding: ks.sharesOutstanding?.raw ?? null,
+          float_shares: ks.floatShares?.raw ?? null,
+          shares_short: ks.sharesShort?.raw ?? null,
+          short_ratio: rawNum(ks.shortRatio, 2),
+          short_pct_float: rawPct(ks.shortPercentOfFloat),
+          dividend_rate: rawNum(sd.dividendRate, 2),
+          payout_ratio_pct: rawPct(sd.payoutRatio),
+          five_yr_avg_yield_pct: rawNum(sd.fiveYearAvgDividendYield, 2),
+          ex_dividend_date: d.calendarEvents?.exDividendDate?.fmt || sd.exDividendDate?.fmt || null,
+          dividend_date: d.calendarEvents?.dividendDate?.fmt || null,
+          next_earnings_date: d.calendarEvents?.earnings?.earningsDate?.[0]?.fmt || null,
+        },
+        analyst_plus: {
+          target_low: rawNum(fd.targetLowPrice, 2),
+          target_mean: rawNum(fd.targetMeanPrice, 2),
+          target_median: rawNum(fd.targetMedianPrice, 2),
+          target_high: rawNum(fd.targetHighPrice, 2),
+          analyst_count: fd.numberOfAnalystOpinions?.raw ?? null,
+          recommendation_key: fd.recommendationKey ? String(fd.recommendationKey).toUpperCase().replace(/_/g, " ") : null,
+          recommendation_mean: rawNum(fd.recommendationMean, 2),
+          trend: (d.recommendationTrend?.trend || []).slice(0, 4).map((t: any) => ({
+            period: t.period,
+            strongBuy: Number(t.strongBuy || 0),
+            buy: Number(t.buy || 0),
+            hold: Number(t.hold || 0),
+            sell: Number(t.sell || 0),
+            strongSell: Number(t.strongSell || 0),
+          })),
+          upgrades: (d.upgradeDowngradeHistory?.history || []).slice(0, 12).map((u: any) => ({
+            date: u.epochGradeDate ? new Date(Number(u.epochGradeDate) * 1000).toISOString().slice(0, 10) : "",
+            firm: String(u.firm || "").trim(),
+            action: String(u.action || "").trim(),
+            from_grade: String(u.fromGrade || "").trim(),
+            to_grade: String(u.toGrade || "").trim(),
+            pt_action: String(u.priceTargetAction || "").trim(),
+            pt_current: u.currentPriceTarget > 0 ? Number(u.currentPriceTarget) : null,
+            pt_prior: u.priorPriceTarget > 0 ? Number(u.priorPriceTarget) : null,
+          })),
+        },
+        earnings_plus: {
+          history: (d.earningsHistory?.history || []).slice(0, 4).map((e: any) => ({
+            quarter: e.quarter?.fmt || "",
+            period: e.period || "",
+            eps_actual: rawNum(e.epsActual, 2),
+            eps_est: rawNum(e.epsEstimate, 2),
+            surprise_pct: rawPct(e.surprisePercent),
+          })),
+          trend: (d.earningsTrend?.trend || [])
+            .filter((t: any) => ["0q", "+1q", "0y", "+1y"].includes(t.period))
+            .map((t: any) => ({
+              period: t.period,
+              end_date: t.endDate || "",
+              eps_avg: rawNum(t.earningsEstimate?.avg, 2),
+              eps_year_ago: rawNum(t.earningsEstimate?.yearAgoEps, 2),
+              eps_growth_pct: rawPct(t.earningsEstimate?.growth ?? t.growth),
+              rev_avg: t.revenueEstimate?.avg?.raw ?? null,
+              rev_fmt: t.revenueEstimate?.avg?.fmt || null,
+              rev_growth_pct: rawPct(t.revenueEstimate?.growth),
+              rev_up_30d: Number(t.epsRevisions?.upLast30days?.raw ?? 0),
+              rev_down_30d: Number(t.epsRevisions?.downLast30days?.raw ?? 0),
+            })),
+        },
       };
       return setCached(ck, out);
     } catch {
@@ -2098,6 +2212,20 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       recent: (secIns?.transactions || yq?.insider_transactions || []).slice(0, 6),
     } : null,
     verified_sources,
+    yahoo_plus: yq ? {
+      profile: yq.profile || null,
+      valuation: yq.valuation || null,
+      financial_health: yq.financial_health || null,
+      short_and_div: yq.short_and_div || null,
+      analyst_plus: yq.analyst_plus || null,
+      earnings_plus: yq.earnings_plus || null,
+      fair_value: (() => {
+        const tgt = yq.analyst_plus?.target_mean ?? effTarget;
+        const upside = price > 0 && tgt > 0 ? Number((((tgt - price) / price) * 100).toFixed(1)) : null;
+        const status = upside == null ? "Fair Value" : upside >= 12 ? "Undervalued (On Sale)" : upside <= -8 ? "Overvalued (Pricey)" : "Near Fair Value";
+        return { target_price: tgt, upside_pct: upside, status };
+      })(),
+    } : null,
     earnings_info: earningsInfo || null,
     macro_regime: { riskTone: macroRegime.riskTone, esChg: macroRegime.esChg, vix: macroRegime.vix },
     trade_plan, fundamentals,

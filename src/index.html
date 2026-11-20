@@ -475,6 +475,9 @@
         <div id="a-insider-summary" class="text-xs text-slate-500">Loading verified SEC EDGAR Form 4 and institutional ownership data...</div>
       </div>
 
+      <!-- YAHOO FINANCE & YAHOO FINANCE PLUS: FULL BREAKDOWN (EXPLAINED LIKE I'M 5) -->
+      <div id="dd-yahoo-plus-card" class="gf-card p-5 sm:p-6 space-y-5 hidden"></div>
+
       <!-- MAJOR HOLDERS: INSTITUTIONS, MUTUAL FUNDS & INDIVIDUAL INSIDERS (YAHOO FINANCE) -->
       <div id="dd-holders-card" class="gf-card p-5 sm:p-6 space-y-4 hidden"></div>
     </div>
@@ -3305,10 +3308,306 @@
           insBox.innerHTML = ownHtml + caBanner + `<p class="text-[11.5px] text-slate-600">${isCa ? "Canadian TSX stocks report insider transactions on SEDI (sedi.ca) rather than US SEC Form 4." : "No recent Form 4 equity trades found for this asset class (or ETF/Index without Section 16 insider filings)."} ${insSum?.sec_url ? `<a href="${esc(insSum.sec_url)}" target="_blank" rel="noopener" class="font-bold text-[#1a73e8] hover:underline">Verify on SEC EDGAR &#x2197;</a>` : ""}</p>`;
         }
       }
+      renderYahooPlusWidget(d);
       renderHoldersWidget("dd-holders-card", d.ownership, d.symbol);
 
       renderWhatIfSim(d, nCur);
       if (st.tab === "deepdive") drawCharts();
+    }
+
+    function renderYahooPlusWidget(d) {
+      const box = document.getElementById("dd-yahoo-plus-card");
+      if (!box) return;
+      const yp = d?.yahoo_plus;
+      if (!yp) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      const activeTab = box.getAttribute("data-yptab") || "all";
+      const f = d.fundamentals || {};
+      const val = yp.valuation || {};
+      const fh = yp.financial_health || {};
+      const sd = yp.short_and_div || {};
+      const ap = yp.analyst_plus || {};
+      const ep = yp.earnings_plus || {};
+      const prof = yp.profile || {};
+      const fv = yp.fair_value || {};
+      const px = Number(d.price || 0);
+      const nCur = d.native_currency || "USD";
+
+      const fmtBig = (v) => {
+        const n = Number(v);
+        if (v == null || !Number.isFinite(n) || n === 0) return "—";
+        const abs = Math.abs(n), sign = n < 0 ? "-" : "";
+        if (abs >= 1e12) return sign + "$" + (abs / 1e12).toFixed(2) + "T";
+        if (abs >= 1e9) return sign + "$" + (abs / 1e9).toFixed(2) + "B";
+        if (abs >= 1e6) return sign + "$" + (abs / 1e6).toFixed(2) + "M";
+        if (abs >= 1e3) return sign + "$" + (abs / 1e3).toFixed(1) + "K";
+        return sign + "$" + abs.toFixed(0);
+      };
+      const fmtNum = (v, suf = "") => (v != null && Number.isFinite(Number(v)) ? Number(v).toFixed(2) + suf : "—");
+      const fmtPct = (v) => (v != null && Number.isFinite(Number(v)) ? (Number(v) > 0 ? "+" : "") + Number(v).toFixed(2) + "%" : "—");
+
+      // Build 5-year-old plain-English story
+      const fvUpside = fv.upside_pct;
+      const recWord = ap.recommendation_key ? ap.recommendation_key.toLowerCase() : "hold";
+      const recFriendly = recWord.includes("strong buy") ? "really love this stock (Strong Buy)"
+        : recWord.includes("buy") ? "think it's a good buy (Buy)"
+        : recWord.includes("sell") ? "think it might drop (Sell)"
+        : "say wait and see (Hold)";
+      const cashMoreThanDebt = fh.total_cash != null && fh.total_debt != null ? fh.total_cash >= fh.total_debt : null;
+      const profitCents = fh.profit_margin_pct != null ? Math.round(fh.profit_margin_pct) : null;
+      const shortSummary = prof.summary ? prof.summary.split(/(?<=\.)\s+/).slice(0, 2).join(" ") : "";
+
+      const eli5Parts = [];
+      if (profitCents != null) eli5Parts.push(`For every $1 of sales, ${f.name || d.symbol} keeps <strong>${profitCents}¢ as profit</strong>.`);
+      if (cashMoreThanDebt === true) eli5Parts.push(`It has <strong>more cash (${fmtBig(fh.total_cash)}) than debt (${fmtBig(fh.total_debt)})</strong>, like having more money in your piggy bank than you owe.`);
+      else if (cashMoreThanDebt === false) eli5Parts.push(`It owes more (${fmtBig(fh.total_debt)}) than it has in cash (${fmtBig(fh.total_cash)}), so watch its debt.`);
+      if (ap.analyst_count) eli5Parts.push(`<strong>${ap.analyst_count} Wall Street experts</strong> ${recFriendly}${fvUpside != null ? ` and think the fair price is <strong>${fmtPx(fv.target_price, nCur)}</strong> (${fvUpside >= 0 ? "+" : ""}${fvUpside}% from today)` : ""}.`);
+
+      const fvPillCls = fv.status?.includes("Undervalued") ? "up-pill" : fv.status?.includes("Overvalued") ? "dn-pill" : "nt-pill";
+      const tLow = ap.target_low || 0, tHigh = ap.target_high || 0, tMean = ap.target_mean || fv.target_price || 0;
+      const span = Math.max(1, tHigh - tLow);
+      const pxPct = tHigh > tLow ? Math.max(2, Math.min(98, ((px - tLow) / span) * 100)) : 50;
+      const meanPct = tHigh > tLow ? Math.max(2, Math.min(98, ((tMean - tLow) / span) * 100)) : 50;
+
+      const curTrend = ap.trend?.[0];
+      const tTotal = curTrend ? (curTrend.strongBuy + curTrend.buy + curTrend.hold + curTrend.sell + curTrend.strongSell) : 0;
+
+      const showSec = (k) => activeTab === "all" || activeTab === k;
+      const tabBtn = (k, lbl) => {
+        const on = activeTab === k;
+        return `<button type="button" data-ypbtn="${k}" class="px-3 py-1.5 rounded-full text-xs font-extrabold transition ${on ? "bg-[#7e22ce] text-white shadow-sm" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}">${lbl}</button>`;
+      };
+
+      const secAnalyst = showSec("analyst") ? `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-50/70 to-white p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">YAHOO FINANCE PLUS • FAIR VALUE</span>
+                <h4 class="text-sm font-extrabold text-slate-900 mt-1">Is This Stock Cheap or Pricey Right Now?</h4>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${fvPillCls}">${esc(fv.status || "Fair Value")}</span>
+            </div>
+            ${tHigh > tLow ? `<div class="space-y-2 pt-1">
+              <div class="flex justify-between text-[11px] font-bold text-slate-500">
+                <span>Lowest Guess: <strong class="num text-slate-800">${fmtPx(tLow, nCur)}</strong></span>
+                <span>Average Guess: <strong class="num text-purple-700">${fmtPx(tMean, nCur)}</strong></span>
+                <span>Highest Guess: <strong class="num text-slate-800">${fmtPx(tHigh, nCur)}</strong></span>
+              </div>
+              <div class="relative h-3 rounded-full bg-slate-200 overflow-visible">
+                <div class="absolute top-0 bottom-0 w-1 bg-purple-600 rounded-full" style="left:${meanPct}%" title="Average Target"></div>
+                <div class="absolute -top-1 w-5 h-5 rounded-full bg-slate-900 border-2 border-white shadow" style="left:calc(${pxPct}% - 10px)" title="Today's Price"></div>
+              </div>
+              <div class="flex justify-between items-center text-[11px] text-slate-600">
+                <span>&#x2B24; Black dot = Today (${fmtPx(px, nCur)})</span>
+                <span>&#x1F7EA; Purple line = Experts' Target (${fvUpside != null ? (fvUpside >= 0 ? "+" : "") + fvUpside + "%" : "—"})</span>
+              </div>
+            </div>` : `<div class="text-xs text-slate-500">No analyst price target range available for this symbol.</div>`}
+
+            ${tTotal > 0 ? `<div class="pt-2 border-t border-purple-100 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-extrabold text-slate-800">What ${tTotal} Wall Street Experts Say:</span>
+                <span class="font-extrabold text-purple-800">${esc(ap.recommendation_key || "—")}</span>
+              </div>
+              <div class="flex h-3.5 rounded-full overflow-hidden bg-slate-100">
+                <div style="width:${(curTrend.strongBuy / tTotal) * 100}%" class="bg-[#137333]" title="Strong Buy ${curTrend.strongBuy}"></div>
+                <div style="width:${(curTrend.buy / tTotal) * 100}%" class="bg-[#34a853]" title="Buy ${curTrend.buy}"></div>
+                <div style="width:${(curTrend.hold / tTotal) * 100}%" class="bg-[#fbbc04]" title="Hold ${curTrend.hold}"></div>
+                <div style="width:${(curTrend.sell / tTotal) * 100}%" class="bg-[#ea4335]" title="Sell ${curTrend.sell}"></div>
+                <div style="width:${(curTrend.strongSell / tTotal) * 100}%" class="bg-[#a50e0e]" title="Strong Sell ${curTrend.strongSell}"></div>
+              </div>
+              <div class="flex flex-wrap gap-2 text-[10.5px] font-bold">
+                <span class="text-[#137333]">&#x25CF; Strong Buy: ${curTrend.strongBuy}</span>
+                <span class="text-[#1e8e3e]">&#x25CF; Buy: ${curTrend.buy}</span>
+                <span class="text-[#b06000]">&#x25CF; Hold: ${curTrend.hold}</span>
+                <span class="text-[#c5221f]">&#x25CF; Sell: ${curTrend.sell + curTrend.strongSell}</span>
+              </div>
+            </div>` : ""}
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-extrabold text-slate-900">&#x1F4E2; Recent Expert Rating Changes</h4>
+              <span class="text-[10.5px] text-slate-500 font-semibold">Upgrades &amp; Downgrades</span>
+            </div>
+            ${ap.upgrades?.length ? `<div class="overflow-x-auto max-h-56 overflow-y-auto rounded-xl border border-slate-100">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-500">
+                    <th class="py-1.5 px-2.5">Bank / Firm</th>
+                    <th class="py-1.5 px-2.5">What They Did</th>
+                    <th class="py-1.5 px-2.5">Price Goal</th>
+                    <th class="py-1.5 px-2.5 text-right">Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ap.upgrades.slice(0, 8).map(u => {
+                    const act = u.action === "up" ? { l: "Upgraded", c: "up-pill" }
+                      : u.action === "down" ? { l: "Downgraded", c: "dn-pill" }
+                      : u.action === "init" ? { l: "Started", c: "bl-pill" }
+                      : { l: "Kept", c: "nt-pill" };
+                    const gradeTxt = u.from_grade && u.to_grade && u.from_grade !== u.to_grade ? `${u.from_grade} → ${u.to_grade}` : (u.to_grade || "—");
+                    const ptTxt = u.pt_current ? (u.pt_prior ? `${fmtPx(u.pt_prior, nCur)} → ${fmtPx(u.pt_current, nCur)}` : fmtPx(u.pt_current, nCur)) : "—";
+                    return `<tr class="border-b border-slate-100 hover:bg-slate-50">
+                      <td class="py-1.5 px-2.5 font-bold text-slate-900">${esc(u.firm)}</td>
+                      <td class="py-1.5 px-2.5"><span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${act.c}">${act.l}</span> <span class="text-[11px] text-slate-600">${esc(gradeTxt)}</span></td>
+                      <td class="py-1.5 px-2.5 num font-bold text-slate-800">${esc(ptTxt)}</td>
+                      <td class="py-1.5 px-2.5 num text-right text-slate-500">${esc(u.date)}</td>
+                    </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No recent analyst rating changes found.</div>`}
+          </div>
+        </div>` : "";
+
+      const secEarnings = showSec("earnings") ? `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">&#x1F3C6; Report Card: Did They Beat Profit Expectations?</h4>
+                <p class="text-[11px] text-slate-500">Every 3 months companies report profit per share (EPS). Green = beat the goal!</p>
+              </div>
+              ${sd.next_earnings_date ? `<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[#b06000] text-[10.5px] font-extrabold">Next Report: ${esc(sd.next_earnings_date)}</span>` : ""}
+            </div>
+            ${ep.history?.length ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${ep.history.map(q => {
+                const beat = (q.surprise_pct ?? 0) >= 0;
+                return `<div class="rounded-xl p-2.5 border ${beat ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"}">
+                  <div class="text-[10px] font-bold text-slate-500">${esc(q.quarter || q.period)}</div>
+                  <div class="text-xs font-extrabold mt-0.5 ${beat ? "text-[#137333]" : "text-[#c5221f]"}">${beat ? "BEAT" : "MISSED"} ${q.surprise_pct != null ? (q.surprise_pct > 0 ? "+" : "") + q.surprise_pct + "%" : ""}</div>
+                  <div class="text-[10.5px] num text-slate-700 mt-1">Made: <strong>$${q.eps_actual ?? "—"}</strong></div>
+                  <div class="text-[10px] num text-slate-500">Goal: $${q.eps_est ?? "—"}</div>
+                </div>`;
+              }).join("")}
+            </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No quarterly earnings history available.</div>`}
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <div>
+              <h4 class="text-sm font-extrabold text-slate-900">&#x1F680; How Fast Is It Expected to Grow?</h4>
+              <p class="text-[11px] text-slate-500">Experts' guesses for future sales &amp; profit growth</p>
+            </div>
+            ${ep.trend?.length ? `<div class="overflow-x-auto rounded-xl border border-slate-100">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-500">
+                    <th class="py-1.5 px-2.5">Timeframe</th>
+                    <th class="py-1.5 px-2.5 text-right">Profit/Sh Goal</th>
+                    <th class="py-1.5 px-2.5 text-right">Profit Growth</th>
+                    <th class="py-1.5 px-2.5 text-right">Sales Goal</th>
+                    <th class="py-1.5 px-2.5 text-right">Sales Growth</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ep.trend.map(t => {
+                    const pLbl = t.period === "0q" ? "This Quarter" : t.period === "+1q" ? "Next Quarter" : t.period === "0y" ? "This Year" : "Next Year";
+                    return `<tr class="border-b border-slate-100">
+                      <td class="py-1.5 px-2.5 font-bold text-slate-900">${pLbl}</td>
+                      <td class="py-1.5 px-2.5 text-right num font-bold">$${t.eps_avg ?? "—"}</td>
+                      <td class="py-1.5 px-2.5 text-right num font-extrabold ${(t.eps_growth_pct ?? 0) >= 0 ? "text-[#137333]" : "text-[#c5221f]"}">${fmtPct(t.eps_growth_pct)}</td>
+                      <td class="py-1.5 px-2.5 text-right num">${esc(t.rev_fmt || fmtBig(t.rev_avg))}</td>
+                      <td class="py-1.5 px-2.5 text-right num font-extrabold ${(t.rev_growth_pct ?? 0) >= 0 ? "text-[#137333]" : "text-[#c5221f]"}">${fmtPct(t.rev_growth_pct)}</td>
+                    </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>` : `<div class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50">No forward growth estimates available.</div>`}
+          </div>
+        </div>` : "";
+
+      const cashVal = Number(fh.total_cash || 0), debtVal = Number(fh.total_debt || 0);
+      const cdMax = Math.max(1, cashVal, debtVal);
+      const secHealth = showSec("health") ? `
+        <div class="space-y-4">
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">&#x1F4B0; Piggy Bank Check: Cash vs. Debt &amp; Money Making</h4>
+                <p class="text-[11px] text-slate-500">Is this company safe, profitable, and able to pay its bills easily?</p>
+              </div>
+              ${fh.current_ratio != null ? `<span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold ${fh.current_ratio >= 1.5 ? "up-pill" : fh.current_ratio >= 1.0 ? "nt-pill" : "dn-pill"}">Bill-Paying Safety: ${fh.current_ratio}x ${fh.current_ratio >= 1.5 ? "(Very Safe!)" : "(Watch)"}</span>` : ""}
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+              <div class="space-y-2">
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1"><span>&#x1F4B5; Cash in Bank</span><span class="num text-[#137333]">${fmtBig(cashVal)}</span></div>
+                  <div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-[#137333] rounded-full" style="width:${Math.round((cashVal / cdMax) * 100)}%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1"><span>&#x1F4B3; Total Debt Owed</span><span class="num text-[#c5221f]">${fmtBig(debtVal)}</span></div>
+                  <div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-[#ea4335] rounded-full" style="width:${Math.round((debtVal / cdMax) * 100)}%"></div></div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">Extra Cash Left (FCF)</span><strong class="num text-slate-900">${fmtBig(fh.free_cash_flow)}</strong><span class="text-[9.5px] text-slate-400 block">After paying all bills</span></div>
+                <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">Total Yearly Sales</span><strong class="num text-slate-900">${fmtBig(fh.total_revenue)}</strong><span class="text-[9.5px] text-slate-400 block">${fmtPct(fh.revenue_growth_pct)} vs last yr</span></div>
+                <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">Profit Kept / $1</span><strong class="num text-[#137333]">${fh.profit_margin_pct != null ? fh.profit_margin_pct + "%" : "—"}</strong><span class="text-[9.5px] text-slate-400 block">Gross: ${fh.gross_margin_pct != null ? fh.gross_margin_pct + "%" : "—"}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 font-bold block">Price vs Profit (P/E)</span><strong class="num text-sm font-extrabold text-slate-900">${fmtNum(val.trailing_pe, "x")}</strong><span class="text-[10px] text-slate-500 block mt-0.5">Forward: ${fmtNum(val.forward_pe, "x")} • Years to pay back price</span></div>
+            <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 font-bold block">PEG &amp; Price/Sales</span><strong class="num text-sm font-extrabold text-slate-900">${fmtNum(val.peg_ratio)} / ${fmtNum(val.price_to_sales, "x")}</strong><span class="text-[10px] text-slate-500 block mt-0.5">PEG &lt; 1.5 = good growth value</span></div>
+            <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 font-bold block">People Betting Down (Short)</span><strong class="num text-sm font-extrabold text-slate-900">${sd.short_pct_float != null ? sd.short_pct_float + "%" : "—"}</strong><span class="text-[10px] text-slate-500 block mt-0.5">${sd.short_ratio != null ? sd.short_ratio + " days to cover" : "Share of float shorted"}</span></div>
+            <div class="gf-soft p-3"><span class="text-[10.5px] text-slate-500 font-bold block">Cash Dividend &amp; Payout</span><strong class="num text-sm font-extrabold text-slate-900">${sd.dividend_rate != null ? "$" + sd.dividend_rate + "/yr" : "No Div"}</strong><span class="text-[10px] text-slate-500 block mt-0.5">${sd.ex_dividend_date ? "Ex-Div: " + sd.ex_dividend_date : (sd.payout_ratio_pct != null ? "Payout: " + sd.payout_ratio_pct + "%" : "Reinvests profits")}</span></div>
+          </div>
+        </div>` : "";
+
+      const secProfile = showSec("profile") ? `
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-extrabold text-slate-900">&#x1F3E2; What Does ${esc(f.name || d.symbol)} Actually Do? &amp; Who Runs It?</h4>
+              <p class="text-[11px] text-slate-500">${esc(prof.hq || "")}${prof.employees ? " • " + Number(prof.employees).toLocaleString() + " employees" : ""}${prof.website ? ` • <a href="${esc(prof.website)}" target="_blank" rel="noopener" class="text-[#1a73e8] font-bold hover:underline">${esc(prof.website.replace(/^https?:\/\//, ""))} &#x2197;</a>` : ""}</p>
+            </div>
+            ${prof.governance ? `<span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold ${prof.governance.overall <= 4 ? "up-pill" : prof.governance.overall <= 7 ? "nt-pill" : "dn-pill"}">Governance Risk: ${prof.governance.overall}/10 (${prof.governance.overall <= 4 ? "Low Risk" : prof.governance.overall <= 7 ? "Moderate" : "Higher Risk"})</span>` : ""}
+          </div>
+          ${prof.summary ? `<p class="text-xs text-slate-700 leading-relaxed">${esc(prof.summary)}</p>` : ""}
+          ${prof.officers?.length ? `<div class="pt-2 border-t border-slate-100">
+            <div class="text-[10.5px] font-extrabold uppercase text-slate-500 mb-2">Top Bosses (Executives)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+              ${prof.officers.map(o => `<div class="gf-soft p-2.5"><strong class="text-slate-900 block">${esc(o.name)}</strong><span class="text-[10.5px] text-slate-500 block">${esc(o.title)}</span>${o.pay_fmt ? `<span class="num text-[10px] font-bold text-slate-700">Pay: $${esc(o.pay_fmt)}</span>` : ""}</div>`).join("")}
+            </div>
+          </div>` : ""}
+        </div>` : "";
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-purple-100 text-purple-800">YAHOO FINANCE &amp; PLUS • EXPLAINED SIMPLY</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Everything Experts Look At — Explained So Anyone Can Understand</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${tabBtn("all", "All Sections")}
+            ${tabBtn("analyst", "Experts & Fair Value")}
+            ${tabBtn("earnings", "Earnings & Growth")}
+            ${tabBtn("health", "Money Health")}
+            ${tabBtn("profile", "Company & Bosses")}
+          </div>
+        </div>
+        <div class="rounded-2xl bg-gradient-to-r from-emerald-50 via-sky-50 to-purple-50 border border-sky-200 p-4 space-y-1.5">
+          <div class="text-[11px] font-extrabold uppercase tracking-wide text-sky-900">&#x1F9D2; 5-Year-Old Plain-English Summary for ${esc(d.symbol)}</div>
+          <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${eli5Parts.join(" ") || "Live Yahoo Finance fundamentals loaded below."}</p>
+          ${shortSummary ? `<p class="text-[11.5px] text-slate-600"><strong>What they do:</strong> ${esc(shortSummary)}</p>` : ""}
+        </div>
+        ${secAnalyst}
+        ${secEarnings}
+        ${secHealth}
+        ${secProfile}
+      `;
+      box.querySelectorAll("[data-ypbtn]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          box.setAttribute("data-yptab", btn.getAttribute("data-ypbtn") || "all");
+          renderYahooPlusWidget(d);
+        });
+      });
     }
 
     function renderHoldersWidget(containerId, own, symbol) {
