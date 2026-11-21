@@ -341,6 +341,10 @@
         </div>
         <span id="fx-badge" class="pill pill-gray mono" data-eli5="fx_impact">USD/CAD --</span>
         <span id="mkt-status-badge" class="pill pill-gray">Checking ET...</span>
+        <button id="live-refresh-btn" class="btn btn-sm" type="button" title="Refresh live quotes now">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5B636A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          Live
+        </button>
         <button id="guide-open-btn" class="btn" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5B636A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           Guide
@@ -3436,6 +3440,38 @@
       else if (which === "insiders") loadInsiderRadar();
       else if (which === "allocator") loadAllocator();
     };
+
+    // Silent Realtime Auto-Refresh (every 45s when tab is visible) + Manual Live Refresh
+    async function silentRefreshActive(forceFresh = false) {
+      if (document.hidden && !forceFresh) return;
+      const qf = forceFresh ? "&fresh=1" : "";
+      const qf0 = forceFresh ? "?fresh=1" : "";
+      try {
+        if (st.ws === "overview") {
+          st.briefing = await apiFetch(`/api/daily-briefing${qf0}`);
+          renderOverview();
+        } else if (st.ws === "quote" && st.sym) {
+          const d = await apiFetch(`/api/analyze?symbol=${encodeURIComponent(st.sym)}&period=${encodeURIComponent(st.period)}${qf}`);
+          st.analyze = d;
+          renderQuoteWorkspace();
+        } else if (st.ws === "macro") {
+          const [f, m] = await Promise.all([apiFetch(`/api/futures${qf0}`), apiFetch(`/api/macro${qf0}`)]);
+          st.futures = f; st.macro = m;
+          renderMacroWorkspace();
+        } else if (st.ws === "portfolio") {
+          await refreshPortfolioQuotes();
+        }
+      } catch {}
+    }
+    const liveRefBtn = document.getElementById("live-refresh-btn");
+    if (liveRefBtn) {
+      liveRefBtn.onclick = async () => {
+        liveRefBtn.disabled = true;
+        await silentRefreshActive(true);
+        liveRefBtn.disabled = false;
+      };
+    }
+    setInterval(() => { silentRefreshActive(false); }, 45000);
 
     // Boot
     applyMode();

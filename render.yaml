@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v29.2-yahoo-light-browser-polished
+        value: v29.3-realtime-auto-refresh
