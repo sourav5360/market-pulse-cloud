@@ -360,6 +360,10 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         Quote &amp; Research
       </button>
+      <button class="nav-tab" data-ws="ideas" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Ideas &amp; Screeners
+      </button>
       <button class="nav-tab" data-ws="macro" type="button">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         Macro &amp; Futures
@@ -385,6 +389,23 @@
           <div class="card-soft"><span class="skel" style="height:46px"></span></div>
           <div class="card-soft"><span class="skel" style="height:46px"></span></div>
         </div>
+        <div id="ov-narrative" class="card-soft" style="display:none;margin-top:12px;font-size:13px;border-left:3px solid var(--indigo);"></div>
+      </div>
+
+      <!-- Today's Best Picks Spotlight -->
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <h2 class="card-title">Today's Best Picks</h2>
+            <div class="muted" style="font-size:12px;">Highest-conviction setups right now with live buy zones, 1-year targets, and plain-English reasons</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm" type="button" data-jump-idea="multibagger">2x / 3x / 100x Potential</button>
+            <button class="btn btn-sm" type="button" data-jump-idea="penny">Penny Stocks</button>
+            <button class="btn btn-sm" type="button" data-jump-idea="allocator">Smart Allocator</button>
+          </div>
+        </div>
+        <div id="ov-best-picks" class="grid-3"><span class="skel" style="height:140px"></span><span class="skel" style="height:140px"></span><span class="skel" style="height:140px"></span></div>
       </div>
 
       <div class="grid-2">
@@ -500,7 +521,207 @@
       </div>
     </section>
 
-    <!-- WORKSPACE 3: MACRO & FUTURES -->
+    <!-- WORKSPACE 3: IDEAS & SCREENERS (2X/3X/100X, PENNY STOCKS, EMERGING MARKETS, GURUS, INSIDERS, ALLOCATOR) -->
+    <section id="ws-ideas" class="ws-panel">
+      <div class="card" style="padding:12px 16px;">
+        <div class="tf-row" id="ideas-sub-nav" style="gap:6px;">
+          <button class="tf-btn active" data-idea="multibagger" type="button">2x / 3x / 100x Potential</button>
+          <button class="tf-btn" data-idea="penny" type="button">Penny Stocks</button>
+          <button class="tf-btn" data-idea="emerging" type="button">Emerging Markets</button>
+          <button class="tf-btn" data-idea="gurus" type="button">Billionaire Gurus (13F)</button>
+          <button class="tf-btn" data-idea="insiders" type="button">Insider Radar (Form 4)</button>
+          <button class="tf-btn" data-idea="allocator" type="button">Smart Allocator</button>
+        </div>
+      </div>
+
+      <!-- 2x / 3x / 100x Multi-Bagger Potential -->
+      <div id="idea-multibagger" class="idea-panel">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">2x / 3x / 100x Multi-Bagger Potential</h2>
+              <div class="muted" style="font-size:12px;">Compound growth trajectories, buy zones, and hypothetical 2x / 3x / 10x / 100x target timelines</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <div class="seg" id="mb-tiers">
+                <button class="active" data-mbt="ALL" type="button">All</button>
+                <button data-mbt="2X" type="button">2x Compounders</button>
+                <button data-mbt="3X" type="button">3x Disruptors</button>
+                <button data-mbt="100X" type="button">100x Moonshots</button>
+              </div>
+              <select id="mb-sort" class="btn btn-sm">
+                <option value="score">Sort: Best Score</option>
+                <option value="fastest">Sort: Fastest 2x</option>
+                <option value="dip">Sort: Biggest Dip</option>
+                <option value="momentum">Sort: 1Y Momentum</option>
+              </select>
+              <form id="mb-custom-form" style="display:flex;gap:4px;">
+                <input id="mb-custom-sym" class="search-input" style="height:28px;width:130px;padding:0 8px;font-size:12px;" placeholder="Test ticker..." />
+                <button class="btn btn-sm btn-primary" type="submit">Scan</button>
+              </form>
+            </div>
+          </div>
+          <div id="mb-summary" class="grid-4" style="margin-bottom:12px;"></div>
+          <div id="mb-custom-box" style="display:none;margin-bottom:12px;"></div>
+          <div id="mb-table" class="tbl-wrap"><span class="skel" style="height:260px"></span></div>
+        </div>
+      </div>
+
+      <!-- Penny Stocks Scanner -->
+      <div id="idea-penny" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">Verified Penny Stocks &amp; Sub-$10 Growth Scanner</h2>
+              <div class="muted" style="font-size:12px;">SEC-filed small-caps screened for liquidity, cash runway, insider buying, and Wall Street targets</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="ps-tier" class="btn btn-sm">
+                <option value="ALL">All Price Tiers</option>
+                <option value="UNDER2">Under $2.50</option>
+                <option value="UNDER5">Under $5</option>
+                <option value="5TO10">$5 to $10</option>
+                <option value="CANADA">Canada (.TO / .V)</option>
+              </select>
+              <select id="ps-cat" class="btn btn-sm">
+                <option value="ALL">All Themes</option>
+                <option value="AI_ROBOTICS">AI, Robotics &amp; Drones</option>
+                <option value="CLEAN_NUCLEAR">Nuclear &amp; Batteries</option>
+                <option value="SPACE_QUANTUM">Space &amp; Quantum</option>
+                <option value="BIO_CANADA">AI Biotech &amp; Canada</option>
+              </select>
+              <select id="ps-sort" class="btn btn-sm">
+                <option value="score">Sort: Penny Score</option>
+                <option value="upside">Sort: Analyst Upside</option>
+                <option value="runway">Sort: Cash Runway</option>
+                <option value="cheapest">Sort: Lowest Price</option>
+                <option value="volume">Sort: Highest Volume</option>
+              </select>
+              <form id="ps-custom-form" style="display:flex;gap:4px;">
+                <input id="ps-custom-sym" class="search-input" style="height:28px;width:130px;padding:0 8px;font-size:12px;" placeholder="Check penny..." />
+                <button class="btn btn-sm btn-primary" type="submit">Scan</button>
+              </form>
+            </div>
+          </div>
+          <div id="ps-summary" class="grid-4" style="margin-bottom:12px;"></div>
+          <div id="ps-custom-box" style="display:none;margin-bottom:12px;"></div>
+          <div id="ps-table" class="tbl-wrap"><span class="skel" style="height:260px"></span></div>
+        </div>
+      </div>
+
+      <!-- Emerging Markets -->
+      <div id="idea-emerging" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">Emerging Markets &amp; Global Leaders</h2>
+              <div class="muted" style="font-size:12px;">India, China/HK, Latin America, ASEAN, and broad Emerging Market ETFs &amp; ADRs</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="em-region" class="btn btn-sm">
+                <option value="ALL">All Regions</option>
+                <option value="INDIA">India</option>
+                <option value="CHINA">China / HK</option>
+                <option value="LATAM">Latin America</option>
+                <option value="ASIA">Taiwan / Korea / ASEAN</option>
+                <option value="BROAD">Broad EM ETFs</option>
+              </select>
+              <select id="em-type" class="btn btn-sm">
+                <option value="ALL">ETFs + Stocks</option>
+                <option value="ETF">ETFs Only</option>
+                <option value="STOCK">Stocks Only</option>
+              </select>
+              <select id="em-sort" class="btn btn-sm">
+                <option value="score">Sort: Best Score</option>
+                <option value="dip">Sort: On Sale (RSI)</option>
+                <option value="dividend">Sort: Highest Yield</option>
+                <option value="gainers">Sort: Top Gainers</option>
+              </select>
+            </div>
+          </div>
+          <div id="em-table" class="tbl-wrap"><span class="skel" style="height:260px"></span></div>
+        </div>
+      </div>
+
+      <!-- Billionaire Gurus (SEC 13F) -->
+      <div id="idea-gurus" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">Billionaire Guru 13F Portfolios</h2>
+              <div class="muted" style="font-size:12px;">Verified SEC EDGAR Form 13F-HR holdings, consensus stocks, and quarter-over-quarter moves</div>
+            </div>
+          </div>
+          <div id="gurus-content"><span class="skel" style="height:260px"></span></div>
+        </div>
+      </div>
+
+      <!-- SEC Insider Radar -->
+      <div id="idea-insiders" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title" data-eli5="form4">Live SEC EDGAR Form 4 Insider Radar</h2>
+              <div class="muted" style="font-size:12px;">Track open-market CEO/Director purchases vs. scheduled 10b5-1 sales</div>
+            </div>
+            <form id="ins-radar-form" style="display:flex;gap:6px;">
+              <input id="ins-radar-sym" class="search-input" style="height:32px;width:150px;padding:0 10px;" placeholder="Ticker (e.g. NVDA)" />
+              <button class="btn btn-sm btn-primary" type="submit">Check Insiders</button>
+            </form>
+          </div>
+          <div id="ins-radar-content"><span class="skel" style="height:240px"></span></div>
+        </div>
+      </div>
+
+      <!-- Smart Portfolio Allocator -->
+      <div id="idea-allocator" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">Smart Portfolio Allocator</h2>
+              <div class="muted" style="font-size:12px;">Build a live diversified 5-asset allocation plan matched to your budget, style, and risk tolerance</div>
+            </div>
+          </div>
+          <form id="alloc-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;">
+            <div>
+              <label class="muted" style="font-size:11.5px;display:block;margin-bottom:3px;">Investment Budget</label>
+              <input id="al-amt" class="search-input" style="padding:0 10px;" type="number" min="100" step="100" value="5000" required />
+            </div>
+            <div>
+              <label class="muted" style="font-size:11.5px;display:block;margin-bottom:3px;">Goal Style</label>
+              <select id="al-style" class="search-input" style="padding:0 10px;">
+                <option value="balanced">Balanced Wealth</option>
+                <option value="growth">High Growth</option>
+                <option value="income">Dividend Income</option>
+                <option value="preservation">Capital Preservation</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted" style="font-size:11.5px;display:block;margin-bottom:3px;">Time Horizon</label>
+              <select id="al-horizon" class="search-input" style="padding:0 10px;">
+                <option value="long">Long-Term (3-5+ Yrs)</option>
+                <option value="blend">Blended (1-3 Yrs)</option>
+                <option value="short">Short-Term (&lt;1 Yr)</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted" style="font-size:11.5px;display:block;margin-bottom:3px;">Risk Tolerance</label>
+              <select id="al-risk" class="search-input" style="padding:0 10px;">
+                <option value="balanced">Balanced</option>
+                <option value="conservative">Conservative</option>
+                <option value="aggressive">Aggressive</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;">Build Plan</button>
+            </div>
+          </form>
+          <div id="alloc-result"><span class="skel" style="height:200px"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKSPACE 4: MACRO & FUTURES -->
     <section id="ws-macro" class="ws-panel">
       <div class="card">
         <div class="card-hd">
@@ -753,6 +974,14 @@
     const st = {
       ws: "overview",
       sub: "summary",
+      ideaTab: "multibagger",
+      mbTier: "ALL",
+      mbData: null,
+      psData: null,
+      emData: null,
+      guruData: null,
+      insRadarData: null,
+      allocData: null,
       mode: lsGet("mp_v27_mode", "simple") === "pro" ? "pro" : "simple",
       currency: lsGet("mp_v27_cur", "USD") === "CAD" ? "CAD" : "USD",
       fx: 1.39,
@@ -928,6 +1157,10 @@
       lsSet("mp_v27_cur", st.currency);
       if (st.briefing) renderOverview();
       if (st.analyze) renderQuoteWorkspace();
+      if (st.mbData) renderMultibagger();
+      if (st.psData) renderPennyStocks();
+      if (st.emData) renderEmerging();
+      if (st.allocData) renderAllocator();
       if (st.futures) renderMacroWorkspace();
       renderPortfolio();
       renderRightRail();
@@ -938,6 +1171,7 @@
       document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.ws === ws));
       document.querySelectorAll(".ws-panel").forEach((p) => p.classList.toggle("active", p.id === `ws-${ws}`));
       if (ws === "quote" && !st.analyze) loadQuote(st.sym, st.period);
+      if (ws === "ideas") switchIdeaTab(st.ideaTab);
       if (ws === "macro" && !st.futures) loadMacro();
       if (ws === "portfolio") renderPortfolio();
     }
@@ -1066,6 +1300,46 @@
       renderSortableTable("tbl-tsx", (b.top_5_canadian || b.ca_leaders || b.top_tsx || []).slice(0, 5));
       renderSortableTable("tbl-div", (b.top_5_dividends || b.div_leaders || b.top_dividends || []).slice(0, 5));
       renderSortableTable("tbl-crypto", (b.top_5_crypto || b.crypto_leaders || b.top_crypto || []).slice(0, 5), { isCrypto: true });
+
+      // Live Plain-English Market Narrative
+      const narEl = document.getElementById("ov-narrative");
+      if (narEl) {
+        if (b.what_is_happening) {
+          narEl.innerHTML = `<strong>What Is Happening Today:</strong> ${esc(b.what_is_happening)}`;
+          narEl.style.display = "block";
+        } else {
+          narEl.style.display = "none";
+        }
+      }
+
+      // Today's Best Picks Spotlight
+      const bpEl = document.getElementById("ov-best-picks");
+      const bestPicks = (b.top_5_must_buys || []).slice(0, 3);
+      if (bpEl) {
+        bpEl.innerHTML = bestPicks.length ? bestPicks.map((p) => {
+          const nc = nativeCurFor(p.symbol, p.native_currency);
+          const actCls = /STRONG BUY|BUY/i.test(p.action || "") ? "pill-green" : "pill-indigo";
+          return `<div class="card-soft" style="cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:8px;" data-open-sym="${esc(p.symbol)}">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                <span class="tk-link" style="font-size:15px;">${esc(p.symbol)}</span>
+                <span class="pill ${actCls}">${esc(p.action || "TOP PICK")}</span>
+              </div>
+              <div class="muted" style="font-size:12px;margin-bottom:6px;">${esc(p.name || p.symbol)}</div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;">
+                <span class="mono" style="font-size:18px;font-weight:700;">${formatCurrency(p.price, nc)}</span>
+                ${formatChangeBadge(p.change_pct)}
+              </div>
+              <div style="font-size:12px;color:var(--text);line-height:1.4;">${esc(p.why_buy_today || p.bottom_line || p.setup_tag || "")}</div>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:6px;display:flex;justify-content:space-between;font-size:11.5px;" class="mono">
+              <span class="muted">1Y Target: <strong style="color:var(--text);">${formatCurrency(p.analyst_target, nc)}</strong></span>
+              <span class="up" style="font-weight:700;">${isFin(p.analyst_upside_pct) ? `+${Number(p.analyst_upside_pct).toFixed(1)}%` : ""}</span>
+            </div>
+          </div>`;
+        }).join("") : `<div class="muted">Today's best picks will appear shortly.</div>`;
+      }
+
       renderRightRail();
     }
 
@@ -1092,7 +1366,302 @@
     }
 
     // =========================================================================
-    // 5. WORKSPACE 3: MACRO & FUTURES
+    // 4B. WORKSPACE 3: IDEAS & SCREENERS (2X/3X/100X, PENNY, EM, GURUS, INSIDERS, ALLOCATOR)
+    // =========================================================================
+    function switchIdeaTab(tab) {
+      st.ideaTab = tab;
+      document.querySelectorAll("#ideas-sub-nav .tf-btn").forEach((b) => b.classList.toggle("active", b.dataset.idea === tab));
+      document.querySelectorAll(".idea-panel").forEach((p) => { p.style.display = p.id === `idea-${tab}` ? "block" : "none"; });
+      if (tab === "multibagger" && !st.mbData) loadMultibagger();
+      if (tab === "penny" && !st.psData) loadPennyStocks();
+      if (tab === "emerging" && !st.emData) loadEmerging();
+      if (tab === "gurus" && !st.guruData) loadGurus();
+      if (tab === "insiders" && !st.insRadarData) loadInsiderRadar("");
+      if (tab === "allocator" && !st.allocData) loadAllocator();
+    }
+
+    async function loadMultibagger(customSym = "") {
+      const sort = document.getElementById("mb-sort")?.value || "score";
+      const box = document.getElementById("mb-table");
+      box.innerHTML = `<span class="skel" style="height:260px"></span>`;
+      try {
+        const u = `/api/multibagger?tier=${encodeURIComponent(st.mbTier)}&sort=${encodeURIComponent(sort)}${customSym ? `&symbol=${encodeURIComponent(customSym)}` : ""}`;
+        st.mbData = await apiFetch(u);
+        renderMultibagger();
+      } catch (e) {
+        box.innerHTML = errHtml(e.message, "multibagger");
+      }
+    }
+
+    function renderMultibagger() {
+      const d = st.mbData;
+      if (!d) return;
+      const s = d.summary || {};
+      document.getElementById("mb-summary").innerHTML = `
+        <div class="card-soft"><div class="muted" style="font-size:11px;">2x Compounders</div><div class="mono" style="font-size:18px;font-weight:700;">${s.count_2x ?? 0}</div></div>
+        <div class="card-soft"><div class="muted" style="font-size:11px;">3x Disruptors</div><div class="mono" style="font-size:18px;font-weight:700;">${s.count_3x ?? 0}</div></div>
+        <div class="card-soft"><div class="muted" style="font-size:11px;">100x Moonshots</div><div class="mono" style="font-size:18px;font-weight:700;color:var(--indigo);">${s.count_100x ?? 0}</div></div>
+        <div class="card-soft"><div class="muted" style="font-size:11px;">In Buy Zone Now</div><div class="mono up" style="font-size:18px;font-weight:700;">${s.in_buy_zone_count ?? 0}</div></div>`;
+
+      const cb = document.getElementById("mb-custom-box");
+      if (d.custom_analyzed) {
+        const c = d.custom_analyzed;
+        const nc = nativeCurFor(c.symbol, c.native_currency);
+        cb.style.display = "block";
+        cb.innerHTML = `<div class="card-soft" style="border-color:var(--indigo);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div><a class="tk-link" data-open-sym="${esc(c.symbol)}">${esc(c.symbol)}</a> <strong>${esc(c.name)}</strong> <span class="pill pill-indigo">${esc(c.tier)} Potential</span></div>
+            <div class="mono" style="font-size:13px;">Now ${formatCurrency(c.price, nc)} &middot; 2x: <strong>${formatCurrency(c.targets?.price_2x, nc)}</strong> (${c.targets?.years_2x}y) &middot; 3x: <strong>${formatCurrency(c.targets?.price_3x, nc)}</strong> (${c.targets?.years_3x}y) &middot; 10x: <strong>${formatCurrency(c.targets?.price_10x, nc)}</strong> (${c.targets?.years_10x}y)</div>
+          </div>
+        </div>`;
+      } else {
+        cb.style.display = "none";
+      }
+
+      const items = d.items || [];
+      document.getElementById("mb-table").innerHTML = items.length ? `<table class="mp-tbl">
+        <thead><tr><th>Ticker &amp; Theme</th><th>Tier</th><th class="num">Price</th><th class="num">2x Target</th><th class="num">3x Target</th><th class="num">10x / 100x</th><th class="num"><span data-eli5="rsi">RSI</span></th><th class="num">Score</th></tr></thead>
+        <tbody>${items.map((it) => {
+          const nc = nativeCurFor(it.symbol, it.native_currency);
+          const tCls = it.tier === "100X" ? "pill-indigo" : it.tier === "3X" ? "pill-amber" : "pill-green";
+          return `<tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <a class="tk-link" data-open-sym="${esc(it.symbol)}">${esc(it.symbol)}</a>
+                ${it.in_buy_zone ? `<span class="pill pill-green">Buy Zone</span>` : ""}
+              </div>
+              <div style="font-size:12px;font-weight:600;">${esc(it.theme || it.name)}</div>
+              <div class="muted" style="font-size:11px;max-width:260px;">${esc(it.catalyst || "")}</div>
+            </td>
+            <td><span class="pill ${tCls}">${esc(it.tier)}</span><div class="muted" style="font-size:10.5px;margin-top:2px;">${esc(it.risk_level || "")}</div></td>
+            <td class="num"><div class="mono" style="font-weight:600;">${formatCurrency(it.price, nc)}</div><div>${formatChangeBadge(it.change_pct)}</div></td>
+            <td class="num mono"><div>${formatCurrency(it.targets?.price_2x, nc)}</div><div class="muted" style="font-size:11px;">~${it.targets?.years_2x ?? "--"}y</div></td>
+            <td class="num mono"><div>${formatCurrency(it.targets?.price_3x, nc)}</div><div class="muted" style="font-size:11px;">~${it.targets?.years_3x ?? "--"}y</div></td>
+            <td class="num mono"><div>10x: ${formatCurrency(it.targets?.price_10x, nc)}</div><div class="muted" style="font-size:11px;">100x: ${formatCurrency(it.targets?.price_100x, nc)}</div></td>
+            <td class="num mono">${isFin(it.rsi) ? Number(it.rsi).toFixed(0) : "N/A"}</td>
+            <td class="num mono" style="font-weight:700;">${it.multibagger_score ?? "--"}/100</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>` : `<div class="muted">No multi-bagger candidates match this filter.</div>`;
+    }
+
+    async function loadPennyStocks(customSym = "") {
+      const tier = document.getElementById("ps-tier")?.value || "ALL";
+      const cat = document.getElementById("ps-cat")?.value || "ALL";
+      const sort = document.getElementById("ps-sort")?.value || "score";
+      const box = document.getElementById("ps-table");
+      box.innerHTML = `<span class="skel" style="height:260px"></span>`;
+      try {
+        const u = `/api/penny-stocks?tier=${encodeURIComponent(tier)}&cat=${encodeURIComponent(cat)}&sort=${encodeURIComponent(sort)}${customSym ? `&symbol=${encodeURIComponent(customSym)}` : ""}`;
+        st.psData = await apiFetch(u);
+        renderPennyStocks();
+      } catch (e) {
+        box.innerHTML = errHtml(e.message, "penny");
+      }
+    }
+
+    function renderPennyStocks() {
+      const d = st.psData;
+      if (!d) return;
+      const s = d.summary || {};
+      document.getElementById("ps-summary").innerHTML = `
+        <div class="card-soft"><div class="muted" style="font-size:11px;">Under $5 Verified</div><div class="mono" style="font-size:18px;font-weight:700;">${s.count_under5 ?? 0}</div></div>
+        <div class="card-soft"><div class="muted" style="font-size:11px;">$5 to $10 Growth</div><div class="mono" style="font-size:18px;font-weight:700;">${s.count_5to10 ?? 0}</div></div>
+        <div class="card-soft"><div class="muted" style="font-size:11px;">In Buy Zone Now</div><div class="mono up" style="font-size:18px;font-weight:700;">${s.in_buy_zone_count ?? 0}</div></div>
+        <div class="card-soft"><div class="muted" style="font-size:11px;">Insider Buying (3M)</div><div class="mono" style="font-size:18px;font-weight:700;color:var(--indigo);">${s.insider_buying_count ?? 0}</div></div>`;
+
+      const cb = document.getElementById("ps-custom-box");
+      if (d.custom_analyzed) {
+        const c = d.custom_analyzed;
+        const nc = nativeCurFor(c.symbol, c.native_currency);
+        cb.style.display = "block";
+        cb.innerHTML = `<div class="card-soft" style="border-color:var(--indigo);font-size:13px;">
+          <a class="tk-link" data-open-sym="${esc(c.symbol)}">${esc(c.symbol)}</a> <strong>${esc(c.name)}</strong> &mdash;
+          Price <span class="mono">${formatCurrency(c.price, nc)}</span> &middot; Penny Score <strong class="mono">${c.penny_score}/100</strong> &middot;
+          Cash Runway: <strong>${esc(c.cash_status || "N/A")}</strong> &middot; Target: <span class="mono">${formatCurrency(c.analyst_target, nc)}</span>
+        </div>`;
+      } else {
+        cb.style.display = "none";
+      }
+
+      const items = d.items || [];
+      document.getElementById("ps-table").innerHTML = items.length ? `<table class="mp-tbl">
+        <thead><tr><th>Ticker &amp; Catalyst</th><th class="num">Price</th><th class="num">Cash Runway</th><th class="num">Analyst Upside</th><th class="num">Insiders (3M)</th><th class="num">Score</th></tr></thead>
+        <tbody>${items.map((it) => {
+          const nc = nativeCurFor(it.symbol, it.native_currency);
+          return `<tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <a class="tk-link" data-open-sym="${esc(it.symbol)}">${esc(it.symbol)}</a>
+                <span class="pill pill-gray">${esc(it.price_tier_label || "")}</span>
+                ${it.in_buy_zone ? `<span class="pill pill-green">Buy Zone</span>` : ""}
+              </div>
+              <div style="font-size:12px;font-weight:600;">${esc(it.theme || it.name)}</div>
+              <div class="muted" style="font-size:11px;max-width:290px;">${esc(it.catalyst || "")}</div>
+              ${it.risk_note ? `<div class="am" style="font-size:10.5px;margin-top:2px;">Risk: ${esc(it.risk_note)}</div>` : ""}
+            </td>
+            <td class="num"><div class="mono" style="font-weight:600;">${formatCurrency(it.price, nc)}</div><div>${formatChangeBadge(it.change_pct)}</div></td>
+            <td class="num"><div style="font-size:12px;font-weight:600;">${esc(it.cash_status || "N/A")}</div><div class="muted mono" style="font-size:11px;">${isFin(it.cash_m) ? `$${Number(it.cash_m).toFixed(0)}M cash` : ""}</div></td>
+            <td class="num mono"><div>${formatCurrency(it.analyst_target, nc)}</div><div class="${(it.analyst_upside_pct || 0) >= 0 ? "up" : "dn"}" style="font-size:11px;">${isFin(it.analyst_upside_pct) ? formatPercent(it.analyst_upside_pct, 0, true) : "N/A"}</div></td>
+            <td class="num mono"><span class="${(it.insiders_buys_3m || 0) > 0 ? "up" : "muted"}">${it.insiders_buys_3m || 0}B / ${it.insiders_sells_3m || 0}S</span></td>
+            <td class="num mono" style="font-weight:700;">${it.penny_score ?? "--"}/100</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>` : `<div class="muted">No penny stocks match these filters.</div>`;
+    }
+
+    async function loadEmerging() {
+      const reg = document.getElementById("em-region")?.value || "ALL";
+      const typ = document.getElementById("em-type")?.value || "ALL";
+      const sort = document.getElementById("em-sort")?.value || "score";
+      const box = document.getElementById("em-table");
+      box.innerHTML = `<span class="skel" style="height:260px"></span>`;
+      try {
+        st.emData = await apiFetch(`/api/emerging-markets?region=${encodeURIComponent(reg)}&type=${encodeURIComponent(typ)}&sort=${encodeURIComponent(sort)}`);
+        renderEmerging();
+      } catch (e) {
+        box.innerHTML = errHtml(e.message, "emerging");
+      }
+    }
+
+    function renderEmerging() {
+      const items = st.emData?.items || [];
+      document.getElementById("em-table").innerHTML = items.length ? `<table class="mp-tbl">
+        <thead><tr><th>Ticker &amp; Exposure</th><th>Region</th><th class="num">Price</th><th class="num">1D Chg</th><th class="num"><span data-eli5="rsi">RSI</span></th><th class="num">Yield</th><th class="num">Score</th></tr></thead>
+        <tbody>${items.map((it) => {
+          const nc = nativeCurFor(it.symbol, it.native_currency);
+          return `<tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:6px;"><a class="tk-link" data-open-sym="${esc(it.symbol)}">${esc(it.symbol)}</a> <span class="pill pill-gray">${esc(it.asset_kind || "ETF")}</span></div>
+              <div style="font-size:12px;font-weight:600;">${esc(it.name)}</div>
+              <div class="muted" style="font-size:11px;">${esc(it.exposure_note || "")}</div>
+            </td>
+            <td><span class="pill pill-indigo">${esc(it.em_region_label || it.em_region || "")}</span></td>
+            <td class="num mono" style="font-weight:600;">${formatCurrency(it.price, nc)}</td>
+            <td class="num">${formatChangeBadge(it.change_pct)}</td>
+            <td class="num mono">${isFin(it.rsi) ? Number(it.rsi).toFixed(0) : "N/A"}</td>
+            <td class="num mono">${formatPercent(it.div_yield)}</td>
+            <td class="num mono" style="font-weight:700;">${it.conviction_score ?? "--"}/100</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>` : `<div class="muted">No emerging market instruments match this filter.</div>`;
+    }
+
+    async function loadGurus() {
+      const box = document.getElementById("gurus-content");
+      box.innerHTML = `<span class="skel" style="height:260px"></span>`;
+      try {
+        st.guruData = await apiFetch("/api/gurus");
+        renderGurus();
+      } catch (e) {
+        box.innerHTML = errHtml(e.message, "gurus");
+      }
+    }
+
+    function renderGurus() {
+      const d = st.guruData;
+      if (!d) return;
+      const cons = d.consensus || [];
+      const moves = d.recent_13f_moves || [];
+      const mgrs = d.managers || [];
+      document.getElementById("gurus-content").innerHTML = `
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="card-soft">
+            <h4 style="margin:0 0 8px;font-size:13.5px;">Most-Owned Consensus Stocks (13F)</h4>
+            ${cons.slice(0, 6).map((c) => `<div class="ks-row"><span><a class="tk-link" data-open-sym="${esc(c.sym)}">${esc(c.sym)}</a> <span class="muted">${esc(c.name)}</span></span><span class="pill pill-indigo">${c.count} Gurus</span></div>`).join("") || `<div class="muted">Loading consensus...</div>`}
+          </div>
+          <div class="card-soft">
+            <h4 style="margin:0 0 8px;font-size:13.5px;">Notable Recent 13F Moves</h4>
+            ${moves.slice(0, 6).map((m) => `<div class="ks-row"><span><strong>${esc(m.guru)}</strong> &middot; <a class="tk-link" data-open-sym="${esc(m.ticker || m.sym)}">${esc(m.ticker || m.sym)}</a></span><span class="pill ${m.action === "NEW BUY" || String(m.action).startsWith("ADDED") ? "pill-green" : "pill-amber"}">${esc(m.action)}</span></div>`).join("") || `<div class="muted">No recent moves.</div>`}
+          </div>
+        </div>
+        <div class="grid-2">
+          ${mgrs.slice(0, 8).map((m) => `<div class="card" style="margin-bottom:0;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
+              <div><strong style="font-size:14px;">${esc(m.name)}</strong><div class="muted" style="font-size:11.5px;">${esc(m.fund)} &middot; Filed ${esc(m.filed_date || "")}</div></div>
+              ${m.filing_url ? `<a href="${esc(m.filing_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:11.5px;">SEC 13F</a>` : ""}
+            </div>
+            ${(m.holdings || []).slice(0, 5).map((h) => `<div class="ks-row"><span>${h.ticker ? `<a class="tk-link" data-open-sym="${esc(h.ticker)}">${esc(h.ticker)}</a> ` : ""}<span class="muted">${esc(h.issuer_name)}</span></span><span class="mono">${formatPercent(h.weight_pct, 1)}</span></div>`).join("")}
+          </div>`).join("")}
+        </div>`;
+    }
+
+    async function loadInsiderRadar(sym = "") {
+      const box = document.getElementById("ins-radar-content");
+      box.innerHTML = `<span class="skel" style="height:240px"></span>`;
+      try {
+        st.insRadarData = await apiFetch(`/api/insider?symbol=${encodeURIComponent(sym || st.sym || "NVDA")}`);
+        renderInsiderRadar();
+      } catch (e) {
+        box.innerHTML = errHtml(e.message, "insiders");
+      }
+    }
+
+    function renderInsiderRadar() {
+      const d = st.insRadarData;
+      if (!d) return;
+      const s = d.summary || {};
+      const txns = d.transactions || [];
+      document.getElementById("ins-radar-content").innerHTML = `
+        <div class="card-soft" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div><a class="tk-link" data-open-sym="${esc(d.symbol)}">${esc(d.symbol)}</a> &mdash; <strong>${esc(s.signal || "Active Disclosures")}</strong> <span class="muted" style="font-size:12px;">(${esc(s.signal_detail || d.data_source || "")})</span></div>
+          <div class="mono" style="font-size:12.5px;"><span class="up">Buys: ${s.buys_3m ?? 0}</span> &middot; <span class="dn">Sells: ${s.sells_3m ?? 0}</span></div>
+        </div>
+        ${txns.length ? `<div class="tbl-wrap"><table class="mp-tbl">
+          <thead><tr><th>Date</th><th>Insider</th><th>Action</th><th class="num">Shares</th><th class="num">Value</th><th>Filing</th></tr></thead>
+          <tbody>${txns.slice(0, 20).map((t) => `<tr>
+            <td class="mono">${esc(t.tx_date || t.file_date)}</td>
+            <td><strong>${esc(t.insider)}</strong><div class="muted" style="font-size:11px;">${esc(t.role)}</div></td>
+            <td><span class="pill ${t.code === "P" ? "pill-green" : t.is_10b5_1 ? "pill-gray" : "pill-amber"}">${t.is_10b5_1 ? "Scheduled 10b5-1" : esc(t.tx_label || t.code)}</span></td>
+            <td class="num mono">${isFin(t.shares) ? Number(t.shares).toLocaleString() : "N/A"}</td>
+            <td class="num mono">${isFin(t.value_usd) && t.value_usd > 0 ? formatCurrency(t.value_usd, "USD", 0) : "N/A"}</td>
+            <td>${t.sec_url ? `<a href="${esc(t.sec_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:12px;">Form 4</a>` : `<span class="muted">Disclosure</span>`}</td>
+          </tr>`).join("")}</tbody>
+        </table></div>` : `<div class="muted">No recent Form 4 insider filings found for ${esc(d.symbol)}.</div>`}`;
+    }
+
+    async function loadAllocator() {
+      const amt = document.getElementById("al-amt")?.value || "5000";
+      const style = document.getElementById("al-style")?.value || "balanced";
+      const horizon = document.getElementById("al-horizon")?.value || "long";
+      const risk = document.getElementById("al-risk")?.value || "balanced";
+      const box = document.getElementById("alloc-result");
+      box.innerHTML = `<span class="skel" style="height:200px"></span>`;
+      try {
+        st.allocData = await apiFetch(`/api/allocate?amount=${encodeURIComponent(amt)}&style=${encodeURIComponent(style)}&horizon=${encodeURIComponent(horizon)}&risk=${encodeURIComponent(risk)}&currency=${encodeURIComponent(st.currency)}`);
+        renderAllocator();
+      } catch (e) {
+        box.innerHTML = errHtml(e.message, "allocator");
+      }
+    }
+
+    function renderAllocator() {
+      const d = st.allocData;
+      if (!d) return;
+      const t = d.totals || {};
+      const picks = d.picks || [];
+      document.getElementById("alloc-result").innerHTML = `
+        ${d.strategy_summary ? `<div class="card-soft" style="margin-bottom:12px;border-left:3px solid var(--indigo);font-size:13px;"><strong>${esc(d.style_label || "Custom Plan")}:</strong> ${esc(d.strategy_summary)}</div>` : ""}
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Total Allocated</div><div class="mono" style="font-size:20px;font-weight:700;">${formatCurrency(d.amount, d.currency || st.currency, 0)}</div></div>
+          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Est. 1-Year Value</div><div class="mono up" style="font-size:20px;font-weight:700;">${formatCurrency(t.projected_1y_value ?? t.est_1y_value, d.currency || st.currency, 0)}</div></div>
+          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Est. Annual Dividend</div><div class="mono" style="font-size:20px;font-weight:700;">${formatCurrency(t.annual_dividend ?? t.est_annual_div, d.currency || st.currency, 2)}/yr</div></div>
+        </div>
+        <div class="tbl-wrap"><table class="mp-tbl">
+          <thead><tr><th>Ticker &amp; Role</th><th class="num">Weight</th><th class="num">Allocation</th><th class="num">Est. Shares</th><th class="num">Yield</th><th class="num">Score</th></tr></thead>
+          <tbody>${picks.map((p) => `<tr>
+            <td><a class="tk-link" data-open-sym="${esc(p.symbol)}">${esc(p.symbol)}</a> <strong>${esc(p.name || "")}</strong><div class="muted" style="font-size:11.5px;">${esc(p.role || "")}</div></td>
+            <td class="num mono">${formatPercent(p.weight_pct, 0)}</td>
+            <td class="num mono" style="font-weight:700;">${formatCurrency(p.alloc_amount ?? p.dollars, d.currency || st.currency, 0)}</td>
+            <td class="num mono">${formatNumber(p.est_shares ?? p.shares, 2)}</td>
+            <td class="num mono">${formatPercent(p.div_yield ?? p.div_yield_clamped)}</td>
+            <td class="num mono">${p.checklist_score ?? p.active_score ?? "--"}/100</td>
+          </tr>`).join("")}</tbody>
+        </table></div>`;
+    }
+
+    // =========================================================================
+    // 5. WORKSPACE 4: MACRO & FUTURES
     // =========================================================================
     function renderMacroWorkspace() {
       const f = st.futures;
@@ -2448,6 +3017,28 @@
     document.getElementById("cur-cad-btn").onclick = () => { st.currency = "CAD"; applyCurrency(); };
     document.querySelectorAll(".nav-tab").forEach((b) => { b.onclick = () => switchWorkspace(b.dataset.ws); });
     document.querySelectorAll(".yf-sub-btn").forEach((b) => { b.onclick = () => switchSubTab(b.dataset.sub); });
+    document.querySelectorAll("#ideas-sub-nav .tf-btn").forEach((b) => { b.onclick = () => switchIdeaTab(b.dataset.idea); });
+    document.querySelectorAll("[data-jump-idea]").forEach((b) => {
+      b.onclick = () => { st.ideaTab = b.dataset.jumpIdea; switchWorkspace("ideas"); };
+    });
+    document.querySelectorAll("#mb-tiers button").forEach((b) => {
+      b.onclick = () => {
+        st.mbTier = b.dataset.mbt;
+        document.querySelectorAll("#mb-tiers button").forEach((x) => x.classList.toggle("active", x.dataset.mbt === st.mbTier));
+        loadMultibagger();
+      };
+    });
+    document.getElementById("mb-sort").onchange = () => loadMultibagger();
+    document.getElementById("mb-custom-form").onsubmit = (e) => { e.preventDefault(); const v = document.getElementById("mb-custom-sym").value.trim(); if (v) loadMultibagger(v); };
+    document.getElementById("ps-tier").onchange = () => loadPennyStocks();
+    document.getElementById("ps-cat").onchange = () => loadPennyStocks();
+    document.getElementById("ps-sort").onchange = () => loadPennyStocks();
+    document.getElementById("ps-custom-form").onsubmit = (e) => { e.preventDefault(); const v = document.getElementById("ps-custom-sym").value.trim(); if (v) loadPennyStocks(v); };
+    document.getElementById("em-region").onchange = () => loadEmerging();
+    document.getElementById("em-type").onchange = () => loadEmerging();
+    document.getElementById("em-sort").onchange = () => loadEmerging();
+    document.getElementById("ins-radar-form").onsubmit = (e) => { e.preventDefault(); loadInsiderRadar(document.getElementById("ins-radar-sym").value.trim()); };
+    document.getElementById("alloc-form").onsubmit = (e) => { e.preventDefault(); loadAllocator(); };
     document.getElementById("toggle-pro-subtabs").onclick = () => {
       st.proTabsExpanded = !st.proTabsExpanded;
       document.querySelectorAll(".pro-subtab").forEach((b) => b.classList.toggle("collapsed-pro", !st.proTabsExpanded));
@@ -2515,6 +3106,12 @@
       else if (which === "screener") loadScreener();
       else if (which === "quote") loadQuote(st.sym, st.period);
       else if (which === "macro") loadMacro();
+      else if (which === "multibagger") loadMultibagger();
+      else if (which === "penny") loadPennyStocks();
+      else if (which === "emerging") loadEmerging();
+      else if (which === "gurus") loadGurus();
+      else if (which === "insiders") loadInsiderRadar();
+      else if (which === "allocator") loadAllocator();
     };
 
     // Boot
