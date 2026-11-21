@@ -1249,6 +1249,7 @@
       document.getElementById("cur-cad-btn").classList.toggle("active", st.currency === "CAD");
       lsSet("mp_v27_cur", st.currency);
       if (st.briefing) renderOverview();
+      if (Array.isArray(st.screenerItems)) renderSortableTable("tbl-screener", st.screenerItems);
       if (st.analyze) renderQuoteWorkspace();
       if (st.mbData) renderMultibagger();
       if (st.psData) renderPennyStocks();
@@ -1397,8 +1398,12 @@
       // Live Plain-English Market Narrative
       const narEl = document.getElementById("ov-narrative");
       if (narEl) {
-        if (b.what_is_happening) {
-          narEl.innerHTML = `<strong>What Is Happening Today:</strong> ${esc(b.what_is_happening)}`;
+        const wh = b.what_is_happening;
+        if (wh) {
+          const text = typeof wh === "string"
+            ? esc(wh)
+            : `${wh.plain_english_overview ? esc(wh.plain_english_overview) : ""}${wh.headline ? `<div class="muted" style="margin-top:4px;font-size:12px;">Top Story: ${esc(wh.headline)}</div>` : ""}`;
+          narEl.innerHTML = `<strong>What Is Happening Today:</strong> ${text}`;
           narEl.style.display = "block";
         } else {
           narEl.style.display = "none";
@@ -1450,7 +1455,7 @@
           const nc = nativeCurFor(it.symbol, it.native_currency);
           return `<div class="ks-row"><span><a class="tk-link" data-open-sym="${esc(it.symbol)}">${esc(it.symbol)}</a> <span class="muted">${esc(it.action || "WAIT FOR DIP")}</span></span><span class="mono">${formatCurrency(it.price, nc)} ${formatChangeBadge(it.change_pct)}</span></div>`;
         }).join("")}</div>` : "") +
-        (smf.length ? `<div style="font-size:12px;font-weight:700;margin:6px 0;">Sector Money Flow</div>${smf.slice(0, 4).map((s) => `<div class="ks-row"><span>${esc(s.sector || s.name)}</span><span>${formatChangeBadge(s.change_pct ?? s.avg_chg_pct)}</span></div>`).join("")}` : (!ww.length ? `<div class="muted">All watchlist leaders are currently in healthy zones.</div>` : ""));
+        (smf.length ? `<div style="font-size:12px;font-weight:700;margin:6px 0;">Sector Money Flow</div>${smf.slice(0, 4).map((s) => `<div class="ks-row"><span><strong>${esc(s.sector || s.name)}</strong> <span class="muted" style="font-size:11px;">${esc(s.flow_status || "")}</span></span><span>${formatChangeBadge(s.day_change_pct ?? s.change_pct ?? s.avg_chg_pct)}</span></div>`).join("")}` : (!ww.length ? `<div class="muted">All watchlist leaders are currently in healthy zones.</div>` : ""));
       }
 
       renderRightRail();
@@ -1472,7 +1477,8 @@
       box.innerHTML = `<span class="skel" style="height:220px"></span>`;
       try {
         const res = await apiFetch(`/api/sector-top?exchange=${encodeURIComponent(ex)}&sector=${encodeURIComponent(sec)}&limit=10`);
-        renderSortableTable("tbl-screener", res.items || []);
+        st.screenerItems = res.items || [];
+        renderSortableTable("tbl-screener", st.screenerItems);
       } catch (e) {
         box.innerHTML = errHtml(e.message, "screener");
       }
