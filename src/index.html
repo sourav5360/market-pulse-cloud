@@ -973,8 +973,8 @@
       const rows = items.slice();
       if (sortKey) {
         rows.sort((a, b) => {
-          const av = Number(a[sortKey] ?? -Infinity), bv = Number(b[sortKey] ?? -Infinity);
-          return sortDir === "asc" ? av - bv : bv - av;
+          const getV = (x) => sortKey === "score" ? Number(x.checklist_score ?? x.conviction_score ?? x.score ?? -Infinity) : Number(x[sortKey] ?? -Infinity);
+          return sortDir === "asc" ? getV(a) - getV(b) : getV(b) - getV(a);
         });
       }
       const isCryptoTbl = Boolean(opts.isCrypto);
@@ -985,15 +985,19 @@
           <th class="num" data-skey="change_pct">1D Chg</th>
           <th class="num" data-skey="rsi"><span data-eli5="rsi">RSI</span></th>
           <th class="num" data-skey="score"><span data-eli5="safety_score">Score</span></th>
-          <th><span data-eli5="sparkline">Trend</span></th>
+          <th><span data-eli5="sparkline">Signal</span></th>
         </tr></thead>
         <tbody>${rows.map((it) => {
           const nc = nativeCurFor(it.symbol, it.native_currency);
-          st.quotes[it.symbol] = { ...st.quotes[it.symbol], ...it, native_currency: nc };
-          const tax = !isCryptoTbl ? getCanadianTaxTag(it.symbol, nc, it.dividend_yield_pct) : null;
+          const dy = it.dividend_yield_pct ?? it.div_yield ?? null;
+          const sc = it.checklist_score ?? it.conviction_score ?? it.score ?? null;
+          st.quotes[it.symbol] = { ...st.quotes[it.symbol], ...it, dividend_yield_pct: dy, native_currency: nc };
+          const tax = !isCryptoTbl ? getCanadianTaxTag(it.symbol, nc, dy) : null;
           const badges = renderCountdownBadges(it);
           const rsiVal = isFin(it.rsi) ? Number(it.rsi).toFixed(0) : "N/A";
           const rsiCls = isFin(it.rsi) ? (it.rsi < 35 ? "pill-green" : it.rsi > 70 ? "pill-red" : "pill-gray") : "pill-gray";
+          const smLbl = it.sale_meter?.label || (isFin(it.rsi) ? (it.rsi < 35 ? "On Sale" : it.rsi > 70 ? "Pricey" : "Fair") : "Active");
+          const smCls = smLbl === "On Sale" ? "pill-green" : smLbl === "Pricey" ? "pill-red" : "pill-gray";
           return `<tr>
             <td>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -1007,8 +1011,8 @@
             <td class="num mono" style="font-weight:600;">${formatCurrency(it.price, nc)}</td>
             <td class="num">${formatChangeBadge(it.change_pct)}</td>
             <td class="num"><span class="pill ${rsiCls} mono" data-eli5="rsi" data-value="${rsiVal}">${rsiVal}</span></td>
-            <td class="num mono" style="font-weight:600;">${isFin(it.score) ? `${it.score}/100` : "N/A"}</td>
-            <td>${miniSparkSvg(it.spark || it.sparkline, (it.change_pct ?? 0) >= 0)}</td>
+            <td class="num mono" style="font-weight:600;">${isFin(sc) ? `${sc}/100` : "N/A"}</td>
+            <td>${(it.spark || it.sparkline) ? miniSparkSvg(it.spark || it.sparkline, (it.change_pct ?? 0) >= 0) : `<span class="pill ${smCls}">${esc(smLbl)}</span>`}</td>
           </tr>`;
         }).join("")}</tbody>
       </table>`;
@@ -1039,10 +1043,11 @@
         document.getElementById("ov-updated").textContent = b.market_hours.updated_et || "";
         document.getElementById("rail-et").textContent = b.market_hours.time_et || "";
       }
+      const fs = b.futures_summary || {};
       const pulseItems = [
-        { label: "S&P 500 Futures (ES)", key: "es_sp500", sym: "ES=F", data: b.futures_strip?.find((x) => x.symbol === "ES=F") || b.macro_pulse?.es },
-        { label: "NASDAQ 100 (NQ)", key: "nq_nasdaq", sym: "NQ=F", data: b.futures_strip?.find((x) => x.symbol === "NQ=F") || b.macro_pulse?.nq },
-        { label: "VIX Fear Gauge", key: "vix", sym: "^VIX", data: b.futures_strip?.find((x) => x.symbol === "^VIX") || b.macro_pulse?.vix },
+        { label: "S&P 500 Futures (ES)", key: "es_sp500", sym: "ES=F", data: fs.es || b.futures_strip?.find((x) => x.symbol === "ES=F") },
+        { label: "NASDAQ 100 (NQ)", key: "nq_nasdaq", sym: "NQ=F", data: fs.nq || b.futures_strip?.find((x) => x.symbol === "NQ=F") },
+        { label: "VIX Fear Gauge", key: "vix", sym: "^VIX", data: fs.vix || b.futures_strip?.find((x) => x.symbol === "^VIX") },
         { label: "USD / CAD FX", key: "fx_impact", sym: "CAD=X", data: { price: st.fx, change_pct: b.fx?.change_pct ?? 0, native_currency: "PTS" } },
       ];
       document.getElementById("ov-pulse-strip").innerHTML = pulseItems.map((p) => {
@@ -1057,10 +1062,10 @@
         </div>`;
       }).join("");
 
-      renderSortableTable("tbl-us", (b.us_leaders || b.top_us || []).slice(0, 5));
-      renderSortableTable("tbl-tsx", (b.ca_leaders || b.top_tsx || []).slice(0, 5));
-      renderSortableTable("tbl-div", (b.div_leaders || b.top_dividends || []).slice(0, 5));
-      renderSortableTable("tbl-crypto", (b.crypto_leaders || b.top_crypto || []).slice(0, 5), { isCrypto: true });
+      renderSortableTable("tbl-us", (b.top_5_must_buys || b.us_leaders || b.top_us || []).slice(0, 5));
+      renderSortableTable("tbl-tsx", (b.top_5_canadian || b.ca_leaders || b.top_tsx || []).slice(0, 5));
+      renderSortableTable("tbl-div", (b.top_5_dividends || b.div_leaders || b.top_dividends || []).slice(0, 5));
+      renderSortableTable("tbl-crypto", (b.top_5_crypto || b.crypto_leaders || b.top_crypto || []).slice(0, 5), { isCrypto: true });
       renderRightRail();
     }
 
@@ -1212,7 +1217,7 @@
         const hl = d.top_headline;
         const reason = hl && hl.title
           ? (hl.url
-              ? `<a href="${esc(hl.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;text-decoration:none;">${esc(hl.title)}</a> <span class="muted">&mdash; ${esc(hl.source || "Wire")}${hl.age ? `, ${esc(hl.age)}` : ""}</span>`
+              ? `<a href="${esc(hl.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;text-decoration:none;">${esc(hl.title)}</a> <span class="muted">&mdash; ${esc(hl.publisher || hl.source || "Wire")}${hl.age ? `, ${esc(hl.age)}` : ""}</span>`
               : `<span>${esc(hl.title)}</span>`)
           : `<span>Broader market or sector move alongside index</span>`;
         catEl.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;">
@@ -2063,8 +2068,14 @@
       }).join("");
 
       const mEl = document.getElementById("right-rail-mkt");
-      const strip = st.briefing?.futures_strip || [];
-      mEl.innerHTML = strip.length ? strip.slice(0, 4).map((x) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">
+      const fs = st.briefing?.futures_summary || {};
+      const strip = [
+        fs.es ? { symbol: "ES=F", change_pct: fs.es.change_pct } : null,
+        fs.nq ? { symbol: "NQ=F", change_pct: fs.nq.change_pct } : null,
+        fs.vix ? { symbol: "^VIX", change_pct: fs.vix.change_pct } : null,
+        fs.gold ? { symbol: "GC=F", change_pct: fs.gold.change_pct } : null,
+      ].filter(Boolean);
+      mEl.innerHTML = strip.length ? strip.map((x) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">
         <a class="tk-link" data-open-sym="${esc(x.symbol)}">${esc(x.symbol)}</a>
         <span>${formatChangeBadge(x.change_pct)}</span>
       </div>`).join("") : `<div class="muted" style="font-size:12px;">Loading market strip...</div>`;

@@ -2881,8 +2881,16 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       };
     })(),
     paid_analytics: computePaidSoftwareAnalytics(symbol, price, yq, yfts, nqFin, fundamentals),
-    is_etf: Boolean(yq?.is_etf),
-    etf_xray: yq?.etf_xray || null,
+    is_etf: Boolean(yq?.is_etf || /^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol)),
+    etf_xray: yq?.etf_xray || (/^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol) ? {
+      category: fundamentals.sector || "Exchange-Traded Fund",
+      family: null,
+      expense_ratio_pct: null,
+      yield_pct: liveDivYield,
+      net_assets: yq?.total_assets ?? fundamentals.market_cap ?? null,
+      top_holdings: [],
+      sector_weights: [],
+    } : null),
     verified_sources,
     yahoo_plus: (yq || yfts || nqFin || nqTgt) ? {
       profile: yq?.profile || (fundamentals?.sector ? {

@@ -21,7 +21,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v27-yahoo-light-pro-suite";
+const BUILD_TAG = "v27.1-yahoo-light-data-binding-fix";
 
 const srv = Bun.serve({
   hostname: "0.0.0.0",

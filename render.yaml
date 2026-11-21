@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v27-yahoo-light-pro-suite
+        value: v27.1-yahoo-light-data-binding-fix
