@@ -207,10 +207,17 @@
     .mp-dd-trigger:hover { background: #1E293B; color: #F8FAFC; }
     .mp-dd-trigger-active { background: #1E293B; color: #38BDF8 !important; border-color: rgba(56, 189, 248, 0.35); }
     .mp-dd-panel {
-      position: absolute; top: calc(100% + 6px); left: 0; min-width: 250px;
-      background: #111827; border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 12px; box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.65);
-      padding: 6px; z-index: 60;
+      position: fixed;
+      min-width: 260px;
+      max-width: calc(100vw - 16px);
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.85);
+      padding: 6px;
+      z-index: 80;
     }
     .nav-tab {
       width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -355,8 +362,8 @@
       </div>
 
       <!-- 4 CLEAN ORGANIZED PRIMARY TABS -->
-      <div class="flex items-center justify-between gap-2 py-2 border-t border-white/[0.06] overflow-x-auto">
-        <nav class="flex items-center gap-1.5" aria-label="Primary Tabs">
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-white/[0.06]">
+        <nav class="flex flex-wrap items-center gap-1.5" aria-label="Primary Tabs">
           <button type="button" data-tab="picks" class="nav-tab-primary main-tab-btn main-tab-btn-active">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             <span>Overview</span>
@@ -413,7 +420,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-[#38BDF8]"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         <div>
           <strong class="text-white font-bold text-sm block leading-tight">Explain Like I&apos;m 5 (ELI5) Dictionary</strong>
-          <span id="gd-eli5-count" class="num text-[10.5px] text-slate-400">39 Plain-English Terms &bull; Zero Wall Street Jargon</span>
+          <span id="gd-eli5-count" class="num text-[10.5px] text-slate-400">48 Plain-English Terms &bull; Zero Wall Street Jargon</span>
         </div>
       </div>
       <button id="gd-close-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#1E293B] hover:bg-slate-700 text-slate-200 text-xs font-bold transition">Close</button>
@@ -7707,12 +7714,21 @@
         const menu = document.querySelector(`[data-dd-menu="${k}"]`);
         const wasHidden = menu?.classList.contains("hidden");
         closeAllDropdowns();
-        if (menu && wasHidden) menu.classList.remove("hidden");
+        if (menu && wasHidden) {
+          menu.classList.remove("hidden");
+          const rect = btn.getBoundingClientRect();
+          const menuW = menu.offsetWidth || 260;
+          const top = Math.round(rect.bottom + 6);
+          const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, Math.round(rect.left)));
+          menu.style.top = `${top}px`;
+          menu.style.left = `${left}px`;
+        }
       });
     });
     document.querySelectorAll("[data-dd-menu]").forEach(m => m.addEventListener("click", (e) => e.stopPropagation()));
     document.addEventListener("click", () => closeAllDropdowns());
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllDropdowns(); });
+    window.addEventListener("resize", closeAllDropdowns);
     const sCache = {}, sIn = document.getElementById("ticker-input"), sDd = document.getElementById("search-dd");
     let sTimer = null, sIdx = -1;
     const hideSearchDd = () => { if (sDd) { sDd.classList.add("hidden"); sIdx = -1; } };

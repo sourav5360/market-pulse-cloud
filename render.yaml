@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v25-universal-eli5-engine
+        value: v25.1-eli5-pro-dropdown-fix
