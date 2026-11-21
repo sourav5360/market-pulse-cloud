@@ -130,15 +130,45 @@
       background-color: #1E293B !important;
     }
 
-    /* Dotted-Underline Financial Term Tooltips */
-    .mp-tip {
-      border-bottom: 1px dotted #94A3B8;
-      cursor: help;
+    /* Dotted-Underline Financial Term Tooltips & Universal ELI5 Engine */
+    .mp-tip, [data-eli5] {
+      border-bottom: 1px dotted rgba(148, 163, 184, 0.5);
+      cursor: pointer;
       transition: color 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
     }
-    .mp-tip:hover {
-      color: #38BDF8;
-      border-bottom-color: #38BDF8;
+    .mp-tip:hover, [data-eli5]:hover, [data-eli5]:focus-visible {
+      color: #38BDF8 !important;
+      border-bottom-color: #38BDF8 !important;
+      outline: none;
+    }
+    /* In Simple Mode, show a tiny 12px SVG question-mark icon beside section metric labels */
+    body[data-mode="simple"] [data-eli5].eli5-label::after,
+    body[data-mode="simple"] th[data-eli5]::after {
+      content: "";
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      opacity: 0.78;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 12px 12px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E");
+    }
+    body[data-mode="simple"] [data-eli5].eli5-label:hover::after,
+    body[data-mode="simple"] th[data-eli5]:hover::after {
+      opacity: 1;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2338BDF8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E");
+    }
+    #mp-floating-tooltip {
+      background: #1E293B;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 38px -6px rgba(0, 0, 0, 0.72), 0 4px 12px rgba(0, 0, 0, 0.45);
+      max-width: 280px;
+      width: max-content;
     }
 
     /* Smooth CSS Skeleton Shimmer Loader */
@@ -250,8 +280,8 @@
   <!-- Toast Notification -->
   <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-[#111827] border border-white/15 text-white text-xs font-bold shadow-2xl flex items-center gap-2.5"></div>
 
-  <!-- Interactive Floating Tooltip for Financial Terms -->
-  <div id="mp-floating-tooltip" role="tooltip" class="hidden fixed z-50 max-w-xs px-3.5 py-2.5 rounded-xl bg-[#1E293B] border border-white/15 text-xs text-slate-100 shadow-2xl pointer-events-none leading-relaxed"></div>
+  <!-- Interactive Floating Popover for ELI5 Financial Terms -->
+  <div id="mp-floating-tooltip" role="tooltip" aria-live="polite" class="hidden fixed z-[70] px-3.5 py-3 rounded-xl text-xs text-slate-100 leading-relaxed transition-opacity duration-150"></div>
 
   <!-- STICKY TOP HEADER -->
   <header class="sticky top-0 z-40 bg-[#090D16]/95 backdrop-blur-xl border-b border-white/[0.08]">
@@ -302,7 +332,7 @@
           <span id="mp-cur-badge" class="hidden">USD</span>
 
           <!-- Live USD/CAD Exchange Rate Pill -->
-          <span id="fx-rate-pill" title="Live USD/CAD exchange rate" class="num hidden xl:inline-flex items-center px-2.5 py-1 rounded-lg bg-[#111827] border border-white/[0.08] text-[11px] font-semibold text-slate-300">USD/CAD 1.4200</span>
+          <span id="fx-rate-pill" data-eli5="usdcad_fx_impact" data-value="1.4200" title="Live USD/CAD exchange rate" class="num hidden xl:inline-flex items-center px-2.5 py-1 rounded-lg bg-[#111827] border border-white/[0.08] text-[11px] font-semibold text-slate-300">USD/CAD 1.4200</span>
 
           <!-- ? Guide Slide-Over Trigger -->
           <button id="guide-toggle-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#111827] hover:bg-[#1E293B] border border-white/[0.08] text-xs font-semibold text-slate-200 transition" title="Open Plain-English Investing Guide">
@@ -375,48 +405,41 @@
     </div>
   </header>
 
-  <!-- SLIDE-OVER PLAIN-ENGLISH INVESTING GUIDE DRAWER -->
+  <!-- SLIDE-OVER SEARCHABLE ELI5 DICTIONARY & PLAIN-ENGLISH GUIDE DRAWER -->
   <div id="guide-backdrop" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs"></div>
-  <aside id="guide-drawer" aria-label="Plain-English Investing Guide" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#111827] border-l border-white/10 shadow-2xl flex flex-col">
+  <aside id="guide-drawer" aria-label="Explain Like I'm 5 Financial Dictionary" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#111827] border-l border-white/10 shadow-2xl flex flex-col">
     <div class="p-4 border-b border-white/10 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-[#38BDF8]"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-        <strong class="text-white font-bold text-sm">Plain-English Investing Guide</strong>
+        <div>
+          <strong class="text-white font-bold text-sm block leading-tight">Explain Like I&apos;m 5 (ELI5) Dictionary</strong>
+          <span id="gd-eli5-count" class="num text-[10.5px] text-slate-400">39 Plain-English Terms &bull; Zero Wall Street Jargon</span>
+        </div>
       </div>
       <button id="gd-close-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#1E293B] hover:bg-slate-700 text-slate-200 text-xs font-bold transition">Close</button>
     </div>
-    <div class="p-4 overflow-y-auto flex-1 space-y-3 text-xs">
-      <p class="text-slate-400 leading-relaxed">Hover or tap any dotted term across MarketPulse for an instant one-sentence explanation, or review core concepts below.</p>
-      <div class="space-y-2.5">
-        <div class="gf-soft p-3.5 space-y-1">
-          <strong class="text-[#10B981] block">RSI (0–100 Sale Meter)</strong>
-          <p class="text-slate-300 leading-relaxed">Measures if a stock dropped onto the bargain rack or ran up too fast. <strong>Under 35</strong> = On Sale (bargain dip). <strong>35–68</strong> = Fair Price. <strong>Over 68</strong> = Pricey (wait for a dip).</p>
-        </div>
-        <div class="gf-soft p-3.5 space-y-1">
-          <strong class="text-[#38BDF8] block">VWAP &amp; 20-Day Safety Floor</strong>
-          <p class="text-slate-300 leading-relaxed"><strong>VWAP</strong> is the volume-weighted average price institutional funds paid. The <strong>20-Day Floor</strong> is the lowest price over the past month where bargain buyers usually step in.</p>
-        </div>
-        <div class="gf-soft p-3.5 space-y-1">
-          <strong class="text-[#FBBF24] block">Dividend Yield (Passive Cash Payout)</strong>
-          <p class="text-slate-300 leading-relaxed">The annual cash percentage a profitable company pays directly into your account every month or quarter just for holding shares.</p>
-        </div>
-        <div class="gf-soft p-3.5 space-y-1">
-          <strong class="text-[#10B981] block">Calls vs. Puts (Options Flow)</strong>
-          <p class="text-slate-300 leading-relaxed"><strong>Calls</strong> are bets a stock will rise. <strong>Puts</strong> are downside insurance or bets a stock will drop. Higher Call percentage indicates bullish trader conviction.</p>
-        </div>
-        <div class="gf-soft p-3.5 space-y-1">
-          <strong class="text-[#FB7185] block">Canadian Tax Rules: TFSA vs. RRSP vs. FHSA</strong>
-          <p class="text-slate-300 leading-relaxed">Hold Canadian TSX stocks and pure US growth stocks in a <strong>TFSA</strong> or <strong>FHSA</strong> for 100% tax-free gains. Hold high-dividend US stocks in an <strong>RRSP</strong> to waive the 15% US IRS dividend withholding tax.</p>
-        </div>
-        <div class="gf-soft p-3.5 space-y-1">
-          <strong class="text-slate-200 block">Compare vs. Market (S&amp;P 500 SPY)</strong>
-          <p class="text-slate-300 leading-relaxed">Rebases both your selected stock and the S&amp;P 500 benchmark to 0% at the start of the chart so you can see immediately if the stock is beating or lagging the broader market.</p>
-        </div>
+    <div class="p-3.5 border-b border-white/10 bg-[#0F172A] space-y-2.5">
+      <div class="relative flex items-center">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 absolute left-3 pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="gd-eli5-search" type="search" autocomplete="off" placeholder="Search any term (e.g. RSI, VWAP, TFSA, P/E, Beta, VIX)..." class="w-full bg-[#090D16] border border-white/15 focus:border-[#10B981] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none" />
       </div>
+      <div id="gd-eli5-cats" class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <button type="button" data-gdcat="All" class="gd-cat-btn px-2.5 py-1 rounded-md bg-[#10B981] text-[#090D16] font-bold transition">All</button>
+        <button type="button" data-gdcat="Basics" class="gd-cat-btn px-2.5 py-1 rounded-md bg-[#1E293B] text-slate-300 hover:text-white font-semibold transition">Basics</button>
+        <button type="button" data-gdcat="Sale & Safety" class="gd-cat-btn px-2.5 py-1 rounded-md bg-[#1E293B] text-slate-300 hover:text-white font-semibold transition">Sale &amp; Safety</button>
+        <button type="button" data-gdcat="Dividends" class="gd-cat-btn px-2.5 py-1 rounded-md bg-[#1E293B] text-slate-300 hover:text-white font-semibold transition">Dividends</button>
+        <button type="button" data-gdcat="Risk" class="gd-cat-btn px-2.5 py-1 rounded-md bg-[#1E293B] text-slate-300 hover:text-white font-semibold transition">Risk</button>
+        <button type="button" data-gdcat="Canadian Taxes" class="gd-cat-btn px-2.5 py-1 rounded-md bg-[#1E293B] text-slate-300 hover:text-white font-semibold transition">Canadian Taxes</button>
+        <button type="button" data-gdcat="Macro" class="gd-cat-btn px-2.5 py-1 rounded-md bg-[#1E293B] text-slate-300 hover:text-white font-semibold transition">Macro</button>
+      </div>
+    </div>
+    <div class="p-4 overflow-y-auto flex-1 space-y-3 text-xs">
+      <p class="text-slate-400 leading-relaxed text-[11.5px]">Hover or tap any dotted term across MarketPulse for an instant floating explanation with live numbers, or browse the complete dictionary below.</p>
+      <div id="gd-eli5-list" class="space-y-2.5"></div>
       <div class="pt-3 border-t border-white/10 space-y-2">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Deep-Dive Learning &amp; Pro Tools</span>
         <div class="grid grid-cols-1 gap-2">
-          <button id="gd-open-beginner-btn" type="button" class="w-full text-left px-3 py-2.5 rounded-lg bg-[#1E293B] hover:bg-slate-700 text-white font-semibold transition">Open Full 40-Term Dictionary &amp; Calculators &rarr;</button>
+          <button id="gd-open-beginner-btn" type="button" class="w-full text-left px-3 py-2.5 rounded-lg bg-[#1E293B] hover:bg-slate-700 text-white font-semibold transition">Open Full Investor Academy &amp; Calculators &rarr;</button>
           <button id="gd-open-gurus-btn" type="button" class="w-full text-left px-3 py-2.5 rounded-lg bg-[#1E293B] hover:bg-slate-700 text-slate-200 font-semibold transition">Explore Verified SEC 13F Superinvestors &rarr;</button>
           <button id="gd-open-daytrader-btn" type="button" class="w-full text-left px-3 py-2.5 rounded-lg bg-[#1E293B] hover:bg-slate-700 text-slate-200 font-semibold transition">Open Day Trader Risk &amp; Position Sizer &rarr;</button>
         </div>
@@ -490,11 +513,11 @@
       <div class="gf-card p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-md text-[10.5px] font-bold uppercase tracking-wider bl-pill">Market Pulse Brief</span>
-            <span id="top-futures-tone" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold nt-pill">Scanning Futures Tape...</span>
+            <span class="px-2.5 py-0.5 rounded-md text-[10.5px] font-bold uppercase tracking-wider bl-pill" data-eli5="price_catalyst">Market Pulse Brief</span>
+            <span id="top-futures-tone" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold nt-pill" data-eli5="futures_24_7">Scanning Futures Tape...</span>
           </div>
           <div class="flex items-center gap-3">
-            <span id="top-futures-mini" class="num text-[11px] text-slate-400 font-semibold">ES -- &bull; NQ -- &bull; VIX --</span>
+            <span id="top-futures-mini" class="num text-[11px] text-slate-400 font-semibold" data-eli5="sp500_es">ES -- &bull; NQ -- &bull; VIX --</span>
             <span class="mp-updated-et num text-[11px] text-slate-500">Updated --:-- ET</span>
           </div>
         </div>
@@ -512,9 +535,9 @@
           <div>
             <div class="flex items-center gap-2">
               <h2 class="text-base font-bold text-white">Top 5 US Stocks</h2>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold up-pill">NYSE / NASDAQ &bull; USD</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold up-pill" data-eli5="tsx_vs_us">NYSE / NASDAQ &bull; USD</span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">Profitable US compounders ranked by <span class="mp-tip" data-tip="Company Safety Score (0-100) grades balance-sheet cash vs. debt, profit margins, sales growth, and price stability.">Safety Score</span> and <span class="mp-tip" data-tip="Sale Meter uses RSI (0-100) and the 20-day low to show if a stock is On Sale, Fair Price, or Pricey.">Sale Meter</span>. Click any column header to sort.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Profitable US compounders ranked by <span class="mp-tip eli5-label" data-eli5="safety_score">Safety Score</span> and <span class="mp-tip eli5-label" data-eli5="rsi">Sale Meter</span>. Click any column header to sort.</p>
           </div>
           <span class="mp-updated-et num text-[11px] text-slate-400">Updated --:-- ET</span>
         </div>
@@ -529,9 +552,9 @@
           <div>
             <div class="flex items-center gap-2">
               <h2 class="text-base font-bold text-white">Top 5 Canadian TSX Leaders</h2>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ca-pill">TSX &bull; CAD</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ca-pill" data-eli5="tsx_vs_us">TSX &bull; CAD</span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">Major Canadian banks, railways, pipelines &amp; software leaders priced natively in CAD (<span class="mp-tip" data-tip="Canadian TSX stocks held in a TFSA or FHSA pay 0% capital gains tax and 0% withholding tax on dividends.">TFSA / FHSA eligible</span>).</p>
+            <p class="text-xs text-slate-400 mt-0.5">Major Canadian banks, railways, pipelines &amp; software leaders priced natively in CAD (<span class="mp-tip eli5-label" data-eli5="tfsa">TFSA</span> / <span class="mp-tip eli5-label" data-eli5="fhsa">FHSA</span> eligible).</p>
           </div>
           <span class="mp-updated-et num text-[11px] text-slate-400">Updated --:-- ET</span>
         </div>
@@ -546,9 +569,9 @@
           <div>
             <div class="flex items-center gap-2">
               <h2 class="text-base font-bold text-white">Top 5 Dividend Payers</h2>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bl-pill">Passive Cash Income</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bl-pill" data-eli5="dividend">Passive Cash Income</span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">High-<span class="mp-tip" data-tip="Dividend Yield is the annual cash payout percentage a company pays you just for holding its shares.">Dividend Yield</span> businesses paying monthly or quarterly cash. Shows estimated annual cash on your budget.</p>
+            <p class="text-xs text-slate-400 mt-0.5">High-<span class="mp-tip eli5-label" data-eli5="dividend_yield">Dividend Yield</span> businesses paying monthly or quarterly cash. Shows estimated annual cash on your budget.</p>
           </div>
           <span class="mp-updated-et num text-[11px] text-slate-400">Updated --:-- ET</span>
         </div>
@@ -563,9 +586,9 @@
           <div>
             <div class="flex items-center gap-2">
               <h2 class="text-base font-bold text-white">Top 5 Crypto</h2>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold am-pill">24/7 Live</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold am-pill" data-eli5="volatility">24/7 Live</span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">Liquid digital assets trading 24/7 with live 15-second cache refresh and <span class="mp-tip" data-tip="RSI under 35 on major crypto assets signals an oversold pullback relative to the past 14 days.">RSI</span> dip detection.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Liquid digital assets trading 24/7 with live 15-second cache refresh and <span class="mp-tip eli5-label" data-eli5="rsi">RSI</span> dip detection.</p>
           </div>
           <span class="num text-[11px] font-semibold text-[#10B981]">24/7 Live Feed</span>
         </div>
@@ -643,12 +666,12 @@
           <!-- Metric 1: Current Price -->
           <div class="gf-soft p-4 flex flex-col justify-between space-y-2">
             <div class="flex items-center justify-between text-xs text-slate-400">
-              <span class="font-semibold uppercase tracking-wider text-[11px]">1. Current Price</span>
-              <span id="a-cur-tag" class="num text-[10.5px] font-bold text-slate-400">USD</span>
+              <span class="font-semibold uppercase tracking-wider text-[11px]">1. <span class="eli5-label" data-eli5="current_price">Current Price</span></span>
+              <span id="a-cur-tag" class="num text-[10.5px] font-bold text-slate-400" data-eli5="usdcad_fx_impact">USD</span>
             </div>
             <div class="flex items-baseline gap-2.5 flex-wrap">
-              <span id="a-price" class="num text-3xl font-extrabold text-white tracking-tight">--</span>
-              <span id="a-change" class="num text-xs font-bold px-2.5 py-1 rounded-md up-pill">--</span>
+              <span id="a-price" class="num text-3xl font-extrabold text-white tracking-tight" data-eli5="current_price">--</span>
+              <span id="a-change" class="num text-xs font-bold px-2.5 py-1 rounded-md up-pill" data-eli5="volatility">--</span>
             </div>
             <p id="a-extmeta" class="num text-[11px] font-semibold text-[#38BDF8] hidden"></p>
             <p id="a-submeta" class="num text-[11px] text-slate-400">52W Range: --</p>
@@ -657,11 +680,11 @@
           <!-- Metric 2: Sale Meter (On Sale / Fair Price / Pricey) -->
           <div class="gf-soft p-4 flex flex-col justify-between space-y-2">
             <div class="flex items-center justify-between text-xs text-slate-400">
-              <span class="font-semibold uppercase tracking-wider text-[11px]">2. <span class="mp-tip" data-tip="Sale Meter combines RSI momentum (0-100) and distance from the 20-day low to tell you if the stock is On Sale, Fair Price, or Pricey.">Sale Meter</span></span>
-              <span id="sm-rsi-pill" class="num text-[11px] font-semibold text-slate-400"><span class="mp-tip" data-tip="Relative Strength Index (0-100): under 35 means oversold bargain; over 68 means overheated.">RSI</span> --</span>
+              <span class="font-semibold uppercase tracking-wider text-[11px]">2. <span class="mp-tip eli5-label" data-eli5="rsi">Sale Meter</span></span>
+              <span id="sm-rsi-pill" class="num text-[11px] font-semibold text-slate-400" data-eli5="rsi">RSI --</span>
             </div>
             <div class="flex items-center gap-2.5">
-              <span id="sm-sale-badge" class="px-3 py-1 rounded-lg text-sm font-extrabold bl-pill">Fair Price</span>
+              <span id="sm-sale-badge" class="px-3 py-1 rounded-lg text-sm font-extrabold bl-pill" data-eli5="rsi">Fair Price</span>
             </div>
             <p id="sm-sale-note" class="text-xs text-slate-300 leading-snug">Trading in a healthy middle range between recent support and resistance.</p>
           </div>
@@ -669,11 +692,11 @@
           <!-- Metric 3: Company Safety Score (out of 100) -->
           <div class="gf-soft p-4 flex flex-col justify-between space-y-2">
             <div class="flex items-center justify-between text-xs text-slate-400">
-              <span class="font-semibold uppercase tracking-wider text-[11px]">3. <span class="mp-tip" data-tip="Company Safety Score (0-100) measures profit margins, cash vs. debt, revenue growth, and trend stability.">Company Safety Score</span></span>
-              <span id="cl-score" class="num px-2 py-0.5 rounded-md text-[11px] font-bold bl-pill">Safety: --/100</span>
+              <span class="font-semibold uppercase tracking-wider text-[11px]">3. <span class="mp-tip eli5-label" data-eli5="safety_score">Company Safety Score</span></span>
+              <span id="cl-score" class="num px-2 py-0.5 rounded-md text-[11px] font-bold bl-pill" data-eli5="safety_score">Safety: --/100</span>
             </div>
             <div class="flex items-center gap-3">
-              <span id="sm-safety-num" class="num text-3xl font-extrabold text-[#10B981]">--<span class="text-base text-slate-400 font-semibold">/100</span></span>
+              <span id="sm-safety-num" class="num text-3xl font-extrabold text-[#10B981]" data-eli5="safety_score">--<span class="text-base text-slate-400 font-semibold">/100</span></span>
               <span id="cl-verdict" class="text-xs font-bold text-slate-200 leading-snug">--</span>
             </div>
             <p id="sm-safety-note" class="text-xs text-slate-400 leading-snug">Grades balance sheet cash, profitability, and trend resilience.</p>
@@ -699,16 +722,16 @@
         <div id="dd-thermometer-card" class="gf-soft p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-[#10B981] block">20-Day Low (Green Bargain Zone)</span>
-              <strong id="bar-floor" class="num text-base font-extrabold text-[#10B981]">--</strong>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#10B981] block"><span class="eli5-label" data-eli5="safety_floor">20-Day Low (Green Bargain Zone)</span></span>
+              <strong id="bar-floor" class="num text-base font-extrabold text-[#10B981]" data-eli5="safety_floor">--</strong>
             </div>
             <div class="text-center">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">Current Price Position</span>
-              <strong id="bar-cur-label" class="num text-sm font-extrabold text-white">--</strong>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300 block"><span class="eli5-label" data-eli5="current_price">Current Price Position</span></span>
+              <strong id="bar-cur-label" class="num text-sm font-extrabold text-white" data-eli5="current_price">--</strong>
             </div>
             <div class="text-right">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] block">1-Year Analyst Target</span>
-              <strong id="bar-target" class="num text-base font-extrabold text-[#38BDF8]">--</strong>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8] block"><span class="eli5-label" data-eli5="one_year_target">1-Year Analyst Target</span></span>
+              <strong id="bar-target" class="num text-base font-extrabold text-[#38BDF8]" data-eli5="one_year_target">--</strong>
             </div>
           </div>
           <!-- Thermometer Track with Green Bargain Zone on Left & Current Price Dot -->
@@ -721,9 +744,9 @@
             <div id="bar-dot" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-white border-2 border-[#10B981] shadow-lg transition-all duration-300" style="left:50%" title="Current Price"></div>
           </div>
           <div class="flex justify-between text-[11px] text-slate-400">
-            <span>Bargain Floor (Buy Dip Zone)</span>
-            <span>Mid-Range Fair Value</span>
-            <span>1-Year Consensus Target</span>
+            <span data-eli5="support">Bargain Floor (Buy Dip Zone)</span>
+            <span data-eli5="current_price">Mid-Range Fair Value</span>
+            <span data-eli5="upside">1-Year Consensus Target</span>
           </div>
         </div>
 
@@ -731,8 +754,8 @@
         <div id="dd-sim-box" class="gf-soft p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-[#10B981] block">Interactive Investment Calculator</span>
-              <h3 class="text-base font-bold text-white">What If I Invest Today?</h3>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#10B981] block"><span class="eli5-label" data-eli5="compounding">Interactive Investment Calculator</span></span>
+              <h3 class="text-base font-bold text-white">What If I Invest Today? (<span class="eli5-label" data-eli5="lump_sum">Lump Sum</span> vs <span class="eli5-label" data-eli5="dca">Monthly Auto-Invest</span>)</h3>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs font-semibold text-slate-400">Cash Amount:</span>
@@ -752,17 +775,17 @@
           </div>
           <div id="dd-sim-results" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="p-3.5 rounded-xl bg-[#111827] border border-white/[0.08]">
-              <span class="text-[11px] font-semibold text-slate-400 uppercase block">Projected 1-Year Value</span>
+              <span class="text-[11px] font-semibold text-slate-400 uppercase block"><span class="eli5-label" data-eli5="upside">Projected 1-Year Value</span></span>
               <strong id="sim-1y-val" class="num text-2xl font-extrabold text-[#10B981] mt-1 block">--</strong>
               <span id="sim-1y-sub" class="num text-xs text-slate-300 mt-0.5 block">--</span>
             </div>
             <div class="p-3.5 rounded-xl bg-[#111827] border border-white/[0.08]">
-              <span class="text-[11px] font-semibold text-slate-400 uppercase block">Annual <span class="mp-tip" data-tip="Dividend Yield is the cash profit paid directly to shareholders each year.">Dividend</span> Cash Payout</span>
+              <span class="text-[11px] font-semibold text-slate-400 uppercase block">Annual <span class="mp-tip eli5-label" data-eli5="dividend_yield">Dividend</span> Cash Payout</span>
               <strong id="sim-div-val" class="num text-2xl font-extrabold text-[#38BDF8] mt-1 block">--</strong>
               <span id="sim-div-sub" class="num text-xs text-slate-300 mt-0.5 block">--</span>
             </div>
             <div class="p-3.5 rounded-xl bg-[#111827] border border-white/[0.08]">
-              <span class="text-[11px] font-semibold text-slate-400 uppercase block">Estimated Shares &amp; <span class="mp-tip" data-tip="TFSA holds Canadian & growth stocks tax-free; RRSP waives the 15% US dividend tax on US dividend stocks.">Tax Fit</span></span>
+              <span class="text-[11px] font-semibold text-slate-400 uppercase block">Estimated Shares &amp; <span class="mp-tip eli5-label" data-eli5="tfsa">Tax Fit</span></span>
               <strong id="sim-sh-val" class="num text-xl font-extrabold text-white mt-1 block">--</strong>
               <span id="sim-tax-sub" class="text-xs text-slate-400 mt-0.5 block">--</span>
             </div>
@@ -772,10 +795,10 @@
         <!-- Pro Mode Trade Plan Details & Verified Sources -->
         <div class="pro-only space-y-3 pt-2 border-t border-white/[0.08]">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div class="gf-soft p-3.5"><span class="text-slate-400 font-semibold block text-[11px]"><span class="mp-tip" data-tip="Buy Zone is the ideal entry price range between the 20-day support floor and current fair value.">Buy Zone</span></span><strong id="tp-buy-zone" class="num text-sm font-extrabold text-[#38BDF8] mt-1 block">--</strong></div>
-            <div class="gf-soft p-3.5"><span class="text-slate-400 font-semibold block text-[11px]">1-Yr &amp; 3-Yr Outlook</span><strong id="tp-tp1" class="num text-sm font-extrabold text-[#10B981] mt-1 block">--</strong><span id="tp-tp2" class="num text-slate-400 block mt-0.5 text-[11px]">--</span></div>
-            <div class="gf-soft p-3.5"><span class="text-slate-400 font-semibold block text-[11px]">Safety Floor (20D Low)</span><strong id="tp-stop" class="num text-sm font-extrabold text-[#FBBF24] mt-1 block">--</strong></div>
-            <div class="gf-soft p-3.5"><span class="text-slate-400 font-semibold block text-[11px]">Growth Pace</span><strong id="tp-rr" class="num text-sm font-extrabold text-white mt-1 block">--</strong></div>
+            <div class="gf-soft p-3.5"><span class="text-slate-400 font-semibold block text-[11px]"><span class="mp-tip eli5-label" data-eli5="support">Buy Zone</span></span><strong id="tp-buy-zone" class="num text-sm font-extrabold text-[#38BDF8] mt-1 block">--</strong></div>
+            <div class="gf-soft p-3.5"><span class="text-slate-400 font-semibold block text-[11px]"><span class="eli5-label" data-eli5="one_year_target">1-Yr &amp; 3-Yr Outlook</span></span><strong id="tp-tp1" class="num text-sm font-extrabold text-[#10B981] mt-1 block">--</strong><span id="tp-tp2" class="num text-slate-400 block mt-0.5 text-[11px]">--</span></div>
+            <div class="gf-soft p-3.5"><span class="text-slate-400 font-semibold block text-[11px]"><span class="eli5-label" data-eli5="safety_floor">Safety Floor (20D Low)</span></span><strong id="tp-stop" class="num text-sm font-extrabold text-[#FBBF24] mt-1 block">--</strong></div>
+            <div class="gf-soft p-3.5"><span class="text-slate-400 font-semibold block text-[11px]"><span class="eli5-label" data-eli5="compounding">Growth Pace</span></span><strong id="tp-rr" class="num text-sm font-extrabold text-white mt-1 block">--</strong></div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             <div class="p-3.5 rounded-xl bg-[#0F172A] border border-white/[0.08]"><span class="text-[#10B981] font-bold uppercase tracking-wider text-[11px] block mb-1">If Buying With Fresh Cash</span><p id="tp-new-buyer" class="text-slate-300 leading-relaxed">--</p></div>
@@ -793,15 +816,15 @@
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h3 class="text-base font-bold text-white">Price Performance Chart</h3>
-              <span id="spy-bench-summary" class="hidden num px-2.5 py-0.5 rounded-md text-xs font-bold bl-pill"></span>
+              <span id="spy-bench-summary" class="hidden num px-2.5 py-0.5 rounded-md text-xs font-bold bl-pill" data-eli5="rebased_return"></span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">Toggle <strong>Compare vs. Market (SPY)</strong> to rebase both the asset and S&amp;P 500 to 0% over the timeframe.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Toggle <strong class="eli5-label" data-eli5="rebased_return">Compare vs. Market (SPY)</strong> to rebase both the asset and S&amp;P 500 to 0% over the timeframe.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
             <!-- Compare vs. Market (SPY) Toggle Checkbox -->
             <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1E293B] border border-white/15 text-xs font-bold text-white cursor-pointer select-none hover:border-[#10B981] transition">
               <input type="checkbox" id="t-spy-bench" class="accent-[#10B981]" />
-              <span>Compare vs. Market (SPY)</span>
+              <span class="eli5-label" data-eli5="rebased_return">Compare vs. Market (SPY)</span>
             </label>
 
             <!-- Timeframe Selector -->
@@ -814,10 +837,10 @@
 
             <!-- Pro Mode Technical Overlays -->
             <div class="pro-only flex flex-wrap items-center gap-2.5 text-xs font-semibold text-slate-300">
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="t-sma20" checked class="accent-[#38BDF8]" />20D Avg</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="t-sma50" checked class="accent-[#FBBF24]" />50D Avg</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="t-vwap" checked class="accent-[#10B981]" /><span class="mp-tip" data-tip="Volume-Weighted Average Price: the average price institutional buyers paid.">VWAP</span></label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="t-levels" checked class="accent-purple-400" />Key Levels</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="t-sma20" checked class="accent-[#38BDF8]" /><span data-eli5="safety_floor">20D Avg</span></label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="t-sma50" checked class="accent-[#FBBF24]" /><span data-eli5="support">50D Avg</span></label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="t-vwap" checked class="accent-[#10B981]" /><span class="mp-tip" data-eli5="vwap">VWAP</span></label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="t-levels" checked class="accent-purple-400" /><span data-eli5="resistance">Key Levels</span></label>
             </div>
           </div>
         </div>
@@ -826,7 +849,7 @@
         </div>
         <div id="rsi-canvas-wrap" class="pro-only rounded-xl overflow-hidden bg-[#090D16] border border-white/[0.08] p-1.5 space-y-1">
           <div class="flex items-center justify-between px-2 pt-1 text-[11px] text-slate-400">
-            <span class="font-semibold"><span class="mp-tip" data-tip="Relative Strength Index (14-Day): under 35 is the green bargain zone; above 70 is overheated.">RSI (14) Momentum Oscillator</span></span>
+            <span class="font-semibold"><span class="mp-tip" data-eli5="rsi">RSI (14) Momentum Oscillator</span></span>
             <span class="num">35 = Oversold Bargain &bull; 70 = Overbought</span>
           </div>
           <canvas id="rsi-canvas" class="w-full h-[110px]"></canvas>
@@ -838,13 +861,13 @@
         <div class="gf-card p-5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-bold text-white">Entry Checklist: Buy or Wait?</h3>
-            <span id="dd-bw-badge" class="px-2.5 py-0.5 rounded-md text-[10px] font-bold nt-pill">Checking...</span>
+            <span id="dd-bw-badge" class="px-2.5 py-0.5 rounded-md text-[10px] font-bold nt-pill" data-eli5="rsi">Checking...</span>
           </div>
           <ul id="dd-buy-wait-box" class="space-y-2 text-xs text-slate-300"></ul>
         </div>
         <div class="gf-card p-5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-white">Quick Custom Amount</h3>
+            <h3 class="text-sm font-bold text-white">Quick Custom Amount (<span data-eli5="lump_sum">Lump Sum</span>)</h3>
             <div class="flex items-center gap-1">
               <span id="dd-wi-cur" class="text-xs font-bold text-slate-400">$</span>
               <input id="dd-whatif-amt" type="number" min="10" step="50" value="1000" class="gf-in num w-24 font-bold py-1" />
@@ -865,10 +888,10 @@
       <div id="options-flow-card" class="pro-only gf-card p-5 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
           <div>
-            <span id="opt-source-pill" class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bl-pill">LIVE OPTIONS FLOW</span>
-            <h3 class="text-base sm:text-lg font-bold text-white mt-1">Options Flow: <span class="mp-tip" data-tip="Calls are contracts betting the price goes up; Puts are contracts protecting against a price drop.">Calls vs. Puts</span> Positioning</h3>
+            <span id="opt-source-pill" class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bl-pill" data-eli5="options_sentiment">LIVE OPTIONS FLOW</span>
+            <h3 class="text-base sm:text-lg font-bold text-white mt-1"><span data-eli5="options_sentiment">Options Flow</span>: <span class="mp-tip" data-eli5="call_option">Calls</span> vs. <span class="mp-tip" data-eli5="put_option">Puts</span> Positioning</h3>
           </div>
-          <div id="opt-verdict-badge" class="px-4 py-1.5 rounded-lg text-xs font-bold nt-pill">Loading option chain...</div>
+          <div id="opt-verdict-badge" class="px-4 py-1.5 rounded-lg text-xs font-bold nt-pill" data-eli5="options_sentiment">Loading option chain...</div>
         </div>
         <div id="options-flow-box" class="space-y-4 text-xs">
           <div class="mp-skeleton h-24"></div>
@@ -883,7 +906,7 @@
         </div>
         <div class="gf-card p-5 sm:p-6 space-y-3.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-white uppercase tracking-wider">5-Point Fundamental Quality Checklist</h3>
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider" data-eli5="safety_score">5-Point Fundamental Quality Checklist</h3>
           </div>
           <div id="cl-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
           <div id="fund-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-3 border-t border-white/[0.08]"></div>
@@ -894,8 +917,8 @@
       <div id="a-insider-card" class="pro-only gf-card p-5 sm:p-6 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
           <div>
-            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bl-pill">SEC EDGAR FORM 4 &amp; INSTITUTIONAL OWNERSHIP</span>
-            <h3 class="text-base font-bold text-white mt-1">Insider Transactions &amp; Institutional Ownership</h3>
+            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bl-pill" data-eli5="sec_form_4">SEC EDGAR FORM 4 &amp; INSTITUTIONAL OWNERSHIP</span>
+            <h3 class="text-base font-bold text-white mt-1"><span data-eli5="insider_buying">Insider Transactions</span> &amp; <span data-eli5="institutional_ownership">Institutional Ownership</span></h3>
           </div>
           <button type="button" id="dd-open-insider-btn" class="px-3.5 py-1.5 rounded-lg bg-[#1E293B] hover:bg-slate-700 text-white text-xs font-bold transition">Full SEC Form 4 Tracker &rarr;</button>
         </div>
@@ -916,12 +939,12 @@
       <div id="futures-board-card" class="gf-card p-5 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
           <div>
-            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bl-pill">24/7 GLOBAL FUTURES</span>
-            <h2 class="text-base sm:text-lg font-bold text-white mt-1">Live Futures Board (Equities, Volatility, Metals, Energy &amp; Crypto)</h2>
-            <p class="text-xs text-slate-400">Click any contract to inspect its chart and options sentiment proxy in Asset Deep Dive.</p>
+            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bl-pill" data-eli5="futures_24_7">24/7 GLOBAL FUTURES</span>
+            <h2 class="text-base sm:text-lg font-bold text-white mt-1">Live <span class="eli5-label" data-eli5="futures_24_7">Futures Board</span> (<span data-eli5="sp500_es">S&amp;P 500 ES</span>, <span data-eli5="nasdaq_nq">NASDAQ NQ</span>, <span data-eli5="vix">VIX</span>, Metals, Energy &amp; Crypto)</h2>
+            <p class="text-xs text-slate-400">Click any contract to inspect its chart and <span data-eli5="options_sentiment">options sentiment</span> proxy in Asset Deep Dive.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <span id="futures-tone-badge" class="px-3 py-1 rounded-md text-xs font-bold nt-pill">Scanning futures...</span>
+            <span id="futures-tone-badge" class="px-3 py-1 rounded-md text-xs font-bold nt-pill" data-eli5="futures_24_7">Scanning futures...</span>
             <span id="futures-updated" class="mp-updated-et num text-[11px] text-slate-400">Updated --:-- ET</span>
           </div>
         </div>
@@ -933,8 +956,8 @@
       <div class="gf-card p-5 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">US Federal Reserve, Bank of Canada &amp; CPI Schedule</h2>
-            <p class="text-xs text-slate-400">Official FOMC, Bank of Canada, and BLS inflation release dates that drive rates and USD/CAD.</p>
+            <h2 class="text-base sm:text-lg font-bold text-white"><span class="eli5-label" data-eli5="us_fed_rate">US Federal Reserve</span>, <span class="eli5-label" data-eli5="boc_rate">Bank of Canada</span> &amp; <span class="eli5-label" data-eli5="cpi_inflation">CPI Schedule</span></h2>
+            <p class="text-xs text-slate-400">Official FOMC, Bank of Canada, and BLS inflation release dates that drive rates and <span data-eli5="usdcad_fx_impact">USD/CAD</span>.</p>
           </div>
           <span class="mp-updated-et num text-[11px] text-slate-400">Updated --:-- ET</span>
         </div>
@@ -943,23 +966,23 @@
 
       <div class="gf-card p-5 sm:p-6 space-y-4">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-white">Money Flow Summary</h2>
-          <p class="text-xs text-slate-400">Cross-asset capital rotation across US Equity Futures, Crypto, Gold, and USD/CAD &amp; Energy.</p>
+          <h2 class="text-base sm:text-lg font-bold text-white"><span class="eli5-label" data-eli5="money_flow">Money Flow Summary</span></h2>
+          <p class="text-xs text-slate-400">Cross-asset capital rotation across US Equity Futures, Crypto, Gold, and <span data-eli5="usdcad_fx_impact">USD/CAD</span> &amp; Energy.</p>
         </div>
         <div id="db-sectors" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
 
       <div id="macro-ratios-card" class="gf-card p-5 sm:p-6 space-y-4">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-white">Macro Comparison Ratios</h2>
-          <p class="text-xs text-slate-400">Institutional cross-asset ratios (USD/CAD, BTC/Gold, ETH/BTC, Gold/Oil, Gold/Silver, S&amp;P 500/Gold).</p>
+          <h2 class="text-base sm:text-lg font-bold text-white"><span class="eli5-label" data-eli5="asset_comparison_ratios">Macro Comparison Ratios</span></h2>
+          <p class="text-xs text-slate-400">Institutional cross-asset ratios (<span data-eli5="usdcad_fx_impact">USD/CAD</span>, BTC/Gold, ETH/BTC, Gold/Oil, Gold/Silver, S&amp;P 500/Gold).</p>
         </div>
         <div id="full-ratios-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
 
       <div class="gf-card p-5 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
-          <h2 class="text-base sm:text-lg font-bold text-white">Latest Market News &amp; Sentiment</h2>
+          <h2 class="text-base sm:text-lg font-bold text-white">Latest Market News &amp; <span class="eli5-label" data-eli5="price_catalyst">Price Catalysts</span></h2>
           <div id="news-summary" class="text-xs text-slate-400"></div>
         </div>
         <div id="news-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
@@ -978,7 +1001,7 @@
           </div>
           <div class="text-xs">
             <strong class="text-white font-bold block">Sample Data Active (AAPL, SHOP.TO, NVDA, TD.TO)</strong>
-            <span class="text-slate-400">Pre-populated starter positions demonstrate live USD/CAD FX profit breakdown and Canadian <span class="mp-tip" data-tip="TFSA and FHSA shelter Canadian & growth gains 100% tax-free; RRSP waives the 15% US dividend withholding tax.">TFSA / RRSP / FHSA</span> tax rules.</span>
+            <span class="text-slate-400">Pre-populated starter positions demonstrate live <span class="mp-tip eli5-label" data-eli5="usdcad_fx_impact">USD/CAD FX</span> profit breakdown and Canadian <span class="mp-tip eli5-label" data-eli5="tfsa">TFSA</span> / <span class="mp-tip eli5-label" data-eli5="rrsp">RRSP</span> / <span class="mp-tip eli5-label" data-eli5="fhsa">FHSA</span> tax rules.</span>
           </div>
         </div>
         <button id="clear-sample-data-btn" type="button" class="px-3.5 py-1.5 rounded-lg dn-pill hover:opacity-90 text-xs font-bold transition shrink-0">Sample Data - Clear All</button>
@@ -1002,9 +1025,9 @@
       <div class="gf-card p-5 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
           <div>
-            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider up-pill">HOLDINGS &amp; TAX EFFICIENCY</span>
+            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider up-pill" data-eli5="tfsa">HOLDINGS &amp; TAX EFFICIENCY</span>
             <h2 class="text-base sm:text-lg font-bold text-white mt-1">Holdings &amp; Profit Tracker</h2>
-            <p class="text-xs text-slate-400">Live P&amp;L, USD/CAD currency attribution, and subtle Canadian <span class="mp-tip" data-tip="Hold Canadian TSX stocks & US growth stocks in TFSA/FHSA; hold US dividend payers in RRSP to save 15% US withholding tax.">TFSA / RRSP / FHSA</span> tax-efficiency badges.</p>
+            <p class="text-xs text-slate-400">Live P&amp;L, <span class="mp-tip eli5-label" data-eli5="usdcad_fx_impact">USD/CAD currency attribution</span>, and Canadian <span class="mp-tip eli5-label" data-eli5="tfsa">TFSA</span> / <span class="mp-tip eli5-label" data-eli5="rrsp">RRSP</span> / <span class="mp-tip eli5-label" data-eli5="fhsa">FHSA</span> / <span class="mp-tip eli5-label" data-eli5="margin_account">Margin</span> &amp; <span class="mp-tip eli5-label" data-eli5="us_withholding_tax">15% US Withholding Tax</span> badges.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input id="at-sym" type="text" placeholder="Ticker (AAPL, SHOP.TO)" class="gf-in w-36 uppercase font-bold" />
@@ -2798,6 +2821,7 @@
       if (pill) {
         const cPct = fxObj?.chg_pct != null && Number.isFinite(Number(fxObj.chg_pct)) ? ` (${pct(fxObj.chg_pct)})` : "";
         pill.textContent = `USD/CAD ${st.usdCad.toFixed(4)}${cPct}`;
+        pill.setAttribute("data-value", st.usdCad.toFixed(4));
       }
     }
 
@@ -2893,7 +2917,7 @@
       const min = Math.min(...clean), max = Math.max(...clean), span = (max - min) || 1;
       const pts = clean.map((v, i) => `${((i / (clean.length - 1)) * 56).toFixed(1)},${(22 - ((v - min) / span) * 18).toFixed(1)}`).join(" ");
       const col = up ? "#10B981" : "#EF4444";
-      return `<svg width="58" height="24" class="shrink-0 overflow-visible"><polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+      return `<span data-eli5="sparkline" data-value="${up ? 'Upward trend' : 'Pullback trend'}" class="inline-flex shrink-0 border-0"><svg width="58" height="24" class="shrink-0 overflow-visible"><polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg></span>`;
     }
 
     function updateWlCount() {
@@ -3069,21 +3093,22 @@
         }
       });
 
-      const th = (col, label, alignRight = false, extraCls = "") => {
+      const th = (col, label, alignRight = false, extraCls = "", eli5Key = "") => {
         const active = sortState.col === col;
         const arrow = active ? (sortState.dir === "asc" ? " ▲" : " ▼") : "";
-        return `<th data-sort="${col}" class="${alignRight ? "text-right" : "text-left"} ${extraCls}">${label}${arrow}</th>`;
+        const eli5Attr = eli5Key ? ` data-eli5="${eli5Key}"` : "";
+        return `<th data-sort="${col}"${eli5Attr} class="${alignRight ? "text-right" : "text-left"} ${extraCls}">${label}${arrow}</th>`;
       };
 
       box.innerHTML = `<table class="mp-table">
         <thead>
           <tr>
-            ${th("symbol", "Ticker & Company")}
-            ${th("price", `Price (${st.currency})`, true)}
-            ${th("change", "24h Change", true)}
-            ${th("sale", "Sale Meter")}
-            ${th("safety", "Safety Score", true)}
-            ${th("proj", isDividend ? `Yield & ${pfx}${b.toLocaleString()} Cash/Yr` : `Buy Zone & ${pfx}${b.toLocaleString()} 1Y Est`, true, "hidden md:table-cell")}
+            ${th("symbol", "Ticker & Company", false, "", "tsx_vs_us")}
+            ${th("price", `Price (${st.currency})`, true, "", "current_price")}
+            ${th("change", "24h Change", true, "", "volatility")}
+            ${th("sale", "Sale Meter", false, "", "rsi")}
+            ${th("safety", "Safety Score", true, "", "safety_score")}
+            ${th("proj", isDividend ? `Yield & ${pfx}${b.toLocaleString()} Cash/Yr` : `Buy Zone & ${pfx}${b.toLocaleString()} 1Y Est`, true, "hidden md:table-cell", isDividend ? "dividend_yield" : "safety_floor")}
             <th class="text-right">Actions</th>
           </tr>
         </thead>
@@ -3094,32 +3119,34 @@
             const chg = Number(item.change_pct || 0);
             const buyZoneText = item.buy_low != null && item.buy_high != null ? `${fmtPx(item.buy_low, nCur)} – ${fmtPx(item.buy_high, nCur)}` : "Near 20D Floor";
             const scoreCol = score >= 80 ? "text-emerald-400" : score >= 65 ? "text-sky-400" : "text-amber-400";
+            const rsiVal = item.rsi ?? item.rsi14 ?? item.latest_rsi ?? "";
+            const pxDispStr = fmtPx(item.price, nCur);
             return `<tr class="group">
               <td>
                 <div class="flex items-center gap-2.5">
                   <button type="button" data-q="${esc(item.symbol)}" class="q-btn text-left">
                     <div class="flex items-center gap-1.5">
                       <strong class="font-extrabold text-slate-100 group-hover:text-emerald-400 transition">${esc(symShort)}</strong>
-                      ${nCur === "CAD" ? '<span class="px-1.5 py-0.2 rounded ca-pill text-[9.5px] font-bold">TSX CAD</span>' : isCrypto ? '<span class="px-1.5 py-0.2 rounded nt-pill text-[9.5px] font-bold">24/7 LIVE</span>' : '<span class="px-1.5 py-0.2 rounded nt-pill text-[9.5px] font-bold">USD</span>'}
+                      ${nCur === "CAD" ? '<span class="px-1.5 py-0.2 rounded ca-pill text-[9.5px] font-bold" data-eli5="tsx_vs_us">TSX CAD</span>' : isCrypto ? '<span class="px-1.5 py-0.2 rounded nt-pill text-[9.5px] font-bold" data-eli5="volatility">24/7 LIVE</span>' : '<span class="px-1.5 py-0.2 rounded nt-pill text-[9.5px] font-bold" data-eli5="tsx_vs_us">USD</span>'}
                     </div>
                     <span class="text-[11px] text-slate-400 block truncate max-w-[180px] sm:max-w-[230px]">${esc(item.name)}</span>
                   </button>
                 </div>
               </td>
-              <td class="text-right num font-extrabold text-slate-100">${fmtPx(item.price, nCur)}</td>
+              <td class="text-right num font-extrabold text-slate-100"><span data-eli5="current_price" data-value="${esc(pxDispStr)}">${pxDispStr}</span></td>
               <td class="text-right">
-                <span class="num px-2 py-0.5 rounded-full text-[11px] font-extrabold ${chg >= 0 ? "up-pill" : "dn-pill"}">${pct(chg)}</span>
+                <span class="num px-2 py-0.5 rounded-full text-[11px] font-extrabold ${chg >= 0 ? "up-pill" : "dn-pill"}" data-eli5="volatility" data-value="${chg.toFixed(2)}">${pct(chg)}</span>
               </td>
               <td>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${sigCls(saleMeter)}">${esc(saleMeter)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${sigCls(saleMeter)}" data-eli5="rsi" data-value="${esc(rsiVal || saleMeter)}">${esc(saleMeter)}</span>
               </td>
               <td class="text-right">
-                <span class="num font-extrabold ${scoreCol}">${score}<span class="text-slate-500 font-normal">/100</span></span>
+                <span class="num font-extrabold ${scoreCol}" data-eli5="safety_score" data-value="${score}">${score}<span class="text-slate-500 font-normal">/100</span></span>
               </td>
               <td class="text-right hidden md:table-cell num">
                 ${isDividend
-                  ? `<div class="font-extrabold text-emerald-400">${formatNumber(divY, 2)}% Yield</div><div class="text-[11px] text-slate-400">${formatCurrency(divCashYr, st.currency, { alreadyConverted: true, decimals: 0 })}/yr cash</div>`
-                  : `<div class="font-bold text-slate-200">${esc(buyZoneText)}</div><div class="text-[11px] text-emerald-400">1Y Est: ${formatCurrency(v1, st.currency, { alreadyConverted: true, decimals: 0 })}</div>`}
+                  ? `<div class="font-extrabold text-emerald-400" data-eli5="dividend_yield" data-value="${formatNumber(divY, 2)}">${formatNumber(divY, 2)}% Yield</div><div class="text-[11px] text-slate-400" data-eli5="dividend">${formatCurrency(divCashYr, st.currency, { alreadyConverted: true, decimals: 0 })}/yr cash</div>`
+                  : `<div class="font-bold text-slate-200" data-eli5="safety_floor" data-value="${esc(buyZoneText)}">${esc(buyZoneText)}</div><div class="text-[11px] text-emerald-400" data-eli5="one_year_target">1Y Est: ${formatCurrency(v1, st.currency, { alreadyConverted: true, decimals: 0 })}</div>`}
               </td>
               <td class="text-right">
                 <div class="inline-flex items-center gap-1">
@@ -3161,16 +3188,17 @@
     function getTaxEfficiencyBadge(sym, nCur, acct, divYield) {
       const a = (acct || "TFSA").toUpperCase();
       const isCa = nCur === "CAD" || sym.endsWith(".TO") || sym.endsWith(".V");
+      const acctKey = a === "RRSP" ? "rrsp" : a === "FHSA" ? "fhsa" : a === "MARGIN" ? "margin_account" : "tfsa";
       if (isCa) {
-        return { label: `${a} • 0% Withholding Tax`, cls: "up-pill", tip: "Canadian TSX stocks pay 0% foreign withholding tax inside TFSA, FHSA, and RRSP." };
+        return { label: `${a} • 0% Withholding Tax`, cls: "up-pill", eli5: acctKey, val: `${sym} (${a})`, tip: "Canadian TSX stocks pay 0% foreign withholding tax inside TFSA, FHSA, and RRSP." };
       }
       if (divYield > 0.2 && (a === "TFSA" || a === "FHSA")) {
-        return { label: `${a} • 15% US Div Tax (Better in RRSP)`, cls: "am-pill", tip: "US dividend payers face a 15% IRS withholding tax in TFSA/FHSA, but 0% inside an RRSP." };
+        return { label: `${a} • 15% US Div Tax (Better in RRSP)`, cls: "am-pill", eli5: "us_withholding_tax", val: `${divYield.toFixed(2)}% US yield in ${a}`, tip: "US dividend payers face a 15% IRS withholding tax in TFSA/FHSA, but 0% inside an RRSP." };
       }
       if (a === "RRSP") {
-        return { label: "RRSP • US Tax-Exempt Treaty", cls: "up-pill", tip: "RRSP is exempt from the 15% US IRS dividend withholding tax under the Canada-US tax treaty." };
+        return { label: "RRSP • US Tax-Exempt Treaty", cls: "up-pill", eli5: "rrsp", val: `${sym} in RRSP`, tip: "RRSP is exempt from the 15% US IRS dividend withholding tax under the Canada-US tax treaty." };
       }
-      return { label: `${a} • Tax-Free Growth`, cls: "bl-pill", tip: "Low/zero-dividend growth stocks fit well in a TFSA or FHSA for 100% tax-free capital gains." };
+      return { label: `${a} • Tax-Free Growth`, cls: "bl-pill", eli5: acctKey, val: `${sym} in ${a}`, tip: "Low/zero-dividend growth stocks fit well in a TFSA or FHSA for 100% tax-free capital gains." };
     }
 
     function renderPortfolio() {
@@ -3212,23 +3240,23 @@
       if (sumEl) {
         sumEl.innerHTML = `
           <div class="gf-soft p-3.5">
-            <span class="text-[10.5px] font-bold uppercase text-slate-400 block">Total Portfolio Value (${st.currency})</span>
+            <span class="text-[10.5px] font-bold uppercase text-slate-400 block"><span class="eli5-label" data-eli5="compounding">Total Portfolio Value (${st.currency})</span></span>
             <strong class="num text-base font-extrabold text-slate-100">${formatCurrency(totVal, st.currency, { alreadyConverted: true })}</strong>
             <span class="num text-[11px] font-bold ml-1.5 ${totPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${totPnl >= 0 ? '+' : '−'}${formatCurrency(Math.abs(totPnl), st.currency, { alreadyConverted: true })} (${pct(totPct)})</span>
           </div>
           <div class="gf-soft p-3.5">
-            <span class="text-[10.5px] font-bold uppercase text-slate-400 block">${st.currency === 'CAD' && fxSplitCount ? 'Stock Return vs USD/CAD FX Split' : 'Diversification Check'}</span>
+            <span class="text-[10.5px] font-bold uppercase text-slate-400 block">${st.currency === 'CAD' && fxSplitCount ? '<span class="eli5-label" data-eli5="usdcad_fx_impact">Stock Return vs USD/CAD FX Split</span>' : '<span class="eli5-label" data-eli5="sector_concentration">Diversification Check</span>'}</span>
             ${st.currency === 'CAD' && fxSplitCount ? `
               <div class="num text-xs font-extrabold mt-0.5">
                 <span class="${stockPnlCad >= 0 ? 'text-emerald-400' : 'text-rose-400'}">Stock: ${stockPnlCad >= 0 ? '+' : '−'}CA$${Math.abs(stockPnlCad).toFixed(0)}</span>
                 <span class="text-slate-500 mx-1">&bull;</span>
-                <span class="${fxPnlCad >= 0 ? 'text-sky-400' : 'text-amber-400'}">FX: ${fxPnlCad >= 0 ? '+' : '−'}CA$${Math.abs(fxPnlCad).toFixed(0)}</span>
+                <span class="${fxPnlCad >= 0 ? 'text-sky-400' : 'text-amber-400'}" data-eli5="usdcad_fx_impact" data-value="${st.usdCad.toFixed(4)}">FX: ${fxPnlCad >= 0 ? '+' : '−'}CA$${Math.abs(fxPnlCad).toFixed(0)}</span>
               </div>
-            ` : `<strong class="text-xs font-bold ${concWarn ? 'text-amber-400' : 'text-emerald-400'} block mt-0.5">${concWarn ? `Heavy ${esc(topSectorEntry[0])} (${topSectorPct}%)` : `Balanced (Largest: ${topSectorPct}%)`}</strong>`}
+            ` : `<strong class="text-xs font-bold ${concWarn ? 'text-amber-400' : 'text-emerald-400'} block mt-0.5" data-eli5="sector_concentration" data-value="${topSectorPct}%">${concWarn ? `Heavy ${esc(topSectorEntry[0])} (${topSectorPct}%)` : `Balanced (Largest: ${topSectorPct}%)`}</strong>`}
           </div>
           <div class="gf-soft p-3.5">
-            <span class="text-[10.5px] font-bold uppercase text-slate-400 block">Canada Tax-Efficiency Check</span>
-            <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${tfsaUsDivCount ? 'US dividend stocks in a TFSA face 15% IRS withholding tax — holding them in an RRSP is 100% exempt.' : 'Canadian TSX holdings in TFSA/FHSA and US dividend holdings in RRSP are tax-optimized.'}</p>
+            <span class="text-[10.5px] font-bold uppercase text-slate-400 block"><span class="eli5-label" data-eli5="us_withholding_tax">Canada Tax-Efficiency Check</span></span>
+            <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${tfsaUsDivCount ? 'US dividend stocks in a <span data-eli5="tfsa">TFSA</span> face <span data-eli5="us_withholding_tax">15% IRS withholding tax</span> — holding them in an <span data-eli5="rrsp">RRSP</span> is 100% exempt.' : 'Canadian TSX holdings in <span data-eli5="tfsa">TFSA</span>/<span data-eli5="fhsa">FHSA</span> and US dividend holdings in <span data-eli5="rrsp">RRSP</span> are tax-optimized.'}</p>
           </div>`;
       }
 
@@ -3240,8 +3268,8 @@
         });
         const moDiv = annDivTotal / 12, avgYield = totVal > 0 ? (annDivTotal / totVal) * 100 : 0;
         divSumEl.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
-          <div><span class="text-[10.5px] font-bold uppercase text-slate-400">Estimated Passive Dividend Income (${st.currency})</span>
-          <div class="num font-extrabold text-sm text-emerald-400 mt-0.5">${formatCurrency(annDivTotal, st.currency, { alreadyConverted: true })}/year &bull; ${formatCurrency(moDiv, st.currency, { alreadyConverted: true })}/month <span class="text-slate-400 font-semibold text-xs">(${formatNumber(avgYield, 2)}% portfolio yield)</span></div></div>
+          <div><span class="text-[10.5px] font-bold uppercase text-slate-400"><span class="eli5-label" data-eli5="dividend_yield" data-value="${formatNumber(avgYield, 2)}%">Estimated Passive Dividend Income (${st.currency})</span></span>
+          <div class="num font-extrabold text-sm text-emerald-400 mt-0.5"><span data-eli5="dividend" data-value="${formatCurrency(annDivTotal, st.currency, { alreadyConverted: true })}/yr">${formatCurrency(annDivTotal, st.currency, { alreadyConverted: true })}/year</span> &bull; ${formatCurrency(moDiv, st.currency, { alreadyConverted: true })}/month <span class="text-slate-400 font-semibold text-xs" data-eli5="dividend_yield" data-value="${formatNumber(avgYield, 2)}%">(${formatNumber(avgYield, 2)}% portfolio yield)</span></div></div>
           <span class="text-[11px] text-slate-300 font-semibold">${divPayers.length ? `Dividend payers: ${esc(divPayers.join(", "))}` : "No dividend-paying positions in current list."}</span>
         </div>`;
       }
@@ -3263,19 +3291,19 @@
           <div class="flex justify-between items-center gap-1">
             <div class="flex items-center gap-1.5 flex-wrap min-w-0">
               <button type="button" data-q="${esc(t.symbol)}" class="q-btn text-left text-sm font-extrabold text-slate-100 hover:text-emerald-400 transition truncate">${esc(t.symbol)} <span class="num text-slate-400 font-normal">(${t.shares} sh)</span></button>
-              <span class="px-1.5 py-0.5 rounded nt-pill font-bold text-[9.5px] num">${wtPct}% wt</span>
-              <span class="px-2 py-0.5 rounded-full font-bold text-[9.5px] ${taxBadge.cls} mp-tip" data-tip="${esc(taxBadge.tip)}">${esc(taxBadge.label)}</span>
+              <span class="px-1.5 py-0.5 rounded nt-pill font-bold text-[9.5px] num" data-eli5="sector_concentration" data-value="${wtPct}%">${wtPct}% wt</span>
+              <span class="px-2 py-0.5 rounded-full font-bold text-[9.5px] ${taxBadge.cls} mp-tip" data-eli5="${esc(taxBadge.eli5)}" data-value="${esc(taxBadge.val)}" data-tip="${esc(taxBadge.tip)}">${esc(taxBadge.label)}</span>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${cls}">${badge}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${cls}" data-eli5="rsi" data-value="${badge}">${badge}</span>
           </div>
           <div class="flex justify-between text-slate-300 num">
-            <span>Cost: ${fmtPx(t.buyPrice, nCur)} &rarr; Live: <strong class="text-slate-100">${fmtPx(lv, nCur)}</strong></span>
+            <span>Cost: ${fmtPx(t.buyPrice, nCur)} &rarr; Live: <strong class="text-slate-100" data-eli5="current_price" data-value="${esc(fmtPx(lv, nCur))}">${fmtPx(lv, nCur)}</strong></span>
             <strong class="${pnlDisp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${pnlDisp >= 0 ? '+' : '−'}${formatCurrency(Math.abs(pnlDisp), st.currency, { alreadyConverted: true })} (${pct(pp)})</strong>
           </div>
-          ${stockSplit != null ? `<div class="num text-[10.5px] text-slate-400">CAD FX Attribution: <span class="${stockSplit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">Stock ${stockSplit >= 0 ? '+' : '−'}CA$${Math.abs(stockSplit).toFixed(0)}</span> &bull; <span class="${fxSplit >= 0 ? 'text-sky-400' : 'text-amber-400'}">USD/CAD FX ${fxSplit >= 0 ? '+' : '−'}CA$${Math.abs(fxSplit).toFixed(0)}</span></div>` : ''}
+          ${stockSplit != null ? `<div class="num text-[10.5px] text-slate-400"><span data-eli5="usdcad_fx_impact" data-value="${st.usdCad.toFixed(4)}">CAD FX Attribution</span>: <span class="${stockSplit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">Stock ${stockSplit >= 0 ? '+' : '−'}CA$${Math.abs(stockSplit).toFixed(0)}</span> &bull; <span class="${fxSplit >= 0 ? 'text-sky-400' : 'text-amber-400'}" data-eli5="usdcad_fx_impact" data-value="${st.usdCad.toFixed(4)}">USD/CAD FX ${fxSplit >= 0 ? '+' : '−'}CA$${Math.abs(fxSplit).toFixed(0)}</span></div>` : ''}
           <p class="text-slate-300 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">${adv}</p>
           <div class="flex justify-between text-[11px] text-slate-400 pt-1.5 border-t border-slate-800 num">
-            <span>1Y Target: ${fmtPx(tp1, nCur)} &bull; 5Y Est: ${fmt(val5y, 0, nCur)}</span>
+            <span><span data-eli5="one_year_target" data-value="${esc(fmtPx(tp1, nCur))}">1Y Target: ${fmtPx(tp1, nCur)}</span> &bull; <span data-eli5="compounding" data-value="${esc(fmt(val5y, 0, nCur))}">5Y Est: ${fmt(val5y, 0, nCur)}</span></span>
             <button data-rmt="${idx}" class="text-rose-400 hover:underline font-bold">Remove</button>
           </div>
         </div>`;
@@ -3428,39 +3456,697 @@
       const open = forceOpen != null ? forceOpen : dr.classList.contains("hidden");
       dr.classList.toggle("hidden", !open);
       if (bd) bd.classList.toggle("hidden", !open);
+      if (open && typeof renderGuideDrawerEli5 === "function") {
+        renderGuideDrawerEli5();
+        setTimeout(() => document.getElementById("gd-eli5-search")?.focus(), 40);
+      }
+    }
+
+    // =========================================================================
+    // CENTRALIZED ELI5 TERM DICTIONARY ENGINE (39+ Plain-English Entries)
+    // =========================================================================
+    const ELI5_DICTIONARY = {
+      // Price & Valuation
+      current_price: {
+        id: "current_price",
+        title: "Current Price",
+        cat: "Basics",
+        analogy: "Like the price tag on a box of LEGO at the store right now. It is what one single share costs this second.",
+        rule: "Compare vs. 20D Floor | Near Floor = On Sale | Far Above = Wait for Dip",
+        live: (v) => v ? `Right now one share costs ${v}. Compare it to the 20-Day Floor to see if it is on sale.` : ""
+      },
+      one_year_target: {
+        id: "one_year_target",
+        title: "1-Year Target",
+        cat: "Basics",
+        analogy: "What full-time researchers guess the price tag will be 12 months from today if the company keeps growing.",
+        rule: "10%+ Above Today = Good Room to Grow | Below Today = Already Pricey",
+        live: (v) => v ? `The 1-year target is ${v}, which is the price tag experts think this could reach in a year.` : ""
+      },
+      safety_floor: {
+        id: "safety_floor",
+        title: "Safety Floor (20-Day Support)",
+        cat: "Sale & Safety",
+        analogy: "Like a trampoline under the stock: the lowest price over the last 20 days where bargain shoppers jumped in and bounced it back up.",
+        rule: "Near Floor = Best Bargain Entry | Breaks Below Floor = Step Aside",
+        live: (v) => v ? `The 20-day trampoline floor sits at ${v}, where bargain hunters usually step in to buy.` : ""
+      },
+      market_cap: {
+        id: "market_cap",
+        title: "Market Cap",
+        cat: "Basics",
+        analogy: "If you bought the entire company—every single share in the world—this is the giant price tag for the whole lemonade chain.",
+        rule: "Over $200B = Giant Steady Elephant | $10B to $200B = Established | Under $2B = Bouncy Puppy",
+        live: (v) => v ? `Buying the entire company today would cost ${v}. Bigger companies are usually steadier during storms.` : ""
+      },
+      pe_ratio: {
+        id: "pe_ratio",
+        title: "P/E Ratio (Price-to-Earnings)",
+        cat: "Basics",
+        analogy: "If you buy a lemonade stand for $20 and it makes $1 of profit each year, your P/E is 20 because it takes 20 years of profit to pay you back.",
+        rule: "Under 20 = Bargain Tag | 20 to 35 = Normal Growth | Over 45 = High Expectations",
+        live: (v) => {
+          const n = parseFloat(String(v || "").replace(/[^0-9.-]/g, ""));
+          if (!Number.isFinite(n)) return "";
+          return `At ${n.toFixed(1)}x P/E, you pay $${n.toFixed(1)} for every $1 of yearly profit (${n < 20 ? "cheaper payback" : n <= 35 ? "normal growth tag" : "high expectations"}).`;
+        }
+      },
+      safety_score: {
+        id: "safety_score",
+        title: "Safety Score (0 to 100)",
+        cat: "Sale & Safety",
+        analogy: "A simple school report card out of 100 that checks if the company has lots of cash in its piggy bank, real profits, and a steady trend.",
+        rule: "80 to 100 = A+ Fortress | 65 to 79 = Solid Business | Under 55 = Risky / Shaky",
+        live: (v) => {
+          const n = parseFloat(String(v || "").replace(/[^0-9.-]/g, ""));
+          if (!Number.isFinite(n)) return "";
+          return `This company scores ${Math.round(n)}/100 right now, meaning ${n >= 80 ? "an A+ fortress balance sheet" : n >= 65 ? "a solid, healthy business" : "higher risk—keep position sizes small"}.`;
+        }
+      },
+      upside: {
+        id: "upside",
+        title: "Upside",
+        cat: "Basics",
+        analogy: "How much extra room the stock has to climb from today's price tag up to the 1-Year Target price.",
+        rule: "Over +15% = Attractive Room to Climb | 0% to 10% = Modest | Negative = Stretched",
+        live: (v) => v ? `Projected upside is ${v} if the stock climbs to its 1-year target.` : ""
+      },
+
+      // Technical Indicators
+      rsi: {
+        id: "rsi",
+        title: "RSI (Sale Meter)",
+        cat: "Sale & Safety",
+        analogy: "A grocery store sale thermometer from 0 to 100. Low numbers mean everyone panic-sold and put the stock on the clearance rack; high numbers mean shoppers are fighting over it at full price.",
+        rule: "Under 35 = On Sale | 35 to 68 = Fair Price | Over 68 = Pricey (Wait for Dip)",
+        live: (v) => {
+          const n = parseFloat(String(v || "").replace(/[^0-9.-]/g, ""));
+          if (Number.isFinite(n)) {
+            return `This asset is at RSI ${Math.round(n)} right now, which means ${n <= 38 ? "it dropped fast and may be on sale" : n >= 68 ? "it ran up hot and is pricey today" : "it is trading at a calm, normal pace"}.`;
+          }
+          return v ? `Currently rated "${v}" on the Sale Meter based on recent price speed.` : "";
+        }
+      },
+      vwap: {
+        id: "vwap",
+        title: "VWAP (Big-Buyer Average Price)",
+        cat: "Sale & Safety",
+        analogy: "The true average price that giant Wall Street funds paid today, giving extra weight to the hours when the biggest piles of shares were bought.",
+        rule: "Price Near/Below VWAP = Institutional Bargain | Far Above VWAP = Chasing",
+        live: (v) => v ? `Big funds paid an average of ${v}. Buying near or below this line avoids overpaying.` : ""
+      },
+      support: {
+        id: "support",
+        title: "Support (Bargain Floor)",
+        cat: "Sale & Safety",
+        analogy: "A sturdy floor price where shoppers previously decided the stock was too cheap to ignore and started buying heavily.",
+        rule: "Buy Near Support Floor | Place Stop-Loss Slightly Below Support",
+        live: (v) => v ? `Buyers previously stepped in near ${v}, making it the key floor to watch.` : ""
+      },
+      resistance: {
+        id: "resistance",
+        title: "Resistance (Price Ceiling)",
+        cat: "Sale & Safety",
+        analogy: "A low ceiling where people who bought earlier tend to take profits and sell, knocking the price back down until it finally punches through.",
+        rule: "Near Ceiling = Take Partial Profit or Wait | High-Volume Breakout = New Floor",
+        live: (v) => v ? `Sellers previously showed up near ${v}. Wait for a dip or a clean breakout.` : ""
+      },
+      sparkline: {
+        id: "sparkline",
+        title: "Sparkline (Mini Trend Line)",
+        cat: "Sale & Safety",
+        analogy: "A tiny rollercoaster sketch showing the stock's recent path so you can tell in one glance if it is climbing a hill or sliding down.",
+        rule: "Green Climbing Line = Uptrend | Red Sliding Line = Pullback Dip",
+        live: (v) => v ? `This mini chart shows a ${String(v).toLowerCase()} over recent sessions.` : ""
+      },
+      rebased_return: {
+        id: "rebased_return",
+        title: "Rebased Return (Compare vs. SPY)",
+        cat: "Sale & Safety",
+        analogy: "Lines up your stock and the S&P 500 at the exact same 0% starting line on Day 1 so you can see who is winning the race.",
+        rule: "Stock Line Above SPY = Beating the Market | Below SPY = Lagging the Market",
+        live: (v) => v ? `Race status: ${v}.` : "Turn on Compare vs. Market (SPY) to see if this asset is winning the race."
+      },
+
+      // Risk & Returns
+      max_drawdown: {
+        id: "max_drawdown",
+        title: "Max Drawdown (Worst-Case Drop)",
+        cat: "Risk",
+        analogy: "The biggest top-to-bottom drop the stock suffered during a recent storm—like checking how deep a swimming pool gets before jumping in.",
+        rule: "0% to -12% = Gentle Waves | -15% to -30% = Normal Stock Swings | Over -40% = Wild Ride",
+        live: (v) => v ? `Its biggest recent drop was ${v}. Make sure you could stomach that dip without panic-selling.` : ""
+      },
+      beta: {
+        id: "beta",
+        title: "Beta (Bounciness Score)",
+        cat: "Risk",
+        analogy: "Measures how bouncy a stock is compared to the whole market (1.0). A 0.6 Beta stock is a calm turtle; a 1.8 Beta stock is a hyper kangaroo.",
+        rule: "Under 0.9 = Calm Turtle | 0.9 to 1.2 = Moves With Market | Over 1.4 = Wild Kangaroo",
+        live: (v) => {
+          const n = parseFloat(String(v || "").replace(/[^0-9.-]/g, ""));
+          if (!Number.isFinite(n)) return "";
+          return `With a Beta of ${n.toFixed(2)}x, this stock is ${n < 0.9 ? "calmer than the market" : n <= 1.25 ? "moving right in step with the market" : `about ${Math.round((n - 1) * 100)}% bouncier than the market`}.`;
+        }
+      },
+      volatility: {
+        id: "volatility",
+        title: "Volatility",
+        cat: "Risk",
+        analogy: "How wide the price swings up and down each day—like the difference between a smooth highway drive and a bumpy gravel road.",
+        rule: "Low Swings = Easier to Hold Big | High Swings = Keep Position Size Smaller",
+        live: (v) => v ? `Current price swing reading is ${v}. Buy in smaller pieces when swings are wide.` : ""
+      },
+      compounding: {
+        id: "compounding",
+        title: "Compounding",
+        cat: "Basics",
+        analogy: "A snowball rolling downhill: your money earns profits, and next year those profits earn their own profits, growing bigger and faster every year.",
+        rule: "Rule of 72: Divide 72 by Annual Return % = Years to Double Your Money",
+        live: (v) => v ? `At ${v}, your snowball grows on top of past gains every year you stay invested.` : ""
+      },
+      lump_sum: {
+        id: "lump_sum",
+        title: "Lump Sum",
+        cat: "Basics",
+        analogy: "Putting all your saved-up cash into the investment at once today, like planting a whole packet of seeds on Day 1.",
+        rule: "Best When Stock Is On Sale (RSI < 38) | Risky When Stock Is Overheated",
+        live: (v) => v ? `Investing ${v} all at once works best when the Sale Meter says On Sale.` : ""
+      },
+      dca: {
+        id: "dca",
+        title: "Monthly Auto-Invest (Dollar-Cost Averaging)",
+        cat: "Risk",
+        analogy: "Buying a small fixed dollar amount every month whether the market is sunny or rainy, so you automatically buy more shares when prices go on sale.",
+        rule: "Removes 100% of Timing Stress | Automatic Bargain Hunting on Dips",
+        live: (v) => v ? `Auto-investing ${v} on a schedule smooths out market bumps automatically.` : ""
+      },
+      sector_concentration: {
+        id: "sector_concentration",
+        title: "Sector Concentration",
+        cat: "Risk",
+        analogy: "How many of your eggs are sitting in the exact same basket (like owning five different computer chip companies and nothing else).",
+        rule: "Under 35% in One Sector = Balanced Basket | Over 45% = Too Many Eggs in One Basket",
+        live: (v) => v ? `Current weight is ${v}. Keeping any single sector under 35–40% protects you if one industry has a bad month.` : ""
+      },
+      overlap: {
+        id: "overlap",
+        title: "Overlap (Correlation)",
+        cat: "Risk",
+        analogy: "When two ETFs or stocks secretly hold the same companies or dance to the exact same music, so owning both doesn't actually spread your risk.",
+        rule: "Under 0.40 = Great Diversifier | 0.40 to 0.70 = Moderate | Over 0.75 = Almost Identical",
+        live: (v) => v ? `Overlap score is ${v}. Mixing low-overlap assets (like tech + banks + gold) cushions market drops.` : ""
+      },
+
+      // Income & Events
+      dividend: {
+        id: "dividend",
+        title: "Dividend",
+        cat: "Dividends",
+        analogy: "A thank-you cash allowance a profitable company deposits straight into your account every month or quarter just for being a part-owner.",
+        rule: "Paid in Real Cash | Reinvest (DRIP) to Buy More Free Shares Automatically",
+        live: (v) => v ? `Estimated cash payout is ${v}, deposited directly into your account without selling a single share.` : ""
+      },
+      dividend_yield: {
+        id: "dividend_yield",
+        title: "Dividend Yield",
+        cat: "Dividends",
+        analogy: "Like the interest rate on a piggy bank: it tells you what percentage of your investment you get back as cash dividends every year.",
+        rule: "2% to 5.5% = Healthy Cash Flow | Over 8% = Caution (Check if Profit Covers It)",
+        live: (v) => {
+          const n = parseFloat(String(v || "").replace(/[^0-9.-]/g, ""));
+          if (!Number.isFinite(n)) return "";
+          return `A ${n.toFixed(2)}% yield means every $1,000 invested pays you about $${(n * 10).toFixed(0)} per year in cash.`;
+        }
+      },
+      ex_dividend_date: {
+        id: "ex_dividend_date",
+        title: "Ex-Dividend Date",
+        cat: "Dividends",
+        analogy: "The cutoff birthday party guest list date: you must own the stock before this morning to get the next cash dividend check.",
+        rule: "Buy at Least 1 Day Before Ex-Dividend Date to Collect the Next Payout",
+        live: (v) => v ? `Cutoff date is ${v}—own shares before this date to receive the upcoming cash payout.` : ""
+      },
+      earnings_date: {
+        id: "earnings_date",
+        title: "Earnings Date",
+        cat: "Dividends",
+        analogy: "Report-card day four times a year when the company tells the world how much money it made, often causing a big price jump or drop.",
+        rule: "Over 7 Days Away = Safe to Enter | 1 to 3 Days Away = Wait or Buy Half Size",
+        live: (v) => v ? `Next report card is ${v}. Prices often swing sharply the day after earnings.` : ""
+      },
+      price_catalyst: {
+        id: "price_catalyst",
+        title: "Price Catalyst",
+        cat: "Dividends",
+        analogy: "A big upcoming news event—like a new product launch, FDA approval, or interest rate cut—that wakes the stock up and pushes it higher or lower.",
+        rule: "Positive Catalyst + Low RSI = High-Conviction Setup | Rumor Only = Don't Chase",
+        live: (v) => v ? `Current catalyst signal: ${v}.` : ""
+      },
+
+      // Options & Institutional Flow
+      call_option: {
+        id: "call_option",
+        title: "Call Option",
+        cat: "Sale & Safety",
+        analogy: "A ticket traders buy when they bet a stock's price is going to climb UP before a certain date.",
+        rule: "Heavy Call Buying (>60%) = Traders Betting on Upside",
+        live: (v) => v ? `Calls make up ${v} of tracked options activity right now.` : ""
+      },
+      put_option: {
+        id: "put_option",
+        title: "Put Option",
+        cat: "Risk",
+        analogy: "Crash insurance traders buy to protect themselves—or profit—if a stock's price drops DOWN.",
+        rule: "Heavy Put Buying (>55%) = Traders Buying Downside Insurance",
+        live: (v) => v ? `Puts make up ${v} of tracked options activity right now.` : ""
+      },
+      options_sentiment: {
+        id: "options_sentiment",
+        title: "Options Sentiment",
+        cat: "Sale & Safety",
+        analogy: "A tug-of-war scoreboard comparing how many traders are buying upside tickets (Calls) versus crash insurance (Puts).",
+        rule: "Put/Call Ratio Under 0.8 = Bullish (More Calls) | Over 1.1 = Cautious (More Puts)",
+        live: (v) => v ? `Live options tug-of-war reading: ${v}.` : ""
+      },
+      sec_form_4: {
+        id: "sec_form_4",
+        title: "SEC EDGAR Form 4",
+        cat: "Sale & Safety",
+        analogy: "An official government receipt that company bosses (CEOs and CFOs) are forced by law to file within 2 days whenever they buy or sell their own stock.",
+        rule: "Code P (Open-Market Buy) = Real Conviction | 10b5-1 Scheduled Sale = Routine",
+        live: (v) => v ? `Filing status: ${v}.` : ""
+      },
+      insider_buying: {
+        id: "insider_buying",
+        title: "Insider Buying",
+        cat: "Sale & Safety",
+        analogy: "When the chef eats at their own restaurant: the company's own CEO or directors spend their own personal paycheck to buy more shares.",
+        rule: "Executives Sell for Many Reasons (Taxes/Homes), But Only Buy With Cash to Make Money",
+        live: (v) => v ? `Insiders currently hold or traded: ${v}.` : ""
+      },
+      institutional_ownership: {
+        id: "institutional_ownership",
+        title: "Institutional Ownership",
+        cat: "Sale & Safety",
+        analogy: "The percentage of the company owned by giant pension funds, banks, and billionaire funds (like Vanguard or BlackRock) after deep research.",
+        rule: "50% to 85% = Strong Big-Money Backing | Under 20% = Mostly Small Retail Traders",
+        live: (v) => v ? `Big institutions hold ${v} of this company.` : ""
+      },
+
+      // Macro & Futures
+      futures_24_7: {
+        id: "futures_24_7",
+        title: "Futures (24/7)",
+        cat: "Macro",
+        analogy: "The overnight scoreboard that keeps trading while the regular stock market is asleep, showing if tomorrow morning wants to open green or red.",
+        rule: "Green Futures = Upbeat Market Mood | Red Futures = Cautious Morning Open",
+        live: (v) => v ? `Live 24/7 futures reading: ${v}.` : ""
+      },
+      sp500_es: {
+        id: "sp500_es",
+        title: "S&P 500 (ES)",
+        cat: "Macro",
+        analogy: "A team scoreboard tracking the 500 biggest companies in America (Apple, Microsoft, Costco, JPMorgan) all combined into one number.",
+        rule: "Up = Broad US Market Growing | Historical Average Return = ~10% Per Year",
+        live: (v) => v ? `S&P 500 futures (ES) are trading at ${v}.` : ""
+      },
+      nasdaq_nq: {
+        id: "nasdaq_nq",
+        title: "NASDAQ (NQ)",
+        cat: "Macro",
+        analogy: "The tech-and-AI scoreboard tracking the 100 biggest technology giants (NVIDIA, Apple, Microsoft, Amazon, Google).",
+        rule: "Leads During AI & Growth Rallies | Swings Faster Than S&P 500",
+        live: (v) => v ? `NASDAQ 100 futures (NQ) are trading at ${v}.` : ""
+      },
+      vix: {
+        id: "vix",
+        title: "VIX (Fear Gauge)",
+        cat: "Macro",
+        analogy: "The stock market's storm barometer: it stays low when investors feel sunny and calm, and spikes high when everyone is scared of a crash.",
+        rule: "Under 16 = Sunny & Calm | 17 to 24 = Choppy Winds | Over 25 = Panic Sale Window",
+        live: (v) => {
+          const n = parseFloat(String(v || "").replace(/[^0-9.-]/g, ""));
+          if (!Number.isFinite(n)) return "";
+          return `VIX is at ${n.toFixed(2)} right now, signaling ${n < 17 ? "calm, sunny market weather" : n < 25 ? "choppy winds—use limit orders" : "high market fear—often the best time to hunt bargains"}.`;
+        }
+      },
+      us_fed_rate: {
+        id: "us_fed_rate",
+        title: "US Fed Rate",
+        cat: "Macro",
+        analogy: "The master borrowing interest rate set by America's central bank. It controls how expensive mortgages, car loans, and business loans are.",
+        rule: "Rate Cuts = Rocket Fuel for Stocks | Rate Hikes = Brakes on the Economy",
+        live: (v) => v ? `Fed rate event: ${v}.` : ""
+      },
+      boc_rate: {
+        id: "boc_rate",
+        title: "Bank of Canada Rate",
+        cat: "Macro",
+        analogy: "Canada's master interest rate that directly moves Canadian variable mortgages, GIC savings rates, TSX bank/utility stocks, and the Canadian dollar.",
+        rule: "Rate Cuts Boost TSX Dividend Payers & Real Estate | Rate Hikes Cool Inflation",
+        live: (v) => v ? `Bank of Canada schedule: ${v}.` : ""
+      },
+      cpi_inflation: {
+        id: "cpi_inflation",
+        title: "CPI (Inflation)",
+        cat: "Macro",
+        analogy: "The grocery-cart price tracker showing how much faster everyday things (milk, gas, rent) are getting more expensive compared to last year.",
+        rule: "Around 2% = Goldilocks Zone (Allows Rate Cuts) | Over 3.5% = Hot Inflation",
+        live: (v) => v ? `CPI inflation update: ${v}.` : ""
+      },
+      money_flow: {
+        id: "money_flow",
+        title: "Money Flow",
+        cat: "Macro",
+        analogy: "Follows the footsteps of giant funds to see which rooms of the market (Tech, Banks, Gold, or Crypto) money is walking into or leaving today.",
+        rule: "Inflow = Big Buyers Accumulating | Outflow = Profit Taking / Rotation",
+        live: (v) => v ? `Current sector money flow status: ${v}.` : ""
+      },
+      asset_comparison_ratios: {
+        id: "asset_comparison_ratios",
+        title: "Asset Comparison Ratios",
+        cat: "Macro",
+        analogy: "A seesaw comparing two assets (like Bitcoin vs. Gold, or Gold vs. Oil) to show which one is winning the tug-of-war right now.",
+        rule: "Rising Ratio = First Asset Outperforming | Falling Ratio = Second Asset Stronger",
+        live: (v) => v ? `Current ratio reading is ${v}.` : ""
+      },
+      usdcad_fx_impact: {
+        id: "usdcad_fx_impact",
+        title: "USD/CAD FX Impact",
+        cat: "Canadian Taxes",
+        analogy: "How many Canadian loonies it takes to buy $1.00 US dollar. When the US dollar rises, US stocks owned by Canadians gain a bonus currency boost in CAD.",
+        rule: "Higher USD/CAD Boosts Existing US Holdings in CAD | Use USD Sub-Accounts to Skip 1.5% Bank Fees",
+        live: (v) => {
+          const n = parseFloat(String(v || "").replace(/[^0-9.-]/g, ""));
+          const rate = Number.isFinite(n) && n > 0.5 ? n : st.usdCad;
+          return `At ${rate.toFixed(4)} CAD per $1 USD, every $1,000 USD position is worth CA$${Math.round(1000 * rate).toLocaleString()}.`;
+        }
+      },
+
+      // Canadian Accounts & Taxes
+      tfsa: {
+        id: "tfsa",
+        title: "TFSA (Tax-Free Savings Account)",
+        cat: "Canadian Taxes",
+        analogy: "Canada's magic tax-free piggy bank: any stock gains or Canadian dividends you make inside it are 100% tax-free forever, even when you take the cash out.",
+        rule: "Best for Canadian TSX Stocks & US Growth Stocks | 0% Capital Gains Tax Forever",
+        live: (v) => v ? `Holding ${v}: 100% of capital gains grow tax-free inside a TFSA.` : ""
+      },
+      rrsp: {
+        id: "rrsp",
+        title: "RRSP (Registered Retirement Savings Plan)",
+        cat: "Canadian Taxes",
+        analogy: "A retirement piggy bank that cuts your income tax bill today AND has a special treaty with the US so American dividend stocks pay 0% US withholding tax.",
+        rule: "Best Home for High-Dividend US Stocks & ETFs (Waives 15% US Dividend Tax)",
+        live: (v) => v ? `Holding ${v}: RRSP waives the 15% US IRS dividend withholding tax under the Canada-US treaty.` : ""
+      },
+      fhsa: {
+        id: "fhsa",
+        title: "FHSA (First Home Savings Account)",
+        cat: "Canadian Taxes",
+        analogy: "The ultimate Canadian first-home account ($8,000/yr up to $40,000): it gives you an RRSP tax refund going in AND a 100% tax-free TFSA withdrawal for your home.",
+        rule: "Tax Deduction Going In + 0% Tax When Buying Your First Home",
+        live: (v) => v ? `Holding ${v}: FHSA combines a tax deduction today with tax-free withdrawal for a first home.` : ""
+      },
+      margin_account: {
+        id: "margin_account",
+        title: "Margin Account (Non-Registered Taxable)",
+        cat: "Canadian Taxes",
+        analogy: "A regular everyday investment account with no contribution limit, where half of your capital gains are taxed when you sell for a profit.",
+        rule: "Use Only After Filling TFSA, FHSA & RRSP | Eligible Canadian Dividends Get a Tax Credit",
+        live: (v) => v ? `Holding ${v} in a taxable account—consider moving to TFSA/RRSP if you have contribution room.` : ""
+      },
+      us_withholding_tax: {
+        id: "us_withholding_tax",
+        title: "15% US Dividend Withholding Tax",
+        cat: "Canadian Taxes",
+        analogy: "A 15-cent toll booth that the US tax agency automatically takes out of every $1.00 of US dividends paid to Canadians—unless the stock sits inside an RRSP.",
+        rule: "TFSA / FHSA / Margin = 15% Toll on US Dividends | RRSP = 0% Toll (Exempt!) | TSX Stocks = 0% Toll",
+        live: (v) => v ? `Current status (${v}): Hold high-yield US dividend stocks in an RRSP to keep 100% of the dividend.` : ""
+      },
+      tsx_vs_us: {
+        id: "tsx_vs_us",
+        title: "TSX vs. US Exchanges (NYSE / NASDAQ)",
+        cat: "Canadian Taxes",
+        analogy: "TSX (.TO) is Canada's store where stocks are priced in Canadian dollars (CAD); NYSE and NASDAQ are America's stores priced in US dollars (USD).",
+        rule: "TSX (.TO) = Priced in CAD (0% FX Fee, 0% US Tax) | NYSE/NASDAQ = Priced in USD",
+        live: (v) => v ? `This asset trades on ${v}.` : ""
+      }
+    };
+
+    const ELI5_ALIAS_MAP = {
+      price: "current_price",
+      current_price: "current_price",
+      target: "one_year_target",
+      one_year_target: "one_year_target",
+      "1y_target": "one_year_target",
+      safety_floor: "safety_floor",
+      "20d_floor": "safety_floor",
+      market_cap: "market_cap",
+      pe: "pe_ratio",
+      pe_ratio: "pe_ratio",
+      safety: "safety_score",
+      safety_score: "safety_score",
+      upside: "upside",
+      rsi: "rsi",
+      sale_meter: "rsi",
+      vwap: "vwap",
+      support: "support",
+      buy_zone: "support",
+      resistance: "resistance",
+      sparkline: "sparkline",
+      rebased_return: "rebased_return",
+      compare_spy: "rebased_return",
+      max_drawdown: "max_drawdown",
+      beta: "beta",
+      volatility: "volatility",
+      compounding: "compounding",
+      lump_sum: "lump_sum",
+      dca: "dca",
+      monthly_auto_invest: "dca",
+      sector_concentration: "sector_concentration",
+      overlap: "overlap",
+      correlation: "overlap",
+      dividend: "dividend",
+      dividend_yield: "dividend_yield",
+      ex_dividend_date: "ex_dividend_date",
+      earnings_date: "earnings_date",
+      price_catalyst: "price_catalyst",
+      call_option: "call_option",
+      calls: "call_option",
+      put_option: "put_option",
+      puts: "put_option",
+      options_sentiment: "options_sentiment",
+      sec_form_4: "sec_form_4",
+      insider_buying: "insider_buying",
+      institutional_ownership: "institutional_ownership",
+      futures_24_7: "futures_24_7",
+      sp500_es: "sp500_es",
+      nasdaq_nq: "nasdaq_nq",
+      vix: "vix",
+      us_fed_rate: "us_fed_rate",
+      boc_rate: "boc_rate",
+      cpi_inflation: "cpi_inflation",
+      money_flow: "money_flow",
+      asset_comparison_ratios: "asset_comparison_ratios",
+      usdcad_fx_impact: "usdcad_fx_impact",
+      tfsa: "tfsa",
+      rrsp: "rrsp",
+      fhsa: "fhsa",
+      margin_account: "margin_account",
+      us_withholding_tax: "us_withholding_tax",
+      tsx_vs_us: "tsx_vs_us"
+    };
+
+    function resolveEli5Entry(rawKey) {
+      if (!rawKey) return null;
+      const k = String(rawKey).trim().toLowerCase().replace(/[\s/-]+/g, "_");
+      const mapped = ELI5_ALIAS_MAP[k] || k;
+      return ELI5_DICTIONARY[mapped] || null;
+    }
+
+    let gdActiveCat = "All";
+    function renderGuideDrawerEli5() {
+      const listEl = document.getElementById("gd-eli5-list");
+      const countEl = document.getElementById("gd-eli5-count");
+      const q = (document.getElementById("gd-eli5-search")?.value || "").trim().toLowerCase();
+      if (!listEl) return;
+      const allEntries = Object.values(ELI5_DICTIONARY);
+      const filtered = allEntries.filter(e => {
+        if (gdActiveCat !== "All" && e.cat !== gdActiveCat) return false;
+        if (!q) return true;
+        return `${e.title} ${e.id} ${e.cat} ${e.analogy} ${e.rule}`.toLowerCase().includes(q);
+      });
+      if (countEl) {
+        countEl.textContent = `Showing ${filtered.length} of ${allEntries.length} Plain-English Terms`;
+      }
+      const catColor = (c) => {
+        switch (c) {
+          case "Basics": return "bl-pill";
+          case "Sale & Safety": return "up-pill";
+          case "Dividends": return "am-pill";
+          case "Risk": return "dn-pill";
+          case "Canadian Taxes": return "ca-pill";
+          default: return "nt-pill";
+        }
+      };
+      listEl.innerHTML = filtered.length ? filtered.map(e => `
+        <div class="gf-soft p-3.5 space-y-2 border border-white/[0.08] hover:border-white/20 transition">
+          <div class="flex items-start justify-between gap-2">
+            <strong class="text-white font-bold text-xs sm:text-[13px] leading-snug">${esc(e.title)}</strong>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${catColor(e.cat)}">${esc(e.cat)}</span>
+          </div>
+          <p class="text-slate-300 text-xs leading-relaxed"><span class="text-[#38BDF8] font-bold">Analogy:</span> ${esc(e.analogy)}</p>
+          <div class="px-2.5 py-1.5 rounded-lg bg-[#090D16] border border-white/[0.08] text-[11px] font-mono text-[#10B981] leading-snug">
+            <span class="text-slate-400 font-sans font-bold">Rule:</span> ${esc(e.rule)}
+          </div>
+        </div>
+      `).join("") : `<div class="gf-soft p-5 text-center text-slate-400 text-xs">No terms matched "${esc(q)}". Try another keyword or click "All".</div>`;
     }
 
     function initFloatingTooltips() {
       const tipEl = document.getElementById("mp-floating-tooltip");
       if (!tipEl) return;
-      const showTip = (target) => {
-        const txt = target?.getAttribute("data-tip");
-        if (!txt) return;
-        tipEl.textContent = txt;
-        tipEl.classList.remove("hidden");
+      let hoverTimer = null;
+      let activeTarget = null;
+
+      // Bind Guide Drawer search & category pills
+      const searchIn = document.getElementById("gd-eli5-search");
+      if (searchIn && !searchIn.hasAttribute("data-bound")) {
+        searchIn.setAttribute("data-bound", "1");
+        searchIn.addEventListener("input", renderGuideDrawerEli5);
+      }
+      document.querySelectorAll(".gd-cat-btn").forEach(btn => {
+        btn.onclick = () => {
+          gdActiveCat = btn.getAttribute("data-gdcat") || "All";
+          document.querySelectorAll(".gd-cat-btn").forEach(b => {
+            const on = (b.getAttribute("data-gdcat") || "All") === gdActiveCat;
+            b.className = on
+              ? "gd-cat-btn px-2.5 py-1 rounded-md bg-[#10B981] text-[#090D16] font-bold transition"
+              : "gd-cat-btn px-2.5 py-1 rounded-md bg-[#1E293B] text-slate-300 hover:text-white font-semibold transition";
+          });
+          renderGuideDrawerEli5();
+        };
+      });
+      renderGuideDrawerEli5();
+
+      const positionPopover = (target) => {
+        if (!target || tipEl.classList.contains("hidden")) return;
         const rect = target.getBoundingClientRect();
-        const top = Math.max(8, rect.bottom + 8);
-        const left = Math.max(10, Math.min(window.innerWidth - 290, rect.left));
-        tipEl.style.top = `${top}px`;
-        tipEl.style.left = `${left}px`;
+        const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+        const popRect = tipEl.getBoundingClientRect();
+        const popW = Math.min(280, popRect.width || 272);
+        const popH = popRect.height || 130;
+        const margin = 10;
+
+        // Horizontal collision guardrail
+        let left = rect.left + (rect.width / 2) - (popW / 2);
+        if (left < margin) left = margin;
+        if (left + popW > vw - margin) left = Math.max(margin, vw - popW - margin);
+
+        // Vertical collision guardrail (flip upward if clipped near bottom edge)
+        let top = rect.bottom + 8;
+        if (top + popH > vh - margin && rect.top - popH - 8 >= margin) {
+          top = rect.top - popH - 8;
+        } else if (top + popH > vh - margin) {
+          top = Math.max(margin, vh - popH - margin);
+        }
+
+        tipEl.style.left = `${Math.round(left)}px`;
+        tipEl.style.top = `${Math.round(top)}px`;
       };
-      const hideTip = () => tipEl.classList.add("hidden");
+
+      const buildPopoverHtml = (target) => {
+        const eli5Key = target.getAttribute("data-eli5");
+        const entry = resolveEli5Entry(eli5Key);
+        const rawVal = target.getAttribute("data-value") || "";
+        const legacyTip = target.getAttribute("data-tip") || "";
+
+        if (entry) {
+          const liveLine = typeof entry.live === "function" ? entry.live(rawVal) : "";
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-1">
+                <strong class="text-white font-extrabold text-xs">${esc(entry.title)}</strong>
+                <span class="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-[#090D16] text-[#38BDF8] border border-white/10">${esc(entry.cat)}</span>
+              </div>
+              <p class="text-slate-200 text-[11.5px] leading-snug">${esc(entry.analogy)}</p>
+              <div class="px-2 py-1 rounded-lg bg-[#090D16] border border-white/10 text-[10.5px] font-mono text-[#10B981] leading-snug">
+                ${esc(entry.rule)}
+              </div>
+              ${liveLine ? `<p class="text-[11px] text-[#38BDF8] font-medium leading-snug pt-0.5">${esc(liveLine)}</p>` : ""}
+            </div>
+          `;
+        }
+        if (legacyTip) {
+          return `<div class="text-slate-100 text-[11.5px] leading-relaxed">${esc(legacyTip)}</div>`;
+        }
+        return "";
+      };
+
+      const showTip = (target) => {
+        if (!target) return;
+        const html = buildPopoverHtml(target);
+        if (!html) return;
+        activeTarget = target;
+        tipEl.innerHTML = html;
+        tipEl.classList.remove("hidden");
+        positionPopover(target);
+      };
+
+      const hideTip = () => {
+        clearTimeout(hoverTimer);
+        activeTarget = null;
+        tipEl.classList.add("hidden");
+      };
+
+      // Event Delegation: Desktop 150ms hover delay
       document.addEventListener("mouseover", (e) => {
-        const t = e.target?.closest?.(".mp-tip[data-tip]");
-        if (t) showTip(t);
+        const t = e.target?.closest?.("[data-eli5], .mp-tip[data-tip]");
+        if (!t) return;
+        if (t === activeTarget && !tipEl.classList.contains("hidden")) return;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => showTip(t), 150);
       });
+
       document.addEventListener("mouseout", (e) => {
-        const t = e.target?.closest?.(".mp-tip[data-tip]");
-        if (t) hideTip();
+        const t = e.target?.closest?.("[data-eli5], .mp-tip[data-tip]");
+        if (!t) return;
+        const rel = e.relatedTarget;
+        if (rel && (t.contains(rel) || tipEl.contains(rel))) return;
+        clearTimeout(hoverTimer);
+        hideTip();
       });
+
       document.addEventListener("focusin", (e) => {
-        const t = e.target?.closest?.(".mp-tip[data-tip]");
+        const t = e.target?.closest?.("[data-eli5], .mp-tip[data-tip]");
         if (t) showTip(t);
       });
+
       document.addEventListener("focusout", hideTip);
+
+      // Mobile / Touch & Desktop Click: Open on tap/click, dismiss when tapping outside
       document.addEventListener("click", (e) => {
-        const t = e.target?.closest?.(".mp-tip[data-tip]");
-        if (t) { showTip(t); } else { hideTip(); }
+        const t = e.target?.closest?.("[data-eli5], .mp-tip[data-tip]");
+        if (t) {
+          clearTimeout(hoverTimer);
+          showTip(t);
+        } else if (!tipEl.contains(e.target)) {
+          hideTip();
+        }
+      });
+
+      // Dismiss cleanly on scroll, resize, or Escape
+      window.addEventListener("scroll", () => {
+        if (!tipEl.classList.contains("hidden")) hideTip();
+      }, { passive: true });
+      window.addEventListener("resize", () => {
+        if (!tipEl.classList.contains("hidden")) hideTip();
+      }, { passive: true });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") hideTip();
       });
     }
 
@@ -3692,20 +4378,21 @@
           default: return dir * (a.i - b.i);
         }
       });
-      const th = (col, label, alignRight = false, extraCls = "") => {
+      const th = (col, label, alignRight = false, extraCls = "", eli5Key = "") => {
         const active = sortState.col === col;
         const arrow = active ? (sortState.dir === "asc" ? " ▲" : " ▼") : "";
-        return `<th data-sort="${col}" class="${alignRight ? "text-right" : "text-left"} ${extraCls}">${label}${arrow}</th>`;
+        const eli5Attr = eli5Key ? ` data-eli5="${eli5Key}"` : "";
+        return `<th data-sort="${col}"${eli5Attr} class="${alignRight ? "text-right" : "text-left"} ${extraCls}">${label}${arrow}</th>`;
       };
       box.innerHTML = `<table class="mp-table">
         <thead>
           <tr>
-            ${th("symbol", "Ticker & Exchange")}
-            ${th("price", `Price (${st.currency})`, true)}
-            ${th("change", "24h Change", true)}
-            ${th("sale", "Sale Meter")}
-            ${th("safety", "Safety Score", true)}
-            <th class="text-right hidden md:table-cell">Buy Zone &amp; Yield</th>
+            ${th("symbol", "Ticker & Exchange", false, "", "tsx_vs_us")}
+            ${th("price", `Price (${st.currency})`, true, "", "current_price")}
+            ${th("change", "24h Change", true, "", "volatility")}
+            ${th("sale", "Sale Meter", false, "", "rsi")}
+            ${th("safety", "Safety Score", true, "", "safety_score")}
+            <th class="text-right hidden md:table-cell" data-eli5="safety_floor">Buy Zone &amp; Yield</th>
             <th class="text-right">Actions</th>
           </tr>
         </thead>
@@ -3714,23 +4401,25 @@
             const s = esc(it.symbol), up = (it.change_pct || 0) >= 0;
             const isW = wSet.has(normalizeSym(it.symbol)), isO = oSet.has(normalizeSym(it.symbol));
             const scoreCol = score >= 80 ? "text-emerald-400" : score >= 65 ? "text-sky-400" : "text-amber-400";
+            const pxDispStr = fmtPx(it.price, nc);
+            const floorStr = fmtPx(it.buy_low, nc);
             return `<tr>
               <td>
                 <button type="button" data-q="${s}" class="q-btn text-left">
                   <div class="flex items-center gap-1.5">
                     <strong class="font-extrabold text-slate-100 hover:text-emerald-400">${s}</strong>
-                    <span class="px-1.5 py-0.2 rounded ${it.exchange === "TSX" ? "ca-pill" : "nt-pill"} text-[9.5px] font-bold">${esc(it.exchange)}</span>
+                    <span class="px-1.5 py-0.2 rounded ${it.exchange === "TSX" ? "ca-pill" : "nt-pill"} text-[9.5px] font-bold" data-eli5="tsx_vs_us">${esc(it.exchange)}</span>
                   </div>
                   <span class="text-[11px] text-slate-400 block truncate max-w-[180px] sm:max-w-[230px]">${esc(it.name)}</span>
                 </button>
               </td>
-              <td class="text-right num font-extrabold text-slate-100">${fmtPx(it.price, nc)}</td>
-              <td class="text-right"><span class="num px-2 py-0.5 rounded-full text-[11px] font-extrabold ${up ? "up-pill" : "dn-pill"}">${pct(it.change_pct)}</span></td>
-              <td><span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${sigCls(sale)}">${esc(sale)}</span></td>
-              <td class="text-right"><span class="num font-extrabold ${scoreCol}">${score}<span class="text-slate-500 font-normal">/100</span></span></td>
+              <td class="text-right num font-extrabold text-slate-100"><span data-eli5="current_price" data-value="${esc(pxDispStr)}">${pxDispStr}</span></td>
+              <td class="text-right"><span class="num px-2 py-0.5 rounded-full text-[11px] font-extrabold ${up ? "up-pill" : "dn-pill"}" data-eli5="volatility" data-value="${Number(it.change_pct || 0).toFixed(2)}">${pct(it.change_pct)}</span></td>
+              <td><span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${sigCls(sale)}" data-eli5="rsi" data-value="${esc(it.rsi ?? sale)}">${esc(sale)}</span></td>
+              <td class="text-right"><span class="num font-extrabold ${scoreCol}" data-eli5="safety_score" data-value="${score}">${score}<span class="text-slate-500 font-normal">/100</span></span></td>
               <td class="text-right hidden md:table-cell num">
-                <div class="text-slate-200 font-bold">Floor: ${fmtPx(it.buy_low, nc)}</div>
-                <div class="text-[11px] text-slate-400">${it.div_yield > 0 ? `Div ${formatNumber(it.div_yield, 2)}%` : `RSI ${formatNumber(it.rsi, 0)}`}</div>
+                <div class="text-slate-200 font-bold" data-eli5="safety_floor" data-value="${esc(floorStr)}">Floor: ${floorStr}</div>
+                <div class="text-[11px] text-slate-400">${it.div_yield > 0 ? `<span data-eli5="dividend_yield" data-value="${formatNumber(it.div_yield, 2)}">Div ${formatNumber(it.div_yield, 2)}%</span>` : `<span data-eli5="rsi" data-value="${formatNumber(it.rsi, 0)}">RSI ${formatNumber(it.rsi, 0)}</span>`}</div>
               </td>
               <td class="text-right">
                 <div class="inline-flex items-center gap-1">
@@ -3813,15 +4502,19 @@
     function renderMacroEventsGrid(list) {
       const el = document.getElementById("macro-events-grid");
       if (!el || !Array.isArray(list)) return;
-      el.innerHTML = list.map(ev => `<div class="gf-sub p-3.5 text-xs space-y-1">
+      el.innerHTML = list.map(ev => {
+        const evTxt = String(ev.event || "");
+        const eli5Ev = evTxt.includes("Bank of Canada") || ev.region === "CA" ? "boc_rate" : evTxt.includes("CPI") || evTxt.includes("Inflation") ? "cpi_inflation" : "us_fed_rate";
+        return `<div class="gf-sub p-3.5 text-xs space-y-1">
         <div class="flex justify-between items-center gap-2">
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ev.region === 'CA' ? 'ca-pill' : 'bl-pill'}">${esc(ev.region)} &bull; ${esc(ev.importance)}</span>
-          <span class="num text-[11px] font-extrabold ${ev.days_away <= 7 ? 'text-[#b06000]' : 'text-[#137333]'}">${esc(ev.date)}${ev.time_et ? ' &bull; ' + esc(ev.time_et) : ''} (${ev.days_away === 0 ? 'TODAY' : 'in ' + ev.days_away + 'd'})</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ev.region === 'CA' ? 'ca-pill' : 'bl-pill'}" data-eli5="${eli5Ev}">${esc(ev.region)} &bull; ${esc(ev.importance)}</span>
+          <span class="num text-[11px] font-extrabold ${ev.days_away <= 7 ? 'text-[#b06000]' : 'text-[#137333]'}" data-eli5="price_catalyst">${esc(ev.date)}${ev.time_et ? ' &bull; ' + esc(ev.time_et) : ''} (${ev.days_away === 0 ? 'TODAY' : 'in ' + ev.days_away + 'd'})</span>
         </div>
-        <strong class="text-slate-900 block pt-0.5">${esc(ev.event)}</strong>
+        <strong class="text-slate-900 block pt-0.5"><span data-eli5="${eli5Ev}">${esc(ev.event)}</span></strong>
         <p class="text-slate-600 text-[11px] leading-snug">${esc(ev.note)}</p>
         ${ev.source ? `<div class="pt-0.5 text-[10.5px]">${ev.source_url ? `<a href="${esc(ev.source_url)}" target="_blank" rel="noopener" class="font-bold text-[#1967d2] hover:underline">Source: ${esc(ev.source)} &#x2197;</a>` : `<span class="text-slate-500">Source: ${esc(ev.source)}</span>`}</div>` : ""}
-      </div>`).join("");
+      </div>`;
+      }).join("");
     }
 
     function renderBriefingView(d) {
@@ -3835,7 +4528,7 @@
           toneEl.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold " + (fs.badge_cls === "bull" ? "up-pill" : fs.badge_cls === "bear" ? "dn-pill" : "am-pill");
         }
         const miniEl = document.getElementById("top-futures-mini");
-        if (miniEl && fs.es) miniEl.textContent = `ES ${fs.es.price} (${pct(fs.es.change_pct)}) • NQ ${fs.nq?.price} (${pct(fs.nq?.change_pct)}) • VIX ${fs.vix?.price} • Gold ${fmtPx(fs.gold?.price, "USD")} • Oil ${fmtPx(fs.oil?.price, "USD")}`;
+        if (miniEl && fs.es) miniEl.innerHTML = `<span data-eli5="sp500_es" data-value="${fs.es.price}">ES ${fs.es.price} (${pct(fs.es.change_pct)})</span> • <span data-eli5="nasdaq_nq" data-value="${fs.nq?.price || ''}">NQ ${fs.nq?.price} (${pct(fs.nq?.change_pct)})</span> • <span data-eli5="vix" data-value="${fs.vix?.price || ''}">VIX ${fs.vix?.price}</span> • Gold ${fmtPx(fs.gold?.price, "USD")} • Oil ${fmtPx(fs.oil?.price, "USD")}`;
       }
       if (d.what_is_happening) {
         const ov = document.getElementById("top-happening-overview");
@@ -3846,7 +4539,7 @@
         wireEl.innerHTML = (d.breaking_wire || []).slice(0, 3).map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener" class="gf-soft p-3 text-xs space-y-1 block hover:border-[#1a73e8] transition">
           <div class="flex justify-between items-center gap-2 text-[10.5px]">
             <span class="font-bold text-[#1967d2] truncate">${esc(a.publisher)} &bull; ${esc(a.age)}</span>
-            <span class="font-bold px-1.5 py-0.5 rounded-md ${a.sentiment === 'Bullish' ? 'up-pill' : a.sentiment === 'Bearish' ? 'dn-pill' : 'am-pill'}">${esc(a.sentiment)}</span>
+            <span class="font-bold px-1.5 py-0.5 rounded-md ${a.sentiment === 'Bullish' ? 'up-pill' : a.sentiment === 'Bearish' ? 'dn-pill' : 'am-pill'}" data-eli5="price_catalyst">${esc(a.sentiment)}</span>
           </div>
           <div class="font-bold text-slate-900 leading-snug line-clamp-2">${esc(a.title)}</div>
         </a>`).join("") || '<div class="col-span-full text-xs text-slate-500">Live wire connected...</div>';
@@ -3857,7 +4550,7 @@
         const closeTag = ev.url && ev.url !== "#" ? `</a>` : `</div>`;
         return `${wrapTag}<div class="flex justify-between items-start gap-2"><strong class="text-slate-900 text-xs sm:text-sm leading-snug">${esc(ev.event)}</strong><span class="num text-[#b06000] font-bold text-[10.5px] shrink-0">${esc(ev.date)}</span></div><div class="text-[11px] font-bold text-[#137333]">${esc(ev.badge)}</div><p class="text-slate-600 leading-relaxed">${esc(fmtProse(ev.impact, "USD"))}</p>${closeTag}`;
       }).join("");
-      document.getElementById("db-sectors").innerHTML = (d.sector_money_flow || []).map(s => `<div class="gf-sub p-3.5 text-xs space-y-1.5"><div class="flex justify-between items-center"><strong class="text-slate-900">${esc(s.sector)}</strong><span class="num px-1.5 py-0.5 rounded-md font-bold ${s.day_change_pct >= 0 ? 'up-pill' : 'dn-pill'}">${pct(s.day_change_pct)}</span></div><div class="text-[11px] font-bold text-[#1967d2]">${esc(s.flow_status)}</div><p class="text-[11px] text-slate-600 leading-relaxed">${esc(fmtProse(s.plain_english, "USD"))}</p></div>`).join("");
+      document.getElementById("db-sectors").innerHTML = (d.sector_money_flow || []).map(s => `<div class="gf-sub p-3.5 text-xs space-y-1.5"><div class="flex justify-between items-center"><strong class="text-slate-900" data-eli5="money_flow" data-value="${esc(s.flow_status)}">${esc(s.sector)}</strong><span class="num px-1.5 py-0.5 rounded-md font-bold ${s.day_change_pct >= 0 ? 'up-pill' : 'dn-pill'}" data-eli5="money_flow" data-value="${pct(s.day_change_pct)}">${pct(s.day_change_pct)}</span></div><div class="text-[11px] font-bold text-[#1967d2]" data-eli5="money_flow">${esc(s.flow_status)}</div><p class="text-[11px] text-slate-600 leading-relaxed">${esc(fmtProse(s.plain_english, "USD"))}</p></div>`).join("");
       if (typeof window.__mpUpdateDayTrader === "function") window.__mpUpdateDayTrader();
       bindQuick();
     }
@@ -3887,9 +4580,10 @@
         const nCur = inferNativeCur(a.symbol, a.native_currency);
         st.quotes[a.symbol] = { ...(st.quotes[a.symbol] || {}), ...a, native_currency: nCur };
         const up = a.change_pct >= 0;
+        const eli5Sym = a.symbol === "ES=F" ? "sp500_es" : a.symbol === "NQ=F" ? "nasdaq_nq" : "futures_24_7";
         return `<button data-q="${esc(a.symbol)}" class="q-btn text-left px-3 py-2 bg-white border border-slate-200 hover:border-[#1a73e8] rounded-xl flex items-center justify-between gap-2 text-xs shadow-xs transition">
           <div class="min-w-0">
-            <span class="font-bold text-slate-500 text-[10px] uppercase tracking-wider block truncate">${esc(a.name)}</span>
+            <span class="font-bold text-slate-500 text-[10px] uppercase tracking-wider block truncate" data-eli5="${eli5Sym}" data-value="${fmtVal(a.price, a.unit, nCur)}">${esc(a.name)}</span>
             <strong class="num text-slate-900 text-xs sm:text-sm font-extrabold block">${fmtVal(a.price, a.unit, nCur)}</strong>
             <span class="num font-bold text-[10.5px] inline-block px-1.5 rounded mt-0.5 ${up ? 'up-pill' : 'dn-pill'}">${pct(a.change_pct)}</span>
           </div>
@@ -3897,7 +4591,10 @@
         </button>`;
       }).join("");
       bindQuick(); renderWatchlist(); renderPortfolio();
-      document.getElementById("full-ratios-grid").innerHTML = (d.ratios || []).map(x => `<div class="gf-sub p-4"><div class="flex justify-between text-xs"><strong class="text-slate-900">${esc(x.name)}</strong><span class="text-[#b06000] font-bold">${esc(x.signal)}</span></div><div class="num text-xl font-extrabold text-[#1a73e8] mt-1">${x.value} <span class="text-xs font-normal text-slate-500">${esc(x.unit)}</span></div><p class="text-xs text-slate-600 mt-1">${esc(fmtProse(x.description, "USD"))}</p></div>`).join("");
+      document.getElementById("full-ratios-grid").innerHTML = (d.ratios || []).map(x => {
+        const rKey = String(x.name || "").includes("USD/CAD") ? "usdcad_fx_impact" : "asset_comparison_ratios";
+        return `<div class="gf-sub p-4"><div class="flex justify-between text-xs"><strong class="text-slate-900" data-eli5="${rKey}" data-value="${esc(x.value)}">${esc(x.name)}</strong><span class="text-[#b06000] font-bold" data-eli5="${rKey}" data-value="${esc(x.value)}">${esc(x.signal)}</span></div><div class="num text-xl font-extrabold text-[#1a73e8] mt-1">${x.value} <span class="text-xs font-normal text-slate-500">${esc(x.unit)}</span></div><p class="text-xs text-slate-600 mt-1">${esc(fmtProse(x.description, "USD"))}</p></div>`;
+      }).join("");
     }
 
     async function loadMacro(fresh = false) {
@@ -3929,11 +4626,12 @@
           const nCur = inferNativeCur(c.symbol, c.native_currency);
           st.quotes[c.symbol] = { ...(st.quotes[c.symbol] || {}), price: c.price, native_currency: nCur, change_pct: c.change_pct, name: c.name };
           const up = c.symbol === "^VIX" ? c.change_pct <= 0 : c.change_pct >= 0, hideUnit = !c.unit || String(c.unit).startsWith("$") || c.unit === "CAD";
+          const cEli5 = c.symbol === "ES=F" ? "sp500_es" : c.symbol === "NQ=F" ? "nasdaq_nq" : c.symbol === "^VIX" ? "vix" : c.symbol === "CAD=X" ? "usdcad_fx_impact" : "futures_24_7";
           return `<button data-q="${esc(c.symbol)}" class="q-btn text-left gf-sub p-3.5 text-xs space-y-2 flex flex-col justify-between">
             <div class="flex justify-between items-start gap-2 w-full">
               <div class="min-w-0">
-                <span class="text-[10px] font-bold text-[#1967d2] uppercase tracking-wider block truncate">${esc(c.group)}</span>
-                <strong class="text-sm font-extrabold text-slate-900 block truncate">${esc(c.name)}</strong>
+                <span class="text-[10px] font-bold text-[#1967d2] uppercase tracking-wider block truncate" data-eli5="${cEli5}">${esc(c.group)}</span>
+                <strong class="text-sm font-extrabold text-slate-900 block truncate" data-eli5="${cEli5}" data-value="${fmtVal(c.price, c.unit, nCur)}">${esc(c.name)}</strong>
                 <span class="num text-[10.5px] text-slate-500">${esc(c.symbol)} &bull; ${esc(c.session || '24/7 LIVE')}</span>
               </div>
               ${miniSpark(c.sparkline, c.change_pct >= 0)}
@@ -3943,7 +4641,7 @@
               <span class="num font-bold text-xs px-1.5 py-0.5 rounded-md ${up ? 'up-pill' : 'dn-pill'}">${pct(c.change_pct)}</span>
             </div>
             <div class="flex justify-between items-center text-[10.5px] pt-1.5 border-t border-slate-100 w-full">
-              <span class="font-semibold text-slate-700">${esc(c.signal)}</span>
+              <span class="font-semibold text-slate-700" data-eli5="${cEli5}">${esc(c.signal)}</span>
               <span class="num text-slate-500">1M: <strong class="${c.month_pct >= 0 ? 'text-[#137333]' : 'text-[#c5221f]'}">${pct(c.month_pct)}</strong></span>
             </div>
           </button>`;
@@ -3996,27 +4694,27 @@
         ? `<div class="gf-soft p-3.5 space-y-2"><span class="text-[10.5px] font-extrabold text-[#b06000] uppercase tracking-wider block">Unusual Activity (Volume &gt; Open Interest)</span><div class="flex flex-wrap gap-1.5">${o.unusual_flow.map(u => `<span class="num px-2.5 py-1 rounded-full text-[11px] font-bold ${u.cp === 'CALL' ? 'up-pill' : 'dn-pill'}">${u.cp} ${strikeLabel(u.strike)} (${esc(u.exp.slice(5))}) &bull; Vol ${Number(u.vol).toLocaleString()} vs OI ${Number(u.oi).toLocaleString()} (${u.vol_oi}x)</span>`).join("")}</div></div>` : "";
 
       box.innerHTML = `
-        <div class="px-3.5 py-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-slate-700 leading-snug"><strong class="text-[#1967d2]">Plain English:</strong> <strong class="text-[#137333]">Calls</strong> = traders betting the price goes <strong>UP</strong>. <strong class="text-[#c5221f]">Puts</strong> = downside insurance or bets it goes <strong>DOWN</strong>.</div>
+        <div class="px-3.5 py-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-slate-700 leading-snug"><strong class="text-[#1967d2]">Plain English:</strong> <strong class="text-[#137333]" data-eli5="call_option">Calls</strong> = traders betting the price goes <strong>UP</strong>. <strong class="text-[#c5221f]" data-eli5="put_option">Puts</strong> = downside insurance or bets it goes <strong>DOWN</strong>.</div>
         ${o.proxy_label ? `<div class="px-3 py-2 rounded-xl bl-pill font-bold">Using Popular Fund Proxy: ${esc(o.proxy_label)}</div>` : ''}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div class="gf-soft p-4 space-y-2">
-            <div class="flex justify-between items-center"><strong class="text-slate-900 uppercase tracking-wider text-[11px]">1. Open Contracts Overnight</strong><span class="px-2.5 py-0.5 rounded-full font-extrabold text-[10.5px] ${o.oi_winner === 'CALLS' ? 'up-pill' : 'dn-pill'}">MORE ${o.oi_winner}</span></div>
-            <div class="flex justify-between num font-bold text-xs"><span class="text-[#137333]">Calls: ${Number(o.total_call_oi).toLocaleString()} (${o.call_oi_pct}%)</span><span class="text-[#c5221f]">Puts: ${Number(o.total_put_oi).toLocaleString()} (${o.put_oi_pct}%)</span></div>
+            <div class="flex justify-between items-center"><strong class="text-slate-900 uppercase tracking-wider text-[11px]" data-eli5="options_sentiment" data-value="${o.call_oi_pct}%">${esc("1. Open Contracts Overnight")}</strong><span class="px-2.5 py-0.5 rounded-full font-extrabold text-[10.5px] ${o.oi_winner === 'CALLS' ? 'up-pill' : 'dn-pill'}" data-eli5="options_sentiment" data-value="${o.call_oi_pct}%">MORE ${o.oi_winner}</span></div>
+            <div class="flex justify-between num font-bold text-xs"><span class="text-[#137333]" data-eli5="call_option" data-value="${o.call_oi_pct}%">Calls: ${Number(o.total_call_oi).toLocaleString()} (${o.call_oi_pct}%)</span><span class="text-[#c5221f]" data-eli5="put_option" data-value="${o.put_oi_pct}%">Puts: ${Number(o.total_put_oi).toLocaleString()} (${o.put_oi_pct}%)</span></div>
             <div class="w-full h-3 rounded-full bg-red-200 overflow-hidden flex"><div class="h-full bg-[#137333]" style="width:${o.call_oi_pct}%"></div></div>
-            <div class="flex justify-between text-[11px] text-slate-500 num"><span>Put/Call Ratio: <strong class="text-slate-900">${o.put_call_oi_ratio}</strong> (&lt;1 = Bullish)</span><span>Contracts: <strong class="text-[#1967d2]">${Number(o.contracts_count).toLocaleString()}</strong></span></div>
+            <div class="flex justify-between text-[11px] text-slate-500 num"><span data-eli5="options_sentiment" data-value="${o.put_call_oi_ratio}">Put/Call Ratio: <strong class="text-slate-900">${o.put_call_oi_ratio}</strong> (&lt;1 = Bullish)</span><span>Contracts: <strong class="text-[#1967d2]">${Number(o.contracts_count).toLocaleString()}</strong></span></div>
           </div>
           <div class="gf-soft p-4 space-y-2">
-            <div class="flex justify-between items-center"><strong class="text-slate-900 uppercase tracking-wider text-[11px]">2. Today&apos;s Fresh Volume</strong><span class="px-2.5 py-0.5 rounded-full font-extrabold text-[10.5px] ${o.vol_winner === 'CALLS' ? 'up-pill' : 'dn-pill'}">MORE ${o.vol_winner} TODAY</span></div>
-            <div class="flex justify-between num font-bold text-xs"><span class="text-[#137333]">Calls: ${Number(o.total_call_vol).toLocaleString()} (${o.call_vol_pct}%)</span><span class="text-[#c5221f]">Puts: ${Number(o.total_put_vol).toLocaleString()} (${o.put_vol_pct}%)</span></div>
+            <div class="flex justify-between items-center"><strong class="text-slate-900 uppercase tracking-wider text-[11px]" data-eli5="options_sentiment" data-value="${o.call_vol_pct}%">2. Today&apos;s Fresh Volume</strong><span class="px-2.5 py-0.5 rounded-full font-extrabold text-[10.5px] ${o.vol_winner === 'CALLS' ? 'up-pill' : 'dn-pill'}" data-eli5="options_sentiment" data-value="${o.call_vol_pct}%">MORE ${o.vol_winner} TODAY</span></div>
+            <div class="flex justify-between num font-bold text-xs"><span class="text-[#137333]" data-eli5="call_option" data-value="${o.call_vol_pct}%">Calls: ${Number(o.total_call_vol).toLocaleString()} (${o.call_vol_pct}%)</span><span class="text-[#c5221f]" data-eli5="put_option" data-value="${o.put_vol_pct}%">Puts: ${Number(o.total_put_vol).toLocaleString()} (${o.put_vol_pct}%)</span></div>
             <div class="w-full h-3 rounded-full bg-red-200 overflow-hidden flex"><div class="h-full bg-[#1a73e8]" style="width:${o.call_vol_pct}%"></div></div>
-            <div class="flex justify-between text-[11px] text-slate-500 num"><span>Put/Call Vol: <strong class="text-slate-900">${o.put_call_vol_ratio}</strong></span><span>Expected Swing (IV): <strong class="text-[#b06000]">${o.avg_atm_iv_pct != null ? o.avg_atm_iv_pct + '%' : '—'}</strong></span></div>
+            <div class="flex justify-between text-[11px] text-slate-500 num"><span data-eli5="options_sentiment" data-value="${o.put_call_vol_ratio}">Put/Call Vol: <strong class="text-slate-900">${o.put_call_vol_ratio}</strong></span><span data-eli5="volatility" data-value="${o.avg_atm_iv_pct != null ? o.avg_atm_iv_pct + '%' : ''}">Expected Swing (IV): <strong class="text-[#b06000]">${o.avg_atm_iv_pct != null ? o.avg_atm_iv_pct + '%' : '—'}</strong></span></div>
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="gf-soft p-3.5 space-y-1.5"><span class="text-[10.5px] font-bold text-[#137333] uppercase block">Big Call Ceilings</span><div class="flex flex-wrap gap-1.5">${callStrikes}</div></div>
-          <div class="gf-soft p-3.5 space-y-1.5"><span class="text-[10.5px] font-bold text-[#c5221f] uppercase block">Big Put Floors</span><div class="flex flex-wrap gap-1.5">${putStrikes}</div></div>
-          <div class="gf-soft p-3.5 space-y-1"><span class="text-[10.5px] font-bold text-[#1967d2] uppercase block">Next Expiry (${esc(o.nearest_expiry || 'N/A')})</span><div class="num text-[11px] text-slate-700">Calls: <strong class="text-[#137333]">${o.nearest_call_oi != null ? Number(o.nearest_call_oi).toLocaleString() : '—'}</strong> &bull; Puts: <strong class="text-[#c5221f]">${o.nearest_put_oi != null ? Number(o.nearest_put_oi).toLocaleString() : '—'}</strong></div><div class="num text-[11px] text-slate-500">Vol C/P: ${o.nearest_call_vol != null ? Number(o.nearest_call_vol).toLocaleString() : '—'} / ${o.nearest_put_vol != null ? Number(o.nearest_put_vol).toLocaleString() : '—'}</div></div>
-          <div class="gf-soft p-3.5"><span class="text-[10.5px] font-bold text-purple-700 uppercase block">Expected Price Move</span>${emBlock}</div>
+          <div class="gf-soft p-3.5 space-y-1.5"><span class="text-[10.5px] font-bold text-[#137333] uppercase block" data-eli5="resistance">Big Call Ceilings</span><div class="flex flex-wrap gap-1.5">${callStrikes}</div></div>
+          <div class="gf-soft p-3.5 space-y-1.5"><span class="text-[10.5px] font-bold text-[#c5221f] uppercase block" data-eli5="support">Big Put Floors</span><div class="flex flex-wrap gap-1.5">${putStrikes}</div></div>
+          <div class="gf-soft p-3.5 space-y-1"><span class="text-[10.5px] font-bold text-[#1967d2] uppercase block" data-eli5="options_sentiment">Next Expiry (${esc(o.nearest_expiry || 'N/A')})</span><div class="num text-[11px] text-slate-700">Calls: <strong class="text-[#137333]">${o.nearest_call_oi != null ? Number(o.nearest_call_oi).toLocaleString() : '—'}</strong> &bull; Puts: <strong class="text-[#c5221f]">${o.nearest_put_oi != null ? Number(o.nearest_put_oi).toLocaleString() : '—'}</strong></div><div class="num text-[11px] text-slate-500">Vol C/P: ${o.nearest_call_vol != null ? Number(o.nearest_call_vol).toLocaleString() : '—'} / ${o.nearest_put_vol != null ? Number(o.nearest_put_vol).toLocaleString() : '—'}</div></div>
+          <div class="gf-soft p-3.5"><span class="text-[10.5px] font-bold text-purple-700 uppercase block" data-eli5="volatility">Expected Price Move</span>${emBlock}</div>
         </div>
         ${expRows}${unusualHtml}
         <p class="gf-soft p-3.5 text-slate-700 leading-relaxed">${esc(fmtProse(o.plain_english, "USD"))}</p>`;
@@ -4095,18 +4793,24 @@
         const ei = d.earnings_info;
         if (ei?.date_label) {
           earnEl.textContent = `Earnings: ${ei.date_label} (${ei.days_away === 0 ? "TODAY" : ei.days_away < 0 ? "Recent" : "in " + ei.days_away + "d"})${ei.eps_forecast != null ? " • Est $" + ei.eps_forecast : ""}`;
+          earnEl.setAttribute("data-eli5", "earnings_date");
+          earnEl.setAttribute("data-value", `${ei.date_label} (${ei.days_away === 0 ? "TODAY" : ei.days_away < 0 ? "Recent" : "in " + ei.days_away + " days"})`);
           earnEl.classList.remove("hidden");
         } else earnEl.classList.add("hidden");
       }
 
       // 1. Current Price Metric Card
       const priceEl = document.getElementById("a-price");
-      if (priceEl) priceEl.textContent = fmtPx(d.price, nCur);
+      if (priceEl) {
+        priceEl.textContent = fmtPx(d.price, nCur);
+        priceEl.setAttribute("data-value", fmtPx(d.price, nCur));
+      }
       const ch = document.getElementById("a-change"), chDisp = toDispMoney(d.change, nCur) ?? d.change ?? 0, pxDisp = toDispMoney(d.price, nCur) ?? d.price ?? 0;
       const chDec = Math.abs(pxDisp) < 2 ? 4 : 2, chPfx = nCur === "PTS" ? "" : curPrefix(), chSign = chDisp > 0 ? "+" : chDisp < 0 ? "−" : "";
       if (ch) {
         ch.textContent = `${chSign}${chPfx}${formatNumber(Math.abs(chDisp), chDec)} (${pct(d.change_pct)})`;
         ch.className = `num text-xs font-extrabold px-2.5 py-1 rounded-full ${d.change_pct >= 0 ? 'up-pill' : 'dn-pill'}`;
+        ch.setAttribute("data-value", pct(d.change_pct));
       }
 
       const extEl = document.getElementById("a-extmeta");
@@ -4126,9 +4830,13 @@
       if (saleBadgeEl) {
         saleBadgeEl.textContent = saleMeter;
         saleBadgeEl.className = `text-xl sm:text-2xl font-extrabold px-3 py-1 rounded-full ${sigCls(saleMeter)}`;
+        saleBadgeEl.setAttribute("data-value", d.latest_rsi != null ? String(Math.round(d.latest_rsi)) : saleMeter);
       }
       const rsiPillEl = document.getElementById("sm-rsi-pill");
-      if (rsiPillEl) rsiPillEl.textContent = `RSI ${d.latest_rsi != null ? formatNumber(d.latest_rsi, 0) : "50"}`;
+      if (rsiPillEl) {
+        rsiPillEl.textContent = `RSI ${d.latest_rsi != null ? formatNumber(d.latest_rsi, 0) : "50"}`;
+        rsiPillEl.setAttribute("data-value", d.latest_rsi != null ? formatNumber(d.latest_rsi, 0) : "50");
+      }
       const saleNoteEl = document.getElementById("sm-sale-note");
       if (saleNoteEl) {
         const bzStr = (tp.buy_low != null && tp.buy_high != null) ? `${fmtPx(tp.buy_low, nCur)} – ${fmtPx(tp.buy_high, nCur)}` : fmtPx(d.support_20d || d.price * 0.95, nCur);
@@ -4145,6 +4853,7 @@
       if (safetyNumEl) {
         safetyNumEl.textContent = String(safetyScore);
         safetyNumEl.className = `num text-2xl sm:text-3xl font-extrabold ${safetyScore >= 80 ? "text-emerald-400" : safetyScore >= 65 ? "text-sky-400" : "text-amber-400"}`;
+        safetyNumEl.setAttribute("data-value", String(safetyScore));
       }
 
       // Single-Sentence Plain-English Bottom Line Card
@@ -4162,9 +4871,9 @@
       const barTargetEl = document.getElementById("bar-target");
       const barMarkerEl = document.getElementById("bar-marker");
       const barDotEl = document.getElementById("bar-dot");
-      if (barFloorEl) barFloorEl.textContent = fmtPx(floorVal, nCur);
-      if (barCurEl) barCurEl.textContent = `Current: ${fmtPx(d.price, nCur)}`;
-      if (barTargetEl) barTargetEl.textContent = fmtPx(targetVal, nCur);
+      if (barFloorEl) { barFloorEl.textContent = fmtPx(floorVal, nCur); barFloorEl.setAttribute("data-value", fmtPx(floorVal, nCur)); }
+      if (barCurEl) { barCurEl.textContent = `Current: ${fmtPx(d.price, nCur)}`; barCurEl.setAttribute("data-value", fmtPx(d.price, nCur)); }
+      if (barTargetEl) { barTargetEl.textContent = fmtPx(targetVal, nCur); barTargetEl.setAttribute("data-value", fmtPx(targetVal, nCur)); }
       const pos = Math.min(96, Math.max(4, ((d.price - floorVal) / Math.max(0.0001, targetVal - floorVal)) * 100));
       if (barMarkerEl) barMarkerEl.style.width = `${pos.toFixed(1)}%`;
       if (barDotEl) barDotEl.style.left = `${pos.toFixed(1)}%`;
@@ -4222,18 +4931,18 @@
       const peTxt = (f.trailing_pe || f.forward_pe) ? `${f.trailing_pe ? f.trailing_pe + "x" : "—"} / ${f.forward_pe ? f.forward_pe + "x Fwd" : "—"}` : "N/A";
       const marginTxt = f.profit_margin_pct != null ? `${f.profit_margin_pct}% Margin${f.roe_pct != null ? " • " + f.roe_pct + "% ROE" : ""}` : (f.roe_pct != null ? `${f.roe_pct}% ROE` : "N/A");
       const mList = [
-        { k: "P/E (Trailing / Fwd)", v: peTxt },
-        { k: "Margins & ROE (Live)", v: marginTxt },
-        { k: "Rev Growth / Beta", v: `${f.revenue_growth_pct != null ? f.revenue_growth_pct + "% YoY" : cagr5 + "% 5Y"} • ${f.beta != null ? f.beta + "x Beta" : "Beta —"}` },
-        { k: "Market Cap (Live)", v: mcapTxt || "—" },
-        { k: "Big-Buyer Avg (VWAP)", v: fmtPx(d.latest_vwap, nCur) },
-        { k: "Sale Speed (RSI)", v: d.latest_rsi ?? "—" },
-        { k: "20D Floor / Ceiling", v: `${fmtPx(d.support_20d, nCur)} / ${fmtPx(d.resistance_20d, nCur)}` },
-        { k: "5Y Model CAGR", v: `${cagr5}%/yr${f.dividend_yield_pct ? " • " + f.dividend_yield_pct + "% Div" : ""}` },
-        { k: "Competitive Edge", v: (f.moat_rating || "Market Asset").split(":")[0] },
-        { k: `${curPrefix()}${bNow.toLocaleString()} in 5 Yrs (Model)`, v: `${curPrefix()}${Math.round(bNow * Math.pow(1 + cagr5 / 100, 5)).toLocaleString()}` }
+        { k: "P/E (Trailing / Fwd)", v: peTxt, eli5: "pe_ratio", val: f.forward_pe || f.trailing_pe || "" },
+        { k: "Margins & ROE (Live)", v: marginTxt, eli5: "safety_score", val: f.profit_margin_pct != null ? `${f.profit_margin_pct}%` : "" },
+        { k: "Rev Growth / Beta", v: `${f.revenue_growth_pct != null ? f.revenue_growth_pct + "% YoY" : cagr5 + "% 5Y"} • ${f.beta != null ? f.beta + "x Beta" : "Beta —"}`, eli5: "beta", val: f.beta != null ? f.beta : "" },
+        { k: "Market Cap (Live)", v: mcapTxt || "—", eli5: "market_cap", val: mcapTxt || "" },
+        { k: "Big-Buyer Avg (VWAP)", v: fmtPx(d.latest_vwap, nCur), eli5: "vwap", val: fmtPx(d.latest_vwap, nCur) },
+        { k: "Sale Speed (RSI)", v: d.latest_rsi ?? "—", eli5: "rsi", val: d.latest_rsi ?? "" },
+        { k: "20D Floor / Ceiling", v: `${fmtPx(d.support_20d, nCur)} / ${fmtPx(d.resistance_20d, nCur)}`, eli5: "support", val: fmtPx(d.support_20d, nCur) },
+        { k: "5Y Model CAGR", v: `${cagr5}%/yr${f.dividend_yield_pct ? " • " + f.dividend_yield_pct + "% Div" : ""}`, eli5: "compounding", val: `${cagr5}%/yr` },
+        { k: "Competitive Edge", v: (f.moat_rating || "Market Asset").split(":")[0], eli5: "safety_score", val: "" },
+        { k: `${curPrefix()}${bNow.toLocaleString()} in 5 Yrs (Model)`, v: `${curPrefix()}${Math.round(bNow * Math.pow(1 + cagr5 / 100, 5)).toLocaleString()}`, eli5: "compounding", val: `${cagr5}%/yr` }
       ];
-      document.getElementById("fund-grid").innerHTML = mList.map(m => `<div class="gf-soft p-2.5 text-xs"><span class="text-slate-500 block text-[10.5px]">${esc(m.k)}</span><strong class="num text-slate-900 font-bold mt-0.5 block">${esc(m.v)}</strong></div>`).join("");
+      document.getElementById("fund-grid").innerHTML = mList.map(m => `<div class="gf-soft p-2.5 text-xs"><span class="text-slate-500 block text-[10.5px]"><span data-eli5="${m.eli5}" data-value="${esc(m.val)}">${esc(m.k)}</span></span><strong class="num text-slate-900 font-bold mt-0.5 block">${esc(m.v)}</strong></div>`).join("");
 
       const insBox = document.getElementById("a-insider-summary");
       const insJump = document.getElementById("dd-open-insider-btn");
@@ -4248,10 +4957,10 @@
         const own = d.ownership || {}, insSum = d.insider_summary, isCa = /\.(TO|V|NE|CN)$/.test(d.symbol || "");
         const m12Txt = insSum && insSum.buys_12m != null ? `${insSum.buys_12m} Buys / ${insSum.sells_12m} Sells` : (isCa ? "See SEDI.ca (.TO)" : "—");
         const ownHtml = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3">
-          <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">Insiders Own</span><strong class="num text-sm font-extrabold text-slate-900">${own.insiders_pct_held != null ? own.insiders_pct_held + "%" : "—"}</strong></div>
-          <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">Institutions Own</span><strong class="num text-sm font-extrabold text-[#1967d2]">${own.institutions_pct_held != null ? own.institutions_pct_held + "%" : "—"}${own.institutions_count ? " (" + Number(own.institutions_count).toLocaleString() + ")" : ""}</strong></div>
-          <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">${isCa ? "Disclosed Buys / Sells" : "3M Form 4 Buys / Sells"}</span><strong class="num text-sm font-extrabold text-slate-900">${insSum ? `${insSum.buys_3m} Buys / ${insSum.sells_3m} Sells` : "See SEDI / SEC"}</strong></div>
-          <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block">${isCa ? "Canada SEDI Registry" : "12M Form 4 Buys / Sells"}</span><strong class="num text-sm font-extrabold text-slate-900">${esc(m12Txt)}</strong></div>
+          <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block" data-eli5="insider_buying" data-value="${own.insiders_pct_held != null ? own.insiders_pct_held + '%' : ''}">Insiders Own</span><strong class="num text-sm font-extrabold text-slate-900">${own.insiders_pct_held != null ? own.insiders_pct_held + "%" : "—"}</strong></div>
+          <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block" data-eli5="institutional_ownership" data-value="${own.institutions_pct_held != null ? own.institutions_pct_held + '%' : ''}">Institutions Own</span><strong class="num text-sm font-extrabold text-[#1967d2]">${own.institutions_pct_held != null ? own.institutions_pct_held + "%" : "—"}${own.institutions_count ? " (" + Number(own.institutions_count).toLocaleString() + ")" : ""}</strong></div>
+          <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block" data-eli5="sec_form_4">${isCa ? "Disclosed Buys / Sells" : "3M Form 4 Buys / Sells"}</span><strong class="num text-sm font-extrabold text-slate-900">${insSum ? `${insSum.buys_3m} Buys / ${insSum.sells_3m} Sells` : "See SEDI / SEC"}</strong></div>
+          <div class="gf-soft p-2.5"><span class="text-[10px] text-slate-500 block" data-eli5="sec_form_4">${isCa ? "Canada SEDI Registry" : "12M Form 4 Buys / Sells"}</span><strong class="num text-sm font-extrabold text-slate-900">${esc(m12Txt)}</strong></div>
         </div>`;
         const caBanner = isCa ? `<div class="mb-2.5 px-3 py-2 rounded-lg bg-rose-50/60 border border-rose-200 text-[11px] text-slate-700 flex flex-wrap items-center justify-between gap-2"><span><strong>Canada TSX Disclosure:</strong> Canadian insider &amp; corporate buyback (NCIB) filings are reported on <strong>SEDI</strong> rather than US SEC Form 4.</span><a href="https://www.sedi.ca/" target="_blank" rel="noopener" class="font-extrabold text-rose-800 hover:underline">Open SEDI Portal &#x2197;</a></div>` : "";
         if (insSum?.recent?.length) {
@@ -5184,14 +5893,14 @@
                 <p class="text-xs text-slate-500">Live health check across your ${trades.length} holding(s)</p>
               </div>
               <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 num">Portfolio Beta: ${avgBeta.toFixed(2)}</span>
-                ${avgSafety != null ? `<span class="px-2.5 py-1 rounded-full bl-pill num">Avg Safety: ${avgSafety}/100</span>` : ''}
-                <span class="px-2.5 py-1 rounded-full up-pill num">Est. Divs: ${st.cur === 'CAD' ? 'CA$' : '$'}${annDivTotal.toFixed(0)}/yr</span>
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 num" data-eli5="beta" data-value="${avgBeta.toFixed(2)}">Portfolio Beta: ${avgBeta.toFixed(2)}</span>
+                ${avgSafety != null ? `<span class="px-2.5 py-1 rounded-full bl-pill num" data-eli5="safety_score" data-value="${avgSafety}">Avg Safety: ${avgSafety}/100</span>` : ''}
+                <span class="px-2.5 py-1 rounded-full up-pill num" data-eli5="dividend" data-value="${st.cur === 'CAD' ? 'CA$' : '$'}${annDivTotal.toFixed(0)}/yr">Est. Divs: ${st.cur === 'CAD' ? 'CA$' : '$'}${annDivTotal.toFixed(0)}/yr</span>
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div class="gf-soft p-3.5 space-y-2">
-                <div class="font-bold text-slate-700">Country / Currency Exposure</div>
+                <div class="font-bold text-slate-700" data-eli5="usdcad_fx_impact">Country / Currency Exposure</div>
                 <div class="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-200">
                   <div style="width:${usPct.toFixed(1)}%" class="bg-[#1a73e8]" title="US ${usPct.toFixed(0)}%"></div>
                   <div style="width:${caPct.toFixed(1)}%" class="bg-[#137333]" title="Canada ${caPct.toFixed(0)}%"></div>
@@ -5204,12 +5913,12 @@
                 </div>
               </div>
               <div class="gf-soft p-3.5 space-y-2">
-                <div class="font-bold text-slate-700">Top Sectors &amp; Concentration</div>
-                <div class="flex flex-wrap gap-1.5">${secEntries.map(([s, v]) => `<span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold">${esc(s)} <b class="num">${totVal > 0 ? Math.round((v / totVal) * 100) : 0}%</b></span>`).join("")}</div>
+                <div class="font-bold text-slate-700" data-eli5="sector_concentration" data-value="${topPct.toFixed(0)}%">Top Sectors &amp; Concentration</div>
+                <div class="flex flex-wrap gap-1.5">${secEntries.map(([s, v]) => `<span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold" data-eli5="sector_concentration" data-value="${totVal > 0 ? Math.round((v / totVal) * 100) : 0}%">${esc(s)} <b class="num">${totVal > 0 ? Math.round((v / totVal) * 100) : 0}%</b></span>`).join("")}</div>
                 ${topPct > 40 ? `<p class="text-[11px] text-[#b06000] font-semibold">Concentration Alert: <b>${esc(topHolding.sym)}</b> is ${topPct.toFixed(0)}% of your portfolio — consider balancing over time.</p>` : `<p class="text-[11px] text-[#137333] font-semibold">Healthy sizing: largest position (${esc(topHolding?.sym || '--')}) is ${topPct.toFixed(0)}%.</p>`}
               </div>
             </div>
-            ${usTfsaDiv > 0 ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11.5px] text-amber-900"><b>TFSA vs. RRSP Tip:</b> You have ~${st.cur === 'CAD' ? 'CA$' : '$'}${usTfsaDiv.toFixed(0)}/yr in US dividends inside a TFSA (subject to 15% US withholding tax). Holding US dividend payers in an <b>RRSP</b> saves that 15% tax!</div>` : ''}
+            ${usTfsaDiv > 0 ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11.5px] text-amber-900"><b><span data-eli5="tfsa">TFSA</span> vs. <span data-eli5="rrsp">RRSP</span> Tip:</b> You have ~${st.cur === 'CAD' ? 'CA$' : '$'}${usTfsaDiv.toFixed(0)}/yr in US dividends inside a TFSA (subject to <span data-eli5="us_withholding_tax">15% US withholding tax</span>). Holding US dividend payers in an <b>RRSP</b> saves that 15% tax!</div>` : ''}
           `;
         }
       }
@@ -5237,18 +5946,18 @@
         calBox.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900">Earnings &amp; Dividend Payday Calendar</h3>
+              <h3 class="text-base font-extrabold text-slate-900"><span data-eli5="earnings_date">Earnings</span> &amp; <span data-eli5="ex_dividend_date">Dividend Payday</span> Calendar</h3>
               <p class="text-xs text-slate-500">Upcoming report-card dates &amp; cash dividend payers across your holdings and watchlist</p>
             </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             <div class="gf-soft p-3.5 space-y-2">
-              <div class="font-bold text-slate-700">Upcoming Earnings (Next 90 Days)</div>
-              ${earnRows.length ? earnRows.slice(0, 6).map(r => `<div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"><span class="font-bold text-slate-900">${esc(r.sym)} <span class="text-[10px] font-normal text-slate-400">(${r.src})</span></span><span class="num font-bold ${r.days <= 7 ? 'text-[#c5221f]' : 'text-[#b06000]'}">${esc(r.date)} &bull; ${r.days === 0 ? 'TODAY' : r.days + 'd'}</span></div>`).join("") : `<p class="text-[11px] text-slate-500">No earnings dates loaded yet — add holdings/watchlist tickers or refresh quotes.</p>`}
+              <div class="font-bold text-slate-700" data-eli5="earnings_date">Upcoming Earnings (Next 90 Days)</div>
+              ${earnRows.length ? earnRows.slice(0, 6).map(r => `<div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"><span class="font-bold text-slate-900">${esc(r.sym)} <span class="text-[10px] font-normal text-slate-400">(${r.src})</span></span><span class="num font-bold ${r.days <= 7 ? 'text-[#c5221f]' : 'text-[#b06000]'}" data-eli5="earnings_date" data-value="${esc(r.date)} (${r.days === 0 ? 'TODAY' : 'in ' + r.days + 'd'})">${esc(r.date)} &bull; ${r.days === 0 ? 'TODAY' : r.days + 'd'}</span></div>`).join("") : `<p class="text-[11px] text-slate-500">No earnings dates loaded yet — add holdings/watchlist tickers or refresh quotes.</p>`}
             </div>
             <div class="gf-soft p-3.5 space-y-2">
-              <div class="font-bold text-slate-700">Dividend Payers (${divRows.length})</div>
-              ${divRows.length ? divRows.slice(0, 6).map(r => `<div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"><span class="font-bold text-slate-900">${esc(r.sym)} <span class="text-[10px] font-normal text-slate-400">(${r.src})</span></span><span class="num font-bold text-[#137333]">${r.yld.toFixed(2)}%${r.estAnnual > 0 ? ` &bull; ~${st.cur === 'CAD' ? 'CA$' : '$'}${r.estAnnual.toFixed(0)}/yr` : ''}</span></div>`).join("") : `<p class="text-[11px] text-slate-500">No dividend-paying tickers in your tracked list yet.</p>`}
+              <div class="font-bold text-slate-700" data-eli5="ex_dividend_date">Dividend Payers (${divRows.length})</div>
+              ${divRows.length ? divRows.slice(0, 6).map(r => `<div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"><span class="font-bold text-slate-900">${esc(r.sym)} <span class="text-[10px] font-normal text-slate-400">(${r.src})</span></span><span class="num font-bold text-[#137333]" data-eli5="dividend_yield" data-value="${r.yld.toFixed(2)}">${r.yld.toFixed(2)}%${r.estAnnual > 0 ? ` &bull; ~${st.cur === 'CAD' ? 'CA$' : '$'}${r.estAnnual.toFixed(0)}/yr` : ''}</span></div>`).join("") : `<p class="text-[11px] text-slate-500">No dividend-paying tickers in your tracked list yet.</p>`}
             </div>
           </div>
         `;
@@ -7930,14 +8639,14 @@
         box.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5">Portfolio vs. S&amp;P 500 (SPY) &amp; Correlation Heatmap <button type="button" data-htip="Portfolio vs SPY" class="w-4 h-4 rounded-full bg-slate-200 hover:bg-[#1a73e8] hover:text-white text-[10px] font-extrabold leading-none">?</button></h3>
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5"><span data-eli5="rebased_return">Portfolio vs. S&amp;P 500 (SPY)</span> &amp; <span data-eli5="overlap" data-value="${b.avgCorr}">Correlation Heatmap</span> <button type="button" data-htip="Portfolio vs SPY" class="w-4 h-4 rounded-full bg-slate-200 hover:bg-[#1a73e8] hover:text-white text-[10px] font-extrabold leading-none">?</button></h3>
               <p class="text-xs text-slate-500">3-Month normalized return (${esc(b.dates[0])} to ${esc(b.dates[b.dates.length - 1])}) • ${esc(b.diversificationVerdict)}</p>
             </div>
             <div class="flex flex-wrap gap-1.5 text-[11px] font-bold num">
-              <span class="px-2.5 py-1 rounded-full ${b.portReturn >= 0 ? "up-pill" : "dn-pill"}">Portfolio: ${b.portReturn >= 0 ? "+" : ""}${b.portReturn}%</span>
-              <span class="px-2.5 py-1 rounded-full nt-pill">SPY: ${b.spyReturn >= 0 ? "+" : ""}${b.spyReturn}%</span>
-              <span class="px-2.5 py-1 rounded-full ${b.alphaVsSpy >= 0 ? "bl-pill" : "am-pill"}">Alpha vs SPY: ${b.alphaVsSpy >= 0 ? "+" : ""}${b.alphaVsSpy}%</span>
-              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 flex items-center gap-1">Avg Corr: ${b.avgCorr} <button type="button" data-htip="Correlation" class="w-3.5 h-3.5 rounded-full bg-slate-300 text-[9px] font-extrabold">?</button></span>
+              <span class="px-2.5 py-1 rounded-full ${b.portReturn >= 0 ? "up-pill" : "dn-pill"}" data-eli5="rebased_return" data-value="${b.portReturn >= 0 ? '+' : ''}${b.portReturn}%">Portfolio: ${b.portReturn >= 0 ? "+" : ""}${b.portReturn}%</span>
+              <span class="px-2.5 py-1 rounded-full nt-pill" data-eli5="sp500_es" data-value="${b.spyReturn >= 0 ? '+' : ''}${b.spyReturn}%">SPY: ${b.spyReturn >= 0 ? "+" : ""}${b.spyReturn}%</span>
+              <span class="px-2.5 py-1 rounded-full ${b.alphaVsSpy >= 0 ? "bl-pill" : "am-pill"}" data-eli5="rebased_return" data-value="Alpha ${b.alphaVsSpy >= 0 ? '+' : ''}${b.alphaVsSpy}%">Alpha vs SPY: ${b.alphaVsSpy >= 0 ? "+" : ""}${b.alphaVsSpy}%</span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 flex items-center gap-1" data-eli5="overlap" data-value="${b.avgCorr}">Avg Corr: ${b.avgCorr} <button type="button" data-htip="Correlation" class="w-3.5 h-3.5 rounded-full bg-slate-300 text-[9px] font-extrabold">?</button></span>
             </div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
@@ -7949,13 +8658,13 @@
                 <polyline fill="none" stroke="#137333" stroke-width="2.5" points="${toPts(b.portfolio)}"/>
               </svg>
               <div class="flex flex-wrap gap-4 text-[11px] font-bold text-slate-600">
-                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-[#137333] inline-block rounded"></span>Your Portfolio (${b.portReturn >= 0 ? "+" : ""}${b.portReturn}%)</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dashed border-slate-500 inline-block"></span>S&amp;P 500 SPY (${b.spyReturn >= 0 ? "+" : ""}${b.spyReturn}%)</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dotted border-purple-600 inline-block"></span>Nasdaq QQQ (${b.qqqReturn >= 0 ? "+" : ""}${b.qqqReturn}%)</span>
+                <span class="flex items-center gap-1.5" data-eli5="rebased_return"><span class="w-3 h-1 bg-[#137333] inline-block rounded"></span>Your Portfolio (${b.portReturn >= 0 ? "+" : ""}${b.portReturn}%)</span>
+                <span class="flex items-center gap-1.5" data-eli5="sp500_es"><span class="w-3 h-0.5 border-t-2 border-dashed border-slate-500 inline-block"></span>S&amp;P 500 SPY (${b.spyReturn >= 0 ? "+" : ""}${b.spyReturn}%)</span>
+                <span class="flex items-center gap-1.5" data-eli5="nasdaq_nq"><span class="w-3 h-0.5 border-t-2 border-dotted border-purple-600 inline-block"></span>Nasdaq QQQ (${b.qqqReturn >= 0 ? "+" : ""}${b.qqqReturn}%)</span>
               </div>
             </div>
             <div class="gf-soft p-3 overflow-x-auto">
-              <div class="text-xs font-bold text-slate-700 mb-2">Correlation Matrix (Green = Diversifies Well, Red = Moves Together)</div>
+              <div class="text-xs font-bold text-slate-700 mb-2" data-eli5="overlap" data-value="${b.avgCorr}">Correlation Matrix (Green = Low Overlap, Red = High Overlap)</div>
               ${labels.length >= 2 ? `<table class="w-full text-[11px] num text-center border-collapse">
                 <thead><tr><th class="p-1 text-left text-slate-500"></th>${labels.map(l => `<th class="p-1 font-extrabold text-slate-700">${esc(l)}</th>`).join("")}</tr></thead>
                 <tbody>${rows.map(r => `<tr><td class="p-1 text-left font-extrabold text-slate-700">${esc(r.symbol)}</td>${r.values.map((v, idx) => `<td class="p-1 rounded ${r.symbol === labels[idx] ? "bg-slate-200 text-slate-700 font-bold" : corrCell(v)}">${v.toFixed(2)}</td>`).join("")}</tr>`).join("")}</tbody>

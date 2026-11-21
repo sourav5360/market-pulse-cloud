@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v24-institutional-dual-mode
+        value: v25-universal-eli5-engine
