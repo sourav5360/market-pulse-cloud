@@ -290,41 +290,185 @@ function getUpcomingMacroEvents() {
 
 async function fetchEarningsInfo(symbol: string, bypass = false) {
   if (!symbol || symbol.endsWith("=F") || symbol.endsWith("-USD") || symbol.startsWith("^") || symbol.endsWith("=X")) return null;
-  const ck = `earn:${symbol}`;
-  const hit = getCached(ck, 300_000, bypass);
-  if (hit !== null) return hit;
+  const ck = `earn12h:${symbol}`;
+  return withSWR(ck, 12 * 3600_000, bypass, async () => {
+    const baseSym = symbol.replace(/\.(TO|V|NE|CN)$/, "");
+    try {
+      const res = await fetch(`https://api.nasdaq.com/api/analyst/${encodeURIComponent(baseSym)}/earnings-date`, {
+        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
+        signal: AbortSignal.timeout(3500),
+      });
+      if (!res.ok) return null;
+      const j: any = await res.json();
+      const ann = String(j?.data?.announcement || "").trim();
+      const txt = String(j?.data?.reportText || "").trim();
+      const mDate = ann.match(/:\s*([A-Za-z]{3,9}\s+\d{1,2},\s+\d{4})/);
+      if (!mDate) return null;
+      const parsedMs = Date.parse(mDate[1] + " UTC");
+      if (!Number.isFinite(parsedMs)) return null;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayMs = Date.parse(todayStr + "T00:00:00Z");
+      const daysAway = Math.round((parsedMs - todayMs) / 86_400_000);
+      if (daysAway < -3 || daysAway > 180) return null;
+      const epsM = txt.match(/consensus EPS forecast for the quarter is\s*\$(-?[\d.]+)/i);
+      const timing = /after market close/i.test(txt) ? "After Close" : /before market open/i.test(txt) ? "Before Open" : null;
+      return {
+        date_label: mDate[1],
+        iso_date: new Date(parsedMs).toISOString().slice(0, 10),
+        days_away: daysAway,
+        eps_forecast: epsM ? Number(epsM[1]) : null,
+        timing,
+        is_imminent: daysAway >= 0 && daysAway <= 14,
+      };
+    } catch (_) {
+      return null;
+    }
+  });
+}
 
-  const baseSym = symbol.replace(/\.(TO|V|NE|CN)$/, "");
+function formatShortMonthDay(isoDate: string): string {
   try {
-    const res = await fetch(`https://api.nasdaq.com/api/analyst/${encodeURIComponent(baseSym)}/earnings-date`, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
-      signal: AbortSignal.timeout(3500),
-    });
-    if (!res.ok) return setCached(ck, null);
-    const j: any = await res.json();
-    const ann = String(j?.data?.announcement || "").trim();
-    const txt = String(j?.data?.reportText || "").trim();
-    const mDate = ann.match(/:\s*([A-Za-z]{3,9}\s+\d{1,2},\s+\d{4})/);
-    if (!mDate) return setCached(ck, null);
-    const parsedMs = Date.parse(mDate[1] + " UTC");
-    if (!Number.isFinite(parsedMs)) return setCached(ck, null);
+    const d = new Date(isoDate + "T12:00:00Z");
+    if (!Number.isFinite(d.getTime())) return isoDate;
+    return d.toLocaleDateString("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
+  } catch {
+    return isoDate;
+  }
+}
+
+async function fetchExDividendCountdown(symbol: string, yqExDate?: string | null, bypass = false) {
+  if (!symbol || symbol.endsWith("=F") || symbol.endsWith("-USD") || symbol.startsWith("^") || symbol.endsWith("=X")) return null;
+  const ck = `exdiv12h:${symbol}`;
+  return withSWR(ck, 12 * 3600_000, bypass, async () => {
     const todayStr = new Date().toISOString().slice(0, 10);
     const todayMs = Date.parse(todayStr + "T00:00:00Z");
-    const daysAway = Math.round((parsedMs - todayMs) / 86_400_000);
-    if (daysAway < -3 || daysAway > 180) return setCached(ck, null);
-    const epsM = txt.match(/consensus EPS forecast for the quarter is\s*\$(-?[\d.]+)/i);
-    const timing = /after market close/i.test(txt) ? "After Close" : /before market open/i.test(txt) ? "Before Open" : null;
-    return setCached(ck, {
-      date_label: mDate[1],
-      iso_date: new Date(parsedMs).toISOString().slice(0, 10),
-      days_away: daysAway,
-      eps_forecast: epsM ? Number(epsM[1]) : null,
-      timing,
-      is_imminent: daysAway >= 0 && daysAway <= 10,
-    });
-  } catch (_) {
-    return setCached(ck, null);
-  }
+    const parseCandidate = (rawStr: string | null | undefined) => {
+      if (!rawStr) return null;
+      const s = String(rawStr).trim();
+      if (!s || s === "N/A" || s === "--") return null;
+      const ms = /^\d{4}-\d{2}-\d{2}/.test(s) ? Date.parse(s.slice(0, 10) + "T00:00:00Z") : Date.parse(s + " UTC");
+      if (!Number.isFinite(ms)) return null;
+      const daysAway = Math.round((ms - todayMs) / 86_400_000);
+      if (daysAway < 0 || daysAway > 14) return null;
+      const iso = new Date(ms).toISOString().slice(0, 10);
+      return { iso_date: iso, date_short: formatShortMonthDay(iso), days_away: daysAway };
+    };
+    const fromYq = parseCandidate(yqExDate);
+    if (fromYq) return fromYq;
+    const baseSym = symbol.replace(/\.(TO|V|NE|CN)$/, "");
+    try {
+      const res = await fetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(baseSym)}/dividends?assetclass=stocks`, {
+        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
+        signal: AbortSignal.timeout(3500),
+      });
+      if (!res.ok) return null;
+      const j: any = await res.json();
+      const c1 = parseCandidate(j?.data?.exDividendDate);
+      if (c1) return c1;
+      const rows = j?.data?.dividends?.rows || [];
+      for (const r of rows.slice(0, 3)) {
+        const c2 = parseCandidate(r?.exOrEffDate);
+        if (c2) return c2;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  });
+}
+
+async function fetchFiveYearDrawdown(symbol: string, bypass = false) {
+  const normSym = normSymInput(symbol);
+  const ck = `dd5y:${normSym}`;
+  return withSWR(ck, 24 * 3600_000, bypass, async () => {
+    let rawRes: any = null;
+    try {
+      rawRes = await fetchYahooChartRaw(normSym, "5y", "1wk", false);
+    } catch (_) {
+      try {
+        rawRes = await fetchYahooChartRaw(normSym, "2y", "1d", false);
+      } catch (_) {
+        return { available: false };
+      }
+    }
+    const ts: number[] = rawRes?.timestamp || [];
+    const q = rawRes?.indicators?.quote?.[0] || {};
+    const closes: any[] = q.close || [];
+    const lows: any[] = q.low || closes;
+    const highs: any[] = q.high || closes;
+    const pts: { ts: number; date: string; high: number; low: number; close: number }[] = [];
+    for (let i = 0; i < ts.length; i++) {
+      const c = Number(closes[i]);
+      if (!Number.isFinite(c) || c <= 0) continue;
+      const hi = Number.isFinite(Number(highs[i])) && Number(highs[i]) > 0 ? Number(highs[i]) : c;
+      const lo = Number.isFinite(Number(lows[i])) && Number(lows[i]) > 0 ? Number(lows[i]) : c;
+      const dStr = new Date(ts[i] * 1000).toISOString().slice(0, 10);
+      pts.push({ ts: ts[i] * 1000, date: dStr, high: hi, low: lo, close: c });
+    }
+    if (pts.length < 10) return { available: false };
+    let peakVal = pts[0].high;
+    let peakDate = pts[0].date;
+    let maxDd = 0;
+    let bestPeakDate = pts[0].date;
+    let bestTroughDate = pts[0].date;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].high > peakVal) {
+        peakVal = pts[i].high;
+        peakDate = pts[i].date;
+      }
+      if (peakVal > 0) {
+        const dd = ((pts[i].low - peakVal) / peakVal) * 100;
+        if (dd < maxDd) {
+          maxDd = dd;
+          bestPeakDate = peakDate;
+          bestTroughDate = pts[i].date;
+        }
+      }
+    }
+    if (!Number.isFinite(maxDd) || maxDd >= 0) return { available: false };
+    const clampedDd = Number(Math.max(-99.5, maxDd).toFixed(1));
+    const valueFrom1000 = Math.max(5, Math.round(1000 * (1 + clampedDd / 100)));
+    const yearsCovered = Math.max(0.5, Number(((pts[pts.length - 1].ts - pts[0].ts) / (365.25 * 86_400_000)).toFixed(1)));
+    const fmtMonthYear = (iso: string) => {
+      try {
+        return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+      } catch {
+        return iso;
+      }
+    };
+    return {
+      available: true,
+      max_drawdown_pct: clampedDd,
+      value_from_1000: valueFrom1000,
+      peak_date: bestPeakDate,
+      trough_date: bestTroughDate,
+      date_range_label: `${fmtMonthYear(bestPeakDate)} – ${fmtMonthYear(bestTroughDate)}`,
+      years_covered: Math.min(5, Math.round(yearsCovered)),
+    };
+  });
+}
+
+function normalizeSectorBucket(rawSector: string, symbol: string): string {
+  const sym = String(symbol || "").toUpperCase();
+  const s = String(rawSector || "").toLowerCase();
+  if (sym.endsWith("-USD") || s.includes("crypto") || s.includes("blockchain") || s.includes("digital gold")) return "Crypto";
+  if (["SPY", "VOO", "QQQ", "QQQM", "VTI", "XEQT.TO", "VFV.TO", "VDY.TO", "SCHD", "JEPI", "JEPQ", "SGOV", "BND", "VWO", "XEM.TO"].includes(sym) || s.includes("broad market") || s.includes("index") || s.includes("bond") || s.includes("treasury")) return "Broad ETFs";
+  if (s.includes("tech") || s.includes("chip") || s.includes("semi") || s.includes("software") || s.includes("cloud") || s.includes("internet") || s.includes("ai ") || s.includes("social") || s.includes("phone") || s.includes("store platform")) return "Technology";
+  if (s.includes("bank") || s.includes("financ") || s.includes("insur") || s.includes("conglomerate") || s.includes("payment")) return "Financials";
+  if (s.includes("energy") || s.includes("oil") || s.includes("gas") || s.includes("pipeline")) return "Energy";
+  if (s.includes("health") || s.includes("pharma") || s.includes("bio") || s.includes("med")) return "Healthcare";
+  if (s.includes("utilit") || s.includes("reit") || s.includes("real estate") || s.includes("telecom") || s.includes("wireless")) return "Utilities & Real Estate";
+  if (s.includes("gold") || s.includes("mining") || s.includes("material") || s.includes("metal")) return "Materials";
+  if (s.includes("rail") || s.includes("industr") || s.includes("aero") || s.includes("defense") || s.includes("auto") || s.includes("ev")) return "Industrials";
+  if (s.includes("consumer") || s.includes("retail") || s.includes("snack") || s.includes("warehouse") || s.includes("drink") || s.includes("staple")) return "Consumer";
+  return "Equities";
+}
+
+function inferGeography(symbol: string, nativeCurrency: string): string {
+  const sym = String(symbol || "").toUpperCase();
+  if (sym.endsWith(".TO") || sym.endsWith(".V") || sym.endsWith(".NE") || sym.endsWith(".CN") || nativeCurrency === "CAD") return "Canada";
+  if (sym.endsWith("-USD") || ["VWO", "EEM", "INDA", "EWZ", "MCHI", "BABA", "TSM", "ASML", "NVO", "TM", "MELI", "SE", "NU"].includes(sym)) return "International/Global";
+  return "US";
 }
 
 interface Bar {
@@ -623,9 +767,30 @@ function cleanHtmlEntities(s: string): string {
 }
 
 const SEC_UA = {
-  "User-Agent": "MarketPulseCloud/1.0 research@marketpulse.app",
+  "User-Agent": "MarketPulseCloud/27.0 (research@marketpulse.app)",
   "Accept": "application/json, text/xml, */*",
 };
+let _secNextSlot = 0;
+async function secFetch(url: string, timeoutMs = 7000, maxRetries = 2): Promise<Response> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const now = Date.now();
+    const waitMs = Math.max(0, _secNextSlot - now);
+    _secNextSlot = Math.max(now, _secNextSlot) + 125; // <= 8 req/sec (under SEC 10 req/sec limit)
+    if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+    try {
+      const res = await fetch(url, { headers: SEC_UA, signal: AbortSignal.timeout(timeoutMs) });
+      if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, 350 * Math.pow(2, attempt)));
+        continue;
+      }
+      return res;
+    } catch (e) {
+      if (attempt >= maxRetries) throw e;
+      await new Promise((r) => setTimeout(r, 350 * Math.pow(2, attempt)));
+    }
+  }
+  throw new Error("SEC fetch failed");
+}
 const NAS_UA = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
   "Accept": "application/json",
@@ -693,7 +858,7 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
     const auth = await getYahooCrumb(attempt > 0);
     if (!auth) break;
     try {
-      const mods = "summaryDetail,defaultKeyStatistics,financialData,price,majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,netSharePurchaseActivity,insiderTransactions,assetProfile,recommendationTrend,earningsTrend,earningsHistory,upgradeDowngradeHistory,calendarEvents,secFilings";
+      const mods = "summaryDetail,defaultKeyStatistics,financialData,price,majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,netSharePurchaseActivity,insiderTransactions,assetProfile,recommendationTrend,earningsTrend,earningsHistory,upgradeDowngradeHistory,calendarEvents,secFilings,topHoldings,fundProfile";
       const host = attempt === 0 ? "query1.finance.yahoo.com" : "query2.finance.yahoo.com";
       const u = `https://${host}/v10/finance/quoteSummary/${encodeURIComponent(normSym)}?modules=${mods}&crumb=${encodeURIComponent(auth.crumb)}`;
       const res = await fetch(u, {
@@ -973,6 +1138,23 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
               rev_down_30d: Number(t.epsRevisions?.downLast30days?.raw ?? 0),
             })),
         },
+        is_etf: pr.quoteType === "ETF" || Boolean(d.fundProfile || (d.topHoldings?.holdings?.length)),
+        etf_xray: (pr.quoteType === "ETF" || d.fundProfile || d.topHoldings?.holdings?.length) ? {
+          category: d.fundProfile?.categoryName || null,
+          family: d.fundProfile?.family || null,
+          expense_ratio_pct: rawPct(d.fundProfile?.feesExpensesInvestment?.annualReportExpenseRatio ?? d.fundProfile?.feesExpensesInvestment?.netExpRatio ?? sd.annualReportExpenseRatio),
+          yield_pct: divRaw != null && Number.isFinite(Number(divRaw)) && Number(divRaw) > 0 ? Number((Number(divRaw) * 100).toFixed(2)) : null,
+          net_assets: sd.totalAssets?.raw ?? ks.totalAssets?.raw ?? null,
+          top_holdings: (d.topHoldings?.holdings || []).slice(0, 10).map((h: any) => ({
+            symbol: String(h.symbol || "").trim().toUpperCase(),
+            name: String(h.holdingName || h.symbol || "Holding").trim(),
+            weight_pct: rawPct(h.holdingPercent),
+          })),
+          sector_weights: (d.topHoldings?.sectorWeightings || []).map((sw: any) => {
+            const k = Object.keys(sw || {})[0];
+            return k ? { sector: k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), weight_pct: rawPct(sw[k]) } : null;
+          }).filter((x: any) => x && x.weight_pct != null && x.weight_pct > 0),
+        } : null,
       };
       return setCached(ck, out);
     } catch {
@@ -986,16 +1168,18 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
 async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
   const normSym = normSymInput(symbol);
   if (!normSym || normSym.endsWith("=F") || normSym.startsWith("^") || normSym.endsWith("=X") || normSym.endsWith("-USD")) return null;
-  const ck = `yfts:${normSym}`;
-  const hit = getCached(ck, 21_600_000, bypass);
+  const ck = `yfts_v2:${normSym}`;
+  const hit = getCached(ck, 86_400_000, bypass);
   if (hit !== null) return hit;
   try {
     const now = Math.floor(Date.now() / 1000);
-    const p1 = now - 86400 * 1600;
+    const p1 = now - 86400 * 1650;
     const annualTypes = [
       "annualTotalRevenue", "annualCostOfRevenue", "annualGrossProfit", "annualOperatingIncome", "annualNetIncome",
-      "annualTotalAssets", "annualCashAndCashEquivalents", "annualTotalDebt", "annualStockholdersEquity",
-      "annualOperatingCashFlow", "annualCapitalExpenditure", "annualFreeCashFlow",
+      "annualTotalAssets", "annualCurrentAssets", "annualCurrentLiabilities", "annualTotalLiabilitiesNetMinorityInterest",
+      "annualCashAndCashEquivalents", "annualTotalDebt", "annualLongTermDebt", "annualStockholdersEquity",
+      "annualRetainedEarnings", "annualEBIT", "annualInterestExpense", "annualBasicAverageShares",
+      "annualOperatingCashFlow", "annualCapitalExpenditure", "annualFreeCashFlow", "annualCashDividendsPaid",
     ];
     const quarterlyTypes = [
       "quarterlyTotalRevenue", "quarterlyGrossProfit", "quarterlyOperatingIncome", "quarterlyNetIncome",
@@ -1005,7 +1189,7 @@ async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
     const types = [...annualTypes, ...quarterlyTypes].join(",");
     const res = await fetch(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(normSym)}?type=${types}&period1=${p1}&period2=${now}`, {
       headers: { "User-Agent": YF_UA },
-      signal: AbortSignal.timeout(5500),
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return setCached(ck, null);
     const j: any = await res.json();
@@ -1036,8 +1220,10 @@ async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
 
     const flds = [
       "TotalRevenue", "CostOfRevenue", "GrossProfit", "OperatingIncome", "NetIncome",
-      "TotalAssets", "CashAndCashEquivalents", "TotalDebt", "StockholdersEquity",
-      "OperatingCashFlow", "CapitalExpenditure", "FreeCashFlow",
+      "TotalAssets", "CurrentAssets", "CurrentLiabilities", "TotalLiabilitiesNetMinorityInterest",
+      "CashAndCashEquivalents", "TotalDebt", "LongTermDebt", "StockholdersEquity",
+      "RetainedEarnings", "EBIT", "InterestExpense", "BasicAverageShares",
+      "OperatingCashFlow", "CapitalExpenditure", "FreeCashFlow", "CashDividendsPaid",
     ];
     return setCached(ck, {
       annual: buildTable("annual", flds),
@@ -1046,6 +1232,191 @@ async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
   } catch {
     return setCached(ck, null);
   }
+}
+
+/** Paid-software-grade quantitative scores: 2-Stage DCF Fair Value, Piotroski F-Score (0-9), Altman Z-Score, Dividend Safety (0-100), ROIC, FCF Margin, Interest Coverage, Buyback Trend. Never fabricates numbers. */
+function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yfts: any, nqFin: any, fundamentals: any) {
+  const isNonEq = symbol.endsWith("-USD") || symbol.endsWith("=F") || symbol.startsWith("^") || symbol.endsWith("=X") || Boolean(yq?.is_etf);
+  if (isNonEq || !Number.isFinite(price) || price <= 0) {
+    return { dcf: { available: false }, piotroski: { available: false }, altman: { available: false }, dividend_safety: { available: false }, extra: {} };
+  }
+  const fh = yq?.financial_health || {};
+  const sd = yq?.short_and_div || {};
+  const ann0 = yfts?.annual?.[0] || null;
+  const ann1 = yfts?.annual?.[1] || null;
+
+  const fcf = fh.free_cash_flow ?? ann0?.FreeCashFlow ?? nqFin?.free_cash_flow ?? null;
+  const rev = fh.total_revenue ?? ann0?.TotalRevenue ?? nqFin?.annual_revenue ?? null;
+  const shares = sd.shares_outstanding ?? ann0?.BasicAverageShares ?? (fundamentals?.market_cap && price > 0 ? fundamentals.market_cap / price : null);
+  const totalCash = fh.total_cash ?? ann0?.CashAndCashEquivalents ?? nqFin?.cash_and_st_inv ?? 0;
+  const totalDebt = fh.total_debt ?? ann0?.TotalDebt ?? nqFin?.total_debt ?? 0;
+  const beta = Number.isFinite(Number(fundamentals?.beta)) ? Number(fundamentals.beta) : 1.0;
+
+  // 1. 2-Stage Discounted Cash Flow (DCF) Fair Value
+  let dcf: any = { available: false };
+  if (Number.isFinite(fcf) && fcf > 0 && Number.isFinite(shares) && shares > 0) {
+    const rawG = Number.isFinite(Number(fundamentals?.revenue_growth_pct)) ? Number(fundamentals.revenue_growth_pct) : 7.0;
+    const g5 = Math.max(3, Math.min(15, rawG * 0.85)) / 100; // conservative 5y FCF growth
+    const wacc = Math.max(8.5, Math.min(11.5, 4.2 + Math.max(0.6, Math.min(1.6, beta)) * 5.0)) / 100;
+    const gTerm = 0.025;
+    let pvFcf = 0;
+    let cf = fcf;
+    for (let yr = 1; yr <= 5; yr++) {
+      cf *= (1 + g5);
+      pvFcf += cf / Math.pow(1 + wacc, yr);
+    }
+    const termVal = (cf * (1 + gTerm)) / Math.max(0.03, wacc - gTerm);
+    const pvTerm = termVal / Math.pow(1 + wacc, 5);
+    const equityVal = pvFcf + pvTerm + (Number(totalCash) || 0) - (Number(totalDebt) || 0);
+    const fairVal = equityVal / shares;
+    if (Number.isFinite(fairVal) && fairVal > 0 && fairVal < price * 12) {
+      const mos = Number((((fairVal - price) / fairVal) * 100).toFixed(1));
+      const upside = Number((((fairVal - price) / price) * 100).toFixed(1));
+      const verdict = mos >= 15 ? "Undervalued" : mos <= -15 ? "Overvalued" : "Fair Value";
+      dcf = {
+        available: true,
+        fair_value: Number(fairVal.toFixed(2)),
+        current_price: Number(price.toFixed(2)),
+        margin_of_safety_pct: mos,
+        upside_pct: upside,
+        verdict,
+        assumptions: {
+          growth_5y_pct: Number((g5 * 100).toFixed(1)),
+          discount_rate_pct: Number((wacc * 100).toFixed(1)),
+          terminal_growth_pct: 2.5,
+        },
+      };
+    }
+  }
+
+  // 2. Piotroski F-Score (0 to 9) from annual statements
+  let piotroski: any = { available: false };
+  if (ann0 && ann1 && ann0.TotalAssets > 0 && ann1.TotalAssets > 0) {
+    let pts = 0, tested = 0;
+    const details: { label: string; pass: boolean }[] = [];
+    const roa0 = ann0.NetIncome != null ? ann0.NetIncome / ann0.TotalAssets : null;
+    const roa1 = ann1.NetIncome != null ? ann1.NetIncome / ann1.TotalAssets : null;
+    if (roa0 != null) { tested++; const p = roa0 > 0; if (p) pts++; details.push({ label: "Positive Net Income (ROA > 0)", pass: p }); }
+    if (ann0.OperatingCashFlow != null) { tested++; const p = ann0.OperatingCashFlow > 0; if (p) pts++; details.push({ label: "Positive Operating Cash Flow", pass: p }); }
+    if (roa0 != null && roa1 != null) { tested++; const p = roa0 > roa1; if (p) pts++; details.push({ label: "Improving ROA YoY", pass: p }); }
+    if (ann0.OperatingCashFlow != null && ann0.NetIncome != null) { tested++; const p = ann0.OperatingCashFlow > ann0.NetIncome; if (p) pts++; details.push({ label: "Cash Flow Exceeds Net Income", pass: p }); }
+    const ltd0 = ann0.LongTermDebt ?? ann0.TotalDebt;
+    const ltd1 = ann1.LongTermDebt ?? ann1.TotalDebt;
+    if (ltd0 != null && ltd1 != null) { tested++; const p = (ltd0 / ann0.TotalAssets) <= (ltd1 / ann1.TotalAssets); if (p) pts++; details.push({ label: "Lower Leverage Ratio YoY", pass: p }); }
+    if (ann0.CurrentAssets != null && ann0.CurrentLiabilities > 0 && ann1.CurrentAssets != null && ann1.CurrentLiabilities > 0) {
+      tested++; const p = (ann0.CurrentAssets / ann0.CurrentLiabilities) >= (ann1.CurrentAssets / ann1.CurrentLiabilities);
+      if (p) pts++; details.push({ label: "Higher Current Ratio YoY", pass: p });
+    }
+    if (ann0.BasicAverageShares > 0 && ann1.BasicAverageShares > 0) {
+      tested++; const p = ann0.BasicAverageShares <= ann1.BasicAverageShares * 1.005;
+      if (p) pts++; details.push({ label: "No Share Dilution", pass: p });
+    }
+    if (ann0.GrossProfit != null && ann0.TotalRevenue > 0 && ann1.GrossProfit != null && ann1.TotalRevenue > 0) {
+      tested++; const p = (ann0.GrossProfit / ann0.TotalRevenue) >= (ann1.GrossProfit / ann1.TotalRevenue);
+      if (p) pts++; details.push({ label: "Higher Gross Margin YoY", pass: p });
+    }
+    if (ann0.TotalRevenue != null && ann1.TotalRevenue != null) {
+      tested++; const p = (ann0.TotalRevenue / ann0.TotalAssets) >= (ann1.TotalRevenue / ann1.TotalAssets);
+      if (p) pts++; details.push({ label: "Higher Asset Turnover YoY", pass: p });
+    }
+    if (tested >= 5) {
+      const scaled = tested === 9 ? pts : Math.round((pts / tested) * 9);
+      piotroski = {
+        available: true,
+        score: scaled,
+        raw_score: pts,
+        tested,
+        label: scaled >= 7 ? "Strong Financial Health" : scaled >= 4 ? "Moderate Health" : "Weak Financial Health",
+        details,
+      };
+    }
+  }
+
+  // 3. Altman Z-Score (skip Financials/Banks where Z-Score is not applicable)
+  let altman: any = { available: false };
+  const isFinancial = /financial|bank|insurance/i.test(String(fundamentals?.sector || ""));
+  if (!isFinancial && ann0 && ann0.TotalAssets > 0) {
+    const ta = ann0.TotalAssets;
+    const wc = (ann0.CurrentAssets != null && ann0.CurrentLiabilities != null) ? (ann0.CurrentAssets - ann0.CurrentLiabilities) : null;
+    const re = ann0.RetainedEarnings ?? null;
+    const ebit = ann0.EBIT ?? ann0.OperatingIncome ?? null;
+    const tl = ann0.TotalLiabilitiesNetMinorityInterest ?? (ann0.TotalAssets && ann0.StockholdersEquity != null ? ann0.TotalAssets - ann0.StockholdersEquity : null);
+    const mcap = fundamentals?.market_cap ?? (shares && price ? shares * price : null);
+    const sales = ann0.TotalRevenue ?? rev ?? null;
+    if (wc != null && re != null && ebit != null && tl != null && tl > 0 && mcap != null && sales != null) {
+      const z = 1.2 * (wc / ta) + 1.4 * (re / ta) + 3.3 * (ebit / ta) + 0.6 * (mcap / tl) + 1.0 * (sales / ta);
+      if (Number.isFinite(z)) {
+        const zVal = Number(z.toFixed(2));
+        altman = {
+          available: true,
+          score: zVal,
+          zone: zVal >= 2.99 ? "Safe" : zVal >= 1.81 ? "Caution" : "Distress",
+        };
+      }
+    }
+  }
+
+  // 4. Dividend Safety Score (0 to 100)
+  let dividend_safety: any = { available: false };
+  const dy = Number(fundamentals?.dividend_yield_pct || 0);
+  if (dy > 0) {
+    let dScore = 65;
+    const earnPayout = sd.payout_ratio_pct != null ? Number(sd.payout_ratio_pct) : null;
+    const divPaid = ann0?.CashDividendsPaid != null ? Math.abs(Number(ann0.CashDividendsPaid)) : (fundamentals?.dividend_annual && shares ? fundamentals.dividend_annual * shares : null);
+    const fcfPayout = (divPaid != null && divPaid > 0 && fcf != null && fcf > 0) ? Number(((divPaid / fcf) * 100).toFixed(1)) : null;
+    if (fcfPayout != null) {
+      if (fcfPayout <= 50) dScore += 18;
+      else if (fcfPayout <= 75) dScore += 8;
+      else if (fcfPayout > 100) dScore -= 25;
+      else dScore -= 8;
+    }
+    if (earnPayout != null) {
+      if (earnPayout <= 55) dScore += 10;
+      else if (earnPayout <= 80) dScore += 2;
+      else if (earnPayout > 100) dScore -= 18;
+      else dScore -= 6;
+    }
+    const dte = fundamentals?.debt_to_equity;
+    if (dte != null) {
+      if (dte < 60) dScore += 7;
+      else if (dte > 180) dScore -= 12;
+    }
+    if ((fundamentals?.dividend_streak || 0) >= 10) dScore += 10;
+    else if ((fundamentals?.dividend_streak || 0) >= 5) dScore += 5;
+    dScore = Math.max(15, Math.min(99, Math.round(dScore)));
+    dividend_safety = {
+      available: true,
+      score: dScore,
+      label: dScore >= 80 ? "Very Safe" : dScore >= 60 ? "Safe" : dScore >= 40 ? "Borderline" : "At Risk",
+      fcf_payout_pct: fcfPayout,
+      earnings_payout_pct: earnPayout,
+    };
+  }
+
+  // 5. Extra institutional ratios
+  const fcfMarginPct = (fcf != null && rev != null && rev > 0) ? Number(((fcf / rev) * 100).toFixed(2)) : null;
+  const ebit0 = ann0?.EBIT ?? ann0?.OperatingIncome ?? null;
+  const intExp0 = ann0?.InterestExpense != null ? Math.abs(Number(ann0.InterestExpense)) : null;
+  const interestCoverage = (ebit0 != null && intExp0 != null && intExp0 > 0) ? Number((ebit0 / intExp0).toFixed(2)) : null;
+  const eq0 = ann0?.StockholdersEquity ?? null;
+  const investedCap = (eq0 != null && totalDebt != null) ? (eq0 + totalDebt - (Number(totalCash) || 0)) : null;
+  const roicPct = (ebit0 != null && investedCap != null && investedCap > 0) ? Number((((ebit0 * 0.79) / investedCap) * 100).toFixed(2)) : null;
+  const buybackTrendPct = (ann0?.BasicAverageShares > 0 && ann1?.BasicAverageShares > 0)
+    ? Number((((ann0.BasicAverageShares - ann1.BasicAverageShares) / ann1.BasicAverageShares) * 100).toFixed(2))
+    : null;
+
+  return {
+    dcf,
+    piotroski,
+    altman,
+    dividend_safety,
+    extra: {
+      fcf_margin_pct: fcfMarginPct,
+      roic_pct: roicPct,
+      interest_coverage: interestCoverage,
+      buyback_trend_pct: buybackTrendPct,
+    },
+  };
 }
 
 /** Fetch live Nasdaq analyst consensus target & ratings for US-listed tickers. */
@@ -1228,7 +1599,7 @@ async function fetchSecTickersMap(bypass = false): Promise<Map<string, { cik: st
   if (hit) return hit;
   const map = new Map<string, { cik: string; title: string }>();
   try {
-    const res = await fetch("https://www.sec.gov/files/company_tickers.json", { headers: SEC_UA, signal: AbortSignal.timeout(8000) });
+    const res = await secFetch("https://www.sec.gov/files/company_tickers.json", 8000);
     if (!res.ok) return map;
     const j: any = await res.json();
     for (const v of Object.values(j) as any[]) {
@@ -1328,7 +1699,7 @@ async function fetchSecInsidersForSymbol(symbol: string, maxFilings = 12, bypass
     const info = tMap.get(normSym) || tMap.get(normSym.replace("-", "."));
     if (!info) return setCached(ck, null);
 
-    const subRes = await fetch(`https://data.sec.gov/submissions/CIK${info.cik}.json`, { headers: SEC_UA, signal: AbortSignal.timeout(7000) });
+    const subRes = await secFetch(`https://data.sec.gov/submissions/CIK${info.cik}.json`, 7000);
     if (!subRes.ok) return setCached(ck, null);
     const sub: any = await subRes.json();
     const rec = sub?.filings?.recent;
@@ -1352,7 +1723,7 @@ async function fetchSecInsidersForSymbol(symbol: string, maxFilings = 12, bypass
           const htmlUrl = pDoc.includes("/")
             ? `https://www.sec.gov/Archives/edgar/data/${cikNum}/${acc}/${pDoc}`
             : `https://www.sec.gov/Archives/edgar/data/${cikNum}/${acc}/${accRaw}-index.htm`;
-          const xr = await fetch(xmlUrl, { headers: SEC_UA, signal: AbortSignal.timeout(5500) });
+          const xr = await secFetch(xmlUrl, 5500);
           if (!xr.ok) return [];
           return parseForm4Xml(await xr.text(), String(rec.filingDate[idx] || ""), xmlUrl, htmlUrl);
         } catch {
@@ -1704,7 +2075,7 @@ async function fetchCboeOptions(optSym: string) {
         const bid = Number(o.bid || 0), ask = Number(o.ask || 0);
         const liveMid = bid > 0 && ask > 0 ? (bid + ask) / 2 : 0;
         if (root === sym) stdCount++;
-        parsed.push({ root, exp, cp, strike, oi, vol, iv, liveMid });
+        parsed.push({ root, exp, cp, strike, oi, vol, iv, bid, ask, liveMid });
       }
       const filtered = stdCount > 10 ? parsed.filter((x) => x.root === sym) : parsed;
       if (!filtered.length) continue;
@@ -1792,6 +2163,42 @@ async function fetchCboeOptions(optSym: string) {
       const topPuts = Array.from(putStrikes.entries()).map(([strike, v]) => ({ strike, ...v })).sort((a, b) => b.oi - a.oi).slice(0, 3);
       unusualList.sort((a, b) => b.vol - a.vol);
 
+      // Compute Max Pain strike for nearest expiry (frontKey)
+      let maxPainStrike: number | null = null;
+      const frontContracts = filtered.filter((x) => x.exp === frontKey && x.oi > 0);
+      if (frontContracts.length >= 4) {
+        const strikeSet = Array.from(new Set(frontContracts.map((x) => x.strike))).sort((a, b) => a - b);
+        let bestPain = Infinity;
+        for (const k of strikeSet) {
+          let pain = 0;
+          for (const c of frontContracts) {
+            if (c.cp === "C" && k > c.strike) pain += (k - c.strike) * c.oi;
+            else if (c.cp === "P" && k < c.strike) pain += (c.strike - k) * c.oi;
+          }
+          if (pain < bestPain) {
+            bestPain = pain;
+            maxPainStrike = k;
+          }
+        }
+      }
+
+      // Clean filterable Call/Put chain (nearest 2 expiries, within +-20% of spot)
+      const nearExpSet = new Set(expKeys.slice(0, 2));
+      const chain = filtered
+        .filter((x) => nearExpSet.has(x.exp) && (spot <= 0 || Math.abs(x.strike - spot) / spot <= 0.2))
+        .map((x) => ({
+          cp: x.cp === "C" ? "CALL" : "PUT",
+          exp: `20${x.exp.slice(0, 2)}-${x.exp.slice(2, 4)}-${x.exp.slice(4, 6)}`,
+          strike: x.strike,
+          bid: Number((x.bid || 0).toFixed(2)),
+          ask: Number((x.ask || 0).toFixed(2)),
+          vol: Math.round(x.vol),
+          oi: Math.round(x.oi),
+          iv_pct: x.iv > 0 && x.iv < 5 ? Number((x.iv * 100).toFixed(1)) : null,
+        }))
+        .sort((a, b) => a.exp.localeCompare(b.exp) || a.strike - b.strike)
+        .slice(0, 80);
+
       return {
         source: "CBOE Live Options Chain",
         feed_time: json?.timestamp || new Date().toISOString(),
@@ -1807,11 +2214,13 @@ async function fetchCboeOptions(optSym: string) {
         nearest_call_vol: Math.round(front.cVol),
         nearest_put_vol: Math.round(front.pVol),
         avg_atm_iv_pct: avgIv,
+        max_pain_strike: maxPainStrike,
         expected_move: weeklyExp ? { date: weeklyExp.date, dte: weeklyExp.dte, move_usd: weeklyExp.exp_move_usd, move_pct: weeklyExp.exp_move_pct } : null,
         expiries,
         unusual_flow: unusualList.slice(0, 6),
         top_call_strikes: topCalls,
         top_put_strikes: topPuts,
+        chain,
       };
     } catch (_) {}
   }
@@ -2188,12 +2597,13 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   symbol = normSymInput(symbol);
   const isCryptoSym = symbol.endsWith("-USD");
   const ttl = isCryptoSym ? 15_000 : 40_000;
-  const ck = `analyze_v7:${symbol}:${period}:${withOptions ? "o" : "s"}:${withInsider ? "i" : "n"}`;
+  const ck = `analyze_v9:${symbol}:${period}:${withOptions ? "o" : "s"}:${withInsider ? "i" : "n"}`;
   return withSWR(ck, ttl, bypass, async () => {
-    const pMap: Record<string, number> = { "1mo": 22, "3mo": 66, "6mo": 126, ytd: 180, "1y": 252, "2y": 504 };
-    const [raw, spyRaw, tick, newsSummary, macroRegime, optionsSummary, earningsInfo, yq, yfts, nqTgt, secIns, nqIns] = await Promise.all([
-      fetchYahooHistory(symbol, period === "2y" ? "5y" : "2y", bypass),
-      symbol === "SPY" ? Promise.resolve(null) : fetchYahooHistory("SPY", period === "2y" ? "5y" : "2y", false).catch(() => null),
+    const pMap: Record<string, number> = { "1d": 2, "5d": 5, "1mo": 22, "3mo": 66, "6mo": 126, ytd: 180, "1y": 252, "2y": 504, "5y": 1260, max: 3000 };
+    const histRange = period === "max" ? "10y" : (period === "5y" || period === "2y" ? "5y" : "2y");
+    const [raw, spyRaw, tick, newsSummary, macroRegime, optionsSummary, earningsInfo, yq, yfts, nqTgt, secIns, nqIns, drawdown5y] = await Promise.all([
+      fetchYahooHistory(symbol, histRange, bypass),
+      symbol === "SPY" ? Promise.resolve(null) : fetchYahooHistory("SPY", histRange, false).catch(() => null),
       fetchRealtimeTick(symbol, bypass).catch(() => null),
       handleNews(symbol, bypass).catch(() => null),
       fetchMacroRegime(bypass),
@@ -2204,7 +2614,9 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       fetchNasdaqTargetConsensus(symbol, bypass).catch(() => null),
       withInsider ? fetchSecInsidersForSymbol(symbol, 10, bypass).catch(() => null) : Promise.resolve(null),
       withInsider ? fetchNasdaqInsiderSummary(symbol, bypass).catch(() => null) : Promise.resolve(null),
+      fetchFiveYearDrawdown(symbol, bypass).catch(() => ({ available: false })),
     ]);
+    const exDivInfo = await fetchExDividendCountdown(symbol, yq?.short_and_div?.ex_dividend_date, bypass).catch(() => null);
   const needNqFin = !yq || yq.market_cap == null || yq.trailing_pe == null || yq.revenue_growth_pct == null || yq.profit_margin_pct == null;
   const nqFin = needNqFin ? await fetchNasdaqFundamentals(symbol, bypass).catch(() => null) : null;
 
@@ -2426,10 +2838,16 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       verdict: optionsSummary.verdict, tone: optionsSummary.tone,
       oi_winner: optionsSummary.oi_winner, vol_winner: optionsSummary.vol_winner,
       call_vol_pct: optionsSummary.call_vol_pct, put_vol_pct: optionsSummary.put_vol_pct,
-      put_call_vol_ratio: optionsSummary.put_call_vol_ratio, avg_atm_iv_pct: optionsSummary.avg_atm_iv_pct,
+      call_oi_pct: optionsSummary.call_oi_pct, put_oi_pct: optionsSummary.put_oi_pct,
+      put_call_vol_ratio: optionsSummary.put_call_vol_ratio,
+      put_call_oi_ratio: optionsSummary.put_call_oi_ratio,
+      avg_atm_iv_pct: optionsSummary.avg_atm_iv_pct,
+      max_pain_strike: optionsSummary.max_pain_strike ?? null,
+      nearest_expiry: optionsSummary.nearest_expiry ?? null,
       expected_move: optionsSummary.expected_move || null,
       top_call_strikes: optionsSummary.top_call_strikes || [],
       top_put_strikes: optionsSummary.top_put_strikes || [],
+      chain: optionsSummary.chain || [],
     } : null,
     ownership: yq ? {
       insiders_pct_held: yq.insiders_pct_held,
@@ -2441,14 +2859,30 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       fund_holders: yq.fund_holders || [],
       individual_holders: yq.individual_holders || [],
     } : null,
-    insider_summary: secIns || nqIns || yq?.insider_transactions?.length ? {
-      sec_url: secIns?.sec_submissions_url || null,
-      buys_3m: nqIns?.buys_3m ?? (secIns ? secIns.transactions.filter((x: any) => x.code === "P").length : (yq?.net_insider_6m?.buy_count ?? 0)),
-      sells_3m: nqIns?.sells_3m ?? (secIns ? secIns.transactions.filter((x: any) => x.code === "S").length : (yq?.net_insider_6m?.sell_count ?? 0)),
-      buys_12m: nqIns?.buys_12m ?? yq?.net_insider_6m?.buy_count ?? null,
-      sells_12m: nqIns?.sells_12m ?? yq?.net_insider_6m?.sell_count ?? null,
-      recent: (secIns?.transactions || yq?.insider_transactions || []).slice(0, 6),
-    } : null,
+    insider_summary: (() => {
+      const txList = (secIns?.transactions || yq?.insider_transactions || []).slice(0, 25);
+      if (!secIns && !nqIns && !txList.length) return null;
+      const cut30 = Date.now() - 30 * 86_400_000;
+      const buyNames30 = new Set<string>();
+      for (const t of txList) {
+        if (t.code === "P" && t.tx_date && Date.parse(t.tx_date) >= cut30) {
+          buyNames30.add(String(t.insider || "").toUpperCase());
+        }
+      }
+      return {
+        sec_url: secIns?.sec_submissions_url || null,
+        buys_3m: nqIns?.buys_3m ?? (secIns ? secIns.transactions.filter((x: any) => x.code === "P").length : (yq?.net_insider_6m?.buy_count ?? 0)),
+        sells_3m: nqIns?.sells_3m ?? (secIns ? secIns.transactions.filter((x: any) => x.code === "S").length : (yq?.net_insider_6m?.sell_count ?? 0)),
+        buys_12m: nqIns?.buys_12m ?? yq?.net_insider_6m?.buy_count ?? null,
+        sells_12m: nqIns?.sells_12m ?? yq?.net_insider_6m?.sell_count ?? null,
+        cluster_buy: buyNames30.size >= 2,
+        cluster_buy_count: buyNames30.size,
+        recent: txList,
+      };
+    })(),
+    paid_analytics: computePaidSoftwareAnalytics(symbol, price, yq, yfts, nqFin, fundamentals),
+    is_etf: Boolean(yq?.is_etf),
+    etf_xray: yq?.etf_xray || null,
     verified_sources,
     yahoo_plus: (yq || yfts || nqFin || nqTgt) ? {
       profile: yq?.profile || (fundamentals?.sector ? {
@@ -2528,6 +2962,13 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       })(),
     } : null,
     earnings_info: earningsInfo || null,
+    ex_div_info: exDivInfo || null,
+    drawdown_5y: drawdown5y || { available: false },
+    return_1y_pct: s1y[0]?.close > 0 ? Number((((price - s1y[0].close) / s1y[0].close) * 100).toFixed(2)) : period_return_pct,
+    top_headline: newsSummary?.top_headline || newsSummary?.articles?.[0] || null,
+    sector_bucket: normalizeSectorBucket(fundamentals.sector, symbol),
+    geography: inferGeography(symbol, nativeCurrency),
+    exchange_name: yq?.quote_summary?.exchange || (nativeCurrency === "CAD" ? "TSX" : isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : "US"),
     macro_regime: { riskTone: macroRegime.riskTone, esChg: macroRegime.esChg, vix: macroRegime.vix },
     trade_plan, fundamentals,
     checklist: { score, passed, total, verdict, items: checks }, history: records,
@@ -2616,6 +3057,11 @@ async function scanSymbols(syms: string[], bypass = false) {
         live_options_tag: optSum ? `${optSum.vol_winner === "CALLS" ? "More Calls" : "More Puts"} (${optSum.call_vol_pct}%)` : null,
         live_options_summary: optSum || null,
         earnings_info: d.earnings_info || null,
+        ex_div_info: d.ex_div_info || null,
+        drawdown_5y: d.drawdown_5y || null,
+        sector_bucket: d.sector_bucket || normalizeSectorBucket(f.sector || d.fundamentals.sector, sym),
+        geography: d.geography || inferGeography(sym, d.native_currency),
+        exchange_name: d.exchange_name || (d.native_currency === "CAD" ? "TSX" : "US"),
         top_headline: topNews || null,
         buy_low: tp.buy_low, buy_high: tp.buy_high, buy_zone: tp.buy_zone,
         support_20d: d.support_20d,
@@ -2742,9 +3188,14 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
           target: d.trade_plan?.take_profit_1,
           stop_loss: d.trade_plan?.stop_loss,
           sector: d.fundamentals?.sector || f.sector || "Global Markets",
+          sector_bucket: d.sector_bucket || normalizeSectorBucket(d.fundamentals?.sector || f.sector || "", sym),
+          geography: d.geography || inferGeography(sym, d.native_currency),
+          beta: d.fundamentals?.beta ?? f.beta ?? 1.0,
           div_yield: d.fundamentals?.dividend_yield_pct ?? f.dividend_yield_pct ?? 0,
           action: d.trade_plan?.action,
           earnings_info: d.earnings_info || null,
+          ex_div_info: d.ex_div_info || null,
+          exchange_name: d.exchange_name || (d.native_currency === "CAD" ? "TSX" : "US"),
           options: opt || null,
           live_news_mood: nSum?.overall_mood || null,
           has_catalyst: hasCatalyst,
@@ -4992,4 +5443,141 @@ async function handleHolders(symbolParam = "NVDA", bypass = false) {
   };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders };
+/** Automated same-sector peer comparison (cached 6h via SWR). */
+const PEER_MAP: Record<string, string[]> = {
+  NVDA: ["AMD", "AVGO", "TSM", "QCOM"],
+  AMD: ["NVDA", "INTC", "AVGO", "QCOM"],
+  AAPL: ["MSFT", "GOOGL", "AMZN", "META"],
+  MSFT: ["AAPL", "GOOGL", "AMZN", "ORCL"],
+  GOOGL: ["MSFT", "META", "AMZN", "AAPL"],
+  AMZN: ["MSFT", "WMT", "GOOGL", "SHOP"],
+  META: ["GOOGL", "NFLX", "SNAP", "MSFT"],
+  TSLA: ["GM", "F", "TM", "RIVN"],
+  "SHOP.TO": ["CSU.TO", "OTEX.TO", "AMZN", "CRM"],
+  "TD.TO": ["RY.TO", "BNS.TO", "BMO.TO", "CM.TO"],
+  "RY.TO": ["TD.TO", "BMO.TO", "BNS.TO", "CM.TO"],
+  "ENB.TO": ["TRP.TO", "PPL.TO", "CNQ.TO", "SU.TO"],
+  "CNQ.TO": ["SU.TO", "CVE.TO", "ENB.TO", "XOM"],
+  "BCE.TO": ["T.TO", "RCI-B.TO", "VZ", "T"],
+  SPY: ["VOO", "QQQ", "VTI", "XEQT.TO"],
+  QQQ: ["SPY", "VGT", "XLK", "VOO"],
+  "XEQT.TO": ["VEQT.TO", "VFV.TO", "XIU.TO", "SPY"],
+  "VFV.TO": ["XEQT.TO", "VOO", "SPY", "XIU.TO"],
+  "BTC-USD": ["ETH-USD", "SOL-USD", "COIN", "IBIT"],
+  "ETH-USD": ["BTC-USD", "SOL-USD", "LINK-USD", "AVAX-USD"],
+};
+const SECTOR_PEER_FALLBACK: Record<string, string[]> = {
+  Technology: ["AAPL", "MSFT", "NVDA", "GOOGL"],
+  Financials: ["JPM", "RY.TO", "TD.TO", "BRK-B"],
+  Energy: ["XOM", "CVX", "CNQ.TO", "ENB.TO"],
+  Healthcare: ["LLY", "UNH", "JNJ", "ABBV"],
+  Consumer: ["AMZN", "WMT", "COST", "KO"],
+  Industrials: ["CAT", "HON", "GE", "CNR.TO"],
+  Communication: ["GOOGL", "META", "NFLX", "DIS"],
+  Utilities: ["NEE", "DUK", "FTS.TO", "EMA.TO"],
+  "Real Estate": ["O", "AMT", "PLD", "REI-UN.TO"],
+  Crypto: ["BTC-USD", "ETH-USD", "SOL-USD", "LINK-USD"],
+};
+
+async function handlePeers(symbolParam = "NVDA", bypass = false) {
+  const sym = normSymInput(symbolParam || "NVDA") || "NVDA";
+  const ck = `peers_v1:${sym}`;
+  return withSWR(ck, 21_600_000, bypass, async () => {
+    const baseYq = await fetchYahooQuoteSummary(sym, false).catch(() => null);
+    const secBucket = normalizeSectorBucket(baseYq?.sector || FUNDAMENTALS_DB[sym]?.sector || "", sym);
+    const rawPeers = PEER_MAP[sym] || SECTOR_PEER_FALLBACK[secBucket] || ["AAPL", "MSFT", "NVDA", "SPY"];
+    const peerSyms = [sym, ...rawPeers.filter((s) => s !== sym)].slice(0, 5);
+    const rows = await Promise.all(peerSyms.map(async (s) => {
+      const [tk, yq] = await Promise.all([
+        fetchRealtimeTick(s, false).catch(() => null),
+        fetchYahooQuoteSummary(s, false).catch(() => null),
+      ]);
+      const dbF = FUNDAMENTALS_DB[s] || {};
+      const px = tk?.livePrice ?? null;
+      const pe = yq?.trailing_pe ?? yq?.forward_pe ?? null;
+      const revG = yq?.revenue_growth_pct ?? null;
+      const pm = yq?.profit_margin_pct ?? null;
+      const dy = yq?.dividend_yield_pct ?? dbF.dividend_yield_pct ?? null;
+      const dte = yq?.debt_to_equity ?? null;
+      let sc = 65;
+      if (pm != null && pm >= 15) sc += 12;
+      if (revG != null && revG >= 8) sc += 10;
+      if (dte != null && dte < 80) sc += 8;
+      if (pe != null && pe > 0 && pe <= 30) sc += 5;
+      return {
+        symbol: s,
+        name: DISPLAY_NAMES[s] || tk?.longName || s,
+        is_target: s === sym,
+        price: px != null ? Number(px.toFixed(px < 2 ? 4 : 2)) : null,
+        change_pct: tk?.changePct != null ? Number(tk.changePct.toFixed(2)) : null,
+        currency: tk?.currency || (/\.(TO|V|NE|CN)$/.test(s) ? "CAD" : "USD"),
+        pe: pe,
+        revenue_growth_pct: revG,
+        profit_margin_pct: pm,
+        dividend_yield_pct: dy,
+        safety_score: Math.min(96, Math.max(40, sc)),
+      };
+    }));
+    return { symbol: sym, sector: secBucket, peers: rows, as_of: new Date().toISOString() };
+  });
+}
+
+/** Historical OHLCV, Dividends & Stock Splits table endpoint (cached 15m via SWR). */
+async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = false) {
+  const sym = normSymInput(symbolParam || "NVDA") || "NVDA";
+  const rangeMap: Record<string, string> = { "1mo": "1mo", "3mo": "3mo", "6mo": "6mo", ytd: "ytd", "1y": "1y", "2y": "2y", "5y": "5y", max: "10y" };
+  const range = rangeMap[periodParam] || "1y";
+  const interval = (range === "5y" || range === "10y") ? "1wk" : "1d";
+  const ck = `hist_v1:${sym}:${range}`;
+  return withSWR(ck, 900_000, bypass, async () => {
+    const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&events=div%2Csplit`;
+    const res = await fetch(u, { headers: { "User-Agent": YF_UA }, signal: AbortSignal.timeout(7000) });
+    if (!res.ok) return { symbol: sym, range, ohlcv: [], dividends: [], splits: [] };
+    const j: any = await res.json();
+    const r = j?.chart?.result?.[0];
+    if (!r) return { symbol: sym, range, ohlcv: [], dividends: [], splits: [] };
+    const ts: number[] = r.timestamp || [];
+    const q = r.indicators?.quote?.[0] || {};
+    const adj = r.indicators?.adjclose?.[0]?.adjclose || [];
+    const ohlcv: any[] = [];
+    for (let i = ts.length - 1; i >= 0; i--) {
+      const c = Number(q.close?.[i]);
+      if (!Number.isFinite(c)) continue;
+      ohlcv.push({
+        date: new Date(ts[i] * 1000).toISOString().slice(0, 10),
+        open: Number.isFinite(Number(q.open?.[i])) ? Number(Number(q.open[i]).toFixed(2)) : c,
+        high: Number.isFinite(Number(q.high?.[i])) ? Number(Number(q.high[i]).toFixed(2)) : c,
+        low: Number.isFinite(Number(q.low?.[i])) ? Number(Number(q.low[i]).toFixed(2)) : c,
+        close: Number(c.toFixed(2)),
+        adj_close: Number.isFinite(Number(adj[i])) ? Number(Number(adj[i]).toFixed(2)) : Number(c.toFixed(2)),
+        volume: Number.isFinite(Number(q.volume?.[i])) ? Math.round(Number(q.volume[i])) : 0,
+      });
+    }
+    const divObj = r.events?.dividends || {};
+    const dividends = Object.values(divObj)
+      .map((d: any) => ({
+        date: d.date ? new Date(Number(d.date) * 1000).toISOString().slice(0, 10) : "",
+        amount: Number.isFinite(Number(d.amount)) ? Number(Number(d.amount).toFixed(4)) : 0,
+      }))
+      .filter((d) => d.date && d.amount > 0)
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const splObj = r.events?.splits || {};
+    const splits = Object.values(splObj)
+      .map((s: any) => ({
+        date: s.date ? new Date(Number(s.date) * 1000).toISOString().slice(0, 10) : "",
+        ratio: s.splitRatio || `${s.numerator}:${s.denominator}`,
+      }))
+      .filter((s) => s.date)
+      .sort((a, b) => b.date.localeCompare(a.date));
+    return {
+      symbol: sym,
+      range,
+      currency: r.meta?.currency || (/\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
+      ohlcv: ohlcv.slice(0, 260),
+      dividends,
+      splits,
+    };
+  });
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory };

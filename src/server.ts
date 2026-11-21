@@ -10,18 +10,18 @@ const SVG_ICON =
 const MANIFEST = JSON.stringify({
   name: "MarketPulse Live",
   short_name: "MarketPulse",
-  description: "Live Stocks, Emerging Markets, ETFs, Dividend & Buy-Zone Tracker",
+  description: "Yahoo Finance-Style Institutional Analytics & Beginner-Friendly Investing Platform",
   start_url: "/",
   display: "standalone",
-  background_color: "#090D16",
-  theme_color: "#10B981",
+  background_color: "#FFFFFF",
+  theme_color: "#6001D2",
   icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }],
 });
 
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v25.1-eli5-pro-dropdown-fix";
+const BUILD_TAG = "v27-yahoo-light-pro-suite";
 
 const srv = Bun.serve({
   hostname: "0.0.0.0",
@@ -117,6 +117,8 @@ const srv = Bun.serve({
             g("style", "balanced")
           ),
         "/api/holders": () => a.handleHolders(g("symbol", "NVDA"), f),
+        "/api/peers": () => a.handlePeers(g("symbol", "NVDA"), f),
+        "/api/history": () => a.handleHistory(g("symbol", "NVDA"), g("period", "1y"), f),
       };
 
       if (routes[p]) return j(await routes[p]());
