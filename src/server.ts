@@ -13,15 +13,15 @@ const MANIFEST = JSON.stringify({
   description: "Live Stocks, Emerging Markets, ETFs, Dividend & Buy-Zone Tracker",
   start_url: "/",
   display: "standalone",
-  background_color: "#f8fafc",
-  theme_color: "#059669",
+  background_color: "#090D16",
+  theme_color: "#10B981",
   icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }],
 });
 
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v23-apple-dropdown-ui";
+const BUILD_TAG = "v24-institutional-dual-mode";
 
 const srv = Bun.serve({
   hostname: "0.0.0.0",

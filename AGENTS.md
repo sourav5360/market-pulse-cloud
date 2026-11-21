@@ -1,29 +1,26 @@
 # Antigravity Agent Instructions — MarketPulse Cloud
 
-This workspace contains the complete, editable source code for the live **MarketPulse** app (`https://market-pulse-cloud-production.up.railway.app/`).
+This workspace contains the complete source code for the live **MarketPulse Cloud** application, hosted exclusively on **Render** (`https://market-pulse-cloud.onrender.com/`).
 
 ## Source Files
-- **Frontend:** `src/index.html` (vanilla HTML/CSS/JS, light theme, responsive + PWA)
-- **Backend:** `src/backend.ts` (TypeScript handlers for `/api/fx`, `/api/daily-briefing`, `/api/macro`, `/api/futures`, `/api/options`, `/api/analyze`, `/api/news`, `/api/watchlist-scan`, `/api/sector-top`, `/api/emerging-markets`, `/api/alerts`, `/api/search`, `/api/sync`)
-- **Server:** `src/server.ts` (standalone Bun entrypoint on port `8000` / `Bun.env.PORT`)
+- **Frontend:** `src/index.html` (vanilla HTML/CSS/JS, institutional dark-slate theme, Simple Mode vs. Pro Mode dual experience, responsive + PWA)
+- **Backend:** `src/backend.ts` (TypeScript handlers for `/api/fx`, `/api/daily-briefing`, `/api/macro`, `/api/futures`, `/api/options`, `/api/analyze`, `/api/gurus`, `/api/insider`, `/api/news`, `/api/watchlist-scan`, `/api/sector-top`, `/api/emerging-markets`, `/api/multibagger`, `/api/penny-stocks`, `/api/alerts`, `/api/search`, `/api/sync`, `/api/portfolio-bench`, `/api/digest`, `/api/allocate`, `/api/holders` with in-memory TTL caching and stale-while-revalidating fallback)
+- **Server:** `src/server.ts` (standalone Bun HTTP server entrypoint on port `8000` / `Bun.env.PORT`)
 
-## Live Railway Target
-- `projectId`: `82fba0eb-9a98-46e0-8dd5-48c836ab307c` (`market-pulse`)
-- `environmentId`: `5048b077-7ea7-48ea-82db-324112272d36` (`production`)
-- `serviceId`: `de131050-db4f-4653-8078-b528ffcf3eb0` (`market-pulse-cloud`)
-- Live URL: `https://market-pulse-cloud-production.up.railway.app/`
+## Live Render Target
+- **Live URL:** `https://market-pulse-cloud.onrender.com/`
+- **Health Check:** `https://market-pulse-cloud.onrender.com/health`
+- **GitHub Remote (`origin`):** `https://github.com/sourav5360/market-pulse-cloud.git` (`main` branch)
+- **Render Blueprint:** `render.yaml` + `Dockerfile` (`oven/bun:1.2-alpine`)
 
-## How to Redeploy After Editing `src/index.html` or `src/backend.ts`
+## How to Deploy After Editing `src/index.html`, `src/backend.ts`, or `src/server.ts`
 
-Currently `market-pulse-cloud` runs as a **Railway Function** (`ghcr.io/railwayapp/function-bun:1.4.4`) with the GZip+Base85 bundle stored across `MP_B1`..`MP_B4` env vars (to stay well below Railway's 40KB function-source limit).
-
-To deploy changes:
-1. Run the packager from the repo root:
+1. Update `BUILD_TAG` in `src/server.ts` and `render.yaml` if bumping the build tag.
+2. Commit and push directly to GitHub `origin/main`:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\build-railway-function.ps1 -BuildTag "v9-my-change"
+   git add -A
+   git commit -m "feat: description of changes"
+   git push origin main
    ```
-2. Use `railway_mcp:set-variables` (`skipDeploys: true`) to update `MP_B1`, `MP_B2`, `MP_B3`, `MP_B4` from `dist/mp_b1.txt`..`dist/mp_b4.txt`.
-3. Use `railway_mcp:update-function-source-code` (`code`) with the contents of `dist/server_railway.ts`.
-4. Poll `railway_mcp:get-status` until `SUCCESS`, then verify `/health` and the live UI in the browser.
-
-*(If the user connects this repo to Railway via GitHub using `Dockerfile`, `railway.toml` + `src/server.ts` will build and run directly without needing `build-railway-function.ps1`.)*
+3. Render automatically detects the push to `main`, builds the Docker container from `Dockerfile`, and deploys it live to `https://market-pulse-cloud.onrender.com/`.
+4. Poll `https://market-pulse-cloud.onrender.com/health` until the new `build` tag is active, then verify in the browser.

@@ -1,37 +1,30 @@
 # MarketPulse Cloud
 
-Live web app & PWA for tracking Stocks, Emerging Markets, ETFs, Dividends, Futures, Options, Crypto, Buy Zones, and 24/7 Price Alerts.
+Institutional-grade financial dashboard & PWA for tracking Stocks, Canadian TSX Leaders, Emerging Markets, ETFs, Dividends, Futures, Options Flow, SEC EDGAR Form 4 Insiders, Crypto, and 24/7 Price Alerts — designed with a Dual-Mode experience (**Simple Mode** for effortless plain-English investing and **Pro Mode** for full institutional analytics).
 
-- **Live URL:** https://market-pulse-cloud-production.up.railway.app/
-- **Railway Project:** `market-pulse` (`82fba0eb-9a98-46e0-8dd5-48c836ab307c`)
-- **Railway Service:** `market-pulse-cloud` (`de131050-db4f-4653-8078-b528ffcf3eb0`)
-- **Environment:** `production` (`5048b077-7ea7-48ea-82db-324112272d36`)
+- **Live Render URL:** https://market-pulse-cloud.onrender.com/
+- **GitHub Repository:** `https://github.com/sourav5360/market-pulse-cloud.git`
+- **Build Version:** `v24-institutional-dual-mode`
 
 ## Project Structure
 
 ```text
 market-pulse-cloud/
 ├── src/
-│   ├── index.html      # Full frontend UI (HTML + CSS + JS)
-│   ├── backend.ts      # TypeScript API handlers (Yahoo/CBOE/FX/Sectors/Emerging Markets/Alerts)
-│   └── server.ts       # Standalone Bun HTTP server (for local run or Docker/GitHub deploy)
-├── scripts/
-│   └── build-railway-function.ps1  # Packs src/ into dist/mp_b1..4.txt + dist/server_railway.ts
-├── Dockerfile          # Container build for standard Railway/Docker deployments
-├── railway.toml        # Railway Docker deploy config
+│   ├── index.html      # Full frontend UI (HTML + CSS + JS, Simple/Pro Dual-Mode, Dark Slate Theme)
+│   ├── backend.ts      # TypeScript API handlers (Yahoo/CBOE/FX/SEC EDGAR/Sectors/Alerts + TTL Cache)
+│   └── server.ts       # Standalone Bun HTTP server (Port 8000 / $PORT)
+├── Dockerfile          # Container build for Render (oven/bun:1.2-alpine)
+├── render.yaml         # Render Web Service blueprint (auto-deploys on push to main)
 ├── package.json        # Bun scripts (start / dev)
 ├── AGENTS.md           # Instructions for Antigravity AI sessions
 └── README.md
 ```
 
-## Editing & Deploying from Antigravity
+## Deploying to Render
 
-### Option A: Open in Antigravity on this PC
-1. In Antigravity, open `C:\Users\sharish\.gemini\antigravity\scratch\market-pulse-cloud` as your workspace.
-2. Ask Antigravity to make any change to `src/index.html` or `src/backend.ts`.
-3. Antigravity runs `.\scripts\build-railway-function.ps1` and updates Railway via `railway_mcp`.
+MarketPulse Cloud is deployed exclusively on **Render** (`https://market-pulse-cloud.onrender.com/`):
 
-### Option B: Access from ANY Computer (via GitHub + Free Render Hosting)
-1. Clone `https://github.com/sourav5360/market-pulse-cloud.git` and open it in Antigravity on any machine.
-2. Deploy for free on **Render** (auto-deploys on every push to `main` using `render.yaml` + `Dockerfile`):
-   https://render.com/deploy?repo=https://github.com/sourav5360/market-pulse-cloud
+1. Edit `src/index.html`, `src/backend.ts`, or `src/server.ts` in `C:\Users\sharish\.gemini\antigravity\scratch\market-pulse-cloud`.
+2. Commit and push to `origin/main` (`https://github.com/sourav5360/market-pulse-cloud.git`).
+3. Render automatically builds `Dockerfile` and deploys the updated container, verifying `/health`.

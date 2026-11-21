@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v23-apple-dropdown-ui
+        value: v24-institutional-dual-mode
