@@ -449,6 +449,18 @@
         </div>
         <div id="tbl-screener" class="tbl-wrap"><span class="skel" style="height:220px"></span></div>
       </div>
+
+      <!-- Breaking Wire, Wait/Watch List & Sector Money Flow -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hd"><h3 class="card-title">Live Breaking Wire</h3><span class="pill pill-indigo">Market Pulse</span></div>
+          <div id="ov-breaking-wire"><span class="skel" style="height:140px"></span></div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><h3 class="card-title">Wait / Watch List &amp; Sector Flow</h3><span class="pill pill-amber">Patience</span></div>
+          <div id="ov-wait-watch"><span class="skel" style="height:140px"></span></div>
+        </div>
+      </div>
     </section>
 
     <!-- WORKSPACE 2: QUOTE & RESEARCH (YAHOO FINANCE 3-COLUMN LAYOUT) -->
@@ -531,6 +543,7 @@
           <button class="tf-btn" data-idea="gurus" type="button">Billionaire Gurus (13F)</button>
           <button class="tf-btn" data-idea="insiders" type="button">Insider Radar (Form 4)</button>
           <button class="tf-btn" data-idea="allocator" type="button">Smart Allocator</button>
+          <button class="tf-btn" data-idea="daytrader" type="button">Day Trader Command Center</button>
         </div>
       </div>
 
@@ -719,6 +732,34 @@
           <div id="alloc-result"><span class="skel" style="height:200px"></span></div>
         </div>
       </div>
+
+      <!-- Day Trader Command Center & Short-Term Pulse -->
+      <div id="idea-daytrader" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">Day Trader Command Center &amp; Live Short-Term Pulse</h2>
+              <div class="muted" style="font-size:12px;">Intraday tape (ES, NQ, VIX), active oversold/momentum setups, and strict position-sizing risk calculator</div>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card-soft">
+              <h4 style="margin:0 0 8px;font-size:13.5px;">Position Size &amp; Risk/Reward Calculator</h4>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;">
+                <div><label class="muted" style="font-size:11px;">Account Size ($)</label><input id="dt-acct" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" value="10000" /></div>
+                <div><label class="muted" style="font-size:11px;">Max Risk (%)</label><input id="dt-risk" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.25" value="1" /></div>
+                <div><label class="muted" style="font-size:11px;">Entry Price ($)</label><input id="dt-entry" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.01" value="150" /></div>
+                <div><label class="muted" style="font-size:11px;">Stop-Loss ($)</label><input id="dt-stop" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.01" value="144" /></div>
+              </div>
+              <div id="dt-calc-out" class="mono" style="font-size:12.5px;background:#FFF;padding:10px;border-radius:8px;border:1px solid var(--border);"></div>
+            </div>
+            <div class="card-soft">
+              <h4 style="margin:0 0 8px;font-size:13.5px;">Live Short-Term Pulse Setups</h4>
+              <div id="dt-pulse-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- WORKSPACE 4: MACRO & FUTURES -->
@@ -789,7 +830,7 @@
         </div>
 
         <div class="card">
-          <div class="card-hd"><h3 class="card-title">Custom Price Alerts (Browser / Webhook)</h3></div>
+          <div class="card-hd"><h3 class="card-title">Custom Price Alerts (Browser / Telegram / Discord / ntfy)</h3></div>
           <form id="alert-add-form" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin-bottom:12px;">
             <input id="al-sym" class="search-input" style="padding:0 10px;" placeholder="Ticker" required />
             <select id="al-dir" class="search-input" style="padding:0 8px;">
@@ -799,7 +840,53 @@
             <input id="al-price" class="search-input" style="padding:0 10px;" type="number" step="any" placeholder="Target $" required />
             <button class="btn btn-primary" type="submit">Add</button>
           </form>
-          <div id="pf-alerts-box"></div>
+          <div id="pf-alerts-box" style="margin-bottom:12px;"></div>
+          <div class="card-soft">
+            <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Webhook Push &amp; Daily Digest (Discord / Telegram / ntfy)</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:8px;">
+              <input id="wh-code" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Sync Code (e.g. MP2026)" />
+              <input id="wh-url" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Discord / Slack Webhook URL" />
+              <input id="wh-ntfy" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="ntfy.sh topic" />
+              <input id="wh-tg-tok" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Telegram Bot Token" />
+              <input id="wh-tg-chat" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Telegram Chat ID" />
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button id="wh-save-btn" class="btn btn-sm btn-primary" type="button">Save Webhook</button>
+              <button id="wh-digest-btn" class="btn btn-sm" type="button">Send Daily Digest</button>
+              <span id="wh-status" class="muted" style="font-size:11.5px;"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portfolio Benchmark vs SPY/QQQ + Correlation Matrix & Cloud Sync -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hd">
+            <h3 class="card-title" data-eli5="rebased_return">Portfolio Benchmark vs. SPY &amp; QQQ</h3>
+            <div style="display:flex;gap:6px;">
+              <select id="bench-period" class="btn btn-sm">
+                <option value="3mo">3M</option>
+                <option value="6mo">6M</option>
+                <option value="1y">1Y</option>
+              </select>
+              <button id="bench-run-btn" class="btn btn-sm btn-primary" type="button">Run Benchmark</button>
+            </div>
+          </div>
+          <div id="bench-summary" style="margin-bottom:10px;font-size:12.5px;" class="muted">Click "Run Benchmark" to compare your portfolio return and correlation against S&amp;P 500 (SPY) and Nasdaq (QQQ).</div>
+          <div style="height:210px;position:relative;margin-bottom:10px;"><canvas id="bench-canvas"></canvas></div>
+          <div id="bench-corr" class="tbl-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><h3 class="card-title">Cross-Device Cloud Sync</h3><span class="pill pill-gray">Optional</span></div>
+          <div class="muted" style="font-size:12.5px;margin-bottom:10px;">Use a personal sync code to save and restore your holdings, watchlist, and alerts across phone and desktop.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <input id="sync-code-in" class="search-input" style="flex:1;min-width:150px;padding:0 10px;" placeholder="Enter sync code (e.g. MYCODE1)" />
+            <button id="sync-save-btn" class="btn btn-primary" type="button">Save to Cloud</button>
+            <button id="sync-load-btn" class="btn" type="button">Load from Cloud</button>
+          </div>
+          <div id="sync-status" class="muted" style="font-size:12px;"></div>
         </div>
       </div>
     </section>
@@ -818,16 +905,22 @@
   <!-- Searchable ? Guide ELI5 Dictionary Drawer -->
   <div id="guide-backdrop" class="drawer-backdrop">
     <div class="drawer" role="dialog" aria-label="ELI5 Investing Dictionary">
-      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div>
-          <div style="font-size:15px;font-weight:700;">Explain Like I'm 5 — Investing Dictionary</div>
+          <div style="font-size:15px;font-weight:700;">Explain Like I'm 5 &amp; Investor Blueprint</div>
           <div class="muted" style="font-size:12px;">Zero jargon. Hover or tap any dotted term anywhere in the app.</div>
         </div>
         <button id="guide-close-btn" class="btn btn-sm" type="button">Close</button>
       </div>
-      <div style="padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface);">
-        <input id="guide-search" class="search-input" style="padding:0 12px;margin-bottom:8px;background:#FFF;" placeholder="Search any term (DCF, Piotroski, RSI, TFSA, Max Pain)..." />
-        <div id="guide-cats" class="tf-row"></div>
+      <div style="padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface);">
+        <div class="seg" style="margin-bottom:8px;">
+          <button id="guide-tab-dict" class="active" type="button">ELI5 Dictionary (76)</button>
+          <button id="guide-tab-az" type="button">A-to-Z Investor Blueprint</button>
+        </div>
+        <div id="guide-search-wrap">
+          <input id="guide-search" class="search-input" style="padding:0 12px;margin-bottom:8px;background:#FFF;" placeholder="Search any term (DCF, Piotroski, RSI, TFSA, Max Pain)..." />
+          <div id="guide-cats" class="tf-row"></div>
+        </div>
       </div>
       <div id="guide-list" style="padding:12px 16px;overflow-y:auto;flex:1;"></div>
     </div>
@@ -1340,6 +1433,26 @@
         }).join("") : `<div class="muted">Today's best picks will appear shortly.</div>`;
       }
 
+      // Breaking Wire, Wait/Watch List & Sector Money Flow
+      const bwEl = document.getElementById("ov-breaking-wire");
+      if (bwEl) {
+        const bw = b.breaking_wire || [];
+        bwEl.innerHTML = bw.length ? bw.slice(0, 6).map((w) => `<div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+          <a href="${esc(w.url || "#")}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;text-decoration:none;">${esc(w.title)}</a>
+          <div class="muted" style="font-size:11px;margin-top:2px;">${esc(w.publisher || w.source || "Wire")} ${w.age ? `&middot; ${esc(w.age)}` : ""}</div>
+        </div>`).join("") : `<div class="muted">No breaking wire alerts right now.</div>`;
+      }
+      const wwEl = document.getElementById("ov-wait-watch");
+      if (wwEl) {
+        const ww = b.wait_or_watch_list || [];
+        const smf = b.sector_money_flow || [];
+        wwEl.innerHTML = (ww.length ? `<div style="margin-bottom:10px;">${ww.slice(0, 4).map((it) => {
+          const nc = nativeCurFor(it.symbol, it.native_currency);
+          return `<div class="ks-row"><span><a class="tk-link" data-open-sym="${esc(it.symbol)}">${esc(it.symbol)}</a> <span class="muted">${esc(it.action || "WAIT FOR DIP")}</span></span><span class="mono">${formatCurrency(it.price, nc)} ${formatChangeBadge(it.change_pct)}</span></div>`;
+        }).join("")}</div>` : "") +
+        (smf.length ? `<div style="font-size:12px;font-weight:700;margin:6px 0;">Sector Money Flow</div>${smf.slice(0, 4).map((s) => `<div class="ks-row"><span>${esc(s.sector || s.name)}</span><span>${formatChangeBadge(s.change_pct ?? s.avg_chg_pct)}</span></div>`).join("")}` : (!ww.length ? `<div class="muted">All watchlist leaders are currently in healthy zones.</div>` : ""));
+      }
+
       renderRightRail();
     }
 
@@ -1378,6 +1491,45 @@
       if (tab === "gurus" && !st.guruData) loadGurus();
       if (tab === "insiders" && !st.insRadarData) loadInsiderRadar("");
       if (tab === "allocator" && !st.allocData) loadAllocator();
+      if (tab === "daytrader") renderDayTrader();
+    }
+
+    function renderDayTrader() {
+      const calc = () => {
+        const acct = Number(document.getElementById("dt-acct")?.value || 10000);
+        const riskPct = Number(document.getElementById("dt-risk")?.value || 1);
+        const entry = Number(document.getElementById("dt-entry")?.value || 150);
+        const stop = Number(document.getElementById("dt-stop")?.value || 144);
+        const riskPerSh = Math.abs(entry - stop);
+        const maxRiskUsd = acct * (riskPct / 100);
+        const shares = riskPerSh > 0 ? Math.floor(maxRiskUsd / riskPerSh) : 0;
+        const posVal = shares * entry;
+        const tp2 = entry + (entry >= stop ? 1 : -1) * riskPerSh * 2;
+        const outEl = document.getElementById("dt-calc-out");
+        if (outEl) {
+          outEl.innerHTML = `Max Dollar Risk: <strong class="dn">$${maxRiskUsd.toFixed(2)}</strong> &middot; Risk/Share: <strong>$${riskPerSh.toFixed(2)}</strong><br/>
+            Suggested Size: <strong style="color:var(--indigo);">${shares} shares</strong> ($${posVal.toLocaleString("en-US", { maximumFractionDigits: 0 })} position)<br/>
+            2:1 Reward Target: <strong class="up">$${tp2.toFixed(2)}</strong> (+$${(shares * riskPerSh * 2).toFixed(0)} est. profit)`;
+        }
+      };
+      ["dt-acct", "dt-risk", "dt-entry", "dt-stop"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.oninput = calc;
+      });
+      calc();
+
+      const listEl = document.getElementById("dt-pulse-list");
+      const pool = [...(st.briefing?.top_5_must_buys || []), ...(st.briefing?.top_5_crypto || []), ...(st.briefing?.wait_or_watch_list || [])];
+      const uniq = [];
+      const seen = new Set();
+      for (const x of pool) { if (x && x.symbol && !seen.has(x.symbol)) { seen.add(x.symbol); uniq.push(x); } }
+      if (listEl) {
+        listEl.innerHTML = uniq.length ? uniq.slice(0, 6).map((x) => {
+          const nc = nativeCurFor(x.symbol, x.native_currency);
+          const tag = isFin(x.rsi) && x.rsi < 35 ? "Oversold Bounce" : isFin(x.rsi) && x.rsi > 68 ? "Extended / Fade Watch" : "Momentum Active";
+          return `<div class="ks-row"><span><a class="tk-link" data-open-sym="${esc(x.symbol)}">${esc(x.symbol)}</a> <span class="pill pill-gray" style="font-size:10px;">${tag}</span></span><span class="mono">${formatCurrency(x.price, nc)} ${formatChangeBadge(x.change_pct)}</span></div>`;
+        }).join("") : `<div class="muted">Short-term setups will populate once Market Pulse loads.</div>`;
+      }
     }
 
     async function loadMultibagger(customSym = "") {
@@ -1948,7 +2100,29 @@
             <input id="sim-slider" type="range" style="width:100%;accent-color:var(--indigo);" />
           </div>
           <div id="sim-results" class="grid-3"></div>
-        </div>`;
+        </div>
+
+        <!-- Actionable Trade Plan + 5-Point Quality Checklist & Fibonacci Levels -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd"><h3 class="card-title">Actionable Trade Plan</h3><span class="pill pill-indigo">${esc(d.trade_plan?.action || "WATCH")}</span></div>
+            <div style="font-size:13px;margin-bottom:10px;">${esc(d.trade_plan?.plain_summary || d.bottom_line || "")}</div>
+            <div class="ks-row"><span>Buy / Entry Zone</span><span>${formatCurrency(d.trade_plan?.buy_low ?? d.support_20d, nc)} - ${formatCurrency(d.trade_plan?.buy_high ?? d.price, nc)}</span></div>
+            <div class="ks-row"><span>Stop-Loss Floor</span><span class="dn">${formatCurrency(d.trade_plan?.stop_loss, nc)}</span></div>
+            <div class="ks-row"><span>Take-Profit Target 1</span><span class="up">${formatCurrency(d.trade_plan?.take_profit_1 ?? d.fundamentals?.target_mean_price, nc)}</span></div>
+            <div class="ks-row"><span>When to Sell Rule</span><span style="font-family:var(--font-sans);font-weight:500;max-width:65%;">${esc(d.fundamentals?.when_to_sell_rule || "Hold long-term and trim on extremes.")}</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><h3 class="card-title" data-eli5="safety_score">Fundamental &amp; Technical Checklist</h3><span class="mono" style="font-weight:700;">${d.checklist?.passed ?? 0}/${d.checklist?.total ?? 0} Passed</span></div>
+            ${(d.checklist?.items || []).map((c) => `<div class="ks-row"><span><strong>${esc(c.pillar)}</strong><div class="muted" style="font-size:11px;">${esc(c.detail)}</div></span><span class="pill ${/PASS|GOOD|STRONG|SAFE|ON SALE|UP/i.test(c.status) ? "pill-green" : /WATCH|MODERATE|STEADY|MIXED/i.test(c.status) ? "pill-amber" : "pill-red"}">${esc(c.status)}</span></div>`).join("")}
+          </div>
+        </div>
+
+        ${Array.isArray(d.fibonacci_levels) && d.fibonacci_levels.length ? `<div class="card pro-only">
+          <div class="card-hd"><h3 class="card-title">Fibonacci Retracement Levels</h3><span class="pill pill-gray">Technical</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">${d.fibonacci_levels.map((f) => `<div class="card-soft" style="padding:8px 12px;"><div class="muted mono" style="font-size:10.5px;">Fib ${esc(f.label)}</div><div class="mono" style="font-weight:700;">${formatCurrency(f.price, nc)}</div></div>`).join("")}</div>
+        </div>` : ""}`;
 
       // Wire Summary interactions
       document.querySelectorAll("#sum-tfs .tf-btn").forEach((b) => {
@@ -2244,7 +2418,18 @@
             ${row("Short Ratio (Days to Cover)", formatNumber(sd.short_ratio, 2, "d"), "days_to_cover")}
             ${row("Share Count Trend (YoY)", isFin(ex.buyback_trend_pct) ? `${formatPercent(ex.buyback_trend_pct, 2, true)} (${ex.buyback_trend_pct < 0 ? "Buybacks" : "Dilution"})` : "N/A", "share_buyback")}
           </div>
-        </div>`;
+        </div>
+
+        ${d.yahoo_plus?.profile?.summary ? `<div class="card">
+          <div class="card-hd"><h3 class="card-title">Company Profile &amp; Executives</h3><span class="pill pill-gray">${esc(d.yahoo_plus.profile.hq || d.sector_bucket || "")}</span></div>
+          <p style="margin:0 0 12px;font-size:13px;line-height:1.55;color:var(--text);">${esc(d.yahoo_plus.profile.summary)}</p>
+          ${d.yahoo_plus.profile.officers?.length ? `<div class="tbl-wrap"><table class="mp-tbl"><thead><tr><th>Executive</th><th>Title</th><th class="num">Total Pay</th></tr></thead><tbody>${d.yahoo_plus.profile.officers.slice(0, 6).map((o) => `<tr><td style="font-weight:600;">${esc(o.name)}</td><td class="muted">${esc(o.title)}</td><td class="num mono">${esc(o.pay_fmt || "N/A")}</td></tr>`).join("")}</tbody></table></div>` : ""}
+        </div>` : ""}
+
+        ${d.yahoo_plus?.sec_filings?.length ? `<div class="card">
+          <div class="card-hd"><h3 class="card-title">Official SEC Filings (10-K / 10-Q / 8-K)</h3><span class="pill pill-gray">SEC EDGAR</span></div>
+          <div class="tbl-wrap"><table class="mp-tbl"><thead><tr><th>Date</th><th>Form</th><th>Description</th><th>Link</th></tr></thead><tbody>${d.yahoo_plus.sec_filings.slice(0, 10).map((f) => `<tr><td class="mono">${esc(f.date)}</td><td><span class="pill pill-indigo mono">${esc(f.type)}</span></td><td>${esc(f.title)}</td><td>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:12px;">View Filing</a>` : "N/A"}</td></tr>`).join("")}</tbody></table></div>
+        </div>` : ""}`;
     }
 
     // --- Sub-Tab 4: Financials (Income, Balance, Cash Flow + Annual/Quarterly + CSV) ---
@@ -2393,7 +2578,12 @@
               <td class="num mono" style="font-weight:700;">${p.safety_score}/100</td>
             </tr>`).join("")}</tbody>
           </table></div>` : `<span class="skel" style="height:140px"></span>`}
-        </div>`;
+        </div>
+
+        ${ap.upgrades?.length ? `<div class="card">
+          <div class="card-hd"><h3 class="card-title">Recent Wall Street Upgrades &amp; Downgrades</h3></div>
+          <div class="tbl-wrap"><table class="mp-tbl"><thead><tr><th>Date</th><th>Firm</th><th>Action</th><th>Rating</th><th class="num">Price Target</th></tr></thead><tbody>${ap.upgrades.slice(0, 8).map((u) => `<tr><td class="mono">${esc(u.date)}</td><td style="font-weight:600;">${esc(u.firm)}</td><td><span class="pill ${/up|init/i.test(u.action) ? "pill-green" : /down/i.test(u.action) ? "pill-red" : "pill-gray"}">${esc(u.action)}</span></td><td>${esc(u.to_grade || u.from_grade || "")}</td><td class="num mono">${isFin(u.pt_current) ? formatCurrency(u.pt_current, nc) : "N/A"}</td></tr>`).join("")}</tbody></table></div>
+        </div>` : ""}`;
 
       destroyChart("earnSurp");
       if (ep.history?.length && window.Chart && document.getElementById("earn-surp-canvas")) {
@@ -2484,6 +2674,8 @@
               <td class="mono muted">${esc(h.report_date)}</td>
             </tr>`).join("")}</tbody>
           </table></div>` : `<div class="muted">Top institutional holders unavailable for this instrument.</div>`}
+          ${own?.fund_holders?.length ? `<h4 style="margin:14px 0 8px;font-size:13.5px;">Top Mutual Fund Holders</h4><div class="tbl-wrap"><table class="mp-tbl"><thead><tr><th>Fund</th><th class="num">% Out</th><th class="num">Value</th><th>Date</th></tr></thead><tbody>${own.fund_holders.slice(0, 8).map((h) => `<tr><td style="font-weight:600;">${esc(h.organization)}</td><td class="num mono">${formatPercent(h.pct_held)}</td><td class="num mono">${esc(h.value_fmt || formatCompact(h.value, "USD"))}</td><td class="mono muted">${esc(h.report_date)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+          ${own?.individual_holders?.length ? `<h4 style="margin:14px 0 8px;font-size:13.5px;">Top Individual Insider Holders</h4><div class="tbl-wrap"><table class="mp-tbl"><thead><tr><th>Insider</th><th>Role</th><th class="num">Total Shares</th><th>Latest Date</th></tr></thead><tbody>${own.individual_holders.slice(0, 8).map((h) => `<tr><td style="font-weight:600;">${esc(h.name)}</td><td class="muted">${esc(h.relation)}</td><td class="num mono">${Number(h.total_shares || 0).toLocaleString()}</td><td class="mono muted">${esc(h.latest_trans_date)}</td></tr>`).join("")}</tbody></table></div>` : ""}
         </div>
 
         <div class="card">
@@ -2950,9 +3142,29 @@
       }
     });
 
-    // Searchable ? Guide Drawer
+    // Searchable ? Guide Drawer (ELI5 Dictionary + A-to-Z Investor Blueprint)
     let guideCat = "All";
+    let guideMode = "dict";
+    const BLUEPRINT_STEPS = [
+      { step: "Step 1", title: "Build a 3-to-6 Month Emergency Fund First", body: "Keep your safety cash in a high-interest savings account or short-term cash ETF (like CASH.TO or SGOV) so you never have to sell stocks during a market drop." },
+      { step: "Step 2", title: "Pick the Right Canadian Account Order (TFSA -> FHSA -> RRSP)", body: "Start with TFSA for tax-free growth and Canadian dividends. Buying a first home? Max FHSA for a tax deduction plus tax-free withdrawal. Put direct US dividend stocks (yield >= 1%) in your RRSP to avoid the 15% US IRS withholding tax." },
+      { step: "Step 3", title: "Build a Core Foundation (70-80% Broad ETFs)", body: "Anchor your portfolio with low-fee broad index ETFs (such as XEQT.TO, VFV.TO, VOO, or SPY) before picking individual stocks so no single company can derail your wealth." },
+      { step: "Step 4", title: "Buy Quality Companies on Sale (RSI < 35 & Safety Score >= 75)", body: "Use MarketPulse's Sale Meter, 2-Stage DCF Fair Value, and Piotroski F-Score to buy profitable businesses when they pull back near their 20-day safety floor instead of chasing hype." },
+      { step: "Step 5", title: "Automate Monthly Investing (DCA) & Stay Diversified", body: "Invest the same amount every month regardless of headlines, keep any single stock under 20% and any single sector under 35% using the Portfolio Concentration X-Ray, and let compounding work over 5+ years." },
+    ];
     function renderGuideDrawer() {
+      document.getElementById("guide-tab-dict").classList.toggle("active", guideMode === "dict");
+      document.getElementById("guide-tab-az").classList.toggle("active", guideMode === "az");
+      document.getElementById("guide-search-wrap").style.display = guideMode === "dict" ? "block" : "none";
+      if (guideMode === "az") {
+        document.getElementById("guide-list").innerHTML = BLUEPRINT_STEPS.map((s) => `
+          <div class="card-soft" style="margin-bottom:10px;border-left:3px solid var(--indigo);">
+            <div style="font-size:11px;font-weight:700;color:var(--indigo);margin-bottom:2px;">${esc(s.step)}</div>
+            <div style="font-size:14px;font-weight:700;margin-bottom:4px;">${esc(s.title)}</div>
+            <div style="font-size:12.5px;line-height:1.5;color:var(--text);">${esc(s.body)}</div>
+          </div>`).join("");
+        return;
+      }
       const q = (document.getElementById("guide-search").value || "").trim().toLowerCase();
       const cats = ["All", "Basics", "Valuation & Fair Value", "Sale & Charts", "Dividends", "Risk & Options", "Canadian Taxes", "Macro"];
       document.getElementById("guide-cats").innerHTML = cats.map((c) => `<button class="tf-btn ${guideCat === c ? "active" : ""}" data-gcat="${esc(c)}" type="button">${esc(c)}</button>`).join("");
@@ -3046,7 +3258,112 @@
     };
     document.getElementById("scr-go").onclick = loadScreener;
     document.getElementById("guide-open-btn").onclick = () => { document.getElementById("guide-backdrop").classList.add("open"); renderGuideDrawer(); };
+    document.getElementById("guide-tab-dict").onclick = () => { guideMode = "dict"; renderGuideDrawer(); };
+    document.getElementById("guide-tab-az").onclick = () => { guideMode = "az"; renderGuideDrawer(); };
     document.getElementById("guide-close-btn").onclick = () => document.getElementById("guide-backdrop").classList.remove("open");
+
+    // Portfolio Benchmark vs SPY/QQQ + Correlation Matrix
+    document.getElementById("bench-run-btn").onclick = async () => {
+      const syms = st.holdings.map((h) => h.symbol);
+      const sumEl = document.getElementById("bench-summary");
+      const corrEl = document.getElementById("bench-corr");
+      if (!syms.length) { sumEl.textContent = "Add at least 1 holding to run the benchmark."; return; }
+      const weights = st.holdings.map((h) => Math.max(1, h.shares * h.avgCost));
+      const period = document.getElementById("bench-period").value || "3mo";
+      sumEl.textContent = "Computing live portfolio vs. SPY / QQQ benchmark...";
+      destroyChart("benchChart");
+      try {
+        const res = await apiFetch(`/api/portfolio-bench?symbols=${encodeURIComponent(syms.join(","))}&weights=${encodeURIComponent(weights.join(","))}&period=${encodeURIComponent(period)}`);
+        if (!res.ok) throw new Error(res.error || "Unavailable");
+        sumEl.innerHTML = `Portfolio: <strong class="mono ${res.portReturn >= 0 ? "up" : "dn"}">${formatPercent(res.portReturn, 1, true)}</strong> &middot; SPY: <strong class="mono">${formatPercent(res.spyReturn, 1, true)}</strong> &middot; QQQ: <strong class="mono">${formatPercent(res.qqqReturn, 1, true)}</strong> &middot; <span class="pill pill-indigo">${esc(res.diversificationVerdict)}</span>`;
+        if (window.Chart && Array.isArray(res.dates) && res.dates.length >= 2) {
+          st.charts.benchChart = new Chart(document.getElementById("bench-canvas").getContext("2d"), {
+            type: "line",
+            data: {
+              labels: res.dates,
+              datasets: [
+                { label: "My Portfolio (%)", data: res.portfolio, borderColor: "#6001D2", borderWidth: 2.2, pointRadius: 0 },
+                { label: "SPY (%)", data: res.spy, borderColor: "#0F69FF", borderDash: [4, 4], borderWidth: 1.6, pointRadius: 0 },
+                { label: "QQQ (%)", data: res.qqq, borderColor: "#00873C", borderDash: [2, 3], borderWidth: 1.5, pointRadius: 0 },
+              ],
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { color: "#F1F5F9" }, ticks: { maxTicksLimit: 6, font: { family: "JetBrains Mono", size: 10 } } }, y: { grid: { color: "#E5E7EB" }, ticks: { callback: (v) => `${v >= 0 ? "+" : ""}${v}%`, font: { family: "JetBrains Mono", size: 10 } } } } },
+          });
+        }
+        const cm = res.corrMatrix;
+        if (cm?.labels?.length >= 2) {
+          corrEl.innerHTML = `<div style="font-size:11.5px;font-weight:700;margin-bottom:4px;">Asset Correlation Matrix (Avg ${formatNumber(res.avgCorr, 2)})</div><table class="mp-tbl"><thead><tr><th></th>${cm.labels.map((l) => `<th class="num mono">${esc(l)}</th>`).join("")}</tr></thead><tbody>${cm.rows.map((r) => `<tr><td class="mono" style="font-weight:700;">${esc(r.symbol)}</td>${r.values.map((v) => `<td class="num mono" style="${v >= 0.75 && v < 0.99 ? "background:var(--amber-bg);color:var(--amber);" : ""}">${Number(v).toFixed(2)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+        }
+      } catch (e) {
+        sumEl.textContent = `Benchmark unavailable: ${e.message}`;
+      }
+    };
+
+    // Cloud Sync Save & Load
+    document.getElementById("sync-save-btn").onclick = async () => {
+      const code = document.getElementById("sync-code-in").value.trim().toUpperCase();
+      const out = document.getElementById("sync-status");
+      if (!code) { out.textContent = "Enter a sync code first."; return; }
+      out.textContent = "Saving to cloud...";
+      try {
+        const r = await fetch(`/api/sync?code=${encodeURIComponent(code)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ holdings: st.holdings, watchlist: st.watchlist, alerts: st.alerts }),
+        });
+        const j = await r.json();
+        out.textContent = j.ok ? `Saved to cloud under code ${code}.` : (j.error || "Save failed.");
+      } catch (e) { out.textContent = `Save error: ${e.message}`; }
+    };
+    document.getElementById("sync-load-btn").onclick = async () => {
+      const code = document.getElementById("sync-code-in").value.trim().toUpperCase();
+      const out = document.getElementById("sync-status");
+      if (!code) { out.textContent = "Enter a sync code first."; return; }
+      out.textContent = "Loading from cloud...";
+      try {
+        const j = await apiFetch(`/api/sync?code=${encodeURIComponent(code)}`);
+        const d = j.data || j;
+        if (Array.isArray(d.holdings)) { st.holdings = d.holdings; st.usingSample = false; lsSet("mp_v27_holdings", st.holdings); lsSet("mp_v27_sample", false); }
+        if (Array.isArray(d.watchlist)) { st.watchlist = d.watchlist; lsSet("mp_v27_wl", st.watchlist); }
+        if (Array.isArray(d.alerts)) { st.alerts = d.alerts; lsSet("mp_v27_alerts", st.alerts); }
+        renderPortfolio();
+        refreshPortfolioQuotes();
+        out.textContent = `Loaded cloud data for code ${code}.`;
+      } catch (e) { out.textContent = `Load error: ${e.message}`; }
+    };
+
+    // Webhook Alerts & Daily Digest
+    document.getElementById("wh-save-btn").onclick = async () => {
+      const code = (document.getElementById("wh-code").value.trim() || "LOCAL").toUpperCase();
+      const out = document.getElementById("wh-status");
+      out.textContent = "Saving webhook...";
+      try {
+        const r = await fetch(`/api/alerts?code=${encodeURIComponent(code)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rules: st.alerts,
+            webhookUrl: document.getElementById("wh-url").value.trim(),
+            ntfyTopic: document.getElementById("wh-ntfy").value.trim(),
+            tgBotToken: document.getElementById("wh-tg-tok").value.trim(),
+            tgChatId: document.getElementById("wh-tg-chat").value.trim(),
+          }),
+        });
+        const j = await r.json();
+        out.textContent = j.ok ? `Webhook & alerts saved (${code}).` : (j.error || "Save failed.");
+      } catch (e) { out.textContent = `Error: ${e.message}`; }
+    };
+    document.getElementById("wh-digest-btn").onclick = async () => {
+      const code = (document.getElementById("wh-code").value.trim() || "LOCAL").toUpperCase();
+      const out = document.getElementById("wh-status");
+      out.textContent = "Sending Daily Digest...";
+      try {
+        const r = await fetch(`/api/digest?code=${encodeURIComponent(code)}&action=send`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ symbols: st.holdings.map((h) => h.symbol) }),
+        });
+        const j = await r.json();
+        out.textContent = j.ok ? "Daily Digest sent." : (j.error || "Configure a webhook URL/Telegram/ntfy first.");
+      } catch (e) { out.textContent = `Error: ${e.message}`; }
+    };
     document.getElementById("guide-backdrop").onclick = (e) => { if (e.target.id === "guide-backdrop") e.target.classList.remove("open"); };
     document.getElementById("guide-search").oninput = renderGuideDrawer;
     document.getElementById("cmp-close-btn").onclick = () => { document.getElementById("cmp-backdrop").classList.remove("open"); destroyChart("cmpChart"); };
