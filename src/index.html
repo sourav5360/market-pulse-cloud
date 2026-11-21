@@ -17,119 +17,218 @@
   <style>
     :root { color-scheme: light; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: #f5f7fa;
-      color: #1f2937;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      background-color: #f5f5f7;
+      color: #1d1d1f;
+      letter-spacing: -0.01em;
     }
     .num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
     .gf-card {
       background: #ffffff;
-      border: 1px solid #e0e3eb;
-      border-radius: 16px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 18px;
+      box-shadow: 0 2px 14px rgba(0, 0, 0, 0.03);
     }
     .gf-sub {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+      border: 1px solid rgba(0, 0, 0, 0.07);
+      border-radius: 14px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
     }
     .gf-sub:hover {
       transform: translateY(-1px);
-      border-color: #93c5fd;
-      box-shadow: 0 8px 20px -8px rgba(26, 115, 232, 0.18);
+      border-color: rgba(0, 113, 227, 0.35);
+      box-shadow: 0 10px 24px -10px rgba(0, 113, 227, 0.18);
     }
     .gf-soft {
-      background: #f8fafc;
-      border: 1px solid #e5e7eb;
+      background: #f5f5f7;
+      border: 1px solid rgba(0, 0, 0, 0.06);
       border-radius: 12px;
     }
     .gf-in {
       background: #ffffff;
-      border: 1px solid #d1d5db;
-      color: #111827;
+      border: 1px solid #d2d2d7;
+      color: #1d1d1f;
       border-radius: 10px;
       padding: 7px 10px;
       font-size: 12px;
     }
-    .gf-in:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14); }
+    .gf-in:focus { outline: none; border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14); }
     .up-pill { background: #e6f4ea; color: #137333; border: 1px solid #ceead6; }
     .dn-pill { background: #fce8e6; color: #c5221f; border: 1px solid #fad2cf; }
     .nt-pill { background: #f1f3f4; color: #3c4043; border: 1px solid #dadce0; }
-    .bl-pill { background: #e8f0fe; color: #1967d2; border: 1px solid #d2e3fc; }
+    .bl-pill { background: #e8f0fe; color: #0071e3; border: 1px solid #d2e3fc; }
     .am-pill { background: #fef7e0; color: #b06000; border: 1px solid #fde293; }
     .ca-pill { background: #ffe4e6; color: #be123c; border: 1px solid #fecdd3; }
-    .nav-tab { padding: 10px 14px; font-size: 12.5px; white-space: nowrap; border-bottom: 2.5px solid transparent; transition: all 0.15s ease; }
-    .nav-tab-active { color: #1a73e8; font-weight: 800; border-bottom-color: #1a73e8; background: #f8faff; }
-    .nav-tab-idle { color: #5f6368; font-weight: 600; }
-    .nav-tab-idle:hover { color: #111827; background: #f8fafc; }
+    .mp-dd-trigger {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 12px; border-radius: 9999px; font-size: 12.5px; font-weight: 600;
+      color: #424245; transition: all 0.15s ease; white-space: nowrap; cursor: pointer;
+    }
+    .mp-dd-trigger:hover { background: rgba(0, 0, 0, 0.05); color: #1d1d1f; }
+    .mp-dd-trigger-active { background: #1d1d1f; color: #ffffff !important; font-weight: 700; }
+    .mp-dd-panel {
+      position: absolute; top: calc(100% + 8px); left: 0; min-width: 265px;
+      background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(22px);
+      border: 1px solid rgba(0, 0, 0, 0.09); border-radius: 16px;
+      box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.2); padding: 6px; z-index: 60;
+    }
+    .nav-tab {
+      width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; border-radius: 11px; font-size: 12.5px; transition: all 0.14s ease; cursor: pointer;
+    }
+    .nav-tab-active { color: #0071e3; font-weight: 700; background: #eff6ff; }
+    .nav-tab-idle { color: #1d1d1f; font-weight: 500; }
+    .nav-tab-idle:hover { background: #f5f5f7; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
   </style>
 </head>
-<body class="antialiased min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
-  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl flex items-center gap-2.5"></div>
+<body class="antialiased min-h-screen flex flex-col selection:bg-[#0071e3] selection:text-white">
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-[#1d1d1f] text-white text-xs font-bold shadow-xl flex items-center gap-2.5"></div>
 
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 pt-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#1a73e8] to-[#0f9d58] flex items-center justify-center font-extrabold text-white text-sm shadow-sm">MP</div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="font-extrabold text-lg tracking-tight text-slate-900">Market<span class="text-[#1a73e8]">Pulse</span></h1>
-              <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide up-pill">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#137333] mr-1.5 my-auto animate-pulse"></span>
-                LIVE <span id="last-updated-ts" class="num ml-1">--:--:--</span>
-              </span>
-              <span class="sm:hidden inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold up-pill"><span class="w-1.5 h-1.5 rounded-full bg-[#137333] animate-pulse"></span>LIVE</span>
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-black/[0.06]">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="h-14 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <button type="button" onclick="switchTab('picks')" class="flex items-center gap-2.5 shrink-0 text-left group">
+          <div class="w-8 h-8 rounded-xl bg-[#1d1d1f] group-hover:bg-[#0071e3] transition flex items-center justify-center font-bold text-white text-xs tracking-tight shadow-sm">MP</div>
+          <div class="leading-tight flex items-center gap-2">
+            <span class="font-bold text-[15px] tracking-tight text-[#1d1d1f]">Market<span class="text-[#0071e3]">Pulse</span></span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold up-pill">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#137333] animate-pulse"></span>
+              <span id="last-updated-ts" class="num hidden sm:inline">LIVE</span>
+            </span>
+          </div>
+        </button>
+
+        <!-- Desktop Dropdown Navigation -->
+        <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+          <div class="relative mp-dd" data-dd="discover">
+            <button type="button" class="mp-dd-trigger mp-dd-trigger-active" data-dd-btn="discover">Discover <span class="text-[10px] opacity-70">&#x25BE;</span></button>
+            <div class="mp-dd-panel hidden" data-dd-menu="discover">
+              <button type="button" data-tab="picks" class="nav-tab nav-tab-active"><span><span class="block font-semibold">Today&apos;s Best Picks</span><span class="block text-[10.5px] text-slate-500 font-normal">Daily top stocks &amp; dividend compounders</span></span></button>
+              <button type="button" data-tab="multibagger" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">2x / 3x / 100x Potential</span><span class="block text-[10.5px] text-slate-500 font-normal">High-growth multibagger scanner</span></span></button>
+              <button type="button" data-tab="penny" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">Penny Stocks</span><span class="block text-[10.5px] text-slate-500 font-normal">Under-$5 &amp; small-cap movers</span></span></button>
+              <button type="button" data-tab="find" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">Find Stocks &amp; Sectors</span><span class="block text-[10.5px] text-slate-500 font-normal">Browse by sector &amp; exchange</span></span></button>
+              <button type="button" data-tab="emerging" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">Emerging Markets</span><span class="block text-[10.5px] text-slate-500 font-normal">Global &amp; developing market leaders</span></span></button>
             </div>
-            <p class="text-[11px] text-slate-500 font-medium hidden sm:block">Stocks &bull; Dividends &bull; Futures &bull; Options &bull; Crypto</p>
           </div>
-        </div>
 
-        <div id="search-wrap" class="relative order-3 lg:order-2 w-full lg:w-auto lg:min-w-[340px]">
-          <form id="search-form" class="w-full flex items-center bg-[#f1f3f4] focus-within:bg-white border border-slate-200 focus-within:border-[#1a73e8] focus-within:ring-2 focus-within:ring-blue-500/20 rounded-full px-3.5 py-1.5 transition">
-            <span class="text-slate-400 text-xs mr-2">&#x1F50D;</span>
-            <input id="ticker-input" type="text" autocomplete="off" placeholder="Search company, ticker, or sector (Apple, Banks, NVDA)" class="bg-transparent text-xs text-slate-900 placeholder-slate-500 focus:outline-none flex-1 min-w-0 font-semibold" />
-            <button type="submit" class="ml-2 px-3 py-1 bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold text-xs rounded-full transition shrink-0">Search</button>
-          </form>
-          <div id="search-dd" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden max-h-[430px] overflow-y-auto"></div>
-        </div>
-
-        <div class="order-2 lg:order-3 flex flex-wrap items-center gap-1.5">
-          <div class="inline-flex items-center bg-[#f1f3f4] border border-slate-200 rounded-full p-0.5 text-[11px] font-bold shrink-0" role="group" aria-label="Currency selector">
-            <button type="button" id="cur-usd" data-cur="USD" class="cur-btn px-2.5 py-1 rounded-full bg-white text-[#1a73e8] shadow-sm transition">USD $</button>
-            <button type="button" id="cur-cad" data-cur="CAD" class="cur-btn px-2.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition">CAD CA$</button>
+          <div class="relative mp-dd" data-dd="research">
+            <button type="button" class="mp-dd-trigger" data-dd-btn="research">Research <span class="text-[10px] opacity-70">&#x25BE;</span></button>
+            <div class="mp-dd-panel hidden" data-dd-menu="research">
+              <button type="button" data-tab="deepdive" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">Quote &amp; Deep Dive</span><span class="block text-[10.5px] text-slate-500 font-normal">Yahoo Finance &amp; Paid Pro Tools Hub</span></span></button>
+              <button type="button" data-tab="compare" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">Compare Stocks</span><span class="block text-[10.5px] text-slate-500 font-normal">Side-by-side fundamentals &amp; score</span></span></button>
+              <button type="button" data-tab="insider" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">Insider Tracker (SEC Form 4)</span><span class="block text-[10.5px] text-slate-500 font-normal">CEO &amp; executive buys and sells</span></span></button>
+              <button type="button" data-tab="gurus" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">Copy Investors &amp; Short-Term</span><span class="block text-[10.5px] text-slate-500 font-normal">Top institutional &amp; guru holdings</span></span></button>
+            </div>
           </div>
-          <span id="fx-rate-pill" title="Live USD/CAD exchange rate" class="num px-2.5 py-1 rounded-full am-pill text-[10.5px] font-bold shrink-0 hidden sm:inline-block">USD/CAD --</span>
-          <button id="guide-toggle-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bl-pill hover:bg-blue-100 font-bold text-[11px] transition shrink-0">&#x1F4A1; Simple Guide</button>
-          <button id="alert-toggle-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full am-pill hover:bg-amber-100 font-bold text-[11px] transition shrink-0">&#x1F514; Alerts <span id="alert-badge" class="num px-1.5 rounded-full bg-white text-slate-800 border border-amber-200 text-[10px]">0</span></button>
-          <button id="pwa-install-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full up-pill hover:bg-emerald-100 font-bold text-[11px] transition shrink-0" title="Install MarketPulse as an App on Phone or Desktop">&#x1F4F2; Install App</button>
-          <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-full cursor-pointer select-none">
-            <input id="auto-refresh-toggle" type="checkbox" checked class="accent-[#1a73e8]" />
-            <span>Auto 30s</span>
-          </label>
-          <button id="force-refresh-btn" type="button" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-[11px] transition">&#x21bb; Refresh</button>
+
+          <div class="relative mp-dd" data-dd="markets">
+            <button type="button" class="mp-dd-trigger" data-dd-btn="markets">Markets <span class="text-[10px] opacity-70">&#x25BE;</span></button>
+            <div class="mp-dd-panel hidden" data-dd-menu="markets">
+              <button type="button" data-tab="macro" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">Futures, Rates &amp; News</span><span class="block text-[10.5px] text-slate-500 font-normal">Live indices, yields, commodities &amp; news</span></span></button>
+            </div>
+          </div>
+
+          <div class="relative mp-dd" data-dd="portfolio">
+            <button type="button" class="mp-dd-trigger" data-dd-btn="portfolio">Portfolio <span id="nav-wl-count" class="num px-1.5 py-0.2 rounded-full text-[10px] font-bold bl-pill">0</span> <span class="text-[10px] opacity-70">&#x25BE;</span></button>
+            <div class="mp-dd-panel hidden" data-dd-menu="portfolio">
+              <button type="button" data-tab="portfolio" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">My Watchlist &amp; Portfolio</span><span class="block text-[10.5px] text-slate-500 font-normal">Track holdings &amp; dip buy targets</span></span></button>
+              <button type="button" data-tab="invest" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">Smart ROI Allocator</span><span class="block text-[10.5px] text-slate-500 font-normal">Custom investment allocation plan</span></span></button>
+            </div>
+          </div>
+
+          <div class="relative mp-dd" data-dd="learn">
+            <button type="button" class="mp-dd-trigger" data-dd-btn="learn">Learn <span class="text-[10px] opacity-70">&#x25BE;</span></button>
+            <div class="mp-dd-panel hidden" data-dd-menu="learn">
+              <button type="button" data-tab="help" class="nav-tab nav-tab-idle"><span><span class="block font-semibold">New Investor &amp; Day Trader Hub</span><span class="block text-[10.5px] text-slate-500 font-normal">Plain-English A-to-Z investing guide</span></span></button>
+              <button id="guide-toggle-btn" type="button" class="w-full text-left px-3 py-2.5 rounded-[11px] text-[12.5px] font-medium text-[#1d1d1f] hover:bg-[#f5f5f7] transition">
+                <span class="block font-semibold">Quick Simple Guide Drawer</span>
+                <span class="block text-[10.5px] text-slate-500">Toggle quick cheat-sheet above</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+
+        <!-- Search + Settings Dropdown + Mobile Menu -->
+        <div class="flex items-center gap-2 flex-1 lg:flex-initial justify-end min-w-0">
+          <div id="search-wrap" class="relative w-full max-w-[260px] sm:max-w-[300px]">
+            <form id="search-form" class="w-full flex items-center bg-[#f5f5f7] focus-within:bg-white border border-black/[0.08] focus-within:border-[#0071e3] focus-within:ring-2 focus-within:ring-blue-500/20 rounded-full px-3 py-1.5 transition">
+              <span class="text-slate-400 text-xs mr-1.5">&#x1F50D;</span>
+              <input id="ticker-input" type="text" autocomplete="off" placeholder="Search ticker or company..." class="bg-transparent text-xs text-[#1d1d1f] placeholder-slate-500 focus:outline-none flex-1 min-w-0 font-medium" />
+              <button type="submit" class="ml-1.5 px-2.5 py-0.5 bg-[#0071e3] hover:bg-[#0077ed] text-white font-semibold text-[11px] rounded-full transition shrink-0">Go</button>
+            </form>
+            <div id="search-dd" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden max-h-[430px] overflow-y-auto"></div>
+          </div>
+
+          <!-- Settings & Tools Dropdown -->
+          <div class="relative mp-dd shrink-0" data-dd="settings">
+            <button type="button" class="mp-dd-trigger border border-black/[0.08] bg-white" data-dd-btn="settings" title="Currency, Alerts &amp; Refresh">
+              <span id="mp-cur-badge" class="font-bold text-[#0071e3]">USD</span>
+              <span class="text-[10px] opacity-60">&#x25BE;</span>
+            </button>
+            <div class="mp-dd-panel hidden right-0 left-auto min-w-[270px] p-3 space-y-2.5" data-dd-menu="settings">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Display Currency</span>
+                <span id="fx-rate-pill" title="Live USD/CAD exchange rate" class="num px-2 py-0.5 rounded-full am-pill text-[10px] font-bold">USD/CAD --</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 bg-[#f5f5f7] p-1 rounded-xl text-[11.5px] font-bold" role="group" aria-label="Currency selector">
+                <button type="button" id="cur-usd" data-cur="USD" class="cur-btn px-2.5 py-1.5 rounded-lg bg-white text-[#0071e3] shadow-sm transition">USD $</button>
+                <button type="button" id="cur-cad" data-cur="CAD" class="cur-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">CAD CA$</button>
+              </div>
+              <div class="pt-1 space-y-1.5">
+                <button id="alert-toggle-btn" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#f5f5f7] hover:bg-slate-200/70 text-xs font-semibold text-[#1d1d1f] transition">
+                  <span>Price Alerts</span>
+                  <span id="alert-badge" class="num px-2 py-0.5 rounded-full bg-white text-slate-800 border border-slate-200 text-[10px] font-bold">0</span>
+                </button>
+                <label class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#f5f5f7] text-xs font-semibold text-[#1d1d1f] cursor-pointer select-none">
+                  <span>Auto-Refresh (30s)</span>
+                  <input id="auto-refresh-toggle" type="checkbox" checked class="accent-[#0071e3]" />
+                </label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button id="force-refresh-btn" type="button" class="px-3 py-2 rounded-xl bg-[#f5f5f7] hover:bg-slate-200/70 text-[#1d1d1f] font-semibold text-xs transition">&#x21bb; Refresh</button>
+                  <button id="pwa-install-btn" type="button" class="px-3 py-2 rounded-xl up-pill hover:bg-emerald-100 font-semibold text-xs transition">Install App</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile Navigation Dropdown -->
+          <div class="relative mp-dd lg:hidden shrink-0" data-dd="mobile">
+            <button type="button" class="mp-dd-trigger border border-black/[0.08] bg-[#1d1d1f] text-white" data-dd-btn="mobile">Menu <span class="text-[10px]">&#x25BE;</span></button>
+            <div class="mp-dd-panel hidden right-0 left-auto min-w-[260px] max-h-[75vh] overflow-y-auto" data-dd-menu="mobile">
+              <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Discover</div>
+              <button type="button" data-tab="picks" class="nav-tab nav-tab-active">Today&apos;s Best Picks</button>
+              <button type="button" data-tab="multibagger" class="nav-tab nav-tab-idle">2x / 3x / 100x Potential</button>
+              <button type="button" data-tab="penny" class="nav-tab nav-tab-idle">Penny Stocks</button>
+              <button type="button" data-tab="find" class="nav-tab nav-tab-idle">Find Stocks &amp; Sectors</button>
+              <button type="button" data-tab="emerging" class="nav-tab nav-tab-idle">Emerging Markets</button>
+              <div class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-t border-slate-100 mt-1">Research</div>
+              <button type="button" data-tab="deepdive" class="nav-tab nav-tab-idle">Quote &amp; Deep Dive</button>
+              <button type="button" data-tab="compare" class="nav-tab nav-tab-idle">Compare Stocks</button>
+              <button type="button" data-tab="insider" class="nav-tab nav-tab-idle">Insider Tracker (SEC Form 4)</button>
+              <button type="button" data-tab="gurus" class="nav-tab nav-tab-idle">Copy Investors &amp; Short-Term</button>
+              <div class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-t border-slate-100 mt-1">Markets &amp; Portfolio</div>
+              <button type="button" data-tab="macro" class="nav-tab nav-tab-idle">Futures, Rates &amp; News</button>
+              <button type="button" data-tab="portfolio" class="nav-tab nav-tab-idle">My Watchlist &amp; Portfolio</button>
+              <button type="button" data-tab="invest" class="nav-tab nav-tab-idle">Smart ROI Allocator</button>
+              <button type="button" data-tab="help" class="nav-tab nav-tab-idle">New Investor &amp; Day Trader Hub</button>
+            </div>
+          </div>
         </div>
       </div>
-
-      <nav class="flex flex-wrap items-center gap-1 border-t border-slate-100 -mb-px py-0.5">
-        <button data-tab="picks" class="nav-tab nav-tab-active rounded-t-lg">Today&apos;s Best Picks</button>
-        <button data-tab="multibagger" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F680; 2x / 3x / 100x Potential</button>
-        <button data-tab="penny" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1FA99; Penny Stocks</button>
-        <button data-tab="find" class="nav-tab nav-tab-idle rounded-t-lg">Find Stocks &amp; Sectors</button>
-        <button data-tab="emerging" class="nav-tab nav-tab-idle rounded-t-lg">Emerging Markets</button>
-        <button data-tab="compare" class="nav-tab nav-tab-idle rounded-t-lg">Compare Stocks</button>
-        <button data-tab="deepdive" class="nav-tab nav-tab-idle rounded-t-lg">Quote &amp; Deep Dive</button>
-        <button data-tab="macro" class="nav-tab nav-tab-idle rounded-t-lg">Futures, Rates &amp; News</button>
-        <button data-tab="portfolio" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1.5">My Watchlist &amp; Portfolio <span id="nav-wl-count" class="num px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bl-pill">0</span></button>
-        <button data-tab="invest" class="nav-tab nav-tab-idle rounded-t-lg">Smart ROI Allocator</button>
-        <button data-tab="gurus" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F3DB;&#xFE0F; Copy Investors &amp; Short-Term</button>
-        <button data-tab="insider" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F575;&#xFE0F; Insider Tracker (SEC Form 4)</button>
-        <button data-tab="help" class="nav-tab nav-tab-idle rounded-t-lg inline-flex items-center gap-1">&#x1F393; New Investor &amp; Day Trader Hub</button>
-      </nav>
+      <!-- Active Section Breadcrumb -->
+      <div class="flex items-center justify-between py-1.5 border-t border-black/[0.04] text-[11px] text-slate-500">
+        <div class="flex items-center gap-1.5">
+          <span id="mp-active-group" class="font-semibold text-slate-400">Discover</span>
+          <span class="text-slate-300">/</span>
+          <span id="mp-active-label" class="font-bold text-[#1d1d1f]">Today&apos;s Best Picks</span>
+        </div>
+        <span class="hidden sm:inline text-[10.5px] text-slate-400">Everything organized in clean dropdown menus</span>
+      </div>
     </div>
   </header>
 
@@ -2213,6 +2312,8 @@
         const v = Number(b.getAttribute("data-b"));
         b.textContent = `${pfx}${v >= 1000 ? (v / 1000) + "k" : v}`;
       });
+      const cb = document.getElementById("mp-cur-badge");
+      if (cb) cb.textContent = st.currency;
       const wlTp = document.getElementById("wl-target");
       if (wlTp) wlTp.placeholder = `Target Dip ${pfx} (auto)`;
       const atPr = document.getElementById("at-price");
@@ -2372,14 +2473,50 @@
       if (goToWatchlist) { switchTab("portfolio"); setTimeout(() => document.getElementById("watchlist-section")?.scrollIntoView({ behavior: "smooth" }), 80); }
     }
 
+    const MP_TAB_META = {
+      picks: ["Discover", "Today's Best Picks"],
+      multibagger: ["Discover", "2x / 3x / 100x Potential"],
+      penny: ["Discover", "Penny Stocks"],
+      find: ["Discover", "Find Stocks & Sectors"],
+      emerging: ["Discover", "Emerging Markets"],
+      deepdive: ["Research", "Quote & Deep Dive"],
+      compare: ["Research", "Compare Stocks"],
+      insider: ["Research", "Insider Tracker (SEC Form 4)"],
+      gurus: ["Research", "Copy Investors & Short-Term"],
+      macro: ["Markets", "Futures, Rates & News"],
+      portfolio: ["Portfolio", "My Watchlist & Portfolio"],
+      invest: ["Portfolio", "Smart ROI Allocator"],
+      help: ["Learn", "New Investor & Day Trader Hub"],
+    };
+    const MP_TAB_GROUP_KEY = {
+      picks: "discover", multibagger: "discover", penny: "discover", find: "discover", emerging: "discover",
+      deepdive: "research", compare: "research", insider: "research", gurus: "research",
+      macro: "markets", portfolio: "portfolio", invest: "portfolio", help: "learn",
+    };
+    function closeAllDropdowns() {
+      document.querySelectorAll("[data-dd-menu]").forEach(m => m.classList.add("hidden"));
+    }
     function switchTab(t) {
       st.tab = t;
+      closeAllDropdowns();
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
       document.getElementById("tab-" + t)?.classList.remove("hidden");
       document.querySelectorAll(".nav-tab").forEach(b => {
         const active = b.getAttribute("data-tab") === t;
-        b.className = "nav-tab rounded-t-lg inline-flex items-center gap-1.5 " + (active ? "nav-tab-active" : "nav-tab-idle");
+        b.className = "nav-tab " + (active ? "nav-tab-active" : "nav-tab-idle");
       });
+      const gk = MP_TAB_GROUP_KEY[t] || "discover";
+      document.querySelectorAll("[data-dd-btn]").forEach(btn => {
+        const k = btn.getAttribute("data-dd-btn");
+        if (k === "settings" || k === "mobile") return;
+        btn.classList.toggle("mp-dd-trigger-active", k === gk);
+      });
+      const meta = MP_TAB_META[t];
+      if (meta) {
+        const gEl = document.getElementById("mp-active-group"), lEl = document.getElementById("mp-active-label");
+        if (gEl) gEl.textContent = meta[0];
+        if (lEl) lEl.textContent = meta[1];
+      }
       if (t === "deepdive") setTimeout(drawCharts, 30);
       if (t === "penny" && !psUi.loaded && typeof loadPennyStocks === "function") loadPennyStocks(false);
       if (t === "gurus" && typeof window.__mpEnsureGurus === "function") window.__mpEnsureGurus();
@@ -3325,7 +3462,7 @@
         return;
       }
       box.classList.remove("hidden");
-      const activeTab = box.getAttribute("data-yptab") || "all";
+      const activeTab = box.getAttribute("data-yptab") || "summary";
       const finPeriod = box.getAttribute("data-ypfin") || "annual";
       const f = d.fundamentals || {};
       const qs = yp.quote_summary || {};
@@ -3911,15 +4048,18 @@
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-purple-100 text-purple-800">YAHOO FINANCE + PAID PRO TOOLS • EXPLAINED FOR A 5-YEAR-OLD</span>
             <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Complete Yahoo Finance &amp; Paid-Software Pro Hub</h3>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${tabBtn("all", "All Sections")}
-            ${tabBtn("summary", "Summary")}
-            ${tabBtn("pro_tools", "Pro Paid Tools")}
-            ${tabBtn("statistics", "Statistics")}
-            ${tabBtn("financials", "Financials")}
-            ${tabBtn("analysis", "Analysis")}
-            ${tabBtn("holders", "Holders")}
-            ${tabBtn("profile", "Profile &amp; SEC")}
+          <div class="relative shrink-0" id="yp-sec-dd-wrap">
+            <select id="yp-section-select" aria-label="Choose Yahoo Finance section" class="appearance-none bg-[#f5f5f7] hover:bg-slate-200/70 border border-black/[0.08] text-[#1d1d1f] font-bold text-xs rounded-full pl-3.5 pr-8 py-2 cursor-pointer focus:outline-none focus:border-[#0071e3] focus:ring-2 focus:ring-blue-500/20 transition">
+              <option value="summary" ${activeTab==="summary"?"selected":""}>Section: Summary (Key Quote)</option>
+              <option value="pro_tools" ${activeTab==="pro_tools"?"selected":""}>Section: Pro Paid Tools (Quant &amp; Moat)</option>
+              <option value="statistics" ${activeTab==="statistics"?"selected":""}>Section: Statistics &amp; Valuation</option>
+              <option value="financials" ${activeTab==="financials"?"selected":""}>Section: Financials (Annual &amp; Quarterly)</option>
+              <option value="analysis" ${activeTab==="analysis"?"selected":""}>Section: Analysis &amp; Price Targets</option>
+              <option value="holders" ${activeTab==="holders"?"selected":""}>Section: Holders (Institutions &amp; Funds)</option>
+              <option value="profile" ${activeTab==="profile"?"selected":""}>Section: Profile &amp; SEC Filings</option>
+              <option value="all" ${activeTab==="all"?"selected":""}>View: All Sections Together</option>
+            </select>
+            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-500">&#x25BE;</span>
           </div>
         </div>
         <div class="rounded-2xl bg-gradient-to-r from-emerald-50 via-sky-50 to-purple-50 border border-sky-200 p-4 space-y-1.5">
@@ -3935,9 +4075,13 @@
         ${secHolders}
         ${secProfile}
       `;
+      box.querySelector("#yp-section-select")?.addEventListener("change", (e) => {
+        box.setAttribute("data-yptab", e.target.value || "summary");
+        renderYahooPlusWidget(d);
+      });
       box.querySelectorAll("[data-ypbtn]").forEach(btn => {
         btn.addEventListener("click", () => {
-          box.setAttribute("data-yptab", btn.getAttribute("data-ypbtn") || "all");
+          box.setAttribute("data-yptab", btn.getAttribute("data-ypbtn") || "summary");
           renderYahooPlusWidget(d);
         });
       });
@@ -5843,6 +5987,19 @@
     initInsiderTracker();
 
     document.querySelectorAll(".nav-tab").forEach(b => b.onclick = () => switchTab(b.getAttribute("data-tab")));
+    document.querySelectorAll("[data-dd-btn]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const k = btn.getAttribute("data-dd-btn");
+        const menu = document.querySelector(`[data-dd-menu="${k}"]`);
+        const wasHidden = menu?.classList.contains("hidden");
+        closeAllDropdowns();
+        if (menu && wasHidden) menu.classList.remove("hidden");
+      });
+    });
+    document.querySelectorAll("[data-dd-menu]").forEach(m => m.addEventListener("click", (e) => e.stopPropagation()));
+    document.addEventListener("click", () => closeAllDropdowns());
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllDropdowns(); });
     const sCache = {}, sIn = document.getElementById("ticker-input"), sDd = document.getElementById("search-dd");
     let sTimer = null, sIdx = -1;
     const hideSearchDd = () => { if (sDd) { sDd.classList.add("hidden"); sIdx = -1; } };

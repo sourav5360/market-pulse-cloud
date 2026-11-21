@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v22-yahoo-pro-eli5
+        value: v23-apple-dropdown-ui
