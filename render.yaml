@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v29-yahoo-light-complete-revival
+        value: v29.1-yahoo-light-verified
