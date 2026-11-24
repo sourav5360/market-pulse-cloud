@@ -228,27 +228,40 @@
 
     /* ELI5 Interactive Terms & Popover */
     [data-eli5] {
-      border-bottom: 1px dotted #9CA3AF; cursor: help; display: inline-flex; align-items: center; gap: 3px;
+      border-bottom: 1px dotted #9CA3AF; cursor: help; display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 3px; border-radius: 4px; touch-action: manipulation;
+      -webkit-tap-highlight-color: rgba(96, 1, 210, 0.14);
     }
     body.mode-simple [data-eli5]::after {
-      content: ""; display: inline-block; width: 12px; height: 12px; flex-shrink: 0;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B636A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E");
-      background-repeat: no-repeat; background-size: 12px 12px; opacity: 0.75;
+      content: ""; display: inline-block; width: 13px; height: 13px; flex-shrink: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%235B636A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cline x1='12' y1='17' x2='12.01' y2='17'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-size: 13px 13px; opacity: 0.85;
     }
     #eli5-pop {
-      position: fixed; z-index: 200; max-width: 280px; width: max-content;
-      background: #FFFFFF; border: 1px solid #D1D5DB; border-radius: 10px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14); display: none; overflow: hidden;
+      position: fixed; z-index: 250; max-width: min(310px, calc(100vw - 24px)); width: max-content;
+      background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18); display: none; overflow: hidden;
       font-size: 12.5px; color: var(--text);
     }
     #eli5-pop.open { display: block; }
-    .eli5-body { padding: 11px 13px; }
-    .eli5-title { font-weight: 700; font-size: 13px; color: var(--indigo); margin-bottom: 4px; }
-    .eli5-analogy { color: var(--text); line-height: 1.45; margin-bottom: 6px; }
-    .eli5-live { font-size: 11.5px; font-weight: 600; color: var(--blue); background: #EFF6FF; padding: 5px 8px; border-radius: 6px; margin-top: 6px; }
+    .eli5-body { padding: 12px 14px; }
+    .eli5-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .eli5-title { font-weight: 700; font-size: 13.5px; color: var(--indigo); }
+    .eli5-close {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      border-radius: 6px; width: 24px; height: 24px; display: inline-flex; align-items: center;
+      justify-content: center; font-size: 14px; line-height: 1; cursor: pointer; flex-shrink: 0;
+    }
+    .eli5-analogy { color: var(--text); line-height: 1.48; margin-bottom: 6px; }
+    .eli5-live { font-size: 11.5px; font-weight: 600; color: var(--blue); background: #EFF6FF; padding: 6px 9px; border-radius: 6px; margin-top: 6px; }
     .eli5-rule {
       background: var(--surface); border-top: 1px solid var(--border);
-      padding: 7px 13px; font-size: 11px; color: var(--muted); font-weight: 600;
+      padding: 8px 14px; font-size: 11.5px; color: var(--muted); font-weight: 600;
+    }
+    @media (max-width: 820px), (pointer: coarse) {
+      [data-eli5] { padding: 4px 5px; }
+      body.mode-simple [data-eli5]::after { width: 15px; height: 15px; background-size: 15px 15px; }
+      #eli5-pop { max-width: calc(100vw - 24px); width: calc(100vw - 24px); }
     }
 
     /* Slide-over Guide Drawer & Compare Modal */
@@ -897,9 +910,12 @@
   </main>
 
   <!-- Floating ELI5 Popover -->
-  <div id="eli5-pop" role="tooltip" aria-live="polite">
+  <div id="eli5-pop" role="dialog" aria-live="polite" aria-label="Plain English Explanation">
     <div class="eli5-body">
-      <div id="eli5-pop-title" class="eli5-title"></div>
+      <div class="eli5-hd">
+        <div id="eli5-pop-title" class="eli5-title"></div>
+        <button id="eli5-pop-close" class="eli5-close" type="button" aria-label="Close explanation">&times;</button>
+      </div>
       <div id="eli5-pop-analogy" class="eli5-analogy"></div>
       <div id="eli5-pop-live" class="eli5-live" style="display:none;"></div>
     </div>
@@ -1332,7 +1348,7 @@
           const smCls = smLbl === "On Sale" ? "pill-green" : smLbl === "Pricey" ? "pill-red" : "pill-gray";
           return `<tr>
             <td>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <a class="tk-link" data-open-sym="${esc(it.symbol)}">${esc(it.symbol)}</a>
                 ${tax ? `<span class="pill ${tax.cls}" data-eli5="${tax.tipKey}">${esc(tax.short)}</span>` : ""}
                 ${isCryptoTbl ? `<span class="pill pill-indigo">24/7</span>` : ""}
@@ -2059,10 +2075,10 @@
                 `<button class="tf-btn ${st.period === k ? "active" : ""}" data-tf="${k}" type="button">${lbl}</button>`
               ).join("")}
             </div>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
-              <input id="sum-cmp-spy" type="checkbox" ${st.compareSpy ? "checked" : ""} />
+            <div style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;">
+              <input id="sum-cmp-spy" type="checkbox" style="cursor:pointer;" ${st.compareSpy ? "checked" : ""} />
               <span data-eli5="rebased_return">Compare vs. Market (SPY)</span>
-            </label>
+            </div>
           </div>
           <div style="height:260px;position:relative;margin-bottom:16px;"><canvas id="sum-price-canvas"></canvas></div>
           <div class="ks-grid">
@@ -2091,11 +2107,14 @@
         <!-- Interactive Investment Calculator (Lump Sum vs. Monthly Auto-Invest) -->
         <div class="card">
           <div class="card-hd">
-            <h3 class="card-title" data-eli5="compounding">What If I Invest Today?</h3>
+            <div>
+              <h3 class="card-title" data-eli5="compounding">What If I Invest Today?</h3>
+              <div class="muted" style="font-size:11.5px;margin-top:2px;">Compare <span data-eli5="lump_sum">Lump Sum</span> vs. <span data-eli5="dca">Monthly Auto-Invest</span></div>
+            </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <div class="seg">
-                <button id="sim-btn-lump" class="${st.simMode === "lump" ? "active" : ""}" type="button" data-eli5="lump_sum">Lump Sum</button>
-                <button id="sim-btn-dca" class="${st.simMode === "dca" ? "active" : ""}" type="button" data-eli5="dca">Monthly Auto-Invest</button>
+                <button id="sim-btn-lump" class="${st.simMode === "lump" ? "active" : ""}" type="button">Lump Sum</button>
+                <button id="sim-btn-dca" class="${st.simMode === "dca" ? "active" : ""}" type="button">Monthly Auto-Invest</button>
               </div>
               <div class="seg">
                 ${[1, 3, 5].map((h) => `<button class="sim-h-btn ${st.simHorizon === h ? "active" : ""}" data-simh="${h}" type="button">${h}Y</button>`).join("")}
@@ -3076,15 +3095,20 @@
     }
 
     // =========================================================================
-    // 9. UNIVERSAL ELI5 POPOVER & SEARCHABLE ? GUIDE DRAWER
+    // 9. UNIVERSAL ELI5 POPOVER & SEARCHABLE ? GUIDE DRAWER (DESKTOP + MOBILE)
     // =========================================================================
     let popTimer = null;
+    let activeEli5Target = null;
+    let eli5OpenScrollY = 0;
     const popEl = document.getElementById("eli5-pop");
+    const hasFineHover = () => window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     function showEli5(target) {
       const key = target.getAttribute("data-eli5");
       const entry = ELI5_DICTIONARY[key];
       if (!entry) return;
+      activeEli5Target = target;
+      eli5OpenScrollY = window.scrollY || 0;
       document.getElementById("eli5-pop-title").textContent = entry.title;
       document.getElementById("eli5-pop-analogy").textContent = entry.analogy;
       document.getElementById("eli5-pop-rule").textContent = entry.rule;
@@ -3098,47 +3122,72 @@
       }
       popEl.classList.add("open");
       const rect = target.getBoundingClientRect();
-      const pw = popEl.offsetWidth || 270, ph = popEl.offsetHeight || 130;
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const pw = popEl.offsetWidth || Math.min(310, vw - 24);
+      const ph = popEl.offsetHeight || 140;
       let top = rect.bottom + 8;
-      if (top + ph > window.innerHeight - 10) top = Math.max(8, rect.top - ph - 8);
-      let left = rect.left;
-      if (left + pw > window.innerWidth - 10) left = Math.max(8, window.innerWidth - pw - 10);
+      if (top + ph > vh - 12) top = Math.max(12, rect.top - ph - 8);
+      if (top + ph > vh - 12) top = Math.max(12, vh - ph - 12);
+      let left = vw <= 820 ? Math.max(12, (vw - pw) / 2) : rect.left;
+      if (left + pw > vw - 12) left = Math.max(12, vw - pw - 12);
       popEl.style.top = `${top}px`;
       popEl.style.left = `${left}px`;
     }
 
     function hideEli5() {
       clearTimeout(popTimer);
+      activeEli5Target = null;
       popEl.classList.remove("open");
     }
 
     document.addEventListener("mouseover", (e) => {
+      if (!hasFineHover()) return;
       const t = e.target.closest("[data-eli5]");
       if (!t) return;
       clearTimeout(popTimer);
       popTimer = setTimeout(() => showEli5(t), 150);
     });
     document.addEventListener("mouseout", (e) => {
+      if (!hasFineHover()) return;
       if (e.target.closest("[data-eli5]")) clearTimeout(popTimer);
       if (!e.relatedTarget || (!e.relatedTarget.closest("[data-eli5]") && !e.relatedTarget.closest("#eli5-pop"))) hideEli5();
     });
+
+    // Capture-phase click handler ensures tapping any [data-eli5] (?) ALWAYS opens the ELI5 popover
+    // and NEVER gets hijacked by a parent card (data-open-sym), sortable table header (th), or link!
     document.addEventListener("click", (e) => {
+      if (e.target.closest("#eli5-pop-close")) {
+        e.preventDefault();
+        e.stopPropagation();
+        hideEli5();
+        return;
+      }
+      const eli5Target = e.target.closest("[data-eli5]");
+      if (eli5Target) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (popEl.classList.contains("open") && activeEli5Target === eli5Target) {
+          hideEli5();
+        } else {
+          showEli5(eli5Target);
+        }
+        return;
+      }
+      if (popEl.classList.contains("open") && !e.target.closest("#eli5-pop")) {
+        hideEli5();
+      }
       const symLink = e.target.closest("[data-open-sym]");
       if (symLink) {
         e.preventDefault();
         hideEli5();
         loadQuote(symLink.getAttribute("data-open-sym"));
-        return;
       }
-      const t = e.target.closest("[data-eli5]");
-      if (t) {
-        e.stopPropagation();
-        showEli5(t);
-      } else if (!e.target.closest("#eli5-pop")) {
-        hideEli5();
-      }
-    });
-    window.addEventListener("scroll", hideEli5, { passive: true });
+    }, true);
+
+    window.addEventListener("scroll", () => {
+      if (!popEl.classList.contains("open")) return;
+      if (Math.abs((window.scrollY || 0) - eli5OpenScrollY) > 28) hideEli5();
+    }, { passive: true });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         hideEli5();
