@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v32-phase3-csv-fx-cost-basis
+        value: v33-phase4-portfolio-etf-xray
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

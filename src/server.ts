@@ -22,7 +22,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v32-phase3-csv-fx-cost-basis";
+const BUILD_TAG = "v33-phase4-portfolio-etf-xray";
 
 function verifyCronSecret(req: Request): { ok: boolean; status: number; error?: string } {
   const expected = String(Bun.env.CRON_SECRET || "").trim();
@@ -144,6 +144,8 @@ const srv = Bun.serve({
           ),
         "/api/portfolio-bench": () =>
           a.handlePortfolioBench(g("symbols"), g("weights"), g("period", "3mo"), f),
+        "/api/portfolio-xray": async () =>
+          a.handlePortfolioXray(req.method === "POST" ? await req.text() : undefined, f),
         "/api/digest": async () =>
           a.handleDigest(
             q.get("code"),

@@ -881,6 +881,18 @@
         <div id="pf-holdings-box"></div>
       </div>
 
+      <!-- Portfolio-Wide ETF Overlap, Look-Through Exposure & MER Fee Drag -->
+      <div id="pf-lookthrough-card" class="card">
+        <div class="card-hd">
+          <div>
+            <h2 class="card-title" data-eli5="etf_overlap">Portfolio-Wide ETF Look-Through, Overlap Matrix &amp; Fee Drag</h2>
+            <div class="muted" style="font-size:12px;">Unpacks all held ETFs and combines them with individual stocks for true underlying exposure, duplicate overlaps, and weighted MER cost</div>
+          </div>
+          <button id="pf-xray-run-btn" class="btn btn-sm btn-primary" type="button">Run Look-Through X-Ray</button>
+        </div>
+        <div id="pf-lookthrough-body"><span class="skel" style="height:160px"></span></div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Price-Dip Watchlist</h3></div>
@@ -1424,6 +1436,7 @@
       if (st.allocData) renderAllocator();
       if (st.futures) renderMacroWorkspace();
       renderPortfolio();
+      if (st.ws === "portfolio") runPortfolioLookthrough(true);
       renderRightRail();
     }
 
@@ -1434,7 +1447,7 @@
       if (ws === "quote" && !st.analyze) loadQuote(st.sym, st.period);
       if (ws === "ideas") switchIdeaTab(st.ideaTab);
       if (ws === "macro" && !st.futures) loadMacro();
-      if (ws === "portfolio") renderPortfolio();
+      if (ws === "portfolio") { renderPortfolio(); runPortfolioLookthrough(false); }
     }
 
     function switchSubTab(sub) {
@@ -3288,6 +3301,7 @@
           lsSet("mp_v27_holdings", st.holdings);
           lsSet("mp_v27_sample", false);
           renderPortfolio();
+          runPortfolioLookthrough(true);
         };
       });
 
@@ -3319,6 +3333,124 @@
           renderPortfolio();
         };
       });
+    }
+
+    // --- Portfolio-Wide ETF Look-Through, Overlap Matrix & Fee Drag ---
+    let lastXraySig = "";
+    async function runPortfolioLookthrough(force = false) {
+      const bodyEl = document.getElementById("pf-lookthrough-body");
+      if (!bodyEl) return;
+      if (!st.holdings.length) {
+        bodyEl.innerHTML = `<div class="muted" style="font-size:12.5px;">Add stocks or ETFs (e.g. XEQT.TO, VFV.TO, SPY, QQQ) above to run portfolio-wide ETF look-through and overlap analysis.</div>`;
+        lastXraySig = "";
+        return;
+      }
+      const payloadHoldings = st.holdings.map((h) => {
+        const q = st.quotes[h.symbol] || {};
+        const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(h.symbol, q.native_currency);
+        const pxNative = isFin(q.price) ? Number(q.price) : Number(h.avgCost);
+        const valDisp = convertAmt(pxNative * h.shares, nc) || 0;
+        return { symbol: h.symbol, value: Number(valDisp.toFixed(2)) };
+      }).filter((x) => x.value > 0);
+      const sig = `${st.currency}|${payloadHoldings.map((x) => `${x.symbol}:${x.value}`).join(",")}`;
+      if (!force && sig === lastXraySig && st.portfolioXray) {
+        renderPortfolioLookthrough();
+        return;
+      }
+      lastXraySig = sig;
+      bodyEl.innerHTML = `<span class="skel" style="height:160px"></span>`;
+      try {
+        const r = await fetch(`/api/portfolio-xray${force ? "?fresh=1" : ""}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ holdings: payloadHoldings }),
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        st.portfolioXray = await r.json();
+        renderPortfolioLookthrough();
+      } catch (e) {
+        bodyEl.innerHTML = `<div class="muted">Look-through X-Ray temporarily unavailable (${esc(e.message)}). Click "Run Look-Through X-Ray" to retry.</div>`;
+      }
+    }
+
+    function renderPortfolioLookthrough() {
+      const d = st.portfolioXray;
+      const bodyEl = document.getElementById("pf-lookthrough-body");
+      if (!d || !bodyEl) return;
+      const fd = d.fee_drag || { weighted_mer_pct: 0, est_annual_fee: 0, etf_breakdown: [] };
+      const barBlock = (title, items, offset = 0) => `
+        <div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:5px;">${title}</div>
+          <div class="stack-bar">${(items || []).map((x, i) => `<div style="width:${x.pct.toFixed(1)}%;background:${SECTOR_COLORS[(i + offset) % SECTOR_COLORS.length]};" title="${esc(x.label)} ${x.pct.toFixed(1)}%"></div>`).join("")}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11px;">${(items || []).slice(0, 6).map((x, i) => `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${SECTOR_COLORS[(i + offset) % SECTOR_COLORS.length]};margin-right:4px;"></span>${esc(x.label)} <strong class="mono">${x.pct.toFixed(1)}%</strong></span>`).join("")}</div>
+        </div>`;
+
+      const etfFeeLine = fd.etf_breakdown?.length
+        ? `<div style="margin-top:6px;font-size:11.5px;" class="muted">${fd.etf_breakdown.map((e) => `<strong class="mono">${esc(e.symbol)}</strong>: MER ${isFin(e.mer_pct) ? `${e.mer_pct.toFixed(2)}%` : "N/A"} (${isFin(e.est_annual_fee) ? `${formatCurrency(e.est_annual_fee, st.currency)}/yr` : "N/A"}, ${esc(e.source)})`).join(" &middot; ")}</div>`
+        : `<div class="muted" style="font-size:11.5px;margin-top:4px;">No ETFs held yet (0.00% MER on direct equities). Add an ETF like XEQT.TO, VFV.TO, SPY, or QQQ to see ETF unpacking and overlap detection.</div>`;
+
+      const overlapHtml = d.overlaps?.length
+        ? `<div class="tbl-wrap"><table class="mp-tbl">
+            <thead><tr><th>Overlapping Stock</th><th class="num">Combined Weight</th><th class="num">Duplicate Overlap</th><th class="num">Overlap Value</th><th>Contributing Sleeves</th></tr></thead>
+            <tbody>${d.overlaps.map((o) => `<tr>
+              <td><a class="tk-link" data-open-sym="${esc(o.symbol)}">${esc(o.symbol)}</a> <span class="muted" style="font-size:11.5px;">${esc(o.name)}</span></td>
+              <td class="num mono" style="font-weight:700;">${formatPercent(o.combined_pct, 2)}</td>
+              <td class="num"><span class="pill pill-outline-amber mono">${formatPercent(o.overlap_pct, 2)}</span></td>
+              <td class="num mono">${formatCurrency(o.overlap_value, st.currency)}</td>
+              <td style="font-size:11.5px;" class="mono">${o.sleeves.map((s) => `${esc(s.source)} (${s.pct.toFixed(1)}%)`).join(" + ")}</td>
+            </tr>`).join("")}</tbody>
+          </table></div>`
+        : `<div class="card-soft muted" style="font-size:12.5px;">No duplicate underlying overlaps detected across your current holdings.</div>`;
+
+      const top15Html = d.top_underlying?.length
+        ? `<div class="tbl-wrap"><table class="mp-tbl">
+            <thead><tr><th>#</th><th>Underlying Security</th><th class="num">True Weight</th><th class="num">Est. Value</th><th>Source Breakdown</th></tr></thead>
+            <tbody>${d.top_underlying.map((u, idx) => `<tr>
+              <td class="mono muted">${idx + 1}</td>
+              <td><a class="tk-link" data-open-sym="${esc(u.symbol)}">${esc(u.symbol)}</a> <span class="muted" style="font-size:11.5px;">${esc(u.name)}</span></td>
+              <td class="num mono" style="font-weight:700;">${formatPercent(u.pct, 2)}</td>
+              <td class="num mono">${formatCurrency(u.value, st.currency)}</td>
+              <td style="font-size:11.5px;" class="mono muted">${u.sleeves.map((s) => `${esc(s.source)} ${s.pct.toFixed(1)}%`).join(" + ")}</td>
+            </tr>`).join("")}</tbody>
+          </table></div>`
+        : "";
+
+      bodyEl.innerHTML = `
+        <!-- Fee Drag Summary -->
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="card-soft">
+            <div class="muted" style="font-size:11.5px;" data-eli5="mer">Weighted-Average MER</div>
+            <div class="mono" style="font-size:20px;font-weight:700;margin-top:3px;">${Number(fd.weighted_mer_pct || 0).toFixed(2)}%</div>
+          </div>
+          <div class="card-soft">
+            <div class="muted" style="font-size:11.5px;" data-eli5="mer">Est. Annual Fee Drag</div>
+            <div class="mono" style="font-size:20px;font-weight:700;margin-top:3px;">${formatCurrency(fd.est_annual_fee, st.currency)}/yr</div>
+          </div>
+          <div class="card-soft">
+            <div class="muted" style="font-size:11.5px;" data-eli5="etf_overlap">Overlapping Positions</div>
+            <div class="mono ${(d.overlaps?.length || 0) > 0 ? "am" : "up"}" style="font-size:20px;font-weight:700;margin-top:3px;">${d.overlaps?.length || 0} <span class="muted" style="font-size:12px;">(${d.etfs_analyzed || 0} ETFs unpacked)</span></div>
+          </div>
+        </div>
+        ${etfFeeLine}
+
+        <!-- Aggregate Look-Through Exposure Bars -->
+        <div class="grid-3" style="margin:14px 0;">
+          ${barBlock("True Look-Through Sector", d.sectors, 0)}
+          ${barBlock("Country / Region", d.countries, 2)}
+          ${barBlock("Currency Exposure (CAD / USD / Other)", d.currencies, 4)}
+        </div>
+
+        <!-- Duplicate Overlap Matrix -->
+        <div style="margin-bottom:14px;">
+          <h3 style="font-size:13.5px;margin:0 0 8px;">Duplicate Exposure Overlap Matrix</h3>
+          ${overlapHtml}
+        </div>
+
+        <!-- Top 15 Combined Underlying Positions -->
+        <div>
+          <h3 style="font-size:13.5px;margin:0 0 8px;">Top 15 Combined Underlying Positions</h3>
+          ${top15Html}
+        </div>`;
     }
 
     function downloadText(filename, text, mime) {
@@ -3827,10 +3959,12 @@
     document.getElementById("cmp-form").onsubmit = (e) => { e.preventDefault(); const b = document.getElementById("cmp-input").value.trim(); if (b) runComparator(st.sym, b, st.cmpTf); };
     document.querySelectorAll("[data-cmptf]").forEach((b) => { b.onclick = () => runComparator(st.sym, st.cmpSymB, b.dataset.cmptf); });
 
+    document.getElementById("pf-xray-run-btn").onclick = () => runPortfolioLookthrough(true);
     document.getElementById("pf-clear-sample-btn").onclick = () => {
       st.holdings = []; st.usingSample = false;
       lsSet("mp_v27_holdings", []); lsSet("mp_v27_sample", false);
       renderPortfolio();
+      runPortfolioLookthrough(true);
     };
     // Auto-fetch historical USD/CAD when Purchase Date changes
     const pfDateEl = document.getElementById("pf-date");
@@ -3875,6 +4009,7 @@
       pfFxHint.textContent = "Position added. Pick a Purchase Date to auto-fetch Bank of Canada USD/CAD for your next lot.";
       renderPortfolio();
       refreshPortfolioQuotes();
+      runPortfolioLookthrough(true);
     };
 
     // =========================================================================
@@ -4123,6 +4258,7 @@
       document.getElementById("csv-backdrop").classList.remove("open");
       renderPortfolio();
       refreshPortfolioQuotes();
+      runPortfolioLookthrough(true);
     };
     document.getElementById("wl-add-form").onsubmit = (e) => {
       e.preventDefault();
@@ -4131,6 +4267,7 @@
       e.target.reset();
       renderPortfolio();
       refreshPortfolioQuotes();
+      runPortfolioLookthrough(true);
     };
     document.getElementById("alert-add-form").onsubmit = (e) => {
       e.preventDefault();

@@ -2892,16 +2892,26 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       };
     })(),
     paid_analytics: computePaidSoftwareAnalytics(symbol, price, yq, yfts, nqFin, fundamentals),
-    is_etf: Boolean(yq?.is_etf || /^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol)),
-    etf_xray: yq?.etf_xray || (/^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol) ? {
-      category: fundamentals.sector || "Exchange-Traded Fund",
-      family: null,
-      expense_ratio_pct: null,
-      yield_pct: liveDivYield,
-      net_assets: yq?.total_assets ?? fundamentals.market_cap ?? null,
-      top_holdings: [],
-      sector_weights: [],
-    } : null),
+    is_etf: Boolean(yq?.is_etf || ETF_LOOKTHROUGH_REF[symbol] || /^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol)),
+    etf_xray: (() => {
+      const ref = ETF_LOOKTHROUGH_REF[symbol];
+      if (!yq?.etf_xray && !ref) return null;
+      const yx = yq?.etf_xray;
+      const holdings = yx?.top_holdings?.length ? yx.top_holdings : (ref?.top_holdings || []);
+      const sectors = yx?.sector_weights?.length
+        ? yx.sector_weights
+        : (ref ? Object.entries(ref.sectors).map(([sector, weight_pct]) => ({ sector, weight_pct })) : []);
+      return {
+        category: yx?.category || ref?.category || fundamentals.sector || "Exchange-Traded Fund",
+        family: yx?.family || null,
+        expense_ratio_pct: yx?.expense_ratio_pct ?? ref?.mer_pct ?? null,
+        yield_pct: yx?.yield_pct ?? liveDivYield ?? null,
+        net_assets: yx?.net_assets ?? yq?.total_assets ?? fundamentals.market_cap ?? null,
+        top_holdings: holdings,
+        sector_weights: sectors,
+        source: yx?.top_holdings?.length ? "Yahoo Finance FundProfile" : (ref ? "Published Fact-Sheet Reference" : "Unavailable"),
+      };
+    })(),
     verified_sources,
     yahoo_plus: (yq || yfts || nqFin || nqTgt) ? {
       profile: yq?.profile || (fundamentals?.sector ? {
@@ -5987,4 +5997,441 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
   });
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus };
+/** Published ETF fact-sheet reference fallback for major US & Canadian ETFs when Yahoo Finance omits topHoldings or MER. */
+interface EtfRefData {
+  mer_pct: number;
+  category: string;
+  domicile: "US" | "CA";
+  holds_us_equities: boolean;
+  top_holdings: { symbol: string; name: string; weight_pct: number }[];
+  sectors: Record<string, number>;
+  countries: Record<string, number>;
+  currencies: Record<string, number>;
+}
+
+const ETF_LOOKTHROUGH_REF: Record<string, EtfRefData> = {
+  SPY: {
+    mer_pct: 0.09, category: "US Large-Cap Blend (S&P 500)", domicile: "US", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 7.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.0 },
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 6.4 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.9 },
+      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.6 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 2.2 },
+      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.1 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.9 },
+      { symbol: "BRK-B", name: "Berkshire Hathaway Inc.", weight_pct: 1.7 }, { symbol: "JPM", name: "JPMorgan Chase & Co.", weight_pct: 1.5 },
+    ],
+    sectors: { Technology: 32, Financials: 13.5, Healthcare: 11, Consumer: 16, Communication: 9.5, Industrials: 8.5, Energy: 3.5, Other: 6 },
+    countries: { US: 100 }, currencies: { USD: 100 },
+  },
+  VOO: {
+    mer_pct: 0.03, category: "US Large-Cap Blend (S&P 500)", domicile: "US", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 7.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.0 },
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 6.4 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.9 },
+      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.6 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 2.2 },
+      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.1 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.9 },
+      { symbol: "BRK-B", name: "Berkshire Hathaway Inc.", weight_pct: 1.7 }, { symbol: "JPM", name: "JPMorgan Chase & Co.", weight_pct: 1.5 },
+    ],
+    sectors: { Technology: 32, Financials: 13.5, Healthcare: 11, Consumer: 16, Communication: 9.5, Industrials: 8.5, Energy: 3.5, Other: 6 },
+    countries: { US: 100 }, currencies: { USD: 100 },
+  },
+  VTI: {
+    mer_pct: 0.03, category: "US Total Stock Market", domicile: "US", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 6.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 6.1 },
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 5.5 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.4 },
+      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.3 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 1.9 },
+      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 1.8 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.6 },
+      { symbol: "BRK-B", name: "Berkshire Hathaway Inc.", weight_pct: 1.5 }, { symbol: "JPM", name: "JPMorgan Chase & Co.", weight_pct: 1.3 },
+    ],
+    sectors: { Technology: 30, Financials: 14, Healthcare: 11.5, Consumer: 16, Industrials: 10, Communication: 8.5, Energy: 4, Other: 6 },
+    countries: { US: 100 }, currencies: { USD: 100 },
+  },
+  QQQ: {
+    mer_pct: 0.20, category: "US Large-Cap Growth (Nasdaq-100)", domicile: "US", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 9.2 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 8.8 },
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 8.2 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 5.4 },
+      { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 4.5 }, { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 3.8 },
+      { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 3.5 }, { symbol: "NFLX", name: "Netflix Inc.", weight_pct: 2.8 },
+      { symbol: "COST", name: "Costco Wholesale Corp.", weight_pct: 2.7 }, { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.6 },
+    ],
+    sectors: { Technology: 51, Communication: 15.5, Consumer: 19, Healthcare: 5.5, Industrials: 4.5, Other: 4.5 },
+    countries: { US: 98, International: 2 }, currencies: { USD: 100 },
+  },
+  SCHD: {
+    mer_pct: 0.06, category: "US Dividend Equity", domicile: "US", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "ABBV", name: "AbbVie Inc.", weight_pct: 4.4 }, { symbol: "KO", name: "Coca-Cola Co.", weight_pct: 4.3 },
+      { symbol: "PEP", name: "PepsiCo Inc.", weight_pct: 4.2 }, { symbol: "HD", name: "Home Depot Inc.", weight_pct: 4.1 },
+      { symbol: "CVX", name: "Chevron Corp.", weight_pct: 4.1 }, { symbol: "VZ", name: "Verizon Communications", weight_pct: 4.0 },
+      { symbol: "TXN", name: "Texas Instruments", weight_pct: 3.9 }, { symbol: "CSCO", name: "Cisco Systems", weight_pct: 3.9 },
+      { symbol: "BMY", name: "Bristol-Myers Squibb", weight_pct: 3.8 }, { symbol: "AMGN", name: "Amgen Inc.", weight_pct: 3.7 },
+    ],
+    sectors: { Financials: 18, Healthcare: 17, Consumer: 21, Industrials: 14, Energy: 12, Technology: 10, Communication: 5, Other: 3 },
+    countries: { US: 100 }, currencies: { USD: 100 },
+  },
+  "VFV.TO": {
+    mer_pct: 0.09, category: "Canadian-Listed S&P 500 ETF (Unhedged)", domicile: "CA", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 7.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.0 },
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 6.4 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.9 },
+      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.6 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 2.2 },
+      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.1 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.9 },
+      { symbol: "BRK-B", name: "Berkshire Hathaway Inc.", weight_pct: 1.7 }, { symbol: "JPM", name: "JPMorgan Chase & Co.", weight_pct: 1.5 },
+    ],
+    sectors: { Technology: 32, Financials: 13.5, Healthcare: 11, Consumer: 16, Communication: 9.5, Industrials: 8.5, Energy: 3.5, Other: 6 },
+    countries: { US: 100 }, currencies: { USD: 100 },
+  },
+  "ZSP.TO": {
+    mer_pct: 0.09, category: "Canadian-Listed BMO S&P 500 ETF", domicile: "CA", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 7.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.0 },
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 6.4 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.9 },
+      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.6 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 2.2 },
+      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.1 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.9 },
+    ],
+    sectors: { Technology: 32, Financials: 13.5, Healthcare: 11, Consumer: 16, Communication: 9.5, Industrials: 8.5, Energy: 3.5, Other: 6 },
+    countries: { US: 100 }, currencies: { USD: 100 },
+  },
+  "XEQT.TO": {
+    mer_pct: 0.20, category: "All-Equity Global Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 3.3 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 3.1 },
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 2.8 }, { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 2.1 },
+      { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 1.7 }, { symbol: "SHOP.TO", name: "Shopify Inc.", weight_pct: 1.5 },
+      { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 1.4 }, { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 1.2 },
+      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 1.1 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 1.0 },
+    ],
+    sectors: { Technology: 22, Financials: 21, Industrials: 12, Consumer: 13, Energy: 8, Healthcare: 8, Communication: 6, Other: 10 },
+    countries: { US: 45, Canada: 25, International: 25, Emerging: 5 }, currencies: { USD: 45, CAD: 25, Other: 30 },
+  },
+  "VEQT.TO": {
+    mer_pct: 0.24, category: "All-Equity Global Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 3.2 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 3.0 },
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 2.7 }, { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 2.4 },
+      { symbol: "SHOP.TO", name: "Shopify Inc.", weight_pct: 1.8 }, { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 1.6 },
+      { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 1.6 }, { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 1.4 },
+    ],
+    sectors: { Technology: 21, Financials: 22, Industrials: 12, Consumer: 12, Energy: 9, Healthcare: 8, Communication: 6, Other: 10 },
+    countries: { US: 44, Canada: 30, International: 19, Emerging: 7 }, currencies: { USD: 44, CAD: 30, Other: 26 },
+  },
+  "XIU.TO": {
+    mer_pct: 0.18, category: "Canadian Large-Cap (S&P/TSX 60)", domicile: "CA", holds_us_equities: false,
+    top_holdings: [
+      { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 8.6 }, { symbol: "SHOP.TO", name: "Shopify Inc.", weight_pct: 6.8 },
+      { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 5.5 }, { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 4.8 },
+      { symbol: "BN.TO", name: "Brookfield Corp.", weight_pct: 4.4 }, { symbol: "BMO.TO", name: "Bank of Montreal", weight_pct: 4.0 },
+      { symbol: "CP.TO", name: "Canadian Pacific Kansas City", weight_pct: 3.8 }, { symbol: "CNQ.TO", name: "Canadian Natural Resources", weight_pct: 3.7 },
+      { symbol: "BNS.TO", name: "Bank of Nova Scotia", weight_pct: 3.5 }, { symbol: "CSU.TO", name: "Constellation Software", weight_pct: 3.4 },
+    ],
+    sectors: { Financials: 34, Energy: 17, Industrials: 13, Technology: 11, Materials: 10, Consumer: 7, Communication: 4, Utilities: 4 },
+    countries: { Canada: 100 }, currencies: { CAD: 100 },
+  },
+  "XIC.TO": {
+    mer_pct: 0.06, category: "Canadian Broad Market (S&P/TSX Capped)", domicile: "CA", holds_us_equities: false,
+    top_holdings: [
+      { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 7.2 }, { symbol: "SHOP.TO", name: "Shopify Inc.", weight_pct: 5.7 },
+      { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 4.6 }, { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 4.0 },
+      { symbol: "BN.TO", name: "Brookfield Corp.", weight_pct: 3.6 }, { symbol: "BMO.TO", name: "Bank of Montreal", weight_pct: 3.3 },
+    ],
+    sectors: { Financials: 31, Energy: 17, Industrials: 13, Materials: 12, Technology: 10, Consumer: 7, Utilities: 5, Other: 5 },
+    countries: { Canada: 100 }, currencies: { CAD: 100 },
+  },
+  "VDY.TO": {
+    mer_pct: 0.22, category: "Canadian High Dividend Yield ETF", domicile: "CA", holds_us_equities: false,
+    top_holdings: [
+      { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 14.5 }, { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 10.2 },
+      { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 8.8 }, { symbol: "CNQ.TO", name: "Canadian Natural Resources", weight_pct: 6.9 },
+      { symbol: "BMO.TO", name: "Bank of Montreal", weight_pct: 6.5 }, { symbol: "BNS.TO", name: "Bank of Nova Scotia", weight_pct: 6.1 },
+      { symbol: "CM.TO", name: "CIBC", weight_pct: 5.4 }, { symbol: "TRP.TO", name: "TC Energy Corp.", weight_pct: 4.4 },
+    ],
+    sectors: { Financials: 55, Energy: 29, Communication: 7, Utilities: 6, Other: 3 },
+    countries: { Canada: 100 }, currencies: { CAD: 100 },
+  },
+  "XEI.TO": {
+    mer_pct: 0.22, category: "Canadian High Dividend ETF (Capped)", domicile: "CA", holds_us_equities: false,
+    top_holdings: [
+      { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 5.5 }, { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 5.4 },
+      { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 5.3 }, { symbol: "CNQ.TO", name: "Canadian Natural Resources", weight_pct: 5.2 },
+      { symbol: "BCE.TO", name: "BCE Inc.", weight_pct: 4.8 }, { symbol: "T.TO", name: "TELUS Corp.", weight_pct: 4.7 },
+    ],
+    sectors: { Financials: 31, Energy: 30, Utilities: 14, Communication: 11, RealEstate: 6, Other: 8 },
+    countries: { Canada: 100 }, currencies: { CAD: 100 },
+  },
+  "ZEB.TO": {
+    mer_pct: 0.28, category: "Equal Weight Canadian Banks ETF", domicile: "CA", holds_us_equities: false,
+    top_holdings: [
+      { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 16.7 }, { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 16.7 },
+      { symbol: "BMO.TO", name: "Bank of Montreal", weight_pct: 16.7 }, { symbol: "BNS.TO", name: "Bank of Nova Scotia", weight_pct: 16.7 },
+      { symbol: "CM.TO", name: "CIBC", weight_pct: 16.6 }, { symbol: "NA.TO", name: "National Bank of Canada", weight_pct: 16.6 },
+    ],
+    sectors: { Financials: 100 }, countries: { Canada: 100 }, currencies: { CAD: 100 },
+  },
+  "CASH.TO": {
+    mer_pct: 0.11, category: "Canadian High Interest Savings ETF", domicile: "CA", holds_us_equities: false,
+    top_holdings: [{ symbol: "CAD-CASH", name: "Canadian Tier-1 Bank Deposits", weight_pct: 100 }],
+    sectors: { Cash: 100 }, countries: { Canada: 100 }, currencies: { CAD: 100 },
+  },
+  SMH: {
+    mer_pct: 0.35, category: "Semiconductor Sector ETF", domicile: "US", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 20.5 }, { symbol: "TSM", name: "Taiwan Semiconductor", weight_pct: 12.8 },
+      { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 8.4 }, { symbol: "AMD", name: "Advanced Micro Devices", weight_pct: 5.2 },
+      { symbol: "ASML", name: "ASML Holding NV", weight_pct: 4.8 }, { symbol: "QCOM", name: "Qualcomm Inc.", weight_pct: 4.5 },
+    ],
+    sectors: { Technology: 100 }, countries: { US: 76, International: 24 }, currencies: { USD: 88, Other: 12 },
+  },
+  JEPI: {
+    mer_pct: 0.35, category: "US Equity Premium Income ETF", domicile: "US", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 1.8 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 1.7 },
+      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 1.6 }, { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 1.6 },
+      { symbol: "ABBV", name: "AbbVie Inc.", weight_pct: 1.5 }, { symbol: "MA", name: "Mastercard Inc.", weight_pct: 1.5 },
+    ],
+    sectors: { Technology: 18, Financials: 15, Healthcare: 15, Industrials: 14, Consumer: 18, Communication: 8, Other: 12 },
+    countries: { US: 100 }, currencies: { USD: 100 },
+  },
+  JEPQ: {
+    mer_pct: 0.35, category: "Nasdaq Equity Premium Income ETF", domicile: "US", holds_us_equities: true,
+    top_holdings: [
+      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 8.5 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.9 },
+      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 7.6 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 5.1 },
+      { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 4.3 }, { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 3.6 },
+    ],
+    sectors: { Technology: 49, Communication: 15, Consumer: 19, Healthcare: 6, Industrials: 5, Other: 6 },
+    countries: { US: 98, International: 2 }, currencies: { USD: 100 },
+  },
+  GLD: {
+    mer_pct: 0.40, category: "Physical Gold Bullion ETF", domicile: "US", holds_us_equities: false,
+    top_holdings: [{ symbol: "GOLD-BULLION", name: "Physical Gold Bullion", weight_pct: 100 }],
+    sectors: { Commodities: 100 }, countries: { Global: 100 }, currencies: { USD: 100 },
+  },
+  IBIT: {
+    mer_pct: 0.25, category: "Spot Bitcoin ETF", domicile: "US", holds_us_equities: false,
+    top_holdings: [{ symbol: "BTC-USD", name: "Bitcoin Spot Custody", weight_pct: 100 }],
+    sectors: { Crypto: 100 }, countries: { Global: 100 }, currencies: { USD: 100 },
+  },
+};
+
+async function getEtfLookthrough(symbol: string, bypass = false) {
+  const sym = normSymInput(symbol);
+  const ref = ETF_LOOKTHROUGH_REF[sym] || null;
+  const yq = await fetchYahooQuoteSummary(sym, bypass).catch(() => null);
+  const isEtf = Boolean(yq?.is_etf || ref);
+  if (!isEtf) {
+    return {
+      symbol: sym,
+      is_etf: false,
+      mer_pct: 0,
+      sector: normalizeSectorBucket(yq?.sector || FUNDAMENTALS_DB[sym]?.sector || "", sym),
+      country: inferGeography(sym, /\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
+      currency: /\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD",
+      source: yq ? "Yahoo Finance QuoteSummary" : "Direct Equity",
+    };
+  }
+  const yHoldings = yq?.etf_xray?.top_holdings || [];
+  const ySectors = yq?.etf_xray?.sector_weights || [];
+  const yMer = yq?.etf_xray?.expense_ratio_pct;
+
+  const topHoldings = yHoldings.length ? yHoldings : (ref?.top_holdings || []);
+  const sectorMap: Record<string, number> = {};
+  if (ySectors.length) {
+    for (const s of ySectors) sectorMap[normalizeSectorBucket(s.sector, sym)] = (sectorMap[normalizeSectorBucket(s.sector, sym)] || 0) + Number(s.weight_pct || 0);
+  } else if (ref) {
+    Object.assign(sectorMap, ref.sectors);
+  }
+  const merPct = yMer != null && Number.isFinite(Number(yMer)) ? Number(yMer) : (ref ? ref.mer_pct : null);
+  const countries = ref ? ref.countries : { [/\.(TO|V|NE|CN)$/.test(sym) ? "Canada" : "US"]: 100 };
+  const currencies = ref ? ref.currencies : { [/\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"]: 100 };
+  const source = yHoldings.length
+    ? "Yahoo Finance FundProfile"
+    : ref
+      ? "Published Fact-Sheet Reference"
+      : "Look-through holdings unavailable";
+
+  return {
+    symbol: sym,
+    is_etf: true,
+    mer_pct: merPct,
+    category: yq?.etf_xray?.category || ref?.category || "Exchange-Traded Fund",
+    domicile: ref?.domicile || (/\.(TO|V|NE|CN)$/.test(sym) ? "CA" : "US"),
+    holds_us_equities: ref ? ref.holds_us_equities : !/\.(TO|V|NE|CN)$/.test(sym),
+    top_holdings: topHoldings,
+    sectors: sectorMap,
+    countries,
+    currencies,
+    source,
+  };
+}
+
+/** Portfolio-Wide ETF Overlap, Look-Through Exposure & MER Fee Drag endpoint. */
+async function handlePortfolioXray(bodyText?: string, bypass = false) {
+  let parsed: any = {};
+  try { parsed = bodyText ? JSON.parse(bodyText) : {}; } catch { throw new Error("Invalid portfolio X-Ray payload"); }
+  const rawHoldings: any[] = Array.isArray(parsed?.holdings) ? parsed.holdings.slice(0, 80) : [];
+  if (!rawHoldings.length) {
+    return {
+      ok: true,
+      total_value: 0,
+      top_underlying: [],
+      overlaps: [],
+      sectors: [],
+      countries: [],
+      currencies: [],
+      fee_drag: { weighted_mer_pct: 0, est_annual_fee: 0, etf_breakdown: [] },
+      etfs_analyzed: 0,
+    };
+  }
+
+  const normalized = rawHoldings
+    .map((h) => ({
+      symbol: normSymInput(String(h.symbol || "")),
+      value: Number(h.value || 0),
+    }))
+    .filter((h) => h.symbol && Number.isFinite(h.value) && h.value > 0);
+
+  // Merge duplicate sleeves for same ticker before look-through
+  const byTicker = new Map<string, number>();
+  for (const h of normalized) byTicker.set(h.symbol, (byTicker.get(h.symbol) || 0) + h.value);
+  const totalValue = Array.from(byTicker.values()).reduce((a, b) => a + b, 0);
+  if (totalValue <= 0) {
+    return { ok: true, total_value: 0, top_underlying: [], overlaps: [], sectors: [], countries: [], currencies: [], fee_drag: { weighted_mer_pct: 0, est_annual_fee: 0, etf_breakdown: [] }, etfs_analyzed: 0 };
+  }
+
+  const syms = Array.from(byTicker.keys());
+  const metaList = await Promise.all(syms.map((s) => getEtfLookthrough(s, bypass)));
+
+  // Underlying map: underlyingSym -> { symbol, name, totalVal, sleeves: [{ source, val, pctOfPort }] }
+  const underlyingMap = new Map<string, { symbol: string; name: string; totalVal: number; sleeves: { source: string; val: number; pct: number }[] }>();
+  const sectorTotals: Record<string, number> = {};
+  const countryTotals: Record<string, number> = {};
+  const currencyTotals: Record<string, number> = {};
+  let weightedMerNum = 0;
+  let merKnownValue = 0;
+  const etfBreakdown: any[] = [];
+
+  const addBucket = (map: Record<string, number>, key: string, val: number) => {
+    const k = String(key || "Other").trim() || "Other";
+    map[k] = (map[k] || 0) + val;
+  };
+  const addUnderlying = (uSym: string, uName: string, val: number, sourceLabel: string) => {
+    const key = normSymInput(uSym) || uSym.toUpperCase();
+    const cur = underlyingMap.get(key) || { symbol: key, name: uName || key, totalVal: 0, sleeves: [] };
+    cur.totalVal += val;
+    const existingSleeve = cur.sleeves.find((sl) => sl.source === sourceLabel);
+    if (existingSleeve) {
+      existingSleeve.val += val;
+      existingSleeve.pct = Number(((existingSleeve.val / totalValue) * 100).toFixed(2));
+    } else {
+      cur.sleeves.push({ source: sourceLabel, val, pct: Number(((val / totalValue) * 100).toFixed(2)) });
+    }
+    underlyingMap.set(key, cur);
+  };
+
+  for (const m of metaList) {
+    const sleeveVal = byTicker.get(m.symbol) || 0;
+    if (sleeveVal <= 0) continue;
+    if (!m.is_etf) {
+      merKnownValue += sleeveVal; // 0.00% MER for direct equities
+      addUnderlying(m.symbol, DISPLAY_NAMES[m.symbol] || m.symbol, sleeveVal, "Direct");
+      addBucket(sectorTotals, (m as any).sector || "Other", sleeveVal);
+      addBucket(countryTotals, (m as any).country || "US", sleeveVal);
+      addBucket(currencyTotals, (m as any).currency || "USD", sleeveVal);
+    } else {
+      const em = m as any;
+      if (em.mer_pct != null && Number.isFinite(em.mer_pct)) {
+        weightedMerNum += sleeveVal * em.mer_pct;
+        merKnownValue += sleeveVal;
+      }
+      etfBreakdown.push({
+        symbol: em.symbol,
+        category: em.category,
+        weight_pct: Number(((sleeveVal / totalValue) * 100).toFixed(2)),
+        mer_pct: em.mer_pct,
+        est_annual_fee: em.mer_pct != null ? Number(((sleeveVal * em.mer_pct) / 100).toFixed(2)) : null,
+        source: em.source,
+        holdings_count: (em.top_holdings || []).length,
+      });
+
+      let unpackedPct = 0;
+      for (const h of (em.top_holdings || [])) {
+        const w = Number(h.weight_pct || 0);
+        if (w <= 0 || !h.symbol) continue;
+        unpackedPct += w;
+        addUnderlying(h.symbol, h.name || h.symbol, sleeveVal * (w / 100), em.symbol);
+      }
+      if (unpackedPct === 0) {
+        addUnderlying(em.symbol, `${em.symbol} (Unpacked holdings unavailable)`, sleeveVal, em.symbol);
+      }
+
+      // Normalize sector/country/currency sums to 100% of sleeveVal
+      const distribute = (target: Record<string, number>, srcMap: Record<string, number>, fallbackKey: string) => {
+        const entries = Object.entries(srcMap || {}).filter(([, v]) => Number(v) > 0);
+        const sum = entries.reduce((a, [, v]) => a + Number(v), 0);
+        if (sum <= 0) { addBucket(target, fallbackKey, sleeveVal); return; }
+        for (const [k, v] of entries) addBucket(target, k, sleeveVal * (Number(v) / sum));
+      };
+      distribute(sectorTotals, em.sectors, "Diversified ETF");
+      distribute(countryTotals, em.countries, "Global");
+      distribute(currencyTotals, em.currencies, "USD");
+    }
+  }
+
+  const toPctArray = (rec: Record<string, number>) =>
+    Object.entries(rec)
+      .map(([label, value]) => ({ label, value: Number(value.toFixed(2)), pct: Number(((value / totalValue) * 100).toFixed(2)) }))
+      .filter((x) => x.pct >= 0.1)
+      .sort((a, b) => b.pct - a.pct);
+
+  const allUnderlying = Array.from(underlyingMap.values())
+    .map((u) => ({
+      symbol: u.symbol,
+      name: u.name,
+      value: Number(u.totalVal.toFixed(2)),
+      pct: Number(((u.totalVal / totalValue) * 100).toFixed(2)),
+      sleeves: u.sleeves.sort((a, b) => b.val - a.val),
+    }))
+    .sort((a, b) => b.value - a.value);
+
+  const overlaps = allUnderlying
+    .filter((u) => u.sleeves.length >= 2)
+    .map((u) => {
+      // Duplicate overlap = exposure beyond the single largest sleeve, plus total combined exposure
+      const largestSleeveVal = u.sleeves[0]?.val || 0;
+      const duplicateVal = Math.max(0, u.value - largestSleeveVal);
+      return {
+        symbol: u.symbol,
+        name: u.name,
+        combined_value: u.value,
+        combined_pct: u.pct,
+        overlap_value: Number(duplicateVal.toFixed(2)),
+        overlap_pct: Number(((duplicateVal / totalValue) * 100).toFixed(2)),
+        sleeves: u.sleeves,
+      };
+    })
+    .sort((a, b) => b.combined_value - a.combined_value)
+    .slice(0, 15);
+
+  const weightedMerPct = merKnownValue > 0 ? Number((weightedMerNum / merKnownValue).toFixed(3)) : 0;
+  const estAnnualFee = Number(((totalValue * weightedMerPct) / 100).toFixed(2));
+
+  return {
+    ok: true,
+    as_of: new Date().toISOString(),
+    total_value: Number(totalValue.toFixed(2)),
+    etfs_analyzed: etfBreakdown.length,
+    top_underlying: allUnderlying.slice(0, 15),
+    overlaps,
+    sectors: toPctArray(sectorTotals),
+    countries: toPctArray(countryTotals),
+    currencies: toPctArray(currencyTotals),
+    fee_drag: {
+      weighted_mer_pct: weightedMerPct,
+      est_annual_fee: estAnnualFee,
+      etf_breakdown: etfBreakdown,
+    },
+  };
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, handlePortfolioXray };
