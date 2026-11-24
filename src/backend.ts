@@ -3471,50 +3471,102 @@ async function savePersistStore() {
   } catch {}
 }
 
-async function handleSync(codeParam: string | null, method: string, bodyText?: string) {
+function getStorageStatus() {
+  const url = typeof Bun !== "undefined" ? (Bun.env.UPSTASH_REDIS_REST_URL || Bun.env.SYNC_KV_URL || "") : "";
+  const tok = typeof Bun !== "undefined" ? (Bun.env.UPSTASH_REDIS_REST_TOKEN || Bun.env.SYNC_KV_TOKEN || "") : "";
+  const durable = Boolean(url && tok);
+  return {
+    durable,
+    provider: durable ? "Upstash Redis REST" : "Ephemeral Local Disk",
+    warning: durable ? null : "External KV not configured (UPSTASH_REDIS_REST_URL/TOKEN). Data may reset on container spin-down/redeploy.",
+  };
+}
+
+const SYNC_RL = new Map<string, number[]>();
+function checkSyncRateLimit(clientIp: string, maxPerMin = 15) {
+  const ip = String(clientIp || "unknown").slice(0, 64);
+  const now = Date.now();
+  const cutoff = now - 60_000;
+  const arr = (SYNC_RL.get(ip) || []).filter((t) => t > cutoff);
+  if (arr.length >= maxPerMin) {
+    throw new Error("RATE_LIMITED:Too many sync requests. Please wait a minute and retry.");
+  }
+  arr.push(now);
+  SYNC_RL.set(ip, arr);
+  if (SYNC_RL.size > 2000) {
+    const oldest = SYNC_RL.keys().next().value;
+    if (oldest) SYNC_RL.delete(oldest);
+  }
+}
+
+function generateSecureSyncToken(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function normalizeAndValidateSyncToken(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = String(raw).trim().replace(/[\s-]+/g, "");
+  // Accept >= 32 hex chars (128+ bits) or >= 24 mixed URL-safe chars (~128+ bits)
+  const isHex128 = /^[a-fA-F0-9]{32,128}$/.test(cleaned);
+  const isHighEntropyStr = /^[A-Za-z0-9_]{24,128}$/.test(cleaned) && new Set(cleaned.toLowerCase()).size >= 8;
+  if (!isHex128 && !isHighEntropyStr) return null;
+  if (new Set(cleaned.toLowerCase()).size < 6) return null;
+  return cleaned.toLowerCase();
+}
+
+async function handleSync(codeParam: string | null, method: string, bodyText?: string, clientIp = "unknown") {
+  checkSyncRateLimit(clientIp, 15);
   await ensurePersistLoaded();
+  const storage = getStorageStatus();
   if (method === "POST") {
-    if (!bodyText || bodyText.length > 65_536) throw new Error("Sync payload invalid or too large");
-    const parsed = JSON.parse(bodyText);
-    const reqCode = String(parsed?.code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let code = reqCode.length >= 4 && reqCode.length <= 12 ? reqCode : "MP";
-    if (code === "MP") {
-      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    if (!bodyText || bodyText.length > 131_072) throw new Error("SYNC_ERROR:Sync request invalid.");
+    let parsed: any;
+    try { parsed = JSON.parse(bodyText); } catch { throw new Error("SYNC_ERROR:Sync request invalid."); }
+    const rawInput = codeParam || parsed?.code || "";
+    const token = rawInput ? normalizeAndValidateSyncToken(rawInput) : generateSecureSyncToken();
+    if (!token) {
+      throw new Error("SYNC_ERROR:Sync token must be at least 128 bits (32+ hex characters or 24+ random characters). Generate a secure token and retry.");
     }
     if (SYNC_STORE.size >= 500) {
       const oldestKey = SYNC_STORE.keys().next().value;
       if (oldestKey) SYNC_STORE.delete(oldestKey);
     }
+    const holdings = Array.isArray(parsed?.holdings) ? parsed.holdings.slice(0, 120) : (Array.isArray(parsed?.activeTrades) ? parsed.activeTrades.slice(0, 120) : []);
+    const alerts = Array.isArray(parsed?.alerts) ? parsed.alerts.slice(0, 60) : (Array.isArray(parsed?.alertRules) ? parsed.alertRules.slice(0, 60) : []);
     const payload = {
-      watchlist: Array.isArray(parsed?.watchlist) ? parsed.watchlist.slice(0, 80) : [],
-      activeTrades: Array.isArray(parsed?.activeTrades) ? parsed.activeTrades.slice(0, 80) : [],
+      holdings,
+      activeTrades: holdings,
+      watchlist: Array.isArray(parsed?.watchlist) ? parsed.watchlist.slice(0, 100) : [],
+      alerts,
+      alertRules: alerts,
       currency: parsed?.currency === "CAD" ? "CAD" : "USD",
       budget: Number(parsed?.budget) || 2500,
       notes: parsed?.notes && typeof parsed.notes === "object" ? parsed.notes : {},
       folders: Array.isArray(parsed?.folders) ? parsed.folders.slice(0, 20) : ["Long-Term", "Dividends", "Waiting for Dip"],
       folderMap: parsed?.folderMap && typeof parsed.folderMap === "object" ? parsed.folderMap : {},
-      alertRules: Array.isArray(parsed?.alertRules) ? parsed.alertRules.slice(0, 40) : [],
       screenerPresets: Array.isArray(parsed?.screenerPresets) ? parsed.screenerPresets.slice(0, 20) : [],
       ntfyTopic: typeof parsed?.ntfyTopic === "string" ? parsed.ntfyTopic.trim().slice(0, 64) : "",
       savedAt: new Date().toISOString(),
     };
-    SYNC_STORE.set(code, { ts: Date.now(), data: payload });
+    SYNC_STORE.set(token, { ts: Date.now(), data: payload });
     await savePersistStore();
-    await kvMirror(`mp:sync:${code}`, payload);
-    return { ok: true, code, savedAt: payload.savedAt, persisted: true };
+    await kvMirror(`mp:sync:${token}`, payload);
+    return { ok: true, code: token, savedAt: payload.savedAt, persisted: true, storage };
   }
-  const code = String(codeParam || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  let hit = code ? SYNC_STORE.get(code) : null;
-  if (!hit && code) {
-    const kvHit = await kvMirror(`mp:sync:${code}`);
+  const token = normalizeAndValidateSyncToken(codeParam);
+  if (!token) throw new Error("SYNC_NOT_FOUND:Sync token invalid or unavailable.");
+  let hit = SYNC_STORE.get(token);
+  if (!hit) {
+    const kvHit = await kvMirror(`mp:sync:${token}`);
     if (kvHit) {
       hit = { ts: Date.now(), data: kvHit };
-      SYNC_STORE.set(code, hit);
+      SYNC_STORE.set(token, hit);
     }
   }
-  if (!hit) throw new Error(`NOT_FOUND:${code || "SYNC"}`);
-  return { ok: true, code, data: hit.data };
+  if (!hit) throw new Error("SYNC_NOT_FOUND:Sync token invalid or unavailable.");
+  return { ok: true, data: hit.data, storage };
 }
 
 async function handleFx(bypass = false) {
@@ -4489,19 +4541,20 @@ async function evaluateAlertRulesForEntry(entry: { rules: any[]; webhookUrl?: st
       if (!it || !(it.price > 0)) return;
       for (const r of active) {
         if (String(r.symbol).toUpperCase() !== sym) continue;
-        const tgt = Number(r.targetPrice || 0);
+        const tgt = Number(r.targetPrice ?? r.price ?? 0);
+        const cond = String(r.condition || (r.dir === "below" ? "BELOW" : r.dir === "above" ? "ABOVE" : "")).toUpperCase();
         let hit = false;
         let reason = "";
-        if (r.condition === "BELOW" && tgt > 0 && it.price <= tgt) { hit = true; reason = `dropped to ${it.price} (<= ${tgt})`; }
-        else if (r.condition === "ABOVE" && tgt > 0 && it.price >= tgt) { hit = true; reason = `rose to ${it.price} (>= ${tgt})`; }
-        else if (r.condition === "BUYZONE" && it.buy_high > 0 && it.price <= it.buy_high) { hit = true; reason = `entered Buy Zone (${it.price} <= ${it.buy_high})`; }
+        if (cond === "BELOW" && tgt > 0 && it.price <= tgt) { hit = true; reason = `dropped to ${it.price} (<= ${tgt})`; }
+        else if (cond === "ABOVE" && tgt > 0 && it.price >= tgt) { hit = true; reason = `rose to ${it.price} (>= ${tgt})`; }
+        else if (cond === "BUYZONE" && it.buy_high > 0 && it.price <= it.buy_high) { hit = true; reason = `entered Technical Support Range (${it.price} <= ${it.buy_high})`; }
         if (hit) {
           r.triggeredAt = new Date().toISOString();
           r.triggeredPrice = it.price;
           const title = `MarketPulse Alert: ${sym}`;
-          const msg = `${sym} (${it.name}) ${reason}. Signal: ${it.signal}, Safety: ${it.conviction_score}/100.`;
+          const msg = `${sym} (${it.name}) ${reason}. Signal: ${it.signal}, Score: ${it.conviction_score}/100.`;
           const channels = await deliverWebhookAlert(entry, title, msg);
-          triggered.push({ id: r.id, symbol: sym, price: it.price, message: msg, channels, triggeredAt: r.triggeredAt });
+          triggered.push({ id: r.id || `${sym}-${cond}-${tgt}`, symbol: sym, price: it.price, message: msg, channels, triggeredAt: r.triggeredAt });
         }
       }
     } catch {}
@@ -4531,8 +4584,14 @@ async function handleAlerts(codeParam: string | null, method: string, bodyText?:
     ALERT_STORE.set(code, entry);
     await savePersistStore();
     await kvMirror(`mp:alert:${code}`, entry);
+    const knownCodes = Array.from(new Set([...(Array.isArray(await kvMirror("mp:alert_codes_v1")) ? await kvMirror("mp:alert_codes_v1") : []), ...ALERT_STORE.keys()])).slice(0, 500);
+    await kvMirror("mp:alert_codes_v1", knownCodes);
     const triggered = await evaluateAlertRulesForEntry(entry);
-    return { ok: true, code, rules: entry.rules, digestSchedule: entry.digestSchedule, triggered };
+    if (triggered.length) {
+      await savePersistStore();
+      await kvMirror(`mp:alert:${code}`, entry);
+    }
+    return { ok: true, code, rules: entry.rules, digestSchedule: entry.digestSchedule, triggered, storage: getStorageStatus() };
   }
   let entry = ALERT_STORE.get(code);
   if (!entry) {
@@ -4541,8 +4600,65 @@ async function handleAlerts(codeParam: string | null, method: string, bodyText?:
   }
   entry = entry || { rules: [], digestSchedule: "off", updatedAt: new Date().toISOString() };
   const triggered = action === "check" ? await evaluateAlertRulesForEntry(entry) : [];
-  if (triggered.length) await savePersistStore();
-  return { ok: true, code, rules: entry.rules, digestSchedule: entry.digestSchedule || "off", hasWebhook: Boolean(entry.webhookUrl), hasTelegram: Boolean(entry.tgBotToken && entry.tgChatId), hasNtfy: Boolean(entry.ntfyTopic), triggered };
+  if (triggered.length) {
+    await savePersistStore();
+    await kvMirror(`mp:alert:${code}`, entry);
+  }
+  return { ok: true, code, rules: entry.rules, digestSchedule: entry.digestSchedule || "off", hasWebhook: Boolean(entry.webhookUrl), hasTelegram: Boolean(entry.tgBotToken && entry.tgChatId), hasNtfy: Boolean(entry.ntfyTopic), triggered, storage: getStorageStatus() };
+}
+
+/** Stateless cron runner for external schedulers (Render Cron Job, GitHub Actions) decoupled from web timers. */
+async function handleCronRunAlerts(modeParam = "all") {
+  await ensurePersistLoaded();
+  const mode = ["alerts", "digest", "all"].includes(String(modeParam).toLowerCase()) ? String(modeParam).toLowerCase() : "all";
+  const kvCodes = await kvMirror("mp:alert_codes_v1");
+  const allCodes = Array.from(new Set([
+    ...ALERT_STORE.keys(),
+    ...(Array.isArray(kvCodes) ? kvCodes.map((c: any) => String(c || "").trim()).filter(Boolean) : []),
+  ])).slice(0, 200);
+
+  let accountsChecked = 0;
+  let alertsTriggered = 0;
+  let digestsSent = 0;
+  const details: any[] = [];
+
+  for (const code of allCodes) {
+    let entry = ALERT_STORE.get(code);
+    if (!entry) {
+      const kvEntry = await kvMirror(`mp:alert:${code}`);
+      if (kvEntry) {
+        entry = kvEntry;
+        ALERT_STORE.set(code, kvEntry);
+      }
+    }
+    if (!entry) continue;
+    accountsChecked++;
+    if (mode === "alerts" || mode === "all") {
+      const trig = await evaluateAlertRulesForEntry(entry);
+      if (trig.length) {
+        alertsTriggered += trig.length;
+        await kvMirror(`mp:alert:${code}`, entry);
+        details.push({ code_prefix: code.slice(0, 4) + "...", triggered: trig.length });
+      }
+    }
+    if ((mode === "digest" || mode === "all") && (entry.webhookUrl || entry.ntfyTopic || (entry.tgBotToken && entry.tgChatId))) {
+      try {
+        const res = await handleDigest(code, "POST", JSON.stringify({}), "send");
+        if (res?.sent?.length) digestsSent++;
+      } catch {}
+    }
+  }
+  if (alertsTriggered > 0) await savePersistStore();
+  return {
+    ok: true,
+    mode,
+    ran_at: new Date().toISOString(),
+    storage: getStorageStatus(),
+    accounts_checked: accountsChecked,
+    alerts_triggered: alertsTriggered,
+    digests_sent: digestsSent,
+    details,
+  };
 }
 
 function pearsonCorr(xs: number[], ys: number[]) {
@@ -5808,4 +5924,4 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
   });
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog };
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus };

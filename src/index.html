@@ -932,10 +932,19 @@
         </div>
 
         <div class="card">
-          <div class="card-hd"><h3 class="card-title">Cross-Device Cloud Sync</h3><span class="pill pill-gray">Optional</span></div>
-          <div class="muted" style="font-size:12.5px;margin-bottom:10px;">Use a personal sync code to save and restore your holdings, watchlist, and alerts across phone and desktop.</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <input id="sync-code-in" class="search-input" style="flex:1;min-width:150px;padding:0 10px;" placeholder="Enter sync code (e.g. MYCODE1)" />
+          <div class="card-hd">
+            <h3 class="card-title">Cross-Device Cloud Sync</h3>
+            <span id="sync-storage-pill" class="pill pill-gray">128-Bit Token Required</span>
+          </div>
+          <div class="muted" style="font-size:12.5px;margin-bottom:10px;">
+            Generate a cryptographically random 128-bit sync token (32 hex characters) to securely back up and restore your holdings, watchlist, and alerts across devices. Rate-limited per IP to prevent code guessing.
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="sync-code-in" class="search-input mono" style="flex:1;min-width:210px;padding:0 10px;font-size:12px;" placeholder="32-char random hex token (click Generate)" autocomplete="off" />
+            <button id="sync-gen-btn" class="btn btn-sm" type="button">Generate 128-Bit Token</button>
+            <button id="sync-copy-btn" class="btn btn-sm" type="button">Copy</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <button id="sync-save-btn" class="btn btn-primary" type="button">Save to Cloud</button>
             <button id="sync-load-btn" class="btn" type="button">Load from Cloud</button>
           </div>
@@ -3587,36 +3596,98 @@
       }
     };
 
-    // Cloud Sync Save & Load
-    document.getElementById("sync-save-btn").onclick = async () => {
-      const code = document.getElementById("sync-code-in").value.trim().toUpperCase();
+    // Cloud Sync Save & Load (128-bit high-entropy tokens + rate-limit handling)
+    function gen128BitHex() {
+      const b = new Uint8Array(16);
+      crypto.getRandomValues(b);
+      return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+    }
+    function isValidSyncTokenClient(raw) {
+      const cleaned = String(raw || "").trim().replace(/[\s-]+/g, "");
+      return (/^[a-fA-F0-9]{32,128}$/.test(cleaned) || /^[A-Za-z0-9_]{24,128}$/.test(cleaned)) && new Set(cleaned.toLowerCase()).size >= 6;
+    }
+    const savedToken = lsGet("mp_v31_sync_token", "");
+    if (savedToken && document.getElementById("sync-code-in")) {
+      document.getElementById("sync-code-in").value = savedToken;
+      if (document.getElementById("wh-code") && !document.getElementById("wh-code").value) {
+        document.getElementById("wh-code").value = savedToken;
+      }
+    }
+    apiFetch("/health").then((h) => {
+      const pill = document.getElementById("sync-storage-pill");
+      if (pill && h?.storage) {
+        pill.textContent = h.storage.durable ? `Durable: ${h.storage.provider}` : "Ephemeral Disk (Configure Upstash KV)";
+        pill.className = `pill ${h.storage.durable ? "pill-green" : "pill-amber"}`;
+      }
+    }).catch(() => {});
+
+    document.getElementById("sync-gen-btn").onclick = () => {
+      const tok = gen128BitHex();
+      document.getElementById("sync-code-in").value = tok;
+      if (document.getElementById("wh-code")) document.getElementById("wh-code").value = tok;
+      lsSet("mp_v31_sync_token", tok);
+      document.getElementById("sync-status").textContent = "Generated new 128-bit cryptographic sync token. Copy and store it safely before syncing.";
+    };
+    document.getElementById("sync-copy-btn").onclick = async () => {
+      const tok = document.getElementById("sync-code-in").value.trim();
       const out = document.getElementById("sync-status");
-      if (!code) { out.textContent = "Enter a sync code first."; return; }
+      if (!tok) { out.textContent = "Generate or enter a token first."; return; }
+      try {
+        await navigator.clipboard.writeText(tok);
+        out.textContent = "Sync token copied to clipboard.";
+      } catch {
+        out.textContent = "Select and copy the token manually from the input field.";
+      }
+    };
+    document.getElementById("sync-save-btn").onclick = async () => {
+      const code = document.getElementById("sync-code-in").value.trim();
+      const out = document.getElementById("sync-status");
+      if (!isValidSyncTokenClient(code)) {
+        out.textContent = "Sync token must be at least 128 bits (32+ hex chars). Click 'Generate 128-Bit Token' first.";
+        return;
+      }
       out.textContent = "Saving to cloud...";
       try {
         const r = await fetch(`/api/sync?code=${encodeURIComponent(code)}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ holdings: st.holdings, watchlist: st.watchlist, alerts: st.alerts }),
+          body: JSON.stringify({ holdings: st.holdings, watchlist: st.watchlist, alerts: st.alerts, currency: st.currency }),
         });
         const j = await r.json();
-        out.textContent = j.ok ? `Saved to cloud under code ${code}.` : (j.error || "Save failed.");
+        if (r.ok && j.ok) {
+          lsSet("mp_v31_sync_token", j.code || code);
+          const warn = j.storage && !j.storage.durable ? " (Warning: external KV not configured on server; configure UPSTASH_REDIS_REST_URL/TOKEN for durability.)" : "";
+          out.textContent = `Saved securely to cloud.${warn}`;
+        } else {
+          out.textContent = j.error || "Sync request could not be completed.";
+        }
       } catch (e) { out.textContent = `Save error: ${e.message}`; }
     };
     document.getElementById("sync-load-btn").onclick = async () => {
-      const code = document.getElementById("sync-code-in").value.trim().toUpperCase();
+      const code = document.getElementById("sync-code-in").value.trim();
       const out = document.getElementById("sync-status");
-      if (!code) { out.textContent = "Enter a sync code first."; return; }
+      if (!isValidSyncTokenClient(code)) {
+        out.textContent = "Sync token invalid or unavailable.";
+        return;
+      }
       out.textContent = "Loading from cloud...";
       try {
-        const j = await apiFetch(`/api/sync?code=${encodeURIComponent(code)}`);
+        const r = await fetch(`/api/sync?code=${encodeURIComponent(code)}`, { cache: "no-store" });
+        const j = await r.json();
+        if (!r.ok || !j.ok) {
+          out.textContent = j.error || "Sync token invalid or unavailable.";
+          return;
+        }
         const d = j.data || j;
-        if (Array.isArray(d.holdings)) { st.holdings = d.holdings; st.usingSample = false; lsSet("mp_v27_holdings", st.holdings); lsSet("mp_v27_sample", false); }
+        const hList = Array.isArray(d.holdings) ? d.holdings : (Array.isArray(d.activeTrades) ? d.activeTrades : null);
+        if (hList) { st.holdings = hList; st.usingSample = false; lsSet("mp_v27_holdings", st.holdings); lsSet("mp_v27_sample", false); }
         if (Array.isArray(d.watchlist)) { st.watchlist = d.watchlist; lsSet("mp_v27_wl", st.watchlist); }
-        if (Array.isArray(d.alerts)) { st.alerts = d.alerts; lsSet("mp_v27_alerts", st.alerts); }
+        const aList = Array.isArray(d.alerts) ? d.alerts : (Array.isArray(d.alertRules) ? d.alertRules : null);
+        if (aList) { st.alerts = aList; lsSet("mp_v27_alerts", st.alerts); }
+        lsSet("mp_v31_sync_token", code);
         renderPortfolio();
         refreshPortfolioQuotes();
-        out.textContent = `Loaded cloud data for code ${code}.`;
-      } catch (e) { out.textContent = `Load error: ${e.message}`; }
+        out.textContent = "Restored portfolio, watchlist, and alerts from cloud.";
+      } catch (e) { out.textContent = "Sync token invalid or unavailable."; }
     };
 
     // Webhook Alerts & Daily Digest

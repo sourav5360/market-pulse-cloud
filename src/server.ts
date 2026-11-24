@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { timingSafeEqual } from "node:crypto";
 import * as a from "./backend";
 
 const HTML_STR = readFileSync(join(import.meta.dir, "index.html"), "utf8");
@@ -21,7 +22,39 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v30-phase1-compliance-transparency";
+const BUILD_TAG = "v31-phase2-infra-sync-security";
+
+function verifyCronSecret(req: Request): { ok: boolean; status: number; error?: string } {
+  const expected = String(Bun.env.CRON_SECRET || "").trim();
+  if (!expected) {
+    return { ok: false, status: 503, error: "Cron runner not configured (CRON_SECRET missing)" };
+  }
+  const auth = req.headers.get("authorization") || "";
+  const bearer = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
+  const hdr = (req.headers.get("x-cron-secret") || "").trim();
+  const provided = bearer || hdr;
+  if (!provided || provided.length !== expected.length) {
+    return { ok: false, status: 401, error: "Unauthorized" };
+  }
+  try {
+    const ok = timingSafeEqual(Buffer.from(provided, "utf8"), Buffer.from(expected, "utf8"));
+    return ok ? { ok: true, status: 200 } : { ok: false, status: 401, error: "Unauthorized" };
+  } catch {
+    return { ok: false, status: 401, error: "Unauthorized" };
+  }
+}
+
+function getClientIp(req: Request, server?: any): string {
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) return xff.split(",")[0].trim();
+  const realIp = req.headers.get("x-real-ip") || req.headers.get("cf-connecting-ip");
+  if (realIp) return realIp.trim();
+  try {
+    const addr = server?.requestIP?.(req)?.address;
+    if (addr) return String(addr);
+  } catch {}
+  return "unknown";
+}
 
 const srv = Bun.serve({
   hostname: "0.0.0.0",
@@ -57,8 +90,17 @@ const srv = Bun.serve({
         });
       }
 
+      if (p === "/api/cron/run-alerts") {
+        if (req.method !== "POST") return j({ error: "Method not allowed" }, 405);
+        const authCheck = verifyCronSecret(req);
+        if (!authCheck.ok) return j({ error: authCheck.error }, authCheck.status);
+        return j(await a.handleCronRunAlerts(g("mode", "all")));
+      }
+
+      const clientIp = getClientIp(req, srv);
+
       const routes: Record<string, () => any> = {
-        "/health": () => ({ ok: true, ts: Date.now(), build: BUILD_TAG }),
+        "/health": () => ({ ok: true, ts: Date.now(), build: BUILD_TAG, storage: a.getStorageStatus() }),
         "/api/fx": () => a.handleFx(f),
         "/api/daily-briefing": () => a.handleDailyBriefing(f),
         "/api/macro": () => a.handleMacro(f),
@@ -96,7 +138,8 @@ const srv = Bun.serve({
           a.handleSync(
             q.get("code"),
             req.method,
-            req.method === "POST" ? await req.text() : undefined
+            req.method === "POST" ? await req.text() : undefined,
+            clientIp
           ),
         "/api/portfolio-bench": () =>
           a.handlePortfolioBench(g("symbols"), g("weights"), g("period", "3mo"), f),
@@ -128,6 +171,9 @@ const srv = Bun.serve({
       });
     } catch (e: any) {
       const m = String(e?.message || "Server error");
+      if (m.startsWith("RATE_LIMITED:")) return j({ error: m.slice(13) }, 429);
+      if (m.startsWith("SYNC_NOT_FOUND:")) return j({ error: "Sync token invalid or unavailable." }, 404);
+      if (m.startsWith("SYNC_ERROR:")) return j({ error: m.slice(11) }, 400);
       return j({ error: m }, m.startsWith("NOT_FOUND:") || m.includes("No data") ? 404 : 500);
     }
   },

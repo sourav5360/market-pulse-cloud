@@ -6,4 +6,10 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v30-phase1-compliance-transparency
+        value: v31-phase2-infra-sync-security
+      - key: CRON_SECRET
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
