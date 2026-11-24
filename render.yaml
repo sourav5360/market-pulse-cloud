@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v33-phase4-portfolio-etf-xray
+        value: v34-phase5-canadian-tax-acb
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

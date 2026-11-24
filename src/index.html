@@ -893,6 +893,61 @@
         <div id="pf-lookthrough-body"><span class="skel" style="height:160px"></span></div>
       </div>
 
+      <!-- Margin Adjusted Cost Base (ACB) Ledger & CRA 30-Day Superficial Loss Engine -->
+      <div id="pf-acb-card" class="card">
+        <div class="card-hd">
+          <div>
+            <h2 class="card-title" data-eli5="margin_acct">Margin Adjusted Cost Base (ACB) &amp; 30-Day Superficial Loss Engine</h2>
+            <div class="muted" style="font-size:12px;">Transaction-level Canadian pooled CAD ACB (buys, sells, commissions, DRIP) with cross-account (Margin, TFSA, RRSP, FHSA) CRA 30-day superficial loss detection</div>
+          </div>
+        </div>
+
+        <!-- Log Transaction Form -->
+        <form id="acb-add-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-bottom:8px;">
+          <input id="acb-sym" class="search-input" style="padding:0 8px;" placeholder="Ticker (e.g. AAPL)" required />
+          <select id="acb-acct" class="search-input" style="padding:0 8px;">
+            <option value="Margin">Margin</option>
+            <option value="TFSA">TFSA</option>
+            <option value="RRSP">RRSP</option>
+            <option value="FHSA">FHSA</option>
+          </select>
+          <select id="acb-type" class="search-input" style="padding:0 8px;">
+            <option value="BUY">BUY</option>
+            <option value="SELL">SELL</option>
+            <option value="DRIP">DRIP (Reinvest)</option>
+          </select>
+          <input id="acb-date" class="search-input" style="padding:0 8px;" type="date" title="Trade Date" required />
+          <input id="acb-shares" class="search-input" style="padding:0 8px;" type="number" step="any" min="0.0001" placeholder="Shares" required />
+          <input id="acb-price" class="search-input" style="padding:0 8px;" type="number" step="any" min="0.0001" placeholder="Price" required />
+          <input id="acb-comm" class="search-input" style="padding:0 8px;" type="number" step="any" min="0" value="0" placeholder="Comm $" title="Commission" />
+          <select id="acb-cur" class="search-input" style="padding:0 8px;">
+            <option value="AUTO">Cur: Auto</option>
+            <option value="CAD">CAD</option>
+            <option value="USD">USD</option>
+          </select>
+          <input id="acb-fx" class="search-input mono" style="padding:0 8px;" type="number" step="0.0001" min="0.5" max="3" placeholder="FX (auto)" title="USD/CAD FX rate on trade date" />
+          <button class="btn btn-primary" type="submit" style="justify-content:center;">Log Txn</button>
+        </form>
+        <div id="acb-fx-note" class="muted mono" style="font-size:11px;margin-bottom:12px;">Log BUY, SELL, or DRIP transactions across Margin/registered accounts to track pooled CAD ACB and catch CRA 30-day superficial losses automatically.</div>
+
+        <!-- Simulate Margin Sale (Superficial Loss Pre-Check) -->
+        <div class="card-soft" style="margin-bottom:12px;">
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Simulate Margin Sale (Pre-Trade CRA 30-Day Superficial Loss Check)</div>
+          <form id="acb-sim-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:center;">
+            <input id="sim-sale-sym" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" placeholder="Ticker (e.g. AAPL)" required />
+            <input id="sim-sale-date" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="date" required />
+            <input id="sim-sale-shares" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="any" min="0.0001" placeholder="Sell Shares" required />
+            <input id="sim-sale-price" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="any" min="0.0001" placeholder="Est. Sale Price" required />
+            <button class="btn btn-sm btn-primary" type="submit" style="justify-content:center;height:32px;">Check Superficial Loss</button>
+          </form>
+          <div id="acb-sim-result" style="margin-top:8px;font-size:12px;"></div>
+        </div>
+
+        <div id="acb-alerts-box" style="margin-bottom:10px;"></div>
+        <div id="acb-summary-box" class="tbl-wrap" style="margin-bottom:12px;"></div>
+        <div id="acb-ledger-box" class="tbl-wrap"></div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Price-Dip Watchlist</h3></div>
@@ -1271,6 +1326,7 @@
       proTabsExpanded: false,
       holdings: isInitialSample ? SAMPLE_HOLDINGS.slice() : savedHoldings,
       usingSample: isInitialSample || Boolean(lsGet("mp_v27_sample", false)),
+      marginTxns: Array.isArray(lsGet("mp_v34_margin_txns", null)) ? lsGet("mp_v34_margin_txns", []) : [],
       watchlist: Array.isArray(lsGet("mp_v27_wl", null)) ? lsGet("mp_v27_wl", []) : ["NVDA", "AAPL", "SHOP.TO", "TD.TO", "SPY", "BTC-USD"],
       alerts: Array.isArray(lsGet("mp_v27_alerts", null)) ? lsGet("mp_v27_alerts", []) : [],
       quotes: {},
@@ -1447,7 +1503,7 @@
       if (ws === "quote" && !st.analyze) loadQuote(st.sym, st.period);
       if (ws === "ideas") switchIdeaTab(st.ideaTab);
       if (ws === "macro" && !st.futures) loadMacro();
-      if (ws === "portfolio") { renderPortfolio(); runPortfolioLookthrough(false); }
+      if (ws === "portfolio") { renderPortfolio(); renderAcbLedger(); runPortfolioLookthrough(false); }
     }
 
     function switchSubTab(sub) {
@@ -3266,11 +3322,61 @@
             <span class="mono">Asset Return: <strong class="${totalUsdCadAssetPnl >= 0 ? "up" : "dn"}">${totalUsdCadAssetPnl >= 0 ? "+" : "-"}CA$${Math.abs(totalUsdCadAssetPnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> &middot; FX Impact: <strong class="${totalUsdCadFxPnl >= 0 ? "up" : "dn"}">${totalUsdCadFxPnl >= 0 ? "+" : "-"}CA$${Math.abs(totalUsdCadFxPnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></span>
           </div>` : "";
 
-      holdEl.innerHTML = enriched.length ? `${fxSummaryStrip}<div class="tbl-wrap"><table class="mp-tbl">
+      // Canadian Account & US Dividend Withholding Rule Engine
+      const CA_WRAPPER_US_WEIGHTS = { "VFV.TO": 100, "ZSP.TO": 100, "XUS.TO": 100, "VUN.TO": 100, "XUU.TO": 100, "ZQQ.TO": 98, "XEQT.TO": 45, "VEQT.TO": 44 };
+      let totalAnnualWithholdingDrag = 0, rrspExemptCount = 0, taxAlertCount = 0;
+      const evaluateTaxRule = (h) => {
+        const symU = String(h.symbol || "").toUpperCase();
+        const q = st.quotes[symU] || {};
+        const isCrypto = symU.endsWith("-USD");
+        if (isCrypto) return null;
+        const isCaListed = /\.(TO|V|NE|CN)$/.test(symU);
+        const isDirectUs = !isCaListed && h.nc === "USD";
+        const caWrapperUsPct = CA_WRAPPER_US_WEIGHTS[symU] || (isCaListed && q.is_etf && q.holds_us_equities ? (q.us_weight_pct || 50) : 0);
+        const dy = isFin(h.dy) && h.dy > 0 ? Number(h.dy) : (isFin(q.div_yield) ? Number(q.div_yield) : 0);
+
+        if (isDirectUs && dy > 0 && (h.account === "TFSA" || h.account === "FHSA")) {
+          const drag = h.valDisp * (dy / 100) * 0.15;
+          totalAnnualWithholdingDrag += drag;
+          taxAlertCount++;
+          return {
+            cls: "pill-outline-amber",
+            key: "us_withholding",
+            text: `15% US Withholding (${h.account}): ~${formatCurrency(drag, st.currency)}/yr unrecoverable at ${dy.toFixed(2)}% yield (exempt in RRSP)`,
+          };
+        }
+        if (isDirectUs && dy > 0 && h.account === "RRSP") {
+          rrspExemptCount++;
+          return {
+            cls: "pill-outline-green",
+            key: "rrsp",
+            text: `Canada-US Treaty Exempt: 0% IRS dividend withholding in RRSP (${dy.toFixed(2)}% yield)`,
+          };
+        }
+        if (caWrapperUsPct > 0 && h.account === "RRSP") {
+          const estYield = dy > 0 ? dy : 1.35;
+          const drag = h.valDisp * (caWrapperUsPct / 100) * (estYield / 100) * 0.15;
+          totalAnnualWithholdingDrag += drag;
+          taxAlertCount++;
+          return {
+            cls: "pill-outline-amber",
+            key: "us_withholding",
+            text: `RRSP Level 1 US Withholding: ~${formatCurrency(drag, st.currency)}/yr unrecoverable (${caWrapperUsPct}% US equity inside CA-listed ETF wrapper)`,
+          };
+        }
+        return null;
+      };
+      const rowTaxRules = enriched.map((h) => evaluateTaxRule(h));
+      const taxSummaryStrip = (taxAlertCount > 0 || rrspExemptCount > 0)
+        ? `<div class="card-soft" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;border-color:${taxAlertCount > 0 ? "#F59E0B" : "#16A34A"};background:${taxAlertCount > 0 ? "#FFFBEB" : "#F0FDF4"};">
+            <span style="font-weight:700;" data-eli5="us_withholding">Canadian Account Tax Rule Engine:</span>
+            <span class="mono">Est. Unrecoverable US Withholding Drag: <strong class="${totalAnnualWithholdingDrag > 0 ? "am" : "up"}">${formatCurrency(totalAnnualWithholdingDrag, st.currency)}/yr</strong> (${taxAlertCount} warning${taxAlertCount === 1 ? "" : "s"}, ${rrspExemptCount} RRSP treaty-exempt)</span>
+          </div>` : "";
+
+      holdEl.innerHTML = enriched.length ? `${fxSummaryStrip}${taxSummaryStrip}<div class="tbl-wrap"><table class="mp-tbl">
         <thead><tr><th>Position</th><th>Account</th><th class="num">Shares</th><th class="num">Cost / FX Basis</th><th class="num">Price</th><th class="num">Value</th><th class="num">Return &amp; FX Decomposition</th><th></th></tr></thead>
-        <tbody>${enriched.map((h) => {
-          const isDirectUs = h.nc === "USD" && !/\.(TO|V|NE|CN)$/.test(h.symbol) && !h.symbol.endsWith("-USD");
-          const taxWarn = isDirectUs && h.dy >= 1.5 && (h.account === "TFSA" || h.account === "FHSA");
+        <tbody>${enriched.map((h, rIdx) => {
+          const taxRule = rowTaxRules[rIdx];
           const basisLine = h.nc === "USD"
             ? `${h.purchaseDate ? `${esc(h.purchaseDate)} · ` : ""}${h.entryFx ? `FX ${h.entryFx.toFixed(4)}` : "FX basis N/A"}`
             : `${h.purchaseDate ? esc(h.purchaseDate) : "CAD Native"}`;
@@ -3281,7 +3387,7 @@
             <td>
               <a class="tk-link" data-open-sym="${esc(h.symbol)}">${esc(h.symbol)}</a> <span class="pill pill-gray mono" style="font-size:10px;">${esc(h.nc)}</span>
               <div class="muted" style="font-size:11px;">${esc(h.sec)} &middot; ${esc(h.geo)}</div>
-              ${taxWarn ? `<div class="pill pill-outline-amber" style="margin-top:4px;" data-eli5="us_withholding">Tax Alert: US dividend (${h.dy.toFixed(1)}%) in ${esc(h.account)} loses 15% US tax &mdash; better in RRSP</div>` : ""}
+              ${taxRule ? `<div class="pill ${taxRule.cls}" style="margin-top:4px;white-space:normal;" data-eli5="${taxRule.key}">${esc(taxRule.text)}</div>` : ""}
             </td>
             <td><span class="pill pill-gray" data-eli5="${h.account.toLowerCase() === "margin" ? "margin_acct" : h.account.toLowerCase()}">${esc(h.account)}</span></td>
             <td class="num mono">${h.shares}</td>
@@ -3371,6 +3477,177 @@
       } catch (e) {
         bodyEl.innerHTML = `<div class="muted">Look-through X-Ray temporarily unavailable (${esc(e.message)}). Click "Run Look-Through X-Ray" to retry.</div>`;
       }
+    }
+
+    // =========================================================================
+    // 7B. MARGIN POOLED ACB TRACKER & CRA 30-DAY SUPERFICIAL LOSS ENGINE
+    // =========================================================================
+    function addDaysIso(isoDate, days) {
+      const ms = Date.parse(`${isoDate}T12:00:00Z`);
+      if (!Number.isFinite(ms)) return isoDate;
+      return new Date(ms + days * 86_400_000).toISOString().slice(0, 10);
+    }
+
+    /** Scan ALL tracked accounts (Margin, TFSA, RRSP, FHSA) across ledger + holdings for purchases within +-30 calendar days of a Margin loss sale. */
+    function checkSuperficialLoss(symbol, saleDateStr, lossCad, ignoreTxnId = "") {
+      if (!(lossCad < 0)) return [];
+      const symU = String(symbol || "").trim().toUpperCase();
+      const saleMs = Date.parse(`${saleDateStr}T12:00:00Z`);
+      if (!symU || !Number.isFinite(saleMs)) return [];
+      const windowMs = 30 * 86_400_000;
+      const conflicts = [];
+
+      // 1. Check all BUY / DRIP entries in transaction ledger across all accounts
+      for (const tx of (st.marginTxns || [])) {
+        if (tx.id === ignoreTxnId) continue;
+        if (String(tx.symbol || "").toUpperCase() !== symU) continue;
+        if (tx.type !== "BUY" && tx.type !== "DRIP") continue;
+        const dStr = tx.settlementDate || tx.tradeDate;
+        const tMs = Date.parse(`${dStr}T12:00:00Z`);
+        if (!Number.isFinite(tMs)) continue;
+        const diffDays = Math.round((tMs - saleMs) / 86_400_000);
+        if (Math.abs(tMs - saleMs) <= windowMs) {
+          conflicts.push({
+            source: "Ledger",
+            account: tx.account,
+            type: tx.type,
+            date: tx.tradeDate,
+            shares: tx.shares,
+            diffDays,
+            registered: ["TFSA", "RRSP", "FHSA"].includes(tx.account),
+          });
+        }
+      }
+
+      // 2. Check all dated positions in st.holdings across all accounts
+      for (const h of (st.holdings || [])) {
+        if (String(h.symbol || "").toUpperCase() !== symU || !h.purchaseDate) continue;
+        const hMs = Date.parse(`${h.purchaseDate}T12:00:00Z`);
+        if (!Number.isFinite(hMs)) continue;
+        const diffDays = Math.round((hMs - saleMs) / 86_400_000);
+        if (Math.abs(hMs - saleMs) <= windowMs) {
+          const dup = conflicts.some((c) => c.account === h.account && c.date === h.purchaseDate);
+          if (!dup) {
+            conflicts.push({
+              source: "Holdings",
+              account: h.account,
+              type: "BUY",
+              date: h.purchaseDate,
+              shares: h.shares,
+              diffDays,
+              registered: ["TFSA", "RRSP", "FHSA"].includes(h.account),
+            });
+          }
+        }
+      }
+      return conflicts;
+    }
+
+    function computeMarginAcbSummary() {
+      const sorted = (st.marginTxns || []).slice().sort((a, b) => String(a.tradeDate || "").localeCompare(String(b.tradeDate || "")));
+      const pools = new Map();
+      const superficialWarnings = [];
+      const annotatedTxns = [];
+
+      for (const tx of sorted) {
+        const sym = String(tx.symbol || "").toUpperCase();
+        const fx = tx.currency === "CAD" ? 1.0 : (isFin(tx.fxRate) && Number(tx.fxRate) > 0.5 ? Number(tx.fxRate) : (st.fx || 1.39));
+        const comm = isFin(tx.commission) ? Number(tx.commission) : 0;
+        let realizedCad = null;
+        let supConflicts = [];
+
+        if (tx.account === "Margin") {
+          const p = pools.get(sym) || { symbol: sym, shares: 0, totalAcbCad: 0, realizedCad: 0, currency: tx.currency || nativeCurFor(sym) };
+          if (tx.type === "BUY") {
+            p.totalAcbCad += (tx.shares * tx.price + comm) * fx;
+            p.shares += tx.shares;
+          } else if (tx.type === "DRIP") {
+            p.totalAcbCad += (tx.shares * tx.price) * fx;
+            p.shares += tx.shares;
+          } else if (tx.type === "SELL") {
+            const acbPerSh = p.shares > 0 ? p.totalAcbCad / p.shares : 0;
+            const sold = Math.min(tx.shares, p.shares > 0 ? p.shares : tx.shares);
+            const costBasisRemoved = acbPerSh * sold;
+            const proceedsCad = (tx.shares * tx.price - comm) * fx;
+            realizedCad = proceedsCad - costBasisRemoved;
+            p.realizedCad += realizedCad;
+            p.shares = Math.max(0, p.shares - tx.shares);
+            p.totalAcbCad = Math.max(0, p.totalAcbCad - costBasisRemoved);
+            if (realizedCad < 0) {
+              supConflicts = checkSuperficialLoss(sym, tx.settlementDate || tx.tradeDate, realizedCad, tx.id);
+              if (supConflicts.length) {
+                superficialWarnings.push({ symbol: sym, saleDate: tx.tradeDate, lossCad: realizedCad, conflicts: supConflicts });
+              }
+            }
+          }
+          pools.set(sym, p);
+        }
+        annotatedTxns.push({ ...tx, fx, realizedCad, supConflicts });
+      }
+      return { pools: Array.from(pools.values()), superficialWarnings, annotatedTxns: annotatedTxns.reverse() };
+    }
+
+    function renderAcbLedger() {
+      const alertBox = document.getElementById("acb-alerts-box");
+      const sumBox = document.getElementById("acb-summary-box");
+      const ledBox = document.getElementById("acb-ledger-box");
+      if (!alertBox || !sumBox || !ledBox) return;
+
+      const { pools, superficialWarnings, annotatedTxns } = computeMarginAcbSummary();
+      const fxNow = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+
+      alertBox.innerHTML = superficialWarnings.length
+        ? superficialWarnings.map((w) => {
+            const hasReg = w.conflicts.some((c) => c.registered);
+            const detail = w.conflicts.map((c) => `${c.account} ${c.type} on ${c.date} (${c.diffDays >= 0 ? "+" : ""}${c.diffDays}d)`).join("; ");
+            return `<div class="card-soft" style="margin-bottom:8px;border-color:#D60A22;background:#FEF2F2;font-size:12.5px;color:var(--red);">
+              <strong>CRA 30-Day Superficial Loss Warning (${esc(w.symbol)} sold ${esc(w.saleDate)} at -CA$${Math.abs(w.lossCad).toFixed(2)} loss):</strong>
+              Identical ticker purchased within &plusmn;30 days (${esc(detail)}). ${hasReg ? "Because a repurchase occurred in a registered account (TFSA/RRSP/FHSA), this capital loss may be permanently denied under CRA rules." : "Capital loss may be denied and added to the repurchased Margin shares' ACB."}
+            </div>`;
+          }).join("")
+        : "";
+
+      sumBox.innerHTML = pools.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Pooled CAD Adjusted Cost Base (Margin Account)</div><table class="mp-tbl">
+        <thead><tr><th>Ticker</th><th class="num">Margin Shares</th><th class="num">Total Pooled ACB (CAD)</th><th class="num">ACB / Share (CAD)</th><th class="num">Realized G/L (CAD)</th><th class="num">Unrealized G/L (CAD)</th></tr></thead>
+        <tbody>${pools.map((p) => {
+          const acbPerSh = p.shares > 0 ? p.totalAcbCad / p.shares : 0;
+          const q = st.quotes[p.symbol] || {};
+          const nc = nativeCurFor(p.symbol, q.native_currency);
+          const curCad = isFin(q.price) ? (nc === "CAD" ? Number(q.price) : Number(q.price) * fxNow) : null;
+          const unrealCad = curCad != null && p.shares > 0 ? (curCad * p.shares - p.totalAcbCad) : null;
+          return `<tr>
+            <td><a class="tk-link" data-open-sym="${esc(p.symbol)}">${esc(p.symbol)}</a></td>
+            <td class="num mono">${Number(p.shares.toFixed(4))}</td>
+            <td class="num mono" style="font-weight:700;">CA$${p.totalAcbCad.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="num mono">CA$${acbPerSh.toFixed(2)}</td>
+            <td class="num mono ${p.realizedCad >= 0 ? "up" : "dn"}">${p.realizedCad >= 0 ? "+" : "-"}CA$${Math.abs(p.realizedCad).toFixed(2)}</td>
+            <td class="num mono ${unrealCad == null ? "muted" : unrealCad >= 0 ? "up" : "dn"}">${unrealCad == null ? "N/A" : `${unrealCad >= 0 ? "+" : "-"}CA$${Math.abs(unrealCad).toFixed(2)}`}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>` : `<div class="muted" style="font-size:12.5px;">No Margin transactions logged yet. Log a BUY, SELL, or DRIP above to compute pooled CAD ACB.</div>`;
+
+      ledBox.innerHTML = annotatedTxns.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Transaction Ledger (All Tracked Accounts)</div><table class="mp-tbl">
+        <thead><tr><th>Trade Date</th><th>Acct</th><th>Type</th><th>Ticker</th><th class="num">Shares</th><th class="num">Price &amp; Comm</th><th class="num">FX</th><th class="num">Realized G/L</th><th></th></tr></thead>
+        <tbody>${annotatedTxns.map((tx) => `<tr>
+          <td class="mono">${esc(tx.tradeDate)}</td>
+          <td><span class="pill pill-gray">${esc(tx.account)}</span></td>
+          <td><span class="pill ${tx.type === "BUY" ? "pill-green" : tx.type === "DRIP" ? "pill-indigo" : "pill-amber"}">${esc(tx.type)}</span></td>
+          <td class="mono" style="font-weight:700;">${esc(tx.symbol)}</td>
+          <td class="num mono">${tx.shares}</td>
+          <td class="num mono">${tx.currency === "CAD" ? "CA$" : "$"}${Number(tx.price).toFixed(2)}${tx.commission > 0 ? ` (+$${Number(tx.commission).toFixed(2)})` : ""}</td>
+          <td class="num mono">${tx.currency === "CAD" ? "1.0000" : Number(tx.fx).toFixed(4)}</td>
+          <td class="num mono">${tx.realizedCad == null ? "--" : `<span class="${tx.realizedCad >= 0 ? "up" : "dn"}">${tx.realizedCad >= 0 ? "+" : "-"}CA$${Math.abs(tx.realizedCad).toFixed(2)}</span>`}${tx.supConflicts?.length ? ` <span class="pill pill-red">Superficial Loss</span>` : ""}</td>
+          <td class="num"><button class="btn btn-sm" data-del-acb="${esc(tx.id)}" type="button">x</button></td>
+        </tr>`).join("")}</tbody>
+      </table>` : "";
+
+      ledBox.querySelectorAll("[data-del-acb]").forEach((b) => {
+        b.onclick = () => {
+          st.marginTxns = st.marginTxns.filter((x) => x.id !== b.dataset.delAcb);
+          lsSet("mp_v34_margin_txns", st.marginTxns);
+          renderAcbLedger();
+        };
+      });
     }
 
     function renderPortfolioLookthrough() {
@@ -3879,7 +4156,7 @@
       try {
         const r = await fetch(`/api/sync?code=${encodeURIComponent(code)}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ holdings: st.holdings, watchlist: st.watchlist, alerts: st.alerts, currency: st.currency }),
+          body: JSON.stringify({ holdings: st.holdings, watchlist: st.watchlist, alerts: st.alerts, marginTxns: st.marginTxns, currency: st.currency }),
         });
         const j = await r.json();
         if (r.ok && j.ok) {
@@ -3912,8 +4189,10 @@
         if (Array.isArray(d.watchlist)) { st.watchlist = d.watchlist; lsSet("mp_v27_wl", st.watchlist); }
         const aList = Array.isArray(d.alerts) ? d.alerts : (Array.isArray(d.alertRules) ? d.alertRules : null);
         if (aList) { st.alerts = aList; lsSet("mp_v27_alerts", st.alerts); }
+        if (Array.isArray(d.marginTxns)) { st.marginTxns = d.marginTxns; lsSet("mp_v34_margin_txns", st.marginTxns); }
         lsSet("mp_v31_sync_token", code);
         renderPortfolio();
+        renderAcbLedger();
         refreshPortfolioQuotes();
         out.textContent = "Restored portfolio, watchlist, and alerts from cloud.";
       } catch (e) { out.textContent = "Sync token invalid or unavailable."; }
@@ -4281,7 +4560,85 @@
       renderPortfolio();
     };
     document.getElementById("pf-export-json").onclick = () => {
-      downloadText("marketpulse_portfolio.json", JSON.stringify({ exported_at: new Date().toISOString(), holdings: st.holdings, watchlist: st.watchlist, alerts: st.alerts }, null, 2), "application/json");
+      downloadText("marketpulse_portfolio.json", JSON.stringify({ exported_at: new Date().toISOString(), holdings: st.holdings, marginTxns: st.marginTxns, watchlist: st.watchlist, alerts: st.alerts }, null, 2), "application/json");
+    };
+
+    // Margin ACB Ledger & Superficial Loss Simulator Events
+    const acbDateEl = document.getElementById("acb-date");
+    const acbFxEl = document.getElementById("acb-fx");
+    const acbNoteEl = document.getElementById("acb-fx-note");
+    if (acbDateEl) {
+      acbDateEl.onchange = async () => {
+        const dt = acbDateEl.value;
+        if (!dt) return;
+        acbNoteEl.textContent = `Fetching Bank of Canada USD/CAD for ${dt}...`;
+        try {
+          const res = await apiFetch(`/api/fx-history?date=${encodeURIComponent(dt)}`);
+          if (res?.ok && isFin(res.usd_cad)) {
+            acbFxEl.value = Number(res.usd_cad).toFixed(4);
+            acbNoteEl.textContent = `Auto-filled USD/CAD ${Number(res.usd_cad).toFixed(4)} (${res.effective_date}, ${res.source}).`;
+          }
+        } catch {}
+      };
+    }
+    document.getElementById("acb-add-form").onsubmit = (e) => {
+      e.preventDefault();
+      const symbol = document.getElementById("acb-sym").value.trim().toUpperCase();
+      const account = document.getElementById("acb-acct").value;
+      const type = document.getElementById("acb-type").value;
+      const tradeDate = document.getElementById("acb-date").value;
+      const shares = Number(document.getElementById("acb-shares").value);
+      const price = Number(document.getElementById("acb-price").value);
+      const commission = Math.max(0, Number(document.getElementById("acb-comm").value || 0));
+      const curSel = document.getElementById("acb-cur").value;
+      const currency = curSel === "AUTO" ? nativeCurFor(symbol) : curSel;
+      const fxIn = Number(document.getElementById("acb-fx").value);
+      const fxRate = currency === "CAD" ? 1.0 : (isFin(fxIn) && fxIn > 0.5 && fxIn < 3 ? Number(fxIn.toFixed(4)) : Number((st.fx || 1.39).toFixed(4)));
+      if (!symbol || !tradeDate || !isFin(shares) || shares <= 0 || !isFin(price) || price <= 0) return;
+      st.marginTxns.push({
+        id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        symbol, account, type, tradeDate, settlementDate: addDaysIso(tradeDate, 1),
+        shares, price, commission, currency, fxRate,
+      });
+      lsSet("mp_v34_margin_txns", st.marginTxns);
+      e.target.reset();
+      document.getElementById("acb-comm").value = "0";
+      renderAcbLedger();
+    };
+    document.getElementById("acb-sim-form").onsubmit = (e) => {
+      e.preventDefault();
+      const symbol = document.getElementById("sim-sale-sym").value.trim().toUpperCase();
+      const saleDate = document.getElementById("sim-sale-date").value;
+      const sellShares = Number(document.getElementById("sim-sale-shares").value);
+      const sellPrice = Number(document.getElementById("sim-sale-price").value);
+      const outEl = document.getElementById("acb-sim-result");
+      if (!symbol || !saleDate || !isFin(sellShares) || sellShares <= 0 || !isFin(sellPrice) || sellPrice <= 0) return;
+
+      const { pools } = computeMarginAcbSummary();
+      const pool = pools.find((p) => p.symbol === symbol);
+      const marginHolding = st.holdings.find((h) => h.symbol === symbol && h.account === "Margin");
+      const fxNow = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+      const nc = nativeCurFor(symbol);
+      const acbPerShCad = pool && pool.shares > 0
+        ? pool.totalAcbCad / pool.shares
+        : (marginHolding ? marginHolding.avgCost * (nc === "CAD" ? 1 : (marginHolding.fxRateAtPurchase || fxNow)) : null);
+      const proceedsCad = sellShares * sellPrice * (nc === "CAD" ? 1 : fxNow);
+      const estGainLossCad = acbPerShCad != null ? (proceedsCad - acbPerShCad * sellShares) : -1;
+      const conflicts = checkSuperficialLoss(symbol, saleDate, estGainLossCad < 0 ? estGainLossCad : -1);
+
+      if (acbPerShCad != null && estGainLossCad >= 0) {
+        outEl.innerHTML = `<div class="pill pill-outline-green" style="white-space:normal;">Estimated Capital Gain: +CA$${estGainLossCad.toFixed(2)} (Pooled ACB CA$${acbPerShCad.toFixed(2)}/sh) — Superficial loss rules only apply to capital losses.</div>`;
+      } else if (conflicts.length) {
+        const hasReg = conflicts.some((c) => c.registered);
+        const detail = conflicts.map((c) => `${c.account} ${c.type} on ${c.date} (${c.diffDays >= 0 ? "+" : ""}${c.diffDays}d)`).join("; ");
+        outEl.innerHTML = `<div class="card-soft" style="border-color:#D60A22;background:#FEF2F2;color:var(--red);">
+          <strong>SUPERFICIAL LOSS TRIGGERED (${esc(symbol)} on ${esc(saleDate)}):</strong>
+          ${acbPerShCad != null ? `Est. Loss -CA$${Math.abs(estGainLossCad).toFixed(2)}. ` : ""}Identical ticker bought within &plusmn;30 days across tracked accounts: <strong>${esc(detail)}</strong>.
+          ${hasReg ? "Warning: Repurchase inside TFSA/RRSP/FHSA permanently denies the capital loss under CRA rules." : "Warning: Loss may be denied and deferred into the repurchased Margin ACB."}
+        </div>`;
+      } else {
+        outEl.innerHTML = `<div class="pill pill-outline-green" style="white-space:normal;">No identical-ticker purchases found within &plusmn;30 calendar days of ${esc(saleDate)} across Margin, TFSA, RRSP, or FHSA.${acbPerShCad != null ? ` Est. Capital Loss: -CA$${Math.abs(estGainLossCad).toFixed(2)}.` : ""}</div>`;
+      }
     };
     document.getElementById("pf-export-csv").onclick = () => {
       const csv = ["Symbol,Shares,AvgCost,Account,Currency,PurchaseDate,FxRateAtPurchase", ...st.holdings.map((h) => `${h.symbol},${h.shares},${h.avgCost},${h.account},${h.currency || nativeCurFor(h.symbol)},${h.purchaseDate || ""},${h.fxRateAtPurchase || ""}`)].join("\n");
