@@ -352,11 +352,11 @@
           <button id="cur-usd-btn" class="active" type="button">USD</button>
           <button id="cur-cad-btn" type="button">CAD</button>
         </div>
-        <span id="fx-badge" class="pill pill-gray mono" data-eli5="fx_impact">USD/CAD --</span>
+        <span id="fx-badge" class="pill pill-gray mono" data-eli5="fx_impact" title="USD/CAD FX Source">USD/CAD --</span>
         <span id="mkt-status-badge" class="pill pill-gray">Checking ET...</span>
-        <button id="live-refresh-btn" class="btn btn-sm" type="button" title="Refresh live quotes now">
+        <button id="live-refresh-btn" class="btn btn-sm" type="button" title="Refresh quotes now">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5B636A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-          Live
+          Refresh
         </button>
         <button id="guide-open-btn" class="btn" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5B636A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -393,12 +393,25 @@
   </nav>
 
   <main class="wrap">
+    <!-- One-Time Dismissible Compliance Notice Banner -->
+    <div id="disclaimer-banner" class="card-soft" style="display:none;margin-bottom:14px;border-color:#CBD5E1;background:#F8FAFC;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="font-size:12.5px;color:var(--text);line-height:1.45;">
+          <strong>Informational Notice:</strong> MarketPulse displays automated quantitative screens and public market data (equity/options quotes may be delayed up to 15 minutes) for informational and educational purposes only. Nothing on this platform constitutes investment, tax, or legal advice.
+        </div>
+        <button id="disclaimer-ack-btn" class="btn btn-sm" type="button">Acknowledge</button>
+      </div>
+    </div>
+
     <!-- WORKSPACE 1: MARKETS OVERVIEW -->
     <section id="ws-overview" class="ws-panel active">
       <div class="card">
         <div class="card-hd">
-          <h2 class="card-title">Market Pulse Brief</h2>
-          <span id="ov-updated" class="muted mono" style="font-size:11.5px;"></span>
+          <div>
+            <h2 class="card-title">Market Pulse Brief</h2>
+            <div id="ov-source-meta" class="muted" style="font-size:11px;margin-top:2px;">Source: Yahoo Finance, Nasdaq &amp; Google News RSS &middot; Equities may be delayed 15 min</div>
+          </div>
+          <span id="ov-updated" class="pill pill-gray mono" style="font-size:11px;"></span>
         </div>
         <div id="ov-pulse-strip" class="grid-4">
           <div class="card-soft"><span class="skel" style="height:46px"></span></div>
@@ -409,17 +422,18 @@
         <div id="ov-narrative" class="card-soft" style="display:none;margin-top:12px;font-size:13px;border-left:3px solid var(--indigo);"></div>
       </div>
 
-      <!-- Today's Best Picks Spotlight -->
+      <!-- Quantitative Factor Screens Spotlight -->
       <div class="card">
         <div class="card-hd">
           <div>
-            <h2 class="card-title">Today's Best Picks</h2>
-            <div class="muted" style="font-size:12px;">Highest-conviction setups right now with live buy zones, 1-year targets, and plain-English reasons</div>
+            <h2 class="card-title">Quantitative Factor Screens</h2>
+            <div class="muted" style="font-size:12px;">Automated multi-factor equity screens showing Technical Support Ranges, consensus targets, and factor summaries</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-sm" type="button" data-jump-idea="multibagger">2x / 3x / 100x Potential</button>
+            <button class="btn btn-sm" type="button" data-open-meth="factor">Scoring Methodology</button>
+            <button class="btn btn-sm" type="button" data-jump-idea="signallog">Signal Log</button>
+            <button class="btn btn-sm" type="button" data-jump-idea="multibagger">High-Growth Compounder Screens</button>
             <button class="btn btn-sm" type="button" data-jump-idea="penny">Penny Stocks</button>
-            <button class="btn btn-sm" type="button" data-jump-idea="allocator">Smart Allocator</button>
           </div>
         </div>
         <div id="ov-best-picks" class="grid-3"><span class="skel" style="height:140px"></span><span class="skel" style="height:140px"></span><span class="skel" style="height:140px"></span></div>
@@ -550,12 +564,13 @@
       </div>
     </section>
 
-    <!-- WORKSPACE 3: IDEAS & SCREENERS (2X/3X/100X, PENNY STOCKS, EMERGING MARKETS, GURUS, INSIDERS, ALLOCATOR) -->
+    <!-- WORKSPACE 3: IDEAS & SCREENERS -->
     <section id="ws-ideas" class="ws-panel">
       <div class="card" style="padding:12px 16px;">
         <div class="tf-row" id="ideas-sub-nav" style="gap:6px;">
-          <button class="tf-btn active" data-idea="multibagger" type="button">2x / 3x / 100x Potential</button>
+          <button class="tf-btn active" data-idea="multibagger" type="button">High-Growth Compounder Screens</button>
           <button class="tf-btn" data-idea="penny" type="button">Penny Stocks</button>
+          <button class="tf-btn" data-idea="signallog" type="button">Signal Log (vs. SPY &amp; XIU)</button>
           <button class="tf-btn" data-idea="emerging" type="button">Emerging Markets</button>
           <button class="tf-btn" data-idea="gurus" type="button">Billionaire Gurus (13F)</button>
           <button class="tf-btn" data-idea="insiders" type="button">Insider Radar (Form 4)</button>
@@ -564,20 +579,22 @@
         </div>
       </div>
 
-      <!-- 2x / 3x / 100x Multi-Bagger Potential -->
+      <!-- High-Growth Compounder Screens -->
       <div id="idea-multibagger" class="idea-panel">
         <div class="card">
           <div class="card-hd">
             <div>
-              <h2 class="card-title">2x / 3x / 100x Multi-Bagger Potential</h2>
-              <div class="muted" style="font-size:12px;">Compound growth trajectories, buy zones, and hypothetical 2x / 3x / 10x / 100x target timelines</div>
+              <h2 class="card-title">High-Growth Compounder Screens</h2>
+              <div class="muted" style="font-size:12px;">Automated growth &amp; Technical Support Range screens with mathematical compounding scenarios (not forecasts)</div>
+              <div id="mb-freshness" class="muted mono" style="font-size:11px;margin-top:3px;"></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="btn btn-sm" type="button" data-open-meth="compounder">Scoring Methodology</button>
               <div class="seg" id="mb-tiers">
                 <button class="active" data-mbt="ALL" type="button">All</button>
                 <button data-mbt="2X" type="button">2x Compounders</button>
                 <button data-mbt="3X" type="button">3x Disruptors</button>
-                <button data-mbt="100X" type="button">100x Moonshots</button>
+                <button data-mbt="100X" type="button">Early-Stage Speculative Growth</button>
               </div>
               <select id="mb-sort" class="btn btn-sm">
                 <option value="score">Sort: Best Score</option>
@@ -603,9 +620,11 @@
           <div class="card-hd">
             <div>
               <h2 class="card-title">Verified Penny Stocks &amp; Sub-$10 Growth Scanner</h2>
-              <div class="muted" style="font-size:12px;">SEC-filed small-caps screened for liquidity, cash runway, insider buying, and Wall Street targets</div>
+              <div class="muted" style="font-size:12px;">SEC-filed small-caps screened for liquidity, cash runway, insider filings, and consensus targets</div>
+              <div id="ps-freshness" class="muted mono" style="font-size:11px;margin-top:3px;"></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="btn btn-sm" type="button" data-open-meth="penny">Scoring Methodology</button>
               <select id="ps-tier" class="btn btn-sm">
                 <option value="ALL">All Price Tiers</option>
                 <option value="UNDER2">Under $2.50</option>
@@ -636,6 +655,23 @@
           <div id="ps-summary" class="grid-4" style="margin-bottom:12px;"></div>
           <div id="ps-custom-box" style="display:none;margin-bottom:12px;"></div>
           <div id="ps-table" class="tbl-wrap"><span class="skel" style="height:260px"></span></div>
+        </div>
+      </div>
+
+      <!-- Historical Signal Log (vs. SPY & XIU Benchmarks) -->
+      <div id="idea-signallog" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">Historical Quantitative Signal Log</h2>
+              <div class="muted" style="font-size:12px;">Timestamped log tracking past screened tickers' entry date &amp; price against S&amp;P 500 (SPY) and S&amp;P/TSX 60 (XIU.TO) benchmarks</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span id="sl-updated" class="pill pill-gray mono" style="font-size:11px;"></span>
+              <button id="sl-refresh-btn" class="btn btn-sm" type="button">Refresh Log</button>
+            </div>
+          </div>
+          <div id="sl-table" class="tbl-wrap"><span class="skel" style="height:220px"></span></div>
         </div>
       </div>
 
@@ -907,6 +943,19 @@
         </div>
       </div>
     </section>
+
+    <!-- Persistent Unobtrusive Institutional Footer Disclaimer -->
+    <footer style="margin-top:28px;padding-top:14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);line-height:1.55;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div style="max-width:960px;">
+          <strong>Disclaimer:</strong> All scores, factor screens, technical support ranges, DCF models, and tax tags on MarketPulse are automated quantitative outputs generated from public market data (Yahoo Finance, Nasdaq, CBOE, SEC EDGAR, ExchangeRate-API) for informational and educational purposes only. They do <strong>not</strong> constitute investment, financial, tax, or legal advice. Equity and options quotes may be delayed by up to 15 minutes; verify all prices, filings, and tax rules with a licensed broker or tax advisor before acting.
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+          <button class="btn btn-sm" type="button" data-open-meth="factor">Scoring Methodology</button>
+          <button class="btn btn-sm" type="button" data-jump-idea="signallog">Signal Log</button>
+        </div>
+      </div>
+    </footer>
   </main>
 
   <!-- Floating ELI5 Popover -->
@@ -972,6 +1021,29 @@
         <div style="height:260px;position:relative;"><canvas id="cmp-canvas"></canvas></div>
       </div>
       <div id="cmp-scorecard"></div>
+    </div>
+  </div>
+
+  <!-- Inspectable Scoring Methodology Modal -->
+  <div id="meth-backdrop" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-label="Scoring Methodology">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:16px;font-weight:700;">Scoring Methodology &amp; Factor Weights</div>
+          <div class="muted" style="font-size:12px;">Exact formulas, thresholds, and weights used by MarketPulse quantitative screens</div>
+        </div>
+        <button id="meth-close-btn" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <div class="seg" id="meth-tabs" style="margin-bottom:12px;">
+        <button class="active" data-mtab="factor" type="button">Quantitative Factor Screen</button>
+        <button data-mtab="compounder" type="button">High-Growth Compounder</button>
+        <button data-mtab="penny" type="button">Penny Stock Screen</button>
+      </div>
+      <div id="meth-body"></div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px;" class="muted">
+        <span>Automated quantitative screens for informational purposes only — not investment advice.</span>
+        <button id="meth-open-log-btn" class="btn btn-sm btn-primary" type="button">View Historical Signal Log</button>
+      </div>
     </div>
   </div>
   <script>
@@ -1273,6 +1345,7 @@
       if (st.analyze) renderQuoteWorkspace();
       if (st.mbData) renderMultibagger();
       if (st.psData) renderPennyStocks();
+      if (st.signalLogData) renderSignalLog();
       if (st.emData) renderEmerging();
       if (st.allocData) renderAllocator();
       if (st.futures) renderMacroWorkspace();
@@ -1381,15 +1454,22 @@
       if (b.fx && isFin(b.fx.usd_cad)) {
         st.fx = Number(b.fx.usd_cad);
         const fxb = document.getElementById("fx-badge");
-        fxb.textContent = `USD/CAD ${st.fx.toFixed(4)}`;
+        const fxSrc = b.fx.source || "Yahoo Finance CAD=X";
+        fxb.textContent = `USD/CAD ${st.fx.toFixed(4)} (${fxSrc.replace("Yahoo Finance ", "")})`;
+        fxb.title = `Source: ${fxSrc} (${b.fx.delay_notice || "Market Indicative"})`;
         fxb.setAttribute("data-value", st.fx.toFixed(4));
       }
       if (b.market_hours) {
         const ms = document.getElementById("mkt-status-badge");
         ms.textContent = b.market_hours.status;
         ms.className = `pill ${b.market_hours.code === "OPEN" ? "pill-green" : b.market_hours.code === "CLOSED" ? "pill-gray" : "pill-amber"}`;
-        document.getElementById("ov-updated").textContent = b.market_hours.updated_et || "";
+        const asOf = (b.market_hours.updated_et || "").replace(/^Updated\s*/i, "As of ");
+        document.getElementById("ov-updated").textContent = asOf || `As of ${b.market_hours.time_et || ""}`;
         document.getElementById("rail-et").textContent = b.market_hours.time_et || "";
+      }
+      const smEl = document.getElementById("ov-source-meta");
+      if (smEl && b.data_freshness) {
+        smEl.textContent = `Source: ${b.data_freshness.source} · ${b.data_freshness.delay_notice}`;
       }
       const fs = b.futures_summary || {};
       const pulseItems = [
@@ -1430,7 +1510,7 @@
         }
       }
 
-      // Today's Best Picks Spotlight
+      // Quantitative Factor Screens Spotlight
       const bpEl = document.getElementById("ov-best-picks");
       const bestPicks = (b.top_5_must_buys || []).slice(0, 3);
       if (bpEl) {
@@ -1441,7 +1521,7 @@
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
                 <span class="tk-link" style="font-size:15px;">${esc(p.symbol)}</span>
-                <span class="pill ${actCls}">${esc(p.action || "TOP PICK")}</span>
+                <span class="pill ${actCls}">${esc(p.action || "FACTOR SCREEN")}</span>
               </div>
               <div class="muted" style="font-size:12px;margin-bottom:6px;">${esc(p.name || p.symbol)}</div>
               <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;">
@@ -1455,7 +1535,7 @@
               <span class="up" style="font-weight:700;">${isFin(p.analyst_upside_pct) ? `+${Number(p.analyst_upside_pct).toFixed(1)}%` : ""}</span>
             </div>
           </div>`;
-        }).join("") : `<div class="muted">Today's best picks will appear shortly.</div>`;
+        }).join("") : `<div class="muted">Quantitative factor screen candidates will appear shortly.</div>`;
       }
 
       // Breaking Wire, Wait/Watch List & Sector Money Flow
@@ -1513,6 +1593,7 @@
       document.querySelectorAll(".idea-panel").forEach((p) => { p.style.display = p.id === `idea-${tab}` ? "block" : "none"; });
       if (tab === "multibagger" && !st.mbData) loadMultibagger();
       if (tab === "penny" && !st.psData) loadPennyStocks();
+      if (tab === "signallog") loadSignalLog();
       if (tab === "emerging" && !st.emData) loadEmerging();
       if (tab === "gurus" && !st.guruData) loadGurus();
       if (tab === "insiders" && !st.insRadarData) loadInsiderRadar("");
@@ -1575,11 +1656,15 @@
       const d = st.mbData;
       if (!d) return;
       const s = d.summary || {};
+      const mbf = document.getElementById("mb-freshness");
+      if (mbf && d.data_freshness) {
+        mbf.textContent = `As of ${(d.data_freshness.updated_et || "").replace(/^Updated\s*/i, "")} · ${d.data_freshness.delay_notice} · Source: ${d.data_freshness.source}`;
+      }
       document.getElementById("mb-summary").innerHTML = `
         <div class="card-soft"><div class="muted" style="font-size:11px;">2x Compounders</div><div class="mono" style="font-size:18px;font-weight:700;">${s.count_2x ?? 0}</div></div>
         <div class="card-soft"><div class="muted" style="font-size:11px;">3x Disruptors</div><div class="mono" style="font-size:18px;font-weight:700;">${s.count_3x ?? 0}</div></div>
-        <div class="card-soft"><div class="muted" style="font-size:11px;">100x Moonshots</div><div class="mono" style="font-size:18px;font-weight:700;color:var(--indigo);">${s.count_100x ?? 0}</div></div>
-        <div class="card-soft"><div class="muted" style="font-size:11px;">In Buy Zone Now</div><div class="mono up" style="font-size:18px;font-weight:700;">${s.in_buy_zone_count ?? 0}</div></div>`;
+        <div class="card-soft"><div class="muted" style="font-size:11px;">Early-Stage Speculative Growth</div><div class="mono" style="font-size:18px;font-weight:700;color:var(--indigo);">${s.count_100x ?? 0}</div></div>
+        <div class="card-soft"><div class="muted" style="font-size:11px;">In Technical Support Range</div><div class="mono up" style="font-size:18px;font-weight:700;">${s.in_buy_zone_count ?? 0}</div></div>`;
 
       const cb = document.getElementById("mb-custom-box");
       if (d.custom_analyzed) {
@@ -1606,12 +1691,12 @@
             <td>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <a class="tk-link" data-open-sym="${esc(it.symbol)}">${esc(it.symbol)}</a>
-                ${it.in_buy_zone ? `<span class="pill pill-green">Buy Zone</span>` : ""}
+                ${it.in_buy_zone ? `<span class="pill pill-green">Support Range</span>` : ""}
               </div>
               <div style="font-size:12px;font-weight:600;">${esc(it.theme || it.name)}</div>
               <div class="muted" style="font-size:11px;max-width:260px;">${esc(it.catalyst || "")}</div>
             </td>
-            <td><span class="pill ${tCls}">${esc(it.tier)}</span><div class="muted" style="font-size:10.5px;margin-top:2px;">${esc(it.risk_level || "")}</div></td>
+            <td><span class="pill ${tCls}">${esc(it.tier === "100X" ? "Speculative" : it.tier)}</span><div class="muted" style="font-size:10.5px;margin-top:2px;">${esc(it.risk_level || "")}</div></td>
             <td class="num"><div class="mono" style="font-weight:600;">${formatCurrency(it.price, nc)}</div><div>${formatChangeBadge(it.change_pct)}</div></td>
             <td class="num mono"><div>${formatCurrency(it.targets?.price_2x, nc)}</div><div class="muted" style="font-size:11px;">~${it.targets?.years_2x ?? "--"}y</div></td>
             <td class="num mono"><div>${formatCurrency(it.targets?.price_3x, nc)}</div><div class="muted" style="font-size:11px;">~${it.targets?.years_3x ?? "--"}y</div></td>
@@ -1620,7 +1705,7 @@
             <td class="num mono" style="font-weight:700;">${it.multibagger_score ?? "--"}/100</td>
           </tr>`;
         }).join("")}</tbody>
-      </table>` : `<div class="muted">No multi-bagger candidates match this filter.</div>`;
+      </table>` : `<div class="muted">No High-Growth Compounder candidates match this filter.</div>`;
     }
 
     async function loadPennyStocks(customSym = "") {
@@ -1642,10 +1727,14 @@
       const d = st.psData;
       if (!d) return;
       const s = d.summary || {};
+      const psf = document.getElementById("ps-freshness");
+      if (psf && d.data_freshness) {
+        psf.textContent = `As of ${(d.data_freshness.updated_et || "").replace(/^Updated\s*/i, "")} · ${d.data_freshness.delay_notice} · Source: ${d.data_freshness.source}`;
+      }
       document.getElementById("ps-summary").innerHTML = `
         <div class="card-soft"><div class="muted" style="font-size:11px;">Under $5 Verified</div><div class="mono" style="font-size:18px;font-weight:700;">${s.count_under5 ?? 0}</div></div>
         <div class="card-soft"><div class="muted" style="font-size:11px;">$5 to $10 Growth</div><div class="mono" style="font-size:18px;font-weight:700;">${s.count_5to10 ?? 0}</div></div>
-        <div class="card-soft"><div class="muted" style="font-size:11px;">In Buy Zone Now</div><div class="mono up" style="font-size:18px;font-weight:700;">${s.in_buy_zone_count ?? 0}</div></div>
+        <div class="card-soft"><div class="muted" style="font-size:11px;">In Technical Support Range</div><div class="mono up" style="font-size:18px;font-weight:700;">${s.in_buy_zone_count ?? 0}</div></div>
         <div class="card-soft"><div class="muted" style="font-size:11px;">Insider Buying (3M)</div><div class="mono" style="font-size:18px;font-weight:700;color:var(--indigo);">${s.insider_buying_count ?? 0}</div></div>`;
 
       const cb = document.getElementById("ps-custom-box");
@@ -1672,7 +1761,7 @@
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <a class="tk-link" data-open-sym="${esc(it.symbol)}">${esc(it.symbol)}</a>
                 <span class="pill pill-gray">${esc(it.price_tier_label || "")}</span>
-                ${it.in_buy_zone ? `<span class="pill pill-green">Buy Zone</span>` : ""}
+                ${it.in_buy_zone ? `<span class="pill pill-green">Support Range</span>` : ""}
               </div>
               <div style="font-size:12px;font-weight:600;">${esc(it.theme || it.name)}</div>
               <div class="muted" style="font-size:11px;max-width:290px;">${esc(it.catalyst || "")}</div>
@@ -1686,6 +1775,110 @@
           </tr>`;
         }).join("")}</tbody>
       </table>` : `<div class="muted">No penny stocks match these filters.</div>`;
+    }
+
+    // --- Historical Signal Log & Scoring Methodology Modal ---
+    const FALLBACK_METHODOLOGIES = {
+      factor: {
+        title: "Quantitative Factor & Safety Score (0-100)",
+        summary: "Rule-based composite screening score combining valuation, growth, profitability, capital efficiency, balance-sheet leverage, technical momentum, news sentiment, and options skew. Outputs are informational quantitative screens only.",
+        formula: "Score = clamp(35, 98, round((Passed Pillars / Evaluated Pillars) * 100) + News Catalyst Adj + Macro Risk Adj)",
+        components: [
+          { metric: "Valuation (Forward / Trailing P/E)", threshold: "<= 28x", weight: "1 Pillar (~11-14%)" },
+          { metric: "YoY Revenue Growth", threshold: ">= 8%", weight: "1 Pillar (~11-14%)" },
+          { metric: "Net Profit Margin", threshold: ">= 12%", weight: "1 Pillar (~11-14%)" },
+          { metric: "Return on Equity (ROE)", threshold: ">= 12%", weight: "1 Pillar (~11-14%)" },
+          { metric: "Debt-to-Equity Leverage", threshold: "< 80%", weight: "1 Pillar (~11-14%)" },
+          { metric: "Dividend Yield Bonus (Income)", threshold: ">= 2.5%", weight: "+1 Bonus Pillar" },
+          { metric: "Technical RSI(14) & Support Floor", threshold: "RSI <= 65 (Support < 35)", weight: "1 Pillar" },
+          { metric: "News Sentiment & Options Skew", threshold: "Net positive wire / Call skew", weight: "1-2 Pillars + Catalyst Adj" },
+        ],
+      },
+      compounder: {
+        title: "High-Growth Compounder Screen Score (42-97)",
+        summary: "Quantitative multi-factor growth & technical pullback screen across 2x Compounders, 3x High-Growth Disruptors, and Early-Stage Speculative Growth tiers. Target multiples are mathematical compound-rate scenarios, not forecasts.",
+        formula: "Score = clamp(42, 97, 35 + Trend(0-20) + RSI Pullback(-6 to +16) + 52W Discount(3-12) + Growth Rate(14-22))",
+        components: [
+          { metric: "Base Score", threshold: "All screened constituents", weight: "35 pts" },
+          { metric: "Long/Medium Trend (Price > 200D & 50D SMA)", threshold: ">200D (+12), >50D (+8)", weight: "Up to 20 pts" },
+          { metric: "RSI(14) Mean-Reversion Zone", threshold: "<38 (+16), 38-55 (+12), >74 (-6)", weight: "-6 to +16 pts" },
+          { metric: "Pullback from 52-Week High", threshold: ">=20% (+12), >=10% (+8)", weight: "3 to 12 pts" },
+          { metric: "Blended Revenue & 2Y Historical Growth", threshold: ">=40% (+22), >=28% (+18)", weight: "14 to 22 pts" },
+        ],
+      },
+      penny: {
+        title: "Small-Cap & Penny Stock Screen Score (32-96)",
+        summary: "SEC-filed sub-$10 screen weighting balance-sheet cash runway, consensus target spread, revenue trajectory, Section 16 insider activity, dollar liquidity, and technical support positioning.",
+        formula: "Score = clamp(32, 96, CashRunway(2-22) + TargetSpread(6-22) + RevenueGrowth(4-18) + Insiders(3-10) + Liquidity(-4 to +10) + Technicals(6-18))",
+        components: [
+          { metric: "Cash Runway / Positive Operating Cash Flow", threshold: "OCF>0 or Cash>=85% MCap (+22), >=3y (+18)", weight: "2 to 22 pts" },
+          { metric: "Wall St. Consensus Target Spread", threshold: ">=100% (+22), >=40% (+18), >=15% (+13)", weight: "6 to 22 pts" },
+          { metric: "YoY Revenue Growth", threshold: ">=50% (+18), >=20% (+14), >=5% (+9)", weight: "4 to 18 pts" },
+          { metric: "Recent SEC Form 4 / Insider Buying", threshold: "3M buys (+10), 12M buys (+6)", weight: "3 to 10 pts" },
+          { metric: "Average Daily Dollar Volume Liquidity", threshold: ">=$10M/d (+10), <$0.5M/d (-4)", weight: "-4 to +10 pts" },
+          { metric: "Technical Support (RSI < 42 & > 50D SMA)", threshold: "RSI<42 (+12) + >50D (+6)", weight: "6 to 18 pts" },
+        ],
+      },
+    };
+    let activeMethTab = "factor";
+    function openMethodologyModal(which = "factor") {
+      activeMethTab = FALLBACK_METHODOLOGIES[which] ? which : "factor";
+      document.getElementById("meth-backdrop").classList.add("open");
+      renderMethodologyModal();
+    }
+    function renderMethodologyModal() {
+      document.querySelectorAll("#meth-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.mtab === activeMethTab));
+      const liveM = (activeMethTab === "factor" ? st.briefing?.methodology : activeMethTab === "compounder" ? st.mbData?.methodology : st.psData?.methodology) || FALLBACK_METHODOLOGIES[activeMethTab];
+      document.getElementById("meth-body").innerHTML = `
+        <div class="card-soft" style="margin-bottom:12px;">
+          <div style="font-weight:700;font-size:14px;color:var(--indigo);margin-bottom:4px;">${esc(liveM.title)}</div>
+          <div style="font-size:12.5px;margin-bottom:8px;">${esc(liveM.summary)}</div>
+          <div class="mono" style="font-size:11.5px;background:#FFF;padding:8px 10px;border:1px solid var(--border);border-radius:6px;overflow-x:auto;">${esc(liveM.formula)}</div>
+        </div>
+        <div class="tbl-wrap"><table class="mp-tbl">
+          <thead><tr><th>Factor / Metric</th><th>Rule / Threshold</th><th class="num">Weight / Points</th></tr></thead>
+          <tbody>${(liveM.components || []).map((c) => `<tr><td style="font-weight:600;">${esc(c.metric)}</td><td class="mono" style="font-size:12px;">${esc(c.threshold)}</td><td class="num mono" style="font-weight:600;">${esc(c.weight)}</td></tr>`).join("")}</tbody>
+        </table></div>`;
+    }
+
+    async function loadSignalLog(forceFresh = false) {
+      const box = document.getElementById("sl-table");
+      if (box) box.innerHTML = `<span class="skel" style="height:220px"></span>`;
+      try {
+        st.signalLogData = await apiFetch(`/api/signal-log${forceFresh ? "?fresh=1" : ""}`);
+        renderSignalLog();
+      } catch (e) {
+        if (box) box.innerHTML = errHtml(e.message, "signallog");
+      }
+    }
+    function renderSignalLog() {
+      const d = st.signalLogData;
+      const box = document.getElementById("sl-table");
+      if (!box) return;
+      const upd = document.getElementById("sl-updated");
+      if (upd && d?.updated_et) upd.textContent = `As of ${d.updated_et.replace(/^Updated\s*/i, "")}`;
+      const rows = d?.entries || [];
+      if (!rows.length) {
+        box.innerHTML = `<div class="muted" style="padding:14px;">No historical signal snapshots recorded yet. Run Quantitative Factor Screens, High-Growth Compounder Screens, or Penny Stocks to log timestamped entries automatically.</div>`;
+        return;
+      }
+      box.innerHTML = `<table class="mp-tbl">
+        <thead><tr><th>Entry Date</th><th>Ticker &amp; Screener</th><th class="num">Score</th><th class="num">Entry Price</th><th class="num">Current</th><th class="num">Asset Return</th><th class="num">SPY Return</th><th class="num">XIU.TO Return</th><th class="num">vs. SPY</th></tr></thead>
+        <tbody>${rows.map((r) => {
+          const nc = nativeCurFor(r.symbol, r.currency);
+          return `<tr>
+            <td class="mono">${esc(r.entry_date)}</td>
+            <td><a class="tk-link" data-open-sym="${esc(r.symbol)}">${esc(r.symbol)}</a><div class="muted" style="font-size:11px;">${esc(r.screener)} &middot; ${esc(r.signal)}</div></td>
+            <td class="num mono" style="font-weight:600;">${r.score}/100</td>
+            <td class="num mono">${formatCurrency(r.entry_price, nc)}</td>
+            <td class="num mono">${isFin(r.current_price) ? formatCurrency(r.current_price, nc) : "Unavailable"}</td>
+            <td class="num">${isFin(r.asset_return_pct) ? formatChangeBadge(r.asset_return_pct) : `<span class="muted">N/A</span>`}</td>
+            <td class="num">${isFin(r.spy_return_pct) ? formatChangeBadge(r.spy_return_pct) : `<span class="muted">N/A</span>`}</td>
+            <td class="num">${isFin(r.xiu_return_pct) ? formatChangeBadge(r.xiu_return_pct) : `<span class="muted">N/A</span>`}</td>
+            <td class="num">${isFin(r.alpha_vs_spy_pct) ? formatChangeBadge(r.alpha_vs_spy_pct) : `<span class="muted">N/A</span>`}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>`;
     }
 
     async function loadEmerging() {
@@ -1939,9 +2132,10 @@
             <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px;">
               <span class="mono" style="font-size:30px;font-weight:700;">${formatCurrency(d.price, nc)}</span>
               <span style="font-size:15px;">${formatChangeBadge(d.change_pct)}</span>
-              <span class="pill pill-gray" style="font-size:11px;">${esc(d.market_session || "Live")} &middot; ${esc(d.updated_et || "")}</span>
+              <span class="pill pill-gray" style="font-size:11px;">${esc(d.market_session || "Quote")} &middot; As of ${esc((d.updated_et || "").replace(/^Updated\s*/i, ""))}</span>
               ${extLine}
             </div>
+            <div class="muted mono" style="font-size:11px;margin-top:4px;">${esc(d.data_freshness?.delay_notice || "Quotes may be delayed 15 min")} &middot; Source: ${esc(d.data_freshness?.source || "Yahoo Finance")}</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="btn-open-cmp" class="btn btn-primary" type="button">Compare (A vs. B)</button>
@@ -2131,15 +2325,15 @@
           <div id="sim-results" class="grid-3"></div>
         </div>
 
-        <!-- Actionable Trade Plan + 5-Point Quality Checklist & Fibonacci Levels -->
+        <!-- Quantitative Reference Levels + Quality Checklist & Fibonacci Levels -->
         <div class="grid-2">
           <div class="card">
-            <div class="card-hd"><h3 class="card-title">Actionable Trade Plan</h3><span class="pill pill-indigo">${esc(d.trade_plan?.action || "WATCH")}</span></div>
+            <div class="card-hd"><h3 class="card-title">Technical Reference Levels</h3><span class="pill pill-indigo">${esc(d.trade_plan?.action || "SCREEN")}</span></div>
             <div style="font-size:13px;margin-bottom:10px;">${esc(d.trade_plan?.plain_summary || d.bottom_line || "")}</div>
-            <div class="ks-row"><span>Buy / Entry Zone</span><span>${formatCurrency(d.trade_plan?.buy_low ?? d.support_20d, nc)} - ${formatCurrency(d.trade_plan?.buy_high ?? d.price, nc)}</span></div>
-            <div class="ks-row"><span>Stop-Loss Floor</span><span class="dn">${formatCurrency(d.trade_plan?.stop_loss, nc)}</span></div>
-            <div class="ks-row"><span>Take-Profit Target 1</span><span class="up">${formatCurrency(d.trade_plan?.take_profit_1 ?? d.fundamentals?.target_mean_price, nc)}</span></div>
-            <div class="ks-row"><span>When to Sell Rule</span><span style="font-family:var(--font-sans);font-weight:500;max-width:65%;">${esc(d.fundamentals?.when_to_sell_rule || "Hold long-term and trim on extremes.")}</span></div>
+            <div class="ks-row"><span>Technical Support Range</span><span>${formatCurrency(d.trade_plan?.buy_low ?? d.support_20d, nc)} - ${formatCurrency(d.trade_plan?.buy_high ?? d.price, nc)}</span></div>
+            <div class="ks-row"><span>20-Day Support Floor</span><span class="dn">${formatCurrency(d.trade_plan?.stop_loss, nc)}</span></div>
+            <div class="ks-row"><span>Consensus Reference Target</span><span class="up">${formatCurrency(d.trade_plan?.take_profit_1 ?? d.fundamentals?.target_mean_price, nc)}</span></div>
+            <div class="ks-row"><span>Risk Management Note</span><span style="font-family:var(--font-sans);font-weight:500;max-width:65%;">${esc(d.fundamentals?.when_to_sell_rule || "Review position size and risk tolerance regularly.")}</span></div>
           </div>
 
           <div class="card">
@@ -2641,7 +2835,13 @@
       const chain = (o.chain || []).filter((c) => st.optFilter === "ALL" || c.cp === st.optFilter);
       document.getElementById("sub-options").innerHTML = `
         <div class="card">
-          <div class="card-hd"><h3 class="card-title" data-eli5="call_option">Options Flow &amp; Max Pain</h3><span class="pill pill-gray mono">${esc(o.nearest_expiry || "Nearest Expiry")}</span></div>
+          <div class="card-hd">
+            <div>
+              <h3 class="card-title" data-eli5="call_option">Options Flow &amp; Max Pain</h3>
+              <div class="muted mono" style="font-size:11px;margin-top:2px;">Source: ${esc(o.source || "CBOE Delayed Options Chain")} &middot; ${esc(o.delay_notice || "15-min delayed")}</div>
+            </div>
+            <span class="pill pill-gray mono">${esc(o.nearest_expiry || "Nearest Expiry")}</span>
+          </div>
           <div class="grid-4" style="margin-bottom:14px;">
             <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="put_call_ratio">Put / Call Vol Ratio</div><div class="mono" style="font-size:19px;font-weight:700;margin-top:4px;">${formatNumber(o.put_call_vol_ratio, 2)}</div></div>
             <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="put_call_ratio">Put / Call OI Ratio</div><div class="mono" style="font-size:19px;font-weight:700;margin-top:4px;">${formatNumber(o.put_call_oi_ratio, 2)}</div></div>
@@ -3193,6 +3393,7 @@
         hideEli5();
         document.getElementById("guide-backdrop").classList.remove("open");
         document.getElementById("cmp-backdrop").classList.remove("open");
+        document.getElementById("meth-backdrop").classList.remove("open");
         destroyChart("cmpChart");
       }
       if ((e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) && document.activeElement?.tagName !== "INPUT") {
@@ -3292,6 +3493,34 @@
     document.querySelectorAll("[data-jump-idea]").forEach((b) => {
       b.onclick = () => { st.ideaTab = b.dataset.jumpIdea; switchWorkspace("ideas"); };
     });
+    document.querySelectorAll("[data-open-meth]").forEach((b) => {
+      b.onclick = () => openMethodologyModal(b.dataset.openMeth);
+    });
+    document.querySelectorAll("#meth-tabs button").forEach((b) => {
+      b.onclick = () => { activeMethTab = b.dataset.mtab; renderMethodologyModal(); };
+    });
+    document.getElementById("meth-close-btn").onclick = () => document.getElementById("meth-backdrop").classList.remove("open");
+    document.getElementById("meth-backdrop").onclick = (e) => { if (e.target.id === "meth-backdrop") e.target.classList.remove("open"); };
+    document.getElementById("meth-open-log-btn").onclick = () => {
+      document.getElementById("meth-backdrop").classList.remove("open");
+      st.ideaTab = "signallog";
+      switchWorkspace("ideas");
+    };
+    document.getElementById("sl-refresh-btn").onclick = () => loadSignalLog(true);
+
+    // One-Time Dismissible Compliance Banner
+    if (!lsGet("mp_v30_disclaimer_ack", false)) {
+      const db = document.getElementById("disclaimer-banner");
+      if (db) db.style.display = "block";
+    }
+    const dbAck = document.getElementById("disclaimer-ack-btn");
+    if (dbAck) {
+      dbAck.onclick = () => {
+        lsSet("mp_v30_disclaimer_ack", true);
+        const db = document.getElementById("disclaimer-banner");
+        if (db) db.style.display = "none";
+      };
+    }
     document.querySelectorAll("#mb-tiers button").forEach((b) => {
       b.onclick = () => {
         st.mbTier = b.dataset.mbt;
@@ -3484,6 +3713,7 @@
       else if (which === "macro") loadMacro();
       else if (which === "multibagger") loadMultibagger();
       else if (which === "penny") loadPennyStocks();
+      else if (which === "signallog") loadSignalLog(true);
       else if (which === "emerging") loadEmerging();
       else if (which === "gurus") loadGurus();
       else if (which === "insiders") loadInsiderRadar();

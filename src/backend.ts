@@ -599,6 +599,8 @@ async function fetchFxRate(bypass = false) {
         usd_cad: Number(tick.livePrice.toFixed(4)),
         chg_pct: chgPct,
         updated_at: tick.quoteTimeIso || new Date().toISOString(),
+        as_of: tick.quoteTimeIso || new Date().toISOString(),
+        delay_notice: "Real-time / Market Indicative",
         source: "Yahoo Finance CAD=X",
       });
     }
@@ -615,6 +617,8 @@ async function fetchFxRate(bypass = false) {
           usd_cad: Number(rate.toFixed(4)),
           chg_pct: 0,
           updated_at: new Date().toISOString(),
+          as_of: new Date().toISOString(),
+          delay_notice: "Daily Reference Rate",
           source: "ExchangeRate-API",
         });
       }
@@ -622,8 +626,8 @@ async function fetchFxRate(bypass = false) {
   } catch (_) {}
 
   const stale = getStaleCached(ck);
-  if (stale?.data?.usd_cad) return { ...stale.data, stale_fallback: true, cached_at: new Date(stale.ts).toISOString() };
-  return setCached(ck, { pair: "USD/CAD", usd_cad: 1.42, chg_pct: 0, updated_at: new Date().toISOString(), source: "Fallback" });
+  if (stale?.data?.usd_cad) return { ...stale.data, stale_fallback: true, delay_notice: "Cached Fallback", cached_at: new Date(stale.ts).toISOString() };
+  return setCached(ck, { pair: "USD/CAD", usd_cad: 1.42, chg_pct: 0, updated_at: new Date().toISOString(), as_of: new Date().toISOString(), delay_notice: "Static Fallback (Upstream Unavailable)", source: "Fallback" });
 }
 
 async function fetchYahooHistory(symbol: string, range = "2y", bypass = false): Promise<Bar[]> {
@@ -2390,11 +2394,16 @@ async function handleFutures(bypass = false) {
     if (eqAvg >= 0.2 && vix.price < 24) { tone = "Markets Calm — Futures Pointing Up"; badge_cls = "bull"; }
     else if (eqAvg <= -0.2 || vix.price >= 25) { tone = "Cautious Session — Futures Pulling Back"; badge_cls = "bear"; }
     const mh = getMarketHoursET();
-
     return {
       updated_at: new Date().toISOString(),
       updated_et: mh.updated_et,
       market_hours: mh,
+      data_freshness: {
+        as_of: new Date().toISOString(),
+        updated_et: mh.updated_et,
+        delay_notice: "Futures ~10-15 min delayed (Yahoo Finance CME/COMEX/CBOE)",
+        source: "Yahoo Finance Futures & Volatility Feed",
+      },
       fx,
       tone,
       badge_cls,
@@ -2834,7 +2843,9 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       latest_rating_note: newsSummary.latest_rating_note, top_headline: newsSummary.top_headline,
     } : null,
     live_options_summary: optionsSummary?.available ? {
-      source: optionsSummary.source || "CBOE Live Options Chain",
+      source: optionsSummary.source || "CBOE Delayed Options Chain",
+      delay_notice: "15-min delayed (CBOE)",
+      as_of: optionsSummary.feed_time || new Date().toISOString(),
       verdict: optionsSummary.verdict, tone: optionsSummary.tone,
       oi_winner: optionsSummary.oi_winner, vol_winner: optionsSummary.vol_winner,
       call_vol_pct: optionsSummary.call_vol_pct, put_vol_pct: optionsSummary.put_vol_pct,
@@ -2977,6 +2988,15 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     sector_bucket: normalizeSectorBucket(fundamentals.sector, symbol),
     geography: inferGeography(symbol, nativeCurrency),
     exchange_name: yq?.quote_summary?.exchange || (nativeCurrency === "CAD" ? "TSX" : isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : "US"),
+    data_freshness: {
+      as_of: tick?.quoteTimeIso || new Date().toISOString(),
+      updated_et: mh.updated_et,
+      delay_notice: isCrypto ? "24/7 Real-Time Feed" : isFuture ? "Delayed Futures Feed (~10-15m)" : (nativeCurrency === "CAD" ? "15-min delayed (TSX)" : "Real-time / 15-min delayed (Yahoo Finance)"),
+      source: yq ? "Yahoo Finance Quote & QuoteSummary" : "Yahoo Finance Chart Feed",
+      fx_source: macroRegime.fx?.source || "Yahoo Finance CAD=X",
+      options_source: optionsSummary?.available ? (optionsSummary.source || "CBOE Delayed Options Chain") : null,
+      options_delay_notice: optionsSummary?.available ? "15-min delayed" : null,
+    },
     macro_regime: { riskTone: macroRegime.riskTone, esChg: macroRegime.esChg, vix: macroRegime.vix },
     trade_plan, fundamentals,
     checklist: { score, passed, total, verdict, items: checks }, history: records,
@@ -3141,11 +3161,29 @@ async function handleDailyBriefing(bypass = false) {
       impact: `Headline tone looks ${a.sentiment.toLowerCase()} — updated automatically from live financial news.`,
     }));
     const mh = getMarketHoursET();
+    // Auto-record top quantitative factor screen candidates into the persistent signal log (non-blocking)
+    recordSignalsToLog(
+      top_5_must_buys.slice(0, 3).map((x) => ({
+        symbol: x.symbol,
+        screener: "Quantitative Factor Screen",
+        signal: x.action || "Factor Screen",
+        score: x.conviction_score ?? x.checklist_score ?? 0,
+        price: x.price,
+        currency: x.native_currency || "USD",
+      }))
+    ).catch(() => {});
 
     return {
       updated_at: new Date().toISOString(),
       updated_et: mh.updated_et,
       market_hours: mh,
+      data_freshness: {
+        as_of: new Date().toISOString(),
+        updated_et: mh.updated_et,
+        delay_notice: "Equities: Real-time / 15-min delayed (TSX 15m) | Crypto: 24/7 Real-time",
+        source: "Yahoo Finance, Nasdaq & Google News RSS",
+      },
+      methodology: SCORING_METHODOLOGIES.factor,
       fx,
       futures_summary: {
         tone: futures.tone,
@@ -3220,6 +3258,144 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
 const SYNC_STORE = new Map<string, { ts: number; data: any }>();
 const ALERT_STORE = new Map<string, { rules: any[]; webhookUrl?: string; tgBotToken?: string; tgChatId?: string; ntfyTopic?: string; digestSchedule?: string; updatedAt: string }>();
 
+export interface SignalLogEntry {
+  id: string;
+  symbol: string;
+  screener: string;
+  signal: string;
+  score: number;
+  entry_date: string; // YYYY-MM-DD
+  recorded_at: string;
+  entry_price: number;
+  currency: string;
+  spy_entry_price: number | null;
+  xiu_entry_price: number | null;
+}
+let SIGNAL_LOG: SignalLogEntry[] = [];
+
+const SCORING_METHODOLOGIES = {
+  factor: {
+    id: "factor",
+    title: "Quantitative Factor & Safety Score (0-100)",
+    summary: "Rule-based composite screening score combining valuation, growth, profitability, capital efficiency, balance-sheet leverage, technical momentum, news sentiment, and options skew. Outputs are informational quantitative screens only.",
+    formula: "Score = clamp(35, 98, round((Passed Pillars / Evaluated Pillars) * 100) + News Catalyst Adj + Macro Risk Adj)",
+    components: [
+      { metric: "Valuation (Forward / Trailing P/E)", threshold: "<= 28x", weight: "1 Pillar (~11-14%)" },
+      { metric: "YoY Revenue Growth", threshold: ">= 8%", weight: "1 Pillar (~11-14%)" },
+      { metric: "Net Profit Margin", threshold: ">= 12%", weight: "1 Pillar (~11-14%)" },
+      { metric: "Return on Equity (ROE)", threshold: ">= 12%", weight: "1 Pillar (~11-14%)" },
+      { metric: "Debt-to-Equity Leverage", threshold: "< 80%", weight: "1 Pillar (~11-14%)" },
+      { metric: "Dividend Yield Bonus (Income)", threshold: ">= 2.5%", weight: "+1 Bonus Pillar" },
+      { metric: "Technical RSI(14) & Support Floor", threshold: "RSI <= 65 (Support < 35)", weight: "1 Pillar" },
+      { metric: "News Sentiment & Options Skew", threshold: "Net positive wire / Call skew", weight: "1-2 Pillars + Catalyst Adj" },
+    ],
+  },
+  compounder: {
+    id: "compounder",
+    title: "High-Growth Compounder Screen Score (42-97)",
+    summary: "Quantitative multi-factor growth & technical pullback screen across 2x Compounders, 3x High-Growth Disruptors, and Early-Stage Speculative Growth tiers. Target multiples are mathematical compound-rate scenarios, not forecasts.",
+    formula: "Score = clamp(42, 97, 35 + Trend(0-20) + RSI Pullback(-6 to +16) + 52W Discount(3-12) + Growth Rate(14-22))",
+    components: [
+      { metric: "Base Score", threshold: "All screened constituents", weight: "35 pts" },
+      { metric: "Long/Medium Trend (Price > 200D & 50D SMA)", threshold: ">200D (+12), >50D (+8)", weight: "Up to 20 pts" },
+      { metric: "RSI(14) Mean-Reversion Zone", threshold: "<38 (+16), 38-55 (+12), >74 (-6)", weight: "-6 to +16 pts" },
+      { metric: "Pullback from 52-Week High", threshold: ">=20% (+12), >=10% (+8)", weight: "3 to 12 pts" },
+      { metric: "Blended Revenue & 2Y Historical Growth", threshold: ">=40% (+22), >=28% (+18)", weight: "14 to 22 pts" },
+    ],
+  },
+  penny: {
+    id: "penny",
+    title: "Small-Cap & Penny Stock Screen Score (32-96)",
+    summary: "SEC-filed sub-$10 screen weighting balance-sheet cash runway, consensus target spread, revenue trajectory, Section 16 insider activity, dollar liquidity, and technical support positioning.",
+    formula: "Score = clamp(32, 96, CashRunway(2-22) + TargetSpread(6-22) + RevenueGrowth(4-18) + Insiders(3-10) + Liquidity(-4 to +10) + Technicals(6-18))",
+    components: [
+      { metric: "Cash Runway / Positive Operating Cash Flow", threshold: "OCF>0 or Cash>=85% MCap (+22), >=3y (+18)", weight: "2 to 22 pts" },
+      { metric: "Wall St. Consensus Target Spread", threshold: ">=100% (+22), >=40% (+18), >=15% (+13)", weight: "6 to 22 pts" },
+      { metric: "YoY Revenue Growth", threshold: ">=50% (+18), >=20% (+14), >=5% (+9)", weight: "4 to 18 pts" },
+      { metric: "Recent SEC Form 4 / Insider Buying", threshold: "3M buys (+10), 12M buys (+6)", weight: "3 to 10 pts" },
+      { metric: "Average Daily Dollar Volume Liquidity", threshold: ">=$10M/d (+10), <$0.5M/d (-4)", weight: "-4 to +10 pts" },
+      { metric: "Technical Support (RSI < 42 & > 50D SMA)", threshold: "RSI<42 (+12) + >50D (+6)", weight: "6 to 18 pts" },
+    ],
+  },
+};
+
+async function recordSignalsToLog(items: { symbol: string; screener: string; signal: string; score: number; price: number; currency: string }[]) {
+  if (!items.length) return;
+  await ensurePersistLoaded();
+  const today = new Date().toISOString().slice(0, 10);
+  const existingKeys = new Set(SIGNAL_LOG.map((e) => `${e.symbol}|${e.screener}|${e.entry_date}`));
+  const toAdd = items.filter((it) => it.symbol && Number.isFinite(it.price) && it.price > 0 && !existingKeys.has(`${it.symbol}|${it.screener}|${today}`));
+  if (!toAdd.length) return;
+  const [spyTick, xiuTick] = await Promise.all([
+    fetchRealtimeTick("SPY", false).catch(() => null),
+    fetchRealtimeTick("XIU.TO", false).catch(() => null),
+  ]);
+  const spyPx = spyTick?.livePrice && Number.isFinite(spyTick.livePrice) ? Number(spyTick.livePrice.toFixed(2)) : null;
+  const xiuPx = xiuTick?.livePrice && Number.isFinite(xiuTick.livePrice) ? Number(xiuTick.livePrice.toFixed(2)) : null;
+  const nowIso = new Date().toISOString();
+  for (const it of toAdd) {
+    SIGNAL_LOG.unshift({
+      id: `${today}-${it.symbol}-${it.screener.slice(0, 6).replace(/\s+/g, "")}`,
+      symbol: it.symbol,
+      screener: it.screener,
+      signal: it.signal,
+      score: Math.round(Number(it.score || 0)),
+      entry_date: today,
+      recorded_at: nowIso,
+      entry_price: Number(it.price.toFixed(it.price < 2 ? 4 : 2)),
+      currency: it.currency || "USD",
+      spy_entry_price: spyPx,
+      xiu_entry_price: xiuPx,
+    });
+  }
+  if (SIGNAL_LOG.length > 120) SIGNAL_LOG = SIGNAL_LOG.slice(0, 120);
+  await savePersistStore();
+  await kvMirror("mp:signal_log_v1", SIGNAL_LOG);
+}
+
+async function handleSignalLog(bypass = false) {
+  await ensurePersistLoaded();
+  if (!SIGNAL_LOG.length) {
+    const kv = await kvMirror("mp:signal_log_v1");
+    if (Array.isArray(kv) && kv.length) SIGNAL_LOG = kv;
+  }
+  const mh = getMarketHoursET();
+  const entries = SIGNAL_LOG.slice(0, 50);
+  const syms = Array.from(new Set([...entries.map((e) => e.symbol), "SPY", "XIU.TO"]));
+  const priceMap = new Map<string, number>();
+  await Promise.all(syms.map(async (s) => {
+    try {
+      const tk = await fetchRealtimeTick(s, bypass);
+      if (tk?.livePrice && Number.isFinite(tk.livePrice)) priceMap.set(s, Number(tk.livePrice));
+    } catch {}
+  }));
+  const spyNow = priceMap.get("SPY") ?? null;
+  const xiuNow = priceMap.get("XIU.TO") ?? null;
+  const enriched = entries.map((e) => {
+    const curPx = priceMap.get(e.symbol) ?? null;
+    const assetRet = curPx != null && e.entry_price > 0 ? Number((((curPx - e.entry_price) / e.entry_price) * 100).toFixed(2)) : null;
+    const spyRet = spyNow != null && e.spy_entry_price && e.spy_entry_price > 0 ? Number((((spyNow - e.spy_entry_price) / e.spy_entry_price) * 100).toFixed(2)) : null;
+    const xiuRet = xiuNow != null && e.xiu_entry_price && e.xiu_entry_price > 0 ? Number((((xiuNow - e.xiu_entry_price) / e.xiu_entry_price) * 100).toFixed(2)) : null;
+    return {
+      ...e,
+      current_price: curPx != null ? Number(curPx.toFixed(curPx < 2 ? 4 : 2)) : null,
+      asset_return_pct: assetRet,
+      spy_return_pct: spyRet,
+      xiu_return_pct: xiuRet,
+      alpha_vs_spy_pct: assetRet != null && spyRet != null ? Number((assetRet - spyRet).toFixed(2)) : null,
+      alpha_vs_xiu_pct: assetRet != null && xiuRet != null ? Number((assetRet - xiuRet).toFixed(2)) : null,
+    };
+  });
+  return {
+    ok: true,
+    updated_at: new Date().toISOString(),
+    updated_et: mh.updated_et,
+    benchmarks: { spy_current: spyNow, xiu_current: xiuNow },
+    methodologies: SCORING_METHODOLOGIES,
+    entries: enriched,
+  };
+}
+
 let persistLoaded = false;
 async function getPersistPath() {
   const envPath = typeof Bun !== "undefined" ? Bun.env.MP_PERSIST_FILE : "";
@@ -3267,6 +3443,9 @@ async function ensurePersistLoaded() {
           if (raw?.alerts && typeof raw.alerts === "object") {
             for (const [k, v] of Object.entries(raw.alerts)) ALERT_STORE.set(k, v as any);
           }
+          if (Array.isArray(raw?.signalLog)) {
+            SIGNAL_LOG = raw.signalLog.slice(0, 120);
+          }
           return;
         }
       } catch {}
@@ -3280,6 +3459,7 @@ async function savePersistStore() {
     const payload = JSON.stringify({
       sync: Object.fromEntries(SYNC_STORE.entries()),
       alerts: Object.fromEntries(ALERT_STORE.entries()),
+      signalLog: SIGNAL_LOG.slice(0, 120),
       savedAt: new Date().toISOString(),
     });
     for (const p of ["./data/mp_persist.json", await getPersistPath()]) {
@@ -3787,24 +3967,24 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
     const calcYrs = (mult: number, ratePct: number) => Number((Math.log(mult) / Math.log(1 + Math.max(12, ratePct) / 100)).toFixed(1));
 
     const signal = rsi < 38
-      ? "STRONG DIP BUY"
+      ? "OVERSOLD SUPPORT"
       : inBuyZone
-      ? "BUY IN ZONE"
+      ? "IN SUPPORT RANGE"
       : rsi > 72
-      ? "WAIT FOR PULLBACK"
-      : "ACCUMULATE SLOWLY";
+      ? "EXTENDED / OVERBOUGHT"
+      : "NEUTRAL TREND";
 
     const riskLevel = seed.tier === "2X"
-      ? "MODERATE (PROVEN LEADER)"
+      ? "MODERATE (LARGE-CAP COMPOUNDER)"
       : seed.tier === "3X"
-      ? "HIGH GROWTH (VOLATILE)"
-      : "MOONSHOT (SMALL POSITION ONLY)";
+      ? "ELEVATED (HIGH-GROWTH VOLATILE)"
+      : "HIGH RISK (EARLY-STAGE SPECULATIVE)";
 
     const out = {
       symbol: sym,
       name: DISPLAY_NAMES[sym] || String(m.shortName || m.longName || sym),
       tier: seed.tier,
-      tier_label: seed.tier === "2X" ? "2x Compounder" : seed.tier === "3X" ? "3x High-Growth" : "10x–100x Moonshot",
+      tier_label: seed.tier === "2X" ? "2x Compounder" : seed.tier === "3X" ? "3x High-Growth" : "Early-Stage Speculative Growth",
       theme: seed.theme,
       catalyst: seed.catalyst,
       mcap_bucket: seed.mcapBucket,
@@ -3899,8 +4079,28 @@ async function handleMultiBagger(tierParam = "ALL", sortParam = "score", qParam 
     in_buy_zone_count: scanned.filter((x) => x.in_buy_zone).length,
   };
 
+  const mh = getMarketHoursET();
+  recordSignalsToLog(
+    filtered.slice(0, 2).map((x) => ({
+      symbol: x.symbol,
+      screener: "High-Growth Compounder Screen",
+      signal: x.signal || x.tier_label || "Compounder Screen",
+      score: x.multibagger_score ?? 0,
+      price: x.price,
+      currency: x.native_currency || "USD",
+    }))
+  ).catch(() => {});
+
   return {
     updated_at: new Date().toISOString(),
+    updated_et: mh.updated_et,
+    data_freshness: {
+      as_of: new Date().toISOString(),
+      updated_et: mh.updated_et,
+      delay_notice: "Equities: Real-time / 15-min delayed | Crypto: 24/7 Real-time",
+      source: "Yahoo Finance 2Y Chart & QuoteSummary",
+    },
+    methodology: SCORING_METHODOLOGIES.compounder,
     fx,
     tier: tierP,
     sort: sortP,
@@ -4066,14 +4266,14 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
       : ">$10 Graduated";
 
     const signal = runwayYrs != null && runwayYrs < 1.2 && !(ocfM && ocfM > 0) && !(mcapM && cashM && cashM >= mcapM * 0.85)
-      ? "HIGH DILUTION WATCH"
+      ? "HIGH DILUTION RISK"
       : rsi < 40 && (analystUpsidePct == null || analystUpsidePct >= 30)
-      ? "STRONG DIP + CATALYST"
+      ? "OVERSOLD + CATALYST"
       : inBuyZone
-      ? "BUY IN ZONE"
+      ? "IN SUPPORT RANGE"
       : px > sma50 && chg >= 0
-      ? "MOMENTUM BREAKOUT"
-      : "WAIT FOR DIP";
+      ? "POSITIVE MOMENTUM"
+      : "EXTENDED / WATCH";
 
     const cikInfo = !isCa ? secMap.get(sym) : undefined;
     const secUrl = cikInfo ? `https://www.sec.gov/edgar/browse/?CIK=${cikInfo.cik}` : (isCa ? "https://www.sedi.ca/" : null);
@@ -4208,8 +4408,28 @@ async function handlePennyStocks(tierParam = "ALL", catParam = "ALL", sortParam 
     insider_buying_count: scanned.filter((x) => (x.insiders_buys_3m || 0) > 0).length,
   };
 
+  const mh = getMarketHoursET();
+  recordSignalsToLog(
+    filtered.slice(0, 2).map((x) => ({
+      symbol: x.symbol,
+      screener: "Small-Cap & Penny Screen",
+      signal: x.signal || "Penny Screen",
+      score: x.penny_score ?? 0,
+      price: x.price,
+      currency: x.native_currency || "USD",
+    }))
+  ).catch(() => {});
+
   return {
     updated_at: new Date().toISOString(),
+    updated_et: mh.updated_et,
+    data_freshness: {
+      as_of: new Date().toISOString(),
+      updated_et: mh.updated_et,
+      delay_notice: "Equities: Real-time / 15-min delayed | SEC Filings: Daily",
+      source: "Yahoo Finance, Nasdaq Financials & SEC EDGAR",
+    },
+    methodology: SCORING_METHODOLOGIES.penny,
     fx,
     tier: tierP,
     cat: catP,
@@ -5588,4 +5808,4 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
   });
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory };
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog };

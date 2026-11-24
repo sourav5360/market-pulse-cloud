@@ -21,7 +21,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v29.4-mobile-eli5-fix";
+const BUILD_TAG = "v30-phase1-compliance-transparency";
 
 const srv = Bun.serve({
   hostname: "0.0.0.0",
@@ -119,6 +119,7 @@ const srv = Bun.serve({
         "/api/holders": () => a.handleHolders(g("symbol", "NVDA"), f),
         "/api/peers": () => a.handlePeers(g("symbol", "NVDA"), f),
         "/api/history": () => a.handleHistory(g("symbol", "NVDA"), g("period", "1y"), f),
+        "/api/signal-log": () => a.handleSignalLog(f),
       };
 
       if (routes[p]) return j(await routes[p]());

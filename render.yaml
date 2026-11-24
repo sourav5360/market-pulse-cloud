@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v29.4-mobile-eli5-fix
+        value: v30-phase1-compliance-transparency
