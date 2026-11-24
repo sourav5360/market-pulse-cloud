@@ -22,7 +22,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v31-phase2-infra-sync-security";
+const BUILD_TAG = "v32-phase3-csv-fx-cost-basis";
 
 function verifyCronSecret(req: Request): { ok: boolean; status: number; error?: string } {
   const expected = String(Bun.env.CRON_SECRET || "").trim();
@@ -102,6 +102,7 @@ const srv = Bun.serve({
       const routes: Record<string, () => any> = {
         "/health": () => ({ ok: true, ts: Date.now(), build: BUILD_TAG, storage: a.getStorageStatus() }),
         "/api/fx": () => a.handleFx(f),
+        "/api/fx-history": () => a.handleFxHistory(g("date"), f),
         "/api/daily-briefing": () => a.handleDailyBriefing(f),
         "/api/macro": () => a.handleMacro(f),
         "/api/futures": () => a.handleFutures(f),

@@ -853,22 +853,31 @@
         <div class="card-hd">
           <h2 class="card-title">Holdings &amp; Profit Tracker</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="pf-import-csv-btn" class="btn btn-sm btn-primary" type="button">Import CSV</button>
             <button id="pf-export-json" class="btn btn-sm" type="button">Export JSON</button>
             <button id="pf-export-csv" class="btn btn-sm" type="button">Export CSV</button>
           </div>
         </div>
-        <form id="pf-add-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px;">
+        <form id="pf-add-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:6px;">
           <input id="pf-sym" class="search-input" style="padding:0 10px;" placeholder="Ticker (e.g. AAPL)" required />
           <input id="pf-shares" class="search-input" style="padding:0 10px;" type="number" step="any" min="0.0001" placeholder="Shares" required />
           <input id="pf-cost" class="search-input" style="padding:0 10px;" type="number" step="any" min="0.0001" placeholder="Avg Cost" required />
-          <select id="pf-acct" class="search-input" style="padding:0 10px;">
+          <select id="pf-cur" class="search-input" style="padding:0 8px;">
+            <option value="AUTO">Cur: Auto</option>
+            <option value="USD">USD</option>
+            <option value="CAD">CAD</option>
+          </select>
+          <select id="pf-acct" class="search-input" style="padding:0 8px;">
             <option value="TFSA">TFSA</option>
             <option value="RRSP">RRSP</option>
             <option value="FHSA">FHSA</option>
             <option value="Margin">Margin</option>
           </select>
+          <input id="pf-date" class="search-input" style="padding:0 8px;" type="date" title="Purchase Date (auto-fetches historical USD/CAD)" />
+          <input id="pf-fx" class="search-input mono" style="padding:0 8px;" type="number" step="0.0001" min="0.5" max="3" placeholder="FX @ Buy (auto)" title="USD/CAD rate at purchase (manual override)" />
           <button class="btn btn-primary" type="submit" style="justify-content:center;">Add Position</button>
         </form>
+        <div id="pf-fx-hint" class="muted mono" style="font-size:11px;margin-bottom:12px;">Tip: Pick a Purchase Date to auto-fetch the official Bank of Canada USD/CAD rate (editable anytime).</div>
         <div id="pf-holdings-box"></div>
       </div>
 
@@ -1055,6 +1064,62 @@
       </div>
     </div>
   </div>
+
+  <!-- Broker CSV Importer Modal (Wealthsimple, Questrade, IBKR + Generic Mapper) -->
+  <div id="csv-backdrop" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-label="Broker CSV Importer">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:16px;font-weight:700;">Import Broker CSV Positions</div>
+          <div class="muted" style="font-size:12px;">Supports Wealthsimple, Questrade, Interactive Brokers (IBKR), or any CSV via custom column mapping</div>
+        </div>
+        <button id="csv-close-btn" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <div class="card-soft" style="margin-bottom:12px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <input id="csv-file-in" type="file" accept=".csv,.txt" style="font-size:12px;" />
+          <select id="csv-broker-preset" class="btn btn-sm">
+            <option value="AUTO">Format: Auto-Detect</option>
+            <option value="WEALTHSIMPLE">Wealthsimple</option>
+            <option value="QUESTRADE">Questrade</option>
+            <option value="IBKR">Interactive Brokers (IBKR)</option>
+            <option value="GENERIC">Generic / Custom Columns</option>
+          </select>
+          <select id="csv-default-acct" class="btn btn-sm">
+            <option value="TFSA">Default Acct: TFSA</option>
+            <option value="RRSP">Default Acct: RRSP</option>
+            <option value="FHSA">Default Acct: FHSA</option>
+            <option value="Margin">Default Acct: Margin</option>
+          </select>
+        </div>
+        <textarea id="csv-paste-in" rows="4" style="width:100%;font-family:var(--font-mono);font-size:11.5px;padding:8px;border:1px solid var(--border-strong);border-radius:6px;background:#FFF;" placeholder="Or paste CSV rows here (with header row, e.g. Symbol,Account,Quantity,Avg Cost,Currency,Date)..."></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;flex-wrap:wrap;">
+          <span id="csv-parse-status" class="muted" style="font-size:11.5px;">Select a file or paste CSV data to preview and validate rows.</span>
+          <button id="csv-parse-btn" class="btn btn-sm btn-primary" type="button">Parse &amp; Validate Preview</button>
+        </div>
+      </div>
+
+      <!-- Generic Column Mapper (shown when headers are parsed) -->
+      <div id="csv-mapper-box" class="card-soft" style="display:none;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Column Mapping (Adjust if auto-detection needs tuning)</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;">
+          <div><label class="muted" style="font-size:10.5px;">Ticker *</label><select id="cm-symbol" class="btn btn-sm" style="width:100%;"></select></div>
+          <div><label class="muted" style="font-size:10.5px;">Quantity *</label><select id="cm-qty" class="btn btn-sm" style="width:100%;"></select></div>
+          <div><label class="muted" style="font-size:10.5px;">Avg Cost *</label><select id="cm-cost" class="btn btn-sm" style="width:100%;"></select></div>
+          <div><label class="muted" style="font-size:10.5px;">Account</label><select id="cm-acct" class="btn btn-sm" style="width:100%;"></select></div>
+          <div><label class="muted" style="font-size:10.5px;">Currency</label><select id="cm-cur" class="btn btn-sm" style="width:100%;"></select></div>
+          <div><label class="muted" style="font-size:10.5px;">Date</label><select id="cm-date" class="btn btn-sm" style="width:100%;"></select></div>
+        </div>
+      </div>
+
+      <!-- Validation Preview Table -->
+      <div id="csv-preview-box" class="tbl-wrap" style="margin-bottom:12px;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="csv-commit-summary" class="muted mono" style="font-size:12px;"></span>
+        <button id="csv-commit-btn" class="btn btn-primary" type="button" disabled>Import Valid Selected Rows</button>
+      </div>
+    </div>
+  </div>
   <script>
   (function () {
     "use strict";
@@ -1157,10 +1222,10 @@
     }
 
     const SAMPLE_HOLDINGS = [
-      { symbol: "AAPL", shares: 15, avgCost: 185, account: "TFSA", sample: true },
-      { symbol: "SHOP.TO", shares: 20, avgCost: 98, account: "TFSA", sample: true },
-      { symbol: "NVDA", shares: 25, avgCost: 112, account: "FHSA", sample: true },
-      { symbol: "TD.TO", shares: 40, avgCost: 79, account: "TFSA", sample: true },
+      { symbol: "AAPL", shares: 15, avgCost: 185, account: "TFSA", currency: "USD", purchaseDate: "2024-06-14", fxRateAtPurchase: 1.3742, sample: true },
+      { symbol: "SHOP.TO", shares: 20, avgCost: 98, account: "TFSA", currency: "CAD", purchaseDate: "2024-08-05", fxRateAtPurchase: 1.0, sample: true },
+      { symbol: "NVDA", shares: 25, avgCost: 112, account: "FHSA", currency: "USD", purchaseDate: "2024-09-10", fxRateAtPurchase: 1.3585, sample: true },
+      { symbol: "TD.TO", shares: 40, avgCost: 79, account: "TFSA", currency: "CAD", purchaseDate: "2024-05-15", fxRateAtPurchase: 1.0, sample: true },
     ];
 
     const savedHoldings = lsGet("mp_v27_holdings", null);
@@ -3104,15 +3169,33 @@
       const holdEl = document.getElementById("pf-holdings-box");
 
       let totalVal = 0, totalCost = 0, wYieldNum = 0, wBetaNum = 0, wBetaDen = 0;
+      let totalUsdCadAssetPnl = 0, totalUsdCadFxPnl = 0, hasFxDecomp = false;
+      const fxNow = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
       const sectorTotals = {}, geoTotals = {};
       const enriched = st.holdings.map((h, idx) => {
         const q = st.quotes[h.symbol] || {};
-        const nc = nativeCurFor(h.symbol, q.native_currency);
+        const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(h.symbol, q.native_currency);
         const pxNative = isFin(q.price) ? Number(q.price) : Number(h.avgCost);
         const valDisp = convertAmt(pxNative * h.shares, nc) || 0;
-        const costDisp = convertAmt(h.avgCost * h.shares, nc) || 0;
+        const entryFx = (nc === "USD" && isFin(h.fxRateAtPurchase) && Number(h.fxRateAtPurchase) > 0.5) ? Number(h.fxRateAtPurchase) : null;
+        // When viewing in CAD and a USD holding has fxRateAtPurchase, compute true FX-adjusted CAD cost basis
+        const costDisp = (st.currency === "CAD" && nc === "USD" && entryFx)
+          ? (h.avgCost * h.shares * entryFx)
+          : (convertAmt(h.avgCost * h.shares, nc) || 0);
         const pnl = valDisp - costDisp;
         const pnlPct = costDisp > 0 ? (pnl / costDisp) * 100 : 0;
+
+        // Exact CAD decomposition for USD-denominated holdings: Asset Return + FX Impact = Total CAD P&L
+        let assetPnlCad = null, fxPnlCad = null, assetRetPct = null, fxRetPct = null;
+        if (nc === "USD" && entryFx && h.avgCost > 0) {
+          assetPnlCad = h.shares * (pxNative - h.avgCost) * entryFx;
+          fxPnlCad = h.shares * pxNative * (fxNow - entryFx);
+          assetRetPct = ((pxNative - h.avgCost) / h.avgCost) * 100;
+          fxRetPct = ((fxNow - entryFx) / entryFx) * 100;
+          totalUsdCadAssetPnl += assetPnlCad;
+          totalUsdCadFxPnl += fxPnlCad;
+          hasFxDecomp = true;
+        }
         const dy = isFin(q.dividend_yield_pct) ? Number(q.dividend_yield_pct) : 0;
         const beta = isFin(q.beta) ? Number(q.beta) : null;
         const sec = q.sector_bucket || (/\.(TO|V)$/.test(h.symbol) && /^(TD|RY|BMO|BNS|CM)\./.test(h.symbol) ? "Financials" : "Technology");
@@ -3123,7 +3206,7 @@
         if (beta != null) { wBetaNum += valDisp * beta; wBetaDen += valDisp; }
         sectorTotals[sec] = (sectorTotals[sec] || 0) + valDisp;
         geoTotals[geo] = (geoTotals[geo] || 0) + valDisp;
-        return { ...h, idx, nc, pxNative, valDisp, costDisp, pnl, pnlPct, dy, sec, geo };
+        return { ...h, idx, nc, pxNative, valDisp, costDisp, pnl, pnlPct, dy, sec, geo, entryFx, assetPnlCad, fxPnlCad, assetRetPct, fxRetPct };
       });
 
       const secEntries = Object.entries(sectorTotals).map(([k, v]) => ({ label: k, pct: totalVal > 0 ? (v / totalVal) * 100 : 0 })).sort((a, b) => b.pct - a.pct);
@@ -3164,26 +3247,39 @@
             </div>
           </div>` : `<div class="muted">Add holdings below to activate your Portfolio Concentration X-Ray.</div>`}`;
 
-      holdEl.innerHTML = enriched.length ? `<div class="tbl-wrap"><table class="mp-tbl">
-        <thead><tr><th>Position</th><th>Account</th><th class="num">Shares</th><th class="num">Price</th><th class="num">Value</th><th class="num">Return</th><th></th></tr></thead>
+      const fxSummaryStrip = hasFxDecomp
+        ? `<div class="card-soft" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
+            <span style="font-weight:700;" data-eli5="fx_impact">CAD P&amp;L Decomposition (USD Holdings):</span>
+            <span class="mono">Asset Return: <strong class="${totalUsdCadAssetPnl >= 0 ? "up" : "dn"}">${totalUsdCadAssetPnl >= 0 ? "+" : "-"}CA$${Math.abs(totalUsdCadAssetPnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> &middot; FX Impact: <strong class="${totalUsdCadFxPnl >= 0 ? "up" : "dn"}">${totalUsdCadFxPnl >= 0 ? "+" : "-"}CA$${Math.abs(totalUsdCadFxPnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></span>
+          </div>` : "";
+
+      holdEl.innerHTML = enriched.length ? `${fxSummaryStrip}<div class="tbl-wrap"><table class="mp-tbl">
+        <thead><tr><th>Position</th><th>Account</th><th class="num">Shares</th><th class="num">Cost / FX Basis</th><th class="num">Price</th><th class="num">Value</th><th class="num">Return &amp; FX Decomposition</th><th></th></tr></thead>
         <tbody>${enriched.map((h) => {
           const isDirectUs = h.nc === "USD" && !/\.(TO|V|NE|CN)$/.test(h.symbol) && !h.symbol.endsWith("-USD");
           const taxWarn = isDirectUs && h.dy >= 1.5 && (h.account === "TFSA" || h.account === "FHSA");
+          const basisLine = h.nc === "USD"
+            ? `${h.purchaseDate ? `${esc(h.purchaseDate)} · ` : ""}${h.entryFx ? `FX ${h.entryFx.toFixed(4)}` : "FX basis N/A"}`
+            : `${h.purchaseDate ? esc(h.purchaseDate) : "CAD Native"}`;
+          const decompLine = (h.nc === "USD" && isFin(h.assetPnlCad) && isFin(h.fxPnlCad))
+            ? `<div class="muted mono" style="font-size:10.5px;margin-top:2px;">Asset <span class="${h.assetPnlCad >= 0 ? "up" : "dn"}">${h.assetPnlCad >= 0 ? "+" : "-"}CA$${Math.abs(h.assetPnlCad).toFixed(0)} (${formatPercent(h.assetRetPct, 1, true)})</span> &middot; FX <span class="${h.fxPnlCad >= 0 ? "up" : "dn"}">${h.fxPnlCad >= 0 ? "+" : "-"}CA$${Math.abs(h.fxPnlCad).toFixed(0)} (${formatPercent(h.fxRetPct, 1, true)})</span></div>`
+            : "";
           return `<tr>
             <td>
-              <a class="tk-link" data-open-sym="${esc(h.symbol)}">${esc(h.symbol)}</a>
+              <a class="tk-link" data-open-sym="${esc(h.symbol)}">${esc(h.symbol)}</a> <span class="pill pill-gray mono" style="font-size:10px;">${esc(h.nc)}</span>
               <div class="muted" style="font-size:11px;">${esc(h.sec)} &middot; ${esc(h.geo)}</div>
               ${taxWarn ? `<div class="pill pill-outline-amber" style="margin-top:4px;" data-eli5="us_withholding">Tax Alert: US dividend (${h.dy.toFixed(1)}%) in ${esc(h.account)} loses 15% US tax &mdash; better in RRSP</div>` : ""}
             </td>
             <td><span class="pill pill-gray" data-eli5="${h.account.toLowerCase() === "margin" ? "margin_acct" : h.account.toLowerCase()}">${esc(h.account)}</span></td>
             <td class="num mono">${h.shares}</td>
+            <td class="num"><div class="mono">${h.nc === "CAD" ? "CA$" : "$"}${Number(h.avgCost).toFixed(2)}</div><div class="muted mono" style="font-size:10.5px;">${basisLine}</div></td>
             <td class="num mono">${formatCurrency(h.pxNative, h.nc)}</td>
             <td class="num mono" style="font-weight:700;">${formatCurrency(h.valDisp, st.currency)}</td>
-            <td class="num">${formatChangeBadge(h.pnlPct)}</td>
+            <td class="num"><div>${formatChangeBadge(h.pnlPct)}</div>${decompLine}</td>
             <td class="num"><button class="btn btn-sm" data-del-h="${h.idx}" type="button">Remove</button></td>
           </tr>`;
         }).join("")}</tbody>
-      </table></div>` : `<div class="muted" style="padding:10px;">No holdings yet. Add a ticker above.</div>`;
+      </table></div>` : `<div class="muted" style="padding:10px;">No holdings yet. Add a ticker or Import CSV above.</div>`;
 
       holdEl.querySelectorAll("[data-del-h]").forEach((b) => {
         b.onclick = () => {
@@ -3403,6 +3499,7 @@
         document.getElementById("guide-backdrop").classList.remove("open");
         document.getElementById("cmp-backdrop").classList.remove("open");
         document.getElementById("meth-backdrop").classList.remove("open");
+        document.getElementById("csv-backdrop").classList.remove("open");
         destroyChart("cmpChart");
       }
       if ((e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) && document.activeElement?.tagName !== "INPUT") {
@@ -3735,18 +3832,295 @@
       lsSet("mp_v27_holdings", []); lsSet("mp_v27_sample", false);
       renderPortfolio();
     };
+    // Auto-fetch historical USD/CAD when Purchase Date changes
+    const pfDateEl = document.getElementById("pf-date");
+    const pfFxEl = document.getElementById("pf-fx");
+    const pfFxHint = document.getElementById("pf-fx-hint");
+    if (pfDateEl) {
+      pfDateEl.onchange = async () => {
+        const dt = pfDateEl.value;
+        if (!dt) return;
+        pfFxHint.textContent = `Fetching historical USD/CAD rate for ${dt}...`;
+        try {
+          const res = await apiFetch(`/api/fx-history?date=${encodeURIComponent(dt)}`);
+          if (res?.ok && isFin(res.usd_cad)) {
+            pfFxEl.value = Number(res.usd_cad).toFixed(4);
+            pfFxHint.textContent = `Auto-filled USD/CAD ${Number(res.usd_cad).toFixed(4)} (effective ${res.effective_date}, ${res.source}). You may override manually.`;
+          } else {
+            pfFxHint.textContent = res?.error || "Historical rate unavailable for that date; enter FX manually if needed.";
+          }
+        } catch {
+          pfFxHint.textContent = "Could not reach historical FX feed; enter USD/CAD manually if needed.";
+        }
+      };
+    }
+
     document.getElementById("pf-add-form").onsubmit = (e) => {
       e.preventDefault();
       const symbol = document.getElementById("pf-sym").value.trim().toUpperCase();
       const shares = Number(document.getElementById("pf-shares").value);
       const avgCost = Number(document.getElementById("pf-cost").value);
+      const curSel = document.getElementById("pf-cur").value;
+      const currency = curSel === "AUTO" ? nativeCurFor(symbol) : curSel;
       const account = document.getElementById("pf-acct").value;
+      const purchaseDate = document.getElementById("pf-date").value || "";
+      const fxInput = Number(document.getElementById("pf-fx").value);
+      const fxRateAtPurchase = currency === "CAD" ? 1.0 : (isFin(fxInput) && fxInput > 0.5 && fxInput < 3 ? Number(fxInput.toFixed(4)) : Number((st.fx || 1.39).toFixed(4)));
       if (!symbol || !isFin(shares) || shares <= 0 || !isFin(avgCost) || avgCost <= 0) return;
-      st.holdings.push({ symbol, shares, avgCost, account });
+      st.holdings.push({ symbol, shares, avgCost, account, currency, purchaseDate, fxRateAtPurchase });
       st.usingSample = false;
       lsSet("mp_v27_holdings", st.holdings);
       lsSet("mp_v27_sample", false);
       e.target.reset();
+      pfFxHint.textContent = "Position added. Pick a Purchase Date to auto-fetch Bank of Canada USD/CAD for your next lot.";
+      renderPortfolio();
+      refreshPortfolioQuotes();
+    };
+
+    // =========================================================================
+    // BROKER CSV IMPORTER (WEALTHSIMPLE, QUESTRADE, IBKR + GENERIC MAPPER)
+    // =========================================================================
+    let csvHeaders = [];
+    let csvRawRows = [];
+    let csvValidatedRows = [];
+
+    function parseCsvText(text) {
+      const rows = [];
+      let row = [], cur = "", inQuotes = false;
+      const s = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (inQuotes) {
+          if (ch === '"' && s[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cur += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ",") { row.push(cur.trim()); cur = ""; }
+          else if (ch === "\n") {
+            row.push(cur.trim());
+            if (row.some((c) => c !== "")) rows.push(row);
+            row = []; cur = "";
+          } else cur += ch;
+        }
+      }
+      if (cur !== "" || row.length) {
+        row.push(cur.trim());
+        if (row.some((c) => c !== "")) rows.push(row);
+      }
+      return rows;
+    }
+
+    function normalizeBrokerAcct(raw, fallback) {
+      const s = String(raw || "").toUpperCase();
+      if (s.includes("TFSA")) return "TFSA";
+      if (s.includes("RRSP") || s.includes("RSP")) return "RRSP";
+      if (s.includes("FHSA")) return "FHSA";
+      if (s.includes("MARGIN") || s.includes("NON-REG") || s.includes("PERSONAL") || s.includes("CASH")) return "Margin";
+      return fallback || "TFSA";
+    }
+
+    function detectCsvColumns(headers, preset) {
+      const norm = headers.map((h) => String(h || "").toLowerCase().trim());
+      const findIdx = (patterns) => {
+        for (const pat of patterns) {
+          const idx = norm.findIndex((h) => pat.test(h));
+          if (idx >= 0) return idx;
+        }
+        return -1;
+      };
+      let detectedPreset = preset;
+      if (preset === "AUTO") {
+        if (norm.some((h) => /open qty|average entry price|account #/i.test(h))) detectedPreset = "QUESTRADE";
+        else if (norm.some((h) => /currencyprimary|cost basis price|t\. price|tradedate/i.test(h))) detectedPreset = "IBKR";
+        else if (norm.some((h) => /book value|account type|average price/i.test(h))) detectedPreset = "WEALTHSIMPLE";
+        else detectedPreset = "GENERIC";
+      }
+      return {
+        detectedPreset,
+        symbol: findIdx([/^symbol$|^ticker$/, /symbol|ticker|security/]),
+        qty: findIdx([/^quantity$|^open qty$|^shares$|^qty$/, /quantity|qty|shares|units/]),
+        cost: findIdx([/^avg cost$|^average price$|^average entry price$|^cost basis price$|^t\. price$|^price$/, /avg.*cost|avg.*price|cost.*price|entry.*price|unit.*price|price/]),
+        acct: findIdx([/^account$|^account type$/, /account/]),
+        cur: findIdx([/^currency$|^currencyprimary$|^cur$/, /currency|curr/]),
+        date: findIdx([/^date$|^purchase date$|^purchasedate$|^tradedate$|^transaction date$|^date\/time$/, /date/]),
+      };
+    }
+
+    function populateMapperSelects(headers, map) {
+      const opts = `<option value="-1">-- None --</option>` + headers.map((h, i) => `<option value="${i}">${esc(h || `Col ${i + 1}`)}</option>`).join("");
+      [["cm-symbol", map.symbol], ["cm-qty", map.qty], ["cm-cost", map.cost], ["cm-acct", map.acct], ["cm-cur", map.cur], ["cm-date", map.date]].forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) { el.innerHTML = opts; el.value = String(val); }
+      });
+      document.getElementById("csv-mapper-box").style.display = "block";
+    }
+
+    async function validateAndRenderCsvPreview() {
+      const map = {
+        symbol: Number(document.getElementById("cm-symbol").value),
+        qty: Number(document.getElementById("cm-qty").value),
+        cost: Number(document.getElementById("cm-cost").value),
+        acct: Number(document.getElementById("cm-acct").value),
+        cur: Number(document.getElementById("cm-cur").value),
+        date: Number(document.getElementById("cm-date").value),
+      };
+      const defAcct = document.getElementById("csv-default-acct").value || "TFSA";
+      const existingSig = new Set(st.holdings.map((h) => `${h.symbol}|${h.account}|${Number(h.shares)}|${Number(h.avgCost).toFixed(2)}`));
+      const seenBatch = new Set();
+
+      const parsed = csvRawRows.map((cols, idx) => {
+        const rawSym = map.symbol >= 0 ? String(cols[map.symbol] || "").trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, "") : "";
+        const qtyStr = map.qty >= 0 ? String(cols[map.qty] || "").replace(/[$,\s]/g, "") : "";
+        const costStr = map.cost >= 0 ? String(cols[map.cost] || "").replace(/[$,\sA-Za-z]/g, "") : "";
+        const shares = Number(qtyStr);
+        const avgCost = Number(costStr);
+        const acct = map.acct >= 0 && cols[map.acct] ? normalizeBrokerAcct(cols[map.acct], defAcct) : defAcct;
+        const rawCur = map.cur >= 0 ? String(cols[map.cur] || "").trim().toUpperCase() : "";
+        const currency = rawCur.includes("CAD") ? "CAD" : rawCur.includes("USD") ? "USD" : nativeCurFor(rawSym);
+        const rawDate = map.date >= 0 ? String(cols[map.date] || "").trim() : "";
+        const dMatch = rawDate.match(/(\d{4}-\d{2}-\d{2})/);
+        const purchaseDate = dMatch ? dMatch[1] : "";
+
+        const errors = [];
+        if (!rawSym || rawSym.length > 14) errors.push("Invalid ticker");
+        if (!Number.isFinite(shares) || shares <= 0) errors.push("Qty <= 0");
+        if (!Number.isFinite(avgCost) || avgCost <= 0) errors.push("Avg Cost <= 0");
+        if (rawDate && !purchaseDate) errors.push("Unrecognized date (use YYYY-MM-DD)");
+
+        const sig = `${rawSym}|${acct}|${shares}|${Number.isFinite(avgCost) ? avgCost.toFixed(2) : ""}`;
+        const isDup = errors.length === 0 && (existingSig.has(sig) || seenBatch.has(sig));
+        if (errors.length === 0) seenBatch.add(sig);
+
+        return {
+          idx,
+          symbol: rawSym,
+          shares,
+          avgCost,
+          account: acct,
+          currency,
+          purchaseDate,
+          fxRateAtPurchase: currency === "CAD" ? 1.0 : Number((st.fx || 1.39).toFixed(4)),
+          fxSource: currency === "CAD" ? "CAD" : "Live FX Fallback",
+          status: errors.length ? "MALFORMED" : isDup ? "DUPLICATE" : "VALID",
+          reason: errors.length ? errors.join("; ") : isDup ? "Matches existing position" : "Ready",
+          selected: errors.length === 0 && !isDup,
+        };
+      });
+
+      // Auto-fetch historical USD/CAD for unique dated USD rows (up to 10 distinct dates)
+      const uniqDates = Array.from(new Set(parsed.filter((r) => r.status !== "MALFORMED" && r.currency === "USD" && r.purchaseDate).map((r) => r.purchaseDate))).slice(0, 10);
+      if (uniqDates.length) {
+        document.getElementById("csv-parse-status").textContent = `Fetching historical Bank of Canada USD/CAD rates for ${uniqDates.length} date(s)...`;
+        const fxMap = new Map();
+        await Promise.all(uniqDates.map(async (dt) => {
+          try {
+            const res = await apiFetch(`/api/fx-history?date=${encodeURIComponent(dt)}`);
+            if (res?.ok && isFin(res.usd_cad)) fxMap.set(dt, { rate: Number(res.usd_cad), src: res.source });
+          } catch {}
+        }));
+        for (const r of parsed) {
+          if (r.currency === "USD" && r.purchaseDate && fxMap.has(r.purchaseDate)) {
+            const hit = fxMap.get(r.purchaseDate);
+            r.fxRateAtPurchase = hit.rate;
+            r.fxSource = hit.src;
+          }
+        }
+      }
+
+      csvValidatedRows = parsed;
+      renderCsvPreviewTable();
+    }
+
+    function renderCsvPreviewTable() {
+      const box = document.getElementById("csv-preview-box");
+      const validCnt = csvValidatedRows.filter((r) => r.status === "VALID").length;
+      const dupCnt = csvValidatedRows.filter((r) => r.status === "DUPLICATE").length;
+      const badCnt = csvValidatedRows.filter((r) => r.status === "MALFORMED").length;
+      const selCnt = csvValidatedRows.filter((r) => r.selected).length;
+
+      document.getElementById("csv-parse-status").textContent = `Parsed ${csvValidatedRows.length} rows: ${validCnt} valid, ${dupCnt} duplicate(s), ${badCnt} malformed.`;
+      document.getElementById("csv-commit-summary").textContent = `${selCnt} row(s) selected for import`;
+      document.getElementById("csv-commit-btn").disabled = selCnt === 0;
+
+      box.innerHTML = csvValidatedRows.length ? `<table class="mp-tbl">
+        <thead><tr><th>Import</th><th>Status</th><th>Ticker</th><th>Acct</th><th class="num">Qty</th><th class="num">Avg Cost</th><th>Cur</th><th>Date / FX</th><th>Notes</th></tr></thead>
+        <tbody>${csvValidatedRows.map((r, i) => {
+          const stCls = r.status === "VALID" ? "pill-green" : r.status === "DUPLICATE" ? "pill-amber" : "pill-red";
+          return `<tr>
+            <td><input type="checkbox" data-csv-sel="${i}" ${r.selected ? "checked" : ""} ${r.status === "MALFORMED" ? "disabled" : ""} /></td>
+            <td><span class="pill ${stCls}">${r.status}</span></td>
+            <td class="mono" style="font-weight:700;">${esc(r.symbol || "--")}</td>
+            <td>${esc(r.account)}</td>
+            <td class="num mono">${isFin(r.shares) ? r.shares : "--"}</td>
+            <td class="num mono">${isFin(r.avgCost) ? r.avgCost.toFixed(2) : "--"}</td>
+            <td class="mono">${esc(r.currency)}</td>
+            <td class="mono" style="font-size:11px;">${esc(r.purchaseDate || "No date")}${r.currency === "USD" ? ` · FX ${r.fxRateAtPurchase.toFixed(4)}` : ""}</td>
+            <td class="muted" style="font-size:11px;">${esc(r.reason)}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>` : `<div class="muted">No data rows found in CSV.</div>`;
+
+      box.querySelectorAll("[data-csv-sel]").forEach((cb) => {
+        cb.onchange = () => {
+          const i = Number(cb.dataset.csvSel);
+          if (csvValidatedRows[i]) csvValidatedRows[i].selected = cb.checked;
+          const cnt = csvValidatedRows.filter((r) => r.selected).length;
+          document.getElementById("csv-commit-summary").textContent = `${cnt} row(s) selected for import`;
+          document.getElementById("csv-commit-btn").disabled = cnt === 0;
+        };
+      });
+    }
+
+    document.getElementById("pf-import-csv-btn").onclick = () => {
+      document.getElementById("csv-backdrop").classList.add("open");
+    };
+    document.getElementById("csv-close-btn").onclick = () => document.getElementById("csv-backdrop").classList.remove("open");
+    document.getElementById("csv-backdrop").onclick = (e) => { if (e.target.id === "csv-backdrop") e.target.classList.remove("open"); };
+    document.getElementById("csv-file-in").onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("csv-paste-in").value = String(reader.result || "");
+        document.getElementById("csv-parse-btn").click();
+      };
+      reader.readAsText(f);
+    };
+    document.getElementById("csv-parse-btn").onclick = async () => {
+      const txt = document.getElementById("csv-paste-in").value.trim();
+      if (!txt) { document.getElementById("csv-parse-status").textContent = "Please upload a CSV file or paste CSV rows first."; return; }
+      const grid = parseCsvText(txt);
+      if (grid.length < 2) { document.getElementById("csv-parse-status").textContent = "CSV must contain a header row plus at least one data row."; return; }
+      csvHeaders = grid[0];
+      csvRawRows = grid.slice(1);
+      const preset = document.getElementById("csv-broker-preset").value || "AUTO";
+      const map = detectCsvColumns(csvHeaders, preset);
+      populateMapperSelects(csvHeaders, map);
+      await validateAndRenderCsvPreview();
+    };
+    ["cm-symbol", "cm-qty", "cm-cost", "cm-acct", "cm-cur", "cm-date", "csv-default-acct"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.onchange = () => { if (csvRawRows.length) validateAndRenderCsvPreview(); };
+    });
+    document.getElementById("csv-commit-btn").onclick = () => {
+      const toAdd = csvValidatedRows.filter((r) => r.selected && r.status !== "MALFORMED");
+      if (!toAdd.length) return;
+      for (const r of toAdd) {
+        st.holdings.push({
+          symbol: r.symbol,
+          shares: r.shares,
+          avgCost: r.avgCost,
+          account: r.account,
+          currency: r.currency,
+          purchaseDate: r.purchaseDate,
+          fxRateAtPurchase: r.fxRateAtPurchase,
+        });
+      }
+      st.usingSample = false;
+      lsSet("mp_v27_holdings", st.holdings);
+      lsSet("mp_v27_sample", false);
+      document.getElementById("csv-backdrop").classList.remove("open");
       renderPortfolio();
       refreshPortfolioQuotes();
     };
@@ -3773,7 +4147,7 @@
       downloadText("marketpulse_portfolio.json", JSON.stringify({ exported_at: new Date().toISOString(), holdings: st.holdings, watchlist: st.watchlist, alerts: st.alerts }, null, 2), "application/json");
     };
     document.getElementById("pf-export-csv").onclick = () => {
-      const csv = ["Symbol,Shares,AvgCost,Account", ...st.holdings.map((h) => `${h.symbol},${h.shares},${h.avgCost},${h.account}`)].join("\n");
+      const csv = ["Symbol,Shares,AvgCost,Account,Currency,PurchaseDate,FxRateAtPurchase", ...st.holdings.map((h) => `${h.symbol},${h.shares},${h.avgCost},${h.account},${h.currency || nativeCurFor(h.symbol)},${h.purchaseDate || ""},${h.fxRateAtPurchase || ""}`)].join("\n");
       downloadText("marketpulse_holdings.csv", csv, "text/csv");
     };
 

@@ -3573,6 +3573,69 @@ async function handleFx(bypass = false) {
   return fetchFxRate(bypass);
 }
 
+/** Historical USD/CAD FX lookup for a given YYYY-MM-DD date (24h SWR cache). Uses Bank of Canada Valet API with Yahoo CAD=X fallback. */
+async function handleFxHistory(dateParam = "", bypass = false) {
+  const m = String(dateParam || "").trim().match(/^(\d{4}-\d{2}-\d{2})$/);
+  if (!m) return { ok: false, error: "Invalid date format (expected YYYY-MM-DD)" };
+  const targetDate = m[1];
+  const targetMs = Date.parse(`${targetDate}T12:00:00Z`);
+  if (!Number.isFinite(targetMs)) return { ok: false, error: "Invalid calendar date" };
+  const ck = `fx_hist_v1:${targetDate}`;
+  return withSWR(ck, 86_400_000, bypass, async () => {
+    const startDate = new Date(targetMs - 7 * 86_400_000).toISOString().slice(0, 10);
+    // 1. Primary: Bank of Canada Valet API (official daily FXUSDCAD noon/closing rate)
+    try {
+      const u = `https://www.bankofcanada.ca/valet/observations/FXUSDCAD/json?start_date=${startDate}&end_date=${targetDate}`;
+      const res = await fetch(u, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5500) });
+      if (res.ok) {
+        const j: any = await res.json();
+        const obs: any[] = Array.isArray(j?.observations) ? j.observations : [];
+        for (let i = obs.length - 1; i >= 0; i--) {
+          const v = Number(obs[i]?.FXUSDCAD?.v);
+          if (Number.isFinite(v) && v > 0.5 && v < 3) {
+            return {
+              ok: true,
+              requested_date: targetDate,
+              effective_date: String(obs[i].d || targetDate),
+              usd_cad: Number(v.toFixed(4)),
+              source: "Bank of Canada Valet (FXUSDCAD)",
+            };
+          }
+        }
+      }
+    } catch {}
+
+    // 2. Fallback: Yahoo Finance CAD=X historical daily bar
+    try {
+      const p1 = Math.floor((targetMs - 10 * 86_400_000) / 1000);
+      const p2 = Math.floor((targetMs + 86_400_000) / 1000);
+      const u = `https://query1.finance.yahoo.com/v8/finance/chart/CAD=X?period1=${p1}&period2=${p2}&interval=1d`;
+      const res = await fetch(u, { headers: { "User-Agent": YF_UA }, signal: AbortSignal.timeout(5500) });
+      if (res.ok) {
+        const j: any = await res.json();
+        const r = j?.chart?.result?.[0];
+        const ts: number[] = r?.timestamp || [];
+        const closes: any[] = r?.indicators?.quote?.[0]?.close || [];
+        for (let i = ts.length - 1; i >= 0; i--) {
+          const dStr = new Date(ts[i] * 1000).toISOString().slice(0, 10);
+          const v = Number(closes[i]);
+          if (dStr <= targetDate && Number.isFinite(v) && v > 0.5 && v < 3) {
+            return {
+              ok: true,
+              requested_date: targetDate,
+              effective_date: dStr,
+              usd_cad: Number(v.toFixed(4)),
+              source: "Yahoo Finance CAD=X History",
+            };
+          }
+        }
+      }
+    } catch {}
+
+    return { ok: false, requested_date: targetDate, error: "Historical USD/CAD rate unavailable for this date; please enter manually." };
+  });
+}
+
 const SECTOR_DEFS = "ETFS|ETFs & Index Funds|ETFs;TECH|Technology & AI|Tech & AI;FIN|Banks & Finance|Banks & Finance;ENERGY|Energy, Oil & Gas|Energy & Oil;HEALTH|Healthcare & Biotech|Healthcare;CONSUMER|Consumer & Retail|Consumer;IND|Industrials & Rail|Industrials;MAT|Gold, Mining & Materials|Gold & Mining;UTIL_REIT|Utilities, Telecom & REITs|Utilities & REITs".split(";").map((x) => { const [key, label, short] = x.split("|"); return { key, label, short }; });
 
 const EXCH_UNIVERSE: Record<string, { label: string; note: string; sectors: Record<string, string> }> = {
@@ -5924,4 +5987,4 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
   });
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus };
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus };
