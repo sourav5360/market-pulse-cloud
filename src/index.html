@@ -55,7 +55,10 @@
     .pill-gray { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
     .pill-outline-amber { background: #FFFBEB; color: var(--amber); border: 1px solid #F59E0B; font-family: var(--font-mono); font-size: 11px; }
     .pill-outline-green { background: #F0FDF4; color: var(--green); border: 1px solid #16A34A; font-family: var(--font-mono); font-size: 11px; }
+    .pill-outline-red { background: #FEF2F2; color: var(--red); border: 1px solid #DC2626; font-family: var(--font-mono); font-size: 11px; }
     .pill-outline-blue { background: #EFF6FF; color: var(--blue); border: 1px solid #93C5FD; font-family: var(--font-mono); font-size: 11px; }
+    .cra-prog-track { width: 100%; height: 9px; border-radius: 99px; background: var(--border); overflow: hidden; margin: 8px 0 6px; }
+    .cra-prog-fill { height: 100%; border-radius: 99px; transition: width .2s ease; }
 
     /* Sticky Top Bar */
     .topbar {
@@ -848,16 +851,45 @@
       <!-- Portfolio Concentration & Overlap X-Ray -->
       <div id="pf-xray-card" class="card"></div>
 
+      <!-- CRA Contribution Room Tracker (TFSA / RRSP / FHSA) -->
+      <div id="pf-cra-room-card" class="card">
+        <div class="card-hd">
+          <div>
+            <h2 class="card-title" data-eli5="cra_room">CRA Contribution Room Tracker (TFSA / RRSP / FHSA)</h2>
+            <div class="muted" style="font-size:12px;">Tracks 2026 available room, YTD contributions synced from logged transactions + manual entries, and CRA 1%/mo over-contribution guardrails</div>
+          </div>
+          <span id="cra-year-pill" class="pill pill-indigo mono">Tax Year 2026</span>
+        </div>
+        <div id="cra-room-cards" class="grid-3" style="margin-bottom:12px;"></div>
+        <div class="card-soft">
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Log Manual Contribution / Prior-Year Adjustment</div>
+          <form id="cra-contrib-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;align-items:center;">
+            <select id="cra-c-acct" class="search-input" style="height:32px;padding:0 8px;background:#FFF;">
+              <option value="TFSA">TFSA</option>
+              <option value="FHSA">FHSA</option>
+              <option value="RRSP">RRSP</option>
+            </select>
+            <input id="cra-c-amt" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="any" min="0.01" placeholder="Amount (CAD)" required />
+            <input id="cra-c-date" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="date" required />
+            <input id="cra-c-note" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" placeholder="Note (e.g. Monthly deposit)" />
+            <button class="btn btn-sm btn-primary" type="submit" style="justify-content:center;height:32px;">Add Contribution</button>
+          </form>
+          <div id="cra-contrib-list" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
       <!-- Holdings & Profit Tracker -->
       <div class="card">
         <div class="card-hd">
           <h2 class="card-title">Holdings &amp; Profit Tracker</h2>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button id="pf-tax-audit-restore" class="btn btn-sm" type="button" style="display:none;">Show Tax Audit</button>
             <button id="pf-import-csv-btn" class="btn btn-sm btn-primary" type="button">Import CSV</button>
             <button id="pf-export-json" class="btn btn-sm" type="button">Export JSON</button>
             <button id="pf-export-csv" class="btn btn-sm" type="button">Export CSV</button>
           </div>
         </div>
+        <div id="pf-tax-audit-panel" style="margin-bottom:12px;"></div>
         <form id="pf-add-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:6px;">
           <input id="pf-sym" class="search-input" style="padding:0 10px;" placeholder="Ticker (e.g. AAPL)" required />
           <input id="pf-shares" class="search-input" style="padding:0 10px;" type="number" step="any" min="0.0001" placeholder="Shares" required />
@@ -879,6 +911,56 @@
         </form>
         <div id="pf-fx-hint" class="muted mono" style="font-size:11px;margin-bottom:12px;">Tip: Pick a Purchase Date to auto-fetch the official Bank of Canada USD/CAD rate (editable anytime).</div>
         <div id="pf-holdings-box"></div>
+      </div>
+
+      <!-- "Where Does My Next $X Go?" Buy-Only Rebalancer -->
+      <div id="pf-rebalancer-card" class="card">
+        <div class="card-hd">
+          <div>
+            <h2 class="card-title" data-eli5="buy_rebalancer">Where Does My Next $X Go? (Buy-Only Rebalancer)</h2>
+            <div class="muted" style="font-size:12px;">Allocates new cash deposits strictly to your most underweight positions first to minimize portfolio drift without selling a single share</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div class="seg" role="group" aria-label="Rebalance Basis">
+              <button id="reb-basis-ticker" class="active" type="button">By Ticker</button>
+              <button id="reb-basis-bucket" type="button">By Asset Bucket</button>
+            </div>
+            <div class="seg" role="group" aria-label="Share Precision">
+              <button id="reb-mode-frac" class="active" type="button">Fractional Shares</button>
+              <button id="reb-mode-whole" type="button">Whole Shares Only</button>
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px;align-items:end;">
+          <div>
+            <label for="reb-amount" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">New Deposit Amount</label>
+            <input id="reb-amount" class="search-input mono" style="padding:0 10px;" type="number" step="any" min="1" value="1000" />
+          </div>
+          <div>
+            <label for="reb-cur" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">Deposit Currency</label>
+            <select id="reb-cur" class="search-input" style="padding:0 8px;">
+              <option value="CAD">CAD (CA$)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </div>
+          <div>
+            <label for="reb-acct" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">Account Scope</label>
+            <select id="reb-acct" class="search-input" style="padding:0 8px;">
+              <option value="ALL">All Accounts</option>
+              <option value="TFSA">TFSA</option>
+              <option value="RRSP">RRSP</option>
+              <option value="FHSA">FHSA</option>
+              <option value="Margin">Margin</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="reb-equal-btn" class="btn btn-sm" type="button" style="height:36px;">Equal Weights</button>
+            <button id="reb-norm-btn" class="btn btn-sm" type="button" style="height:36px;">Normalize 100%</button>
+          </div>
+        </div>
+        <div id="reb-targets-box" class="card-soft" style="margin-bottom:12px;"></div>
+        <div id="reb-summary-strip" style="margin-bottom:10px;"></div>
+        <div id="reb-result-box" class="tbl-wrap"></div>
       </div>
 
       <!-- Portfolio-Wide ETF Overlap, Look-Through Exposure & MER Fee Drag -->
@@ -1271,6 +1353,9 @@
       fhsa: { title: "FHSA (First Home Savings Account)", cat: "Canadian Taxes", analogy: "Canada's tax-deductible, tax-free account for first-time home buyers.", rule: "Great for Canadian stocks/ETFs and US growth; US dividends still lose 15% withholding." },
       margin_acct: { title: "Margin / Non-Registered Account", cat: "Canadian Taxes", analogy: "A regular taxable brokerage account with no contribution limit.", rule: "Canadian eligible dividends receive the Dividend Tax Credit here." },
       us_withholding: { title: "15% US Dividend Withholding Tax", cat: "Canadian Taxes", analogy: "The US IRS automatically keeps 15 cents of every $1 of US dividends paid inside a Canadian TFSA or FHSA.", rule: "Hold direct US dividend stocks in an RRSP to keep 100% of the dividend." },
+      buy_rebalancer: { title: "Buy-Only Portfolio Rebalancer", cat: "Basics", analogy: "Directing your next cash deposit exclusively into your most underweight holdings so your portfolio returns toward its target mix without selling or triggering capital gains.", rule: "Ideal for Canadian taxable Margin accounts and monthly Wealthsimple fractional-share deposits." },
+      cra_room: { title: "CRA Contribution Room (TFSA / FHSA / RRSP)", cat: "Canadian Taxes", analogy: "The yearly maximum cash you are legally allowed to put into each Canadian registered tax-sheltered account.", rule: "Exceeding your room triggers a 1% per month CRA over-contribution penalty on the excess balance." },
+      asset_location: { title: "Asset Location Tax Audit", cat: "Canadian Taxes", analogy: "Placing each type of investment into the Canadian account (TFSA, RRSP, FHSA, Margin) where it loses the least money to taxes.", rule: "Direct US dividend stocks -> RRSP; Interest/bonds -> Registered accounts; Canadian eligible dividends -> TFSA/FHSA or Margin (Dividend Tax Credit)." },
     };
 
     // =========================================================================
@@ -1327,6 +1412,25 @@
       holdings: isInitialSample ? SAMPLE_HOLDINGS.slice() : savedHoldings,
       usingSample: isInitialSample || Boolean(lsGet("mp_v27_sample", false)),
       marginTxns: Array.isArray(lsGet("mp_v34_margin_txns", null)) ? lsGet("mp_v34_margin_txns", []) : [],
+      rebalanceTargets: lsGet("mp_v35_rebalance_targets", {
+        basis: "ticker",
+        mode: "fractional",
+        amount: 1000,
+        currency: "CAD",
+        account: "ALL",
+        tickerWeights: {},
+        bucketWeights: { US: 45, Canada: 30, International: 15, "Emerging Markets": 10 },
+        customTickers: [],
+      }),
+      craRoom: lsGet("mp_v35_cra_room", {
+        tfsaLimit: 7000,
+        fhsaAnnualLimit: 8000,
+        fhsaPriorLifetime: 0,
+        rrspLimit: 33810,
+        manualContribs: [],
+      }),
+      taxAuditCollapsed: Boolean(lsGet("mp_v35_tax_audit_collapsed", false)),
+      taxAuditDismissed: Boolean(lsGet("mp_v35_tax_audit_dismissed", false)),
       watchlist: Array.isArray(lsGet("mp_v27_wl", null)) ? lsGet("mp_v27_wl", []) : ["NVDA", "AAPL", "SHOP.TO", "TD.TO", "SPY", "BTC-USD"],
       alerts: Array.isArray(lsGet("mp_v27_alerts", null)) ? lsGet("mp_v27_alerts", []) : [],
       quotes: {},
@@ -3322,29 +3426,50 @@
             <span class="mono">Asset Return: <strong class="${totalUsdCadAssetPnl >= 0 ? "up" : "dn"}">${totalUsdCadAssetPnl >= 0 ? "+" : "-"}CA$${Math.abs(totalUsdCadAssetPnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> &middot; FX Impact: <strong class="${totalUsdCadFxPnl >= 0 ? "up" : "dn"}">${totalUsdCadFxPnl >= 0 ? "+" : "-"}CA$${Math.abs(totalUsdCadFxPnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></span>
           </div>` : "";
 
-      // Canadian Account & US Dividend Withholding Rule Engine
-      const CA_WRAPPER_US_WEIGHTS = { "VFV.TO": 100, "ZSP.TO": 100, "XUS.TO": 100, "VUN.TO": 100, "XUU.TO": 100, "ZQQ.TO": 98, "XEQT.TO": 45, "VEQT.TO": 44 };
+      // Canadian Automatic Asset Location Tax Efficiency Audit
+      const CA_WRAPPER_US_WEIGHTS = {
+        "VFV.TO": 100, "ZSP.TO": 100, "XUS.TO": 100, "VUN.TO": 100, "XUU.TO": 100, "ZQQ.TO": 98,
+        "VSP.TO": 100, "XSP.TO": 100, "ZUE.TO": 100, "HXQ.TO": 98, "QQC.TO": 98,
+        "XEQT.TO": 45, "VEQT.TO": 44, "XGRO.TO": 36, "VGRO.TO": 35, "XBAL.TO": 27, "VBAL.TO": 26,
+      };
+      const INTEREST_BOND_ETFS = new Set([
+        "CASH.TO", "CBIL.TO", "PSA.TO", "CSAV.TO", "ZMMK.TO", "HSAV.TO", "UBIL.U",
+        "XBB.TO", "ZAG.TO", "VAB.TO", "XSB.TO", "ZDB.TO", "ZFL.TO", "XLB.TO",
+        "SGOV", "BIL", "BND", "AGG", "TLT", "SHY", "IEF", "HYG", "JNK", "LQD", "VCIT", "VCSH",
+      ]);
       let totalAnnualWithholdingDrag = 0, rrspExemptCount = 0, taxAlertCount = 0;
+      const auditFindings = [];
       const evaluateTaxRule = (h) => {
         const symU = String(h.symbol || "").toUpperCase();
         const q = st.quotes[symU] || {};
         const isCrypto = symU.endsWith("-USD");
         if (isCrypto) return null;
         const isCaListed = /\.(TO|V|NE|CN)$/.test(symU);
-        const isDirectUs = !isCaListed && h.nc === "USD";
+        const isDirectUs = !isCaListed && (h.nc === "USD" || symU.endsWith(".US"));
         const caWrapperUsPct = CA_WRAPPER_US_WEIGHTS[symU] || (isCaListed && q.is_etf && q.holds_us_equities ? (q.us_weight_pct || 50) : 0);
         const dy = isFin(h.dy) && h.dy > 0 ? Number(h.dy) : (isFin(q.div_yield) ? Number(q.div_yield) : 0);
+        const nameAndSec = `${q.name || ""} ${h.sec || ""}`.toLowerCase();
+        const isInterestOrBond = INTEREST_BOND_ETFS.has(symU) || /bond|treasury|high interest|cash etf|money market|fixed income|t-bill|aggregate/i.test(nameAndSec);
 
+        // 1. US-Listed Dividend Assets in TFSA or FHSA
         if (isDirectUs && dy > 0 && (h.account === "TFSA" || h.account === "FHSA")) {
           const drag = h.valDisp * (dy / 100) * 0.15;
           totalAnnualWithholdingDrag += drag;
           taxAlertCount++;
+          auditFindings.push({
+            severity: "warn",
+            symbol: symU,
+            account: h.account,
+            title: `${symU} (${h.account}) — 15% US Dividend Withholding (~${formatCurrency(drag, st.currency)}/yr)`,
+            detail: "15% US dividend withholding tax applies here and is non-recoverable. Holding US-listed dividend payers in an RRSP avoids this tax.",
+          });
           return {
             cls: "pill-outline-amber",
             key: "us_withholding",
-            text: `15% US Withholding (${h.account}): ~${formatCurrency(drag, st.currency)}/yr unrecoverable at ${dy.toFixed(2)}% yield (exempt in RRSP)`,
+            text: `15% US Withholding (${h.account}): ~${formatCurrency(drag, st.currency)}/yr unrecoverable at ${dy.toFixed(2)}% yield (avoided in RRSP)`,
           };
         }
+        // 2. Direct US Dividend Assets in RRSP (Optimal)
         if (isDirectUs && dy > 0 && h.account === "RRSP") {
           rrspExemptCount++;
           return {
@@ -3353,25 +3478,90 @@
             text: `Canada-US Treaty Exempt: 0% IRS dividend withholding in RRSP (${dy.toFixed(2)}% yield)`,
           };
         }
+        // 3. Canadian-Listed ETFs Holding US Stocks in RRSP
         if (caWrapperUsPct > 0 && h.account === "RRSP") {
           const estYield = dy > 0 ? dy : 1.35;
           const drag = h.valDisp * (caWrapperUsPct / 100) * (estYield / 100) * 0.15;
           totalAnnualWithholdingDrag += drag;
           taxAlertCount++;
+          auditFindings.push({
+            severity: "info",
+            symbol: symU,
+            account: h.account,
+            title: `${symU} (${h.account}) — Fund-Level US Withholding (~${formatCurrency(drag, st.currency)}/yr)`,
+            detail: `Canadian-listed ETF holds ~${caWrapperUsPct}% US equities inside your RRSP. The 15% US withholding tax is still deducted at the fund level (unlike holding a US-listed ETF directly in an RRSP).`,
+          });
+          return {
+            cls: "pill-outline-blue",
+            key: "us_withholding",
+            text: `RRSP Fund-Level US Withholding: ~${formatCurrency(drag, st.currency)}/yr (${caWrapperUsPct}% US equity in CA-listed ETF)`,
+          };
+        }
+        // 4. Interest / Bond ETFs or Foreign Dividend Stocks in Margin
+        if (h.account === "Margin" && (isInterestOrBond || (isDirectUs && dy > 0))) {
+          taxAlertCount++;
+          const kind = isInterestOrBond ? "Interest / Bond ETF" : `Foreign Dividend (${dy.toFixed(2)}% yield)`;
+          auditFindings.push({
+            severity: "warn",
+            symbol: symU,
+            account: "Margin",
+            title: `${symU} (Margin) — ${kind} Taxed at Full Marginal Rate`,
+            detail: "Interest income and foreign dividends in a Margin account are taxed at your full marginal income tax rate, whereas Canadian eligible dividend payers receive the Dividend Tax Credit.",
+          });
           return {
             cls: "pill-outline-amber",
-            key: "us_withholding",
-            text: `RRSP Level 1 US Withholding: ~${formatCurrency(drag, st.currency)}/yr unrecoverable (${caWrapperUsPct}% US equity inside CA-listed ETF wrapper)`,
+            key: "asset_location",
+            text: `Margin Tax Drag: ${kind} taxed at full marginal income rate (no Canadian Dividend Tax Credit)`,
           };
         }
         return null;
       };
       const rowTaxRules = enriched.map((h) => evaluateTaxRule(h));
-      const taxSummaryStrip = (taxAlertCount > 0 || rrspExemptCount > 0)
-        ? `<div class="card-soft" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;border-color:${taxAlertCount > 0 ? "#F59E0B" : "#16A34A"};background:${taxAlertCount > 0 ? "#FFFBEB" : "#F0FDF4"};">
-            <span style="font-weight:700;" data-eli5="us_withholding">Canadian Account Tax Rule Engine:</span>
-            <span class="mono">Est. Unrecoverable US Withholding Drag: <strong class="${totalAnnualWithholdingDrag > 0 ? "am" : "up"}">${formatCurrency(totalAnnualWithholdingDrag, st.currency)}/yr</strong> (${taxAlertCount} warning${taxAlertCount === 1 ? "" : "s"}, ${rrspExemptCount} RRSP treaty-exempt)</span>
-          </div>` : "";
+
+      // Render Collapsible / Dismissible Automatic Asset Location Tax Efficiency Audit Panel
+      const auditEl = document.getElementById("pf-tax-audit-panel");
+      const restoreBtn = document.getElementById("pf-tax-audit-restore");
+      if (auditEl && restoreBtn) {
+        if (!enriched.length) {
+          auditEl.innerHTML = "";
+          restoreBtn.style.display = "none";
+        } else if (st.taxAuditDismissed) {
+          auditEl.innerHTML = "";
+          restoreBtn.style.display = "inline-flex";
+          restoreBtn.textContent = `Show Tax Audit${auditFindings.length ? ` (${auditFindings.length})` : ""}`;
+        } else {
+          restoreBtn.style.display = "none";
+          const hasIssues = auditFindings.length > 0;
+          const borderCol = hasIssues ? "#F59E0B" : "#16A34A";
+          const bgCol = hasIssues ? "#FFFBEB" : "#F0FDF4";
+          auditEl.innerHTML = `<div class="card-soft" style="border-color:${borderCol};background:${bgCol};padding:11px 14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12.5px;font-weight:700;" data-eli5="asset_location">Tax Efficiency Audit (Asset Location Check)</span>
+                <span class="pill ${hasIssues ? "pill-outline-amber" : "pill-outline-green"} mono">${hasIssues ? `${auditFindings.length} finding${auditFindings.length === 1 ? "" : "s"}` : "Tax-Efficient"}</span>
+                ${totalAnnualWithholdingDrag > 0 ? `<span class="mono" style="font-size:11.5px;color:var(--amber);font-weight:600;">Est. US Withholding Drag: ${formatCurrency(totalAnnualWithholdingDrag, st.currency)}/yr</span>` : ""}
+                ${rrspExemptCount > 0 ? `<span class="pill pill-outline-green">${rrspExemptCount} RRSP Treaty-Exempt</span>` : ""}
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button id="pf-audit-toggle-btn" class="btn btn-sm" type="button">${st.taxAuditCollapsed ? "Expand" : "Collapse"}</button>
+                <button id="pf-audit-dismiss-btn" class="btn btn-sm" type="button">Dismiss</button>
+              </div>
+            </div>
+            ${st.taxAuditCollapsed ? "" : (hasIssues
+              ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+                  ${auditFindings.map((f) => `<div style="font-size:12px;line-height:1.4;padding:6px 8px;border-radius:6px;background:#FFF;border:1px solid ${f.severity === "info" ? "#BFDBFE" : "#FDE68A"};">
+                    <strong style="color:${f.severity === "info" ? "var(--blue)" : "var(--amber)"};">${esc(f.title)}:</strong> <span style="color:var(--text);">${esc(f.detail)}</span>
+                  </div>`).join("")}
+                </div>`
+              : `<div style="margin-top:6px;font-size:12px;color:var(--green);">No asset location tax inefficiencies detected across your TFSA, RRSP, FHSA, and Margin holdings.</div>`)}
+          </div>`;
+          const tBtn = document.getElementById("pf-audit-toggle-btn");
+          if (tBtn) tBtn.onclick = () => { st.taxAuditCollapsed = !st.taxAuditCollapsed; lsSet("mp_v35_tax_audit_collapsed", st.taxAuditCollapsed); renderPortfolio(); };
+          const dBtn = document.getElementById("pf-audit-dismiss-btn");
+          if (dBtn) dBtn.onclick = () => { st.taxAuditDismissed = true; lsSet("mp_v35_tax_audit_dismissed", true); renderPortfolio(); };
+        }
+      }
+      const taxSummaryStrip = "";
 
       holdEl.innerHTML = enriched.length ? `${fxSummaryStrip}${taxSummaryStrip}<div class="tbl-wrap"><table class="mp-tbl">
         <thead><tr><th>Position</th><th>Account</th><th class="num">Shares</th><th class="num">Cost / FX Basis</th><th class="num">Price</th><th class="num">Value</th><th class="num">Return &amp; FX Decomposition</th><th></th></tr></thead>
@@ -3439,6 +3629,539 @@
           renderPortfolio();
         };
       });
+
+      renderCraRoomTracker();
+      renderRebalancer();
+    }
+
+    // =========================================================================
+    // 7A-1. CRA CONTRIBUTION ROOM TRACKER (TFSA / RRSP / FHSA)
+    // =========================================================================
+    function ensureCraRoomState() {
+      if (!st.craRoom || typeof st.craRoom !== "object") {
+        st.craRoom = { tfsaLimit: 7000, fhsaAnnualLimit: 8000, fhsaPriorLifetime: 0, rrspLimit: 33810, manualContribs: [] };
+      }
+      if (!isFin(st.craRoom.tfsaLimit)) st.craRoom.tfsaLimit = 7000;
+      if (!isFin(st.craRoom.fhsaAnnualLimit)) st.craRoom.fhsaAnnualLimit = 8000;
+      if (!isFin(st.craRoom.fhsaPriorLifetime)) st.craRoom.fhsaPriorLifetime = 0;
+      if (!isFin(st.craRoom.rrspLimit)) st.craRoom.rrspLimit = 33810;
+      if (!Array.isArray(st.craRoom.manualContribs)) st.craRoom.manualContribs = [];
+      return st.craRoom;
+    }
+
+    function renderCraRoomTracker() {
+      const cardsEl = document.getElementById("cra-room-cards");
+      const listEl = document.getElementById("cra-contrib-list");
+      const yearPill = document.getElementById("cra-year-pill");
+      if (!cardsEl || !listEl) return;
+
+      const curYear = new Date().getFullYear();
+      const yearStr = String(curYear);
+      if (yearPill) yearPill.textContent = `Tax Year ${yearStr}`;
+
+      const room = ensureCraRoomState();
+      const fxNow = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+
+      // Auto-sync YTD BUY transactions logged in st.marginTxns for TFSA, RRSP, FHSA
+      const ledgerYtd = { TFSA: 0, FHSA: 0, RRSP: 0 };
+      for (const tx of (st.marginTxns || [])) {
+        if (!["TFSA", "FHSA", "RRSP"].includes(tx.account)) continue;
+        if (tx.type !== "BUY") continue;
+        if (!String(tx.tradeDate || "").startsWith(yearStr)) continue;
+        const txFx = tx.currency === "CAD" ? 1.0 : (isFin(tx.fxRate) && Number(tx.fxRate) > 0.5 ? Number(tx.fxRate) : fxNow);
+        const amtCad = (Number(tx.shares) * Number(tx.price) + (Number(tx.commission) || 0)) * txFx;
+        if (Number.isFinite(amtCad) && amtCad > 0) ledgerYtd[tx.account] += amtCad;
+      }
+
+      // Manual contribution entries for current year
+      const manualYtd = { TFSA: 0, FHSA: 0, RRSP: 0 };
+      for (const c of room.manualContribs) {
+        if (!["TFSA", "FHSA", "RRSP"].includes(c.account)) continue;
+        if (c.date && !String(c.date).startsWith(yearStr)) continue;
+        if (isFin(c.amount) && Number(c.amount) > 0) manualYtd[c.account] += Number(c.amount);
+      }
+
+      const fmtCad = (n) => `CA$${Math.abs(Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      const tfsaYtd = ledgerYtd.TFSA + manualYtd.TFSA;
+      const tfsaLim = Math.max(0, Number(room.tfsaLimit) || 0);
+      const tfsaRem = tfsaLim - tfsaYtd;
+      const tfsaOver = tfsaYtd > tfsaLim;
+
+      const fhsaYtd = ledgerYtd.FHSA + manualYtd.FHSA;
+      const fhsaLim = Math.max(0, Math.min(16000, Number(room.fhsaAnnualLimit) || 0));
+      const fhsaPrior = Math.max(0, Number(room.fhsaPriorLifetime) || 0);
+      const fhsaLifeUsed = fhsaPrior + fhsaYtd;
+      const fhsaLifeRem = 40000 - fhsaLifeUsed;
+      const fhsaRem = Math.min(fhsaLim - fhsaYtd, fhsaLifeRem);
+      const fhsaOver = fhsaYtd > fhsaLim || fhsaLifeUsed > 40000;
+      const fhsaExcess = Math.max(0, fhsaYtd - fhsaLim, fhsaLifeUsed - 40000);
+
+      const rrspYtd = ledgerYtd.RRSP + manualYtd.RRSP;
+      const rrspLim = Math.max(0, Number(room.rrspLimit) || 0);
+      const rrspRem = rrspLim - rrspYtd;
+      const rrspOver = rrspYtd > rrspLim;
+
+      const buildCard = ({ id, title, eli5Key, limitVal, limitLabel, ytd, ledgerAmt, manualAmt, remaining, over, excess, extraHtml, note }) => {
+        const pct = limitVal > 0 ? Math.min(100, (ytd / limitVal) * 100) : (ytd > 0 ? 100 : 0);
+        const barColor = over ? "#DC2626" : pct >= 85 ? "#D97706" : "#00873C";
+        const cardStyle = over ? "border-color:#DC2626;background:#FEF2F2;" : "";
+        return `<div class="card-soft" style="${cardStyle}display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+              <strong style="font-size:14px;" data-eli5="${eli5Key}">${title}</strong>
+              <span class="pill ${over ? "pill-outline-red" : "pill-outline-green"} mono">${over ? "OVER LIMIT" : `${pct.toFixed(0)}% Used`}</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+              <label for="${id}" class="muted" style="font-size:11px;font-weight:600;">${limitLabel}</label>
+              <input id="${id}" data-cra-lim="${id}" class="search-input mono" style="height:28px;width:118px;padding:0 8px;background:#FFF;text-align:right;font-size:12px;" type="number" step="100" min="0" value="${limitVal}" />
+            </div>
+            ${extraHtml || ""}
+            <div class="cra-prog-track"><div class="cra-prog-fill" style="width:${pct.toFixed(1)}%;background:${barColor};"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;" class="mono">
+              <span class="muted">YTD Contributed:</span>
+              <strong>${fmtCad(ytd)}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;" class="mono">
+              <span class="muted">Remaining Room:</span>
+              <strong class="${over ? "dn" : "up"}">${over ? `-${fmtCad(excess)}` : fmtCad(remaining)}</strong>
+            </div>
+            <div class="muted mono" style="font-size:10.5px;">Synced: ${fmtCad(ledgerAmt)} ledger + ${fmtCad(manualAmt)} manual</div>
+            ${over ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#FFF;border:1px solid #DC2626;color:#DC2626;font-size:11.5px;font-weight:700;line-height:1.35;">Over-contribution risk: CRA charges a 1% monthly penalty on excess amounts (${fmtCad(excess)} excess &approx; ${fmtCad(excess * 0.01)}/mo).</div>` : ""}
+          </div>
+          <div class="muted" style="font-size:11px;line-height:1.35;border-top:1px solid var(--border);padding-top:6px;margin-top:4px;">${note}</div>
+        </div>`;
+      };
+
+      cardsEl.innerHTML = [
+        buildCard({
+          id: "cra-lim-tfsa",
+          title: "TFSA Room",
+          eli5Key: "tfsa",
+          limitVal: tfsaLim,
+          limitLabel: "Available Room (CAD)",
+          ytd: tfsaYtd,
+          ledgerAmt: ledgerYtd.TFSA,
+          manualAmt: manualYtd.TFSA,
+          remaining: Math.max(0, tfsaRem),
+          over: tfsaOver,
+          excess: Math.max(0, tfsaYtd - tfsaLim),
+          note: "2026 annual limit: $7,000 (add unused prior room above). Withdrawals restore room on Jan 1 of the following year.",
+        }),
+        buildCard({
+          id: "cra-lim-fhsa",
+          title: "FHSA Room",
+          eli5Key: "fhsa",
+          limitVal: fhsaLim,
+          limitLabel: "2026 Room (max $16k)",
+          ytd: fhsaYtd,
+          ledgerAmt: ledgerYtd.FHSA,
+          manualAmt: manualYtd.FHSA,
+          remaining: Math.max(0, fhsaRem),
+          over: fhsaOver,
+          excess: fhsaExcess,
+          extraHtml: `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+            <label for="cra-lim-fhsa-prior" class="muted" style="font-size:11px;">Prior-Yr Lifetime Used</label>
+            <input id="cra-lim-fhsa-prior" data-cra-lim="cra-lim-fhsa-prior" class="search-input mono" style="height:26px;width:118px;padding:0 8px;background:#FFF;text-align:right;font-size:11.5px;" type="number" step="100" min="0" max="40000" value="${fhsaPrior}" />
+          </div>
+          <div class="muted mono" style="font-size:10.5px;">Lifetime Used: <strong>${fmtCad(fhsaLifeUsed)}</strong> / CA$40,000.00</div>`,
+          note: "Annual room $8,000/yr (max $8,000 carry-forward, $40,000 lifetime cap). Dec 31 deadline for current-year deduction.",
+        }),
+        buildCard({
+          id: "cra-lim-rrsp",
+          title: "RRSP Deduction Limit",
+          eli5Key: "rrsp",
+          limitVal: rrspLim,
+          limitLabel: "NOA Limit (CAD)",
+          ytd: rrspYtd,
+          ledgerAmt: ledgerYtd.RRSP,
+          manualAmt: manualYtd.RRSP,
+          remaining: Math.max(0, rrspRem),
+          over: rrspOver,
+          excess: Math.max(0, rrspYtd - rrspLim),
+          note: "Enter your personal limit from your CRA Notice of Assessment (2026 max cap reference: $33,810). Includes 60-day prior-year grace period.",
+        }),
+      ].join("");
+
+      cardsEl.querySelectorAll("[data-cra-lim]").forEach((inp) => {
+        inp.onchange = () => {
+          const v = Math.max(0, Number(inp.value) || 0);
+          if (inp.id === "cra-lim-tfsa") room.tfsaLimit = v;
+          else if (inp.id === "cra-lim-fhsa") room.fhsaAnnualLimit = Math.min(16000, v);
+          else if (inp.id === "cra-lim-fhsa-prior") room.fhsaPriorLifetime = Math.min(40000, v);
+          else if (inp.id === "cra-lim-rrsp") room.rrspLimit = v;
+          lsSet("mp_v35_cra_room", room);
+          renderCraRoomTracker();
+        };
+      });
+
+      // Default date on manual contribution form
+      const cdEl = document.getElementById("cra-c-date");
+      if (cdEl && !cdEl.value) cdEl.value = new Date().toISOString().slice(0, 10);
+
+      listEl.innerHTML = room.manualContribs.length
+        ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${room.manualContribs.slice().reverse().slice(0, 8).map((c) => `
+            <span class="pill pill-gray mono" style="font-size:11px;gap:6px;">
+              <strong>${esc(c.account)}</strong> ${fmtCad(c.amount)} (${esc(c.date || yearStr)})${c.note ? ` · ${esc(c.note)}` : ""}
+              <button type="button" data-del-crac="${esc(c.id)}" style="border:0;background:transparent;color:var(--red);cursor:pointer;font-weight:700;padding:0 2px;">x</button>
+            </span>`).join("")}</div>`
+        : `<div class="muted" style="font-size:11px;">No manual contributions logged yet. BUY transactions logged in TFSA/RRSP/FHSA in the transaction ledger below also auto-sync here.</div>`;
+
+      listEl.querySelectorAll("[data-del-crac]").forEach((b) => {
+        b.onclick = () => {
+          room.manualContribs = room.manualContribs.filter((x) => x.id !== b.dataset.delCrac);
+          lsSet("mp_v35_cra_room", room);
+          renderCraRoomTracker();
+        };
+      });
+    }
+
+    // =========================================================================
+    // 7A-2. "WHERE DOES MY NEXT $X GO?" BUY-ONLY REBALANCER
+    // =========================================================================
+    const REB_BUCKETS = ["US", "Canada", "International", "Emerging Markets"];
+    const REB_BUCKET_DEFAULT_TICKERS = {
+      US: "VFV.TO / VOO",
+      Canada: "XIC.TO / XIU.TO",
+      International: "XEF.TO / VIU.TO",
+      "Emerging Markets": "XEC.TO / VWO",
+    };
+
+    function classifyHoldingBucket(h, q) {
+      const s = String(h.symbol || "").toUpperCase();
+      if (/^(XEC|VEE|VWO|IEMG|EEM|INDA|MCHI|BABA|TSM|HDB)/.test(s)) return "Emerging Markets";
+      if (/^(XEF|VIU|VEA|VXUS|IEFA|EFA|EWJ|EZU|EWU|ASML|NVO|TM)/.test(s)) return "International";
+      const geo = String(q?.geography || "").toLowerCase();
+      if (geo.includes("emerg")) return "Emerging Markets";
+      if (geo.includes("intl") || geo.includes("internat") || geo.includes("europe") || geo.includes("asia") || geo.includes("global")) return "International";
+      if (/\.(TO|V|NE|CN)$/.test(s) && !/^(VFV|ZSP|XUS|VUN|XUU|ZQQ|HXQ|QQC|VSP|XSP|ZUE)\.TO$/.test(s)) return "Canada";
+      return "US";
+    }
+
+    function ensureRebalanceState() {
+      if (!st.rebalanceTargets || typeof st.rebalanceTargets !== "object") {
+        st.rebalanceTargets = {
+          basis: "ticker", mode: "fractional", amount: 1000, currency: "CAD", account: "ALL",
+          tickerWeights: {}, bucketWeights: { US: 45, Canada: 30, International: 15, "Emerging Markets": 10 }, customTickers: [],
+        };
+      }
+      const r = st.rebalanceTargets;
+      if (r.basis !== "bucket") r.basis = "ticker";
+      if (r.mode !== "whole") r.mode = "fractional";
+      if (!isFin(r.amount) || Number(r.amount) <= 0) r.amount = 1000;
+      if (r.currency !== "USD") r.currency = "CAD";
+      if (!["ALL", "TFSA", "RRSP", "FHSA", "Margin"].includes(r.account)) r.account = "ALL";
+      if (!r.tickerWeights || typeof r.tickerWeights !== "object") r.tickerWeights = {};
+      if (!r.bucketWeights || typeof r.bucketWeights !== "object") r.bucketWeights = { US: 45, Canada: 30, International: 15, "Emerging Markets": 10 };
+      if (!Array.isArray(r.customTickers)) r.customTickers = [];
+      return r;
+    }
+
+    function convertToDepositCur(val, fromCur, depCur) {
+      if (!isFin(val)) return 0;
+      const n = Number(val);
+      if (fromCur === depCur) return n;
+      const fx = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+      if (fromCur === "USD" && depCur === "CAD") return n * fx;
+      if (fromCur === "CAD" && depCur === "USD") return n / fx;
+      return n;
+    }
+
+    /** Optimal Buy-Only Water-Filling: allocates deposit strictly to the most underweight positions first to minimize drift. */
+    function allocateFractionalBuyOnly(items, deposit) {
+      const curTotal = items.reduce((s, x) => s + x.curVal, 0);
+      const postTotal = curTotal + deposit;
+      if (postTotal <= 0 || deposit <= 0) return items.map(() => 0);
+
+      // Compute shortfall s_i = w_i * postTotal - curVal_i
+      const deficits = items.map((x) => (x.targetPct / 100) * postTotal - x.curVal);
+      const posDefSum = deficits.reduce((s, d) => s + Math.max(0, d), 0);
+      if (posDefSum <= 1e-6) {
+        return items.map((x) => deposit * (x.targetPct / 100));
+      }
+
+      // Find water-level mu >= 0 via binary search so sum(max(0, deficit_i - mu)) == deposit
+      // (Exact KKT solution minimizing sum of squared post-buy dollar drifts without selling!)
+      let lo = 0;
+      let hi = Math.max(...deficits, 0);
+      if (posDefSum <= deposit + 1e-6) {
+        return deficits.map((d) => Math.max(0, d));
+      }
+      for (let iter = 0; iter < 40; iter++) {
+        const mid = (lo + hi) / 2;
+        const allocSum = deficits.reduce((s, d) => s + Math.max(0, d - mid), 0);
+        if (allocSum > deposit) lo = mid;
+        else hi = mid;
+      }
+      const mu = (lo + hi) / 2;
+      const buys = deficits.map((d) => Math.max(0, d - mu));
+      const sumB = buys.reduce((s, v) => s + v, 0);
+      if (sumB > 0 && Math.abs(sumB - deposit) > 0.005) {
+        const scale = deposit / sumB;
+        return buys.map((v) => v * scale);
+      }
+      return buys;
+    }
+
+    function allocateWholeSharesBuyOnly(items, deposit) {
+      const curTotal = items.reduce((s, x) => s + x.curVal, 0);
+      const postTotal = curTotal + deposit;
+      const sharesBought = items.map(() => 0);
+      let rem = deposit;
+
+      for (let step = 0; step < 5000; step++) {
+        let bestIdx = -1;
+        let bestDeficit = 0;
+        for (let i = 0; i < items.length; i++) {
+          const px = items[i].priceDep;
+          if (!(px > 0) || px > rem + 1e-9 || !(items[i].targetPct > 0)) continue;
+          const targetVal = (items[i].targetPct / 100) * postTotal;
+          const afterVal = items[i].curVal + sharesBought[i] * px;
+          const deficit = targetVal - afterVal;
+          // Prefer positions currently underweight; break ties by largest deficit
+          if (deficit > bestDeficit) {
+            bestDeficit = deficit;
+            bestIdx = i;
+          }
+        }
+        if (bestIdx < 0) break;
+        sharesBought[bestIdx] += 1;
+        rem -= items[bestIdx].priceDep;
+      }
+      return {
+        buys: sharesBought.map((sh, i) => sh * (items[i].priceDep || 0)),
+        shares: sharesBought,
+        leftover: Math.max(0, rem),
+      };
+    }
+
+    function renderRebalancer() {
+      const targetsEl = document.getElementById("reb-targets-box");
+      const sumEl = document.getElementById("reb-summary-strip");
+      const resEl = document.getElementById("reb-result-box");
+      if (!targetsEl || !sumEl || !resEl) return;
+
+      const reb = ensureRebalanceState();
+      // Sync controls
+      const amtInp = document.getElementById("reb-amount");
+      const curSel = document.getElementById("reb-cur");
+      const acctSel = document.getElementById("reb-acct");
+      if (amtInp && document.activeElement !== amtInp) amtInp.value = String(reb.amount);
+      if (curSel) curSel.value = reb.currency;
+      if (acctSel) acctSel.value = reb.account;
+      document.getElementById("reb-basis-ticker")?.classList.toggle("active", reb.basis === "ticker");
+      document.getElementById("reb-basis-bucket")?.classList.toggle("active", reb.basis === "bucket");
+      document.getElementById("reb-mode-frac")?.classList.toggle("active", reb.mode === "fractional");
+      document.getElementById("reb-mode-whole")?.classList.toggle("active", reb.mode === "whole");
+
+      const depCur = reb.currency;
+      const pre = depCur === "CAD" ? "CA$" : "$";
+      const fmtDep = (v) => `${pre}${Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      // Filter holdings by selected account
+      const scopedHoldings = (st.holdings || []).filter((h) => reb.account === "ALL" || h.account === reb.account);
+      let items = [];
+
+      if (reb.basis === "ticker") {
+        const bySym = new Map();
+        for (const h of scopedHoldings) {
+          const sym = String(h.symbol || "").toUpperCase();
+          const q = st.quotes[sym] || {};
+          const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(sym, q.native_currency);
+          const pxNative = isFin(q.price) ? Number(q.price) : Number(h.avgCost);
+          const valDep = convertToDepositCur(pxNative * h.shares, nc, depCur);
+          const pxDep = convertToDepositCur(pxNative, nc, depCur);
+          const cur = bySym.get(sym) || { key: sym, label: sym, sub: q.name || "", curVal: 0, priceDep: pxDep, nc };
+          cur.curVal += valDep;
+          if (pxDep > 0) cur.priceDep = pxDep;
+          bySym.set(sym, cur);
+        }
+        // Include any custom target tickers added by user
+        for (const cSym of reb.customTickers) {
+          const sym = String(cSym || "").toUpperCase();
+          if (!sym || bySym.has(sym)) continue;
+          const q = st.quotes[sym] || {};
+          const nc = nativeCurFor(sym, q.native_currency);
+          const pxDep = isFin(q.price) ? convertToDepositCur(Number(q.price), nc, depCur) : 0;
+          bySym.set(sym, { key: sym, label: sym, sub: q.name || "New Target", curVal: 0, priceDep: pxDep, nc, isCustom: true });
+        }
+
+        items = Array.from(bySym.values());
+        // Initialize equal weights if none set for active tickers
+        const activeSum = items.reduce((s, it) => s + (isFin(reb.tickerWeights[it.key]) ? Number(reb.tickerWeights[it.key]) : 0), 0);
+        if (items.length && activeSum === 0) {
+          const eq = Number((100 / items.length).toFixed(2));
+          items.forEach((it, idx) => {
+            reb.tickerWeights[it.key] = idx === items.length - 1 ? Number((100 - eq * (items.length - 1)).toFixed(2)) : eq;
+          });
+          lsSet("mp_v35_rebalance_targets", reb);
+        }
+        items = items.map((it) => ({
+          ...it,
+          targetPct: isFin(reb.tickerWeights[it.key]) ? Number(reb.tickerWeights[it.key]) : 0,
+        }));
+      } else {
+        // Asset Bucket mode (US, Canada, International, Emerging Markets)
+        const bucketMap = new Map(REB_BUCKETS.map((b) => [b, { key: b, label: b, sub: REB_BUCKET_DEFAULT_TICKERS[b], curVal: 0, priceDep: 0, tickers: [] }]));
+        for (const h of scopedHoldings) {
+          const sym = String(h.symbol || "").toUpperCase();
+          const q = st.quotes[sym] || {};
+          const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(sym, q.native_currency);
+          const pxNative = isFin(q.price) ? Number(q.price) : Number(h.avgCost);
+          const valDep = convertToDepositCur(pxNative * h.shares, nc, depCur);
+          const bName = classifyHoldingBucket(h, q);
+          const bObj = bucketMap.get(bName);
+          if (bObj) {
+            bObj.curVal += valDep;
+            if (!bObj.tickers.includes(sym)) bObj.tickers.push(sym);
+            const pxDep = convertToDepositCur(pxNative, nc, depCur);
+            if (!(bObj.priceDep > 0) && pxDep > 0) bObj.priceDep = pxDep;
+          }
+        }
+        items = Array.from(bucketMap.values()).map((b) => ({
+          ...b,
+          sub: b.tickers.length ? `Held: ${b.tickers.join(", ")}` : `Suggested: ${b.sub}`,
+          targetPct: isFin(reb.bucketWeights[b.key]) ? Number(reb.bucketWeights[b.key]) : 0,
+        }));
+      }
+
+      const sumPct = items.reduce((s, it) => s + (Number(it.targetPct) || 0), 0);
+      const validSum = Math.abs(sumPct - 100) <= 0.05;
+
+      // Render Target Allocation Editor
+      targetsEl.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:700;">Target Allocation Weights (${reb.basis === "ticker" ? "By Ticker" : "By Asset Bucket"})</div>
+          <span class="pill ${validSum ? "pill-outline-green" : "pill-outline-red"} mono">Target Sum: ${sumPct.toFixed(1)}% ${validSum ? "(Valid)" : "(Must equal 100%)"}</span>
+        </div>
+        ${items.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+          ${items.map((it) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:#FFF;border:1px solid var(--border);border-radius:7px;padding:6px 8px;">
+            <div style="min-width:0;">
+              <div class="mono" style="font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.label)}</div>
+              <div class="muted" style="font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.sub)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+              <input data-reb-w="${esc(it.key)}" class="search-input mono" style="height:26px;width:62px;padding:0 6px;text-align:right;font-size:12px;background:#FFF;" type="number" step="0.5" min="0" max="100" value="${Number(it.targetPct)}" />
+              <span class="muted mono" style="font-size:11px;">%</span>
+              ${it.isCustom ? `<button type="button" data-reb-del="${esc(it.key)}" style="border:0;background:transparent;color:var(--red);cursor:pointer;font-weight:700;font-size:11px;">x</button>` : ""}
+            </div>
+          </div>`).join("")}
+        </div>` : `<div class="muted" style="font-size:12px;">No holdings in ${esc(reb.account)}. Add a holding above or add a target ticker below.</div>`}
+        ${reb.basis === "ticker" ? `<form id="reb-add-ticker-form" style="display:flex;gap:6px;margin-top:8px;max-width:320px;">
+          <input id="reb-add-sym" class="search-input" style="height:30px;padding:0 8px;background:#FFF;font-size:12px;" placeholder="Add target ticker (e.g. XEQT.TO)" />
+          <button class="btn btn-sm" type="submit" style="height:30px;">+ Target</button>
+        </form>` : ""}`;
+
+      targetsEl.querySelectorAll("[data-reb-w]").forEach((inp) => {
+        inp.onchange = () => {
+          const k = inp.dataset.rebW;
+          const v = Math.max(0, Math.min(100, Number(inp.value) || 0));
+          if (reb.basis === "ticker") reb.tickerWeights[k] = v;
+          else reb.bucketWeights[k] = v;
+          lsSet("mp_v35_rebalance_targets", reb);
+          renderRebalancer();
+        };
+      });
+      targetsEl.querySelectorAll("[data-reb-del]").forEach((b) => {
+        b.onclick = () => {
+          const k = b.dataset.rebDel;
+          reb.customTickers = reb.customTickers.filter((x) => x !== k);
+          delete reb.tickerWeights[k];
+          lsSet("mp_v35_rebalance_targets", reb);
+          renderRebalancer();
+        };
+      });
+      const addTkForm = document.getElementById("reb-add-ticker-form");
+      if (addTkForm) {
+        addTkForm.onsubmit = (e) => {
+          e.preventDefault();
+          const sym = (document.getElementById("reb-add-sym")?.value || "").trim().toUpperCase();
+          if (!sym) return;
+          if (!reb.customTickers.includes(sym)) reb.customTickers.push(sym);
+          if (!isFin(reb.tickerWeights[sym])) reb.tickerWeights[sym] = 0;
+          lsSet("mp_v35_rebalance_targets", reb);
+          renderRebalancer();
+          // Fetch live quote for newly added custom target ticker
+          apiFetch(`/api/watchlist-scan?symbols=${encodeURIComponent(sym)}`).then((r) => {
+            for (const it of (r.items || [])) {
+              st.quotes[it.symbol] = { ...st.quotes[it.symbol], ...it, native_currency: nativeCurFor(it.symbol, it.native_currency) };
+            }
+            renderRebalancer();
+          }).catch(() => {});
+        };
+      }
+
+      if (!items.length) {
+        sumEl.innerHTML = "";
+        resEl.innerHTML = `<div class="muted" style="font-size:12.5px;">Add holdings or target tickers above to generate buy-only rebalancing orders.</div>`;
+        return;
+      }
+
+      if (!validSum) {
+        sumEl.innerHTML = `<div class="card-soft" style="border-color:#DC2626;background:#FEF2F2;color:var(--red);font-size:12px;font-weight:600;">Target weights currently sum to ${sumPct.toFixed(1)}%. Adjust weights to equal 100% (or click "Normalize 100%") to calculate exact buy orders.</div>`;
+        resEl.innerHTML = "";
+        return;
+      }
+
+      const deposit = Math.max(0, Number(reb.amount) || 0);
+      const curTotal = items.reduce((s, x) => s + x.curVal, 0);
+      let buys = [];
+      let estShares = [];
+      let leftover = 0;
+
+      if (reb.mode === "whole" && reb.basis === "ticker") {
+        const out = allocateWholeSharesBuyOnly(items, deposit);
+        buys = out.buys;
+        estShares = out.shares;
+        leftover = out.leftover;
+      } else {
+        buys = allocateFractionalBuyOnly(items, deposit);
+        estShares = buys.map((b, i) => (items[i].priceDep > 0 ? b / items[i].priceDep : null));
+        leftover = Math.max(0, deposit - buys.reduce((s, v) => s + v, 0));
+      }
+
+      const deployed = buys.reduce((s, v) => s + v, 0);
+      const postTotal = curTotal + deployed;
+      const fxUsed = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+
+      sumEl.innerHTML = `<div class="card-soft" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
+        <span><strong>Buy-Only Plan (${esc(reb.account === "ALL" ? "All Accounts" : reb.account)}):</strong> Deploy <strong class="mono up">${fmtDep(deployed)}</strong> of <strong class="mono">${fmtDep(deposit)}</strong> (${reb.mode === "whole" && reb.basis === "ticker" ? "Whole Shares" : "Fractional Shares"})${leftover >= 0.01 ? ` &middot; Unallocated Cash: <strong class="mono">${fmtDep(leftover)}</strong>` : ""}</span>
+        <span class="muted mono" style="font-size:11px;">Portfolio Before: ${fmtDep(curTotal)} &rarr; After: ${fmtDep(postTotal)} (FX USD/CAD ${fxUsed.toFixed(4)})</span>
+      </div>`;
+
+      resEl.innerHTML = `<table class="mp-tbl">
+        <thead><tr>
+          <th>${reb.basis === "ticker" ? "Ticker" : "Asset Bucket"}</th>
+          <th class="num">Current %</th>
+          <th class="num">Target %</th>
+          <th class="num">Drift</th>
+          <th class="num">Suggested Buy (${esc(depCur)})</th>
+          <th class="num">Est. Shares</th>
+          <th class="num">New % After Buy</th>
+        </tr></thead>
+        <tbody>${items.map((it, i) => {
+          const curPct = curTotal > 0 ? (it.curVal / curTotal) * 100 : 0;
+          const drift = curPct - it.targetPct;
+          const buyAmt = buys[i] || 0;
+          const sh = estShares[i];
+          const newPct = postTotal > 0 ? ((it.curVal + buyAmt) / postTotal) * 100 : 0;
+          const shTxt = sh == null || !(buyAmt > 0.005)
+            ? "--"
+            : (reb.mode === "whole" && reb.basis === "ticker" ? String(Math.round(sh)) : Number(sh).toFixed(4));
+          return `<tr>
+            <td>
+              ${reb.basis === "ticker" ? `<a class="tk-link" data-open-sym="${esc(it.key)}">${esc(it.label)}</a>` : `<strong>${esc(it.label)}</strong>`}
+              <div class="muted" style="font-size:10.5px;">${esc(it.sub)} &middot; Cur: ${fmtDep(it.curVal)}</div>
+            </td>
+            <td class="num mono">${curPct.toFixed(1)}%</td>
+            <td class="num mono" style="font-weight:700;">${it.targetPct.toFixed(1)}%</td>
+            <td class="num mono ${drift < -0.5 ? "dn" : drift > 0.5 ? "am" : "up"}">${drift >= 0 ? "+" : ""}${drift.toFixed(1)}%</td>
+            <td class="num mono" style="font-weight:700;${buyAmt > 0.005 ? "color:var(--green);" : "color:var(--muted);"}">${buyAmt > 0.005 ? fmtDep(buyAmt) : fmtDep(0)}</td>
+            <td class="num mono">${shTxt}</td>
+            <td class="num mono" style="font-weight:600;">${newPct.toFixed(1)}%</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>`;
     }
 
     // --- Portfolio-Wide ETF Look-Through, Overlap Matrix & Fee Drag ---
@@ -3646,6 +4369,7 @@
           st.marginTxns = st.marginTxns.filter((x) => x.id !== b.dataset.delAcb);
           lsSet("mp_v34_margin_txns", st.marginTxns);
           renderAcbLedger();
+          renderCraRoomTracker();
         };
       });
     }
@@ -4156,7 +4880,15 @@
       try {
         const r = await fetch(`/api/sync?code=${encodeURIComponent(code)}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ holdings: st.holdings, watchlist: st.watchlist, alerts: st.alerts, marginTxns: st.marginTxns, currency: st.currency }),
+          body: JSON.stringify({
+            holdings: st.holdings,
+            watchlist: st.watchlist,
+            alerts: st.alerts,
+            marginTxns: st.marginTxns,
+            rebalanceTargets: st.rebalanceTargets,
+            craRoom: st.craRoom,
+            currency: st.currency,
+          }),
         });
         const j = await r.json();
         if (r.ok && j.ok) {
@@ -4190,11 +4922,13 @@
         const aList = Array.isArray(d.alerts) ? d.alerts : (Array.isArray(d.alertRules) ? d.alertRules : null);
         if (aList) { st.alerts = aList; lsSet("mp_v27_alerts", st.alerts); }
         if (Array.isArray(d.marginTxns)) { st.marginTxns = d.marginTxns; lsSet("mp_v34_margin_txns", st.marginTxns); }
+        if (d.rebalanceTargets && typeof d.rebalanceTargets === "object") { st.rebalanceTargets = d.rebalanceTargets; lsSet("mp_v35_rebalance_targets", st.rebalanceTargets); }
+        if (d.craRoom && typeof d.craRoom === "object") { st.craRoom = d.craRoom; lsSet("mp_v35_cra_room", st.craRoom); }
         lsSet("mp_v31_sync_token", code);
         renderPortfolio();
         renderAcbLedger();
         refreshPortfolioQuotes();
-        out.textContent = "Restored portfolio, watchlist, and alerts from cloud.";
+        out.textContent = "Restored portfolio, targets, CRA room, watchlist, and alerts from cloud.";
       } catch (e) { out.textContent = "Sync token invalid or unavailable."; }
     };
 
@@ -4560,8 +5294,128 @@
       renderPortfolio();
     };
     document.getElementById("pf-export-json").onclick = () => {
-      downloadText("marketpulse_portfolio.json", JSON.stringify({ exported_at: new Date().toISOString(), holdings: st.holdings, marginTxns: st.marginTxns, watchlist: st.watchlist, alerts: st.alerts }, null, 2), "application/json");
+      downloadText("marketpulse_portfolio.json", JSON.stringify({
+        exported_at: new Date().toISOString(),
+        holdings: st.holdings,
+        marginTxns: st.marginTxns,
+        rebalanceTargets: st.rebalanceTargets,
+        craRoom: st.craRoom,
+        watchlist: st.watchlist,
+        alerts: st.alerts,
+      }, null, 2), "application/json");
     };
+
+    // Tax Audit Restore Button
+    const taxRestoreBtn = document.getElementById("pf-tax-audit-restore");
+    if (taxRestoreBtn) {
+      taxRestoreBtn.onclick = () => {
+        st.taxAuditDismissed = false;
+        st.taxAuditCollapsed = false;
+        lsSet("mp_v35_tax_audit_dismissed", false);
+        lsSet("mp_v35_tax_audit_collapsed", false);
+        renderPortfolio();
+      };
+    }
+
+    // CRA Contribution Room Manual Entry Form
+    const craContribForm = document.getElementById("cra-contrib-form");
+    if (craContribForm) {
+      craContribForm.onsubmit = (e) => {
+        e.preventDefault();
+        const account = document.getElementById("cra-c-acct").value;
+        const amount = Number(document.getElementById("cra-c-amt").value);
+        const date = document.getElementById("cra-c-date").value || new Date().toISOString().slice(0, 10);
+        const note = (document.getElementById("cra-c-note").value || "").trim().slice(0, 48);
+        if (!isFin(amount) || amount <= 0) return;
+        const room = ensureCraRoomState();
+        room.manualContribs.push({ id: `cc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, account, amount, date, note });
+        lsSet("mp_v35_cra_room", room);
+        e.target.reset();
+        document.getElementById("cra-c-date").value = new Date().toISOString().slice(0, 10);
+        renderCraRoomTracker();
+      };
+    }
+
+    // Buy-Only Rebalancer Controls
+    const rebAmtEl = document.getElementById("reb-amount");
+    if (rebAmtEl) {
+      rebAmtEl.oninput = () => {
+        const v = Number(rebAmtEl.value);
+        if (isFin(v) && v >= 0) {
+          const reb = ensureRebalanceState();
+          reb.amount = v;
+          lsSet("mp_v35_rebalance_targets", reb);
+          renderRebalancer();
+        }
+      };
+    }
+    const rebCurEl = document.getElementById("reb-cur");
+    if (rebCurEl) {
+      rebCurEl.onchange = () => {
+        const reb = ensureRebalanceState();
+        reb.currency = rebCurEl.value === "USD" ? "USD" : "CAD";
+        lsSet("mp_v35_rebalance_targets", reb);
+        renderRebalancer();
+      };
+    }
+    const rebAcctEl = document.getElementById("reb-acct");
+    if (rebAcctEl) {
+      rebAcctEl.onchange = () => {
+        const reb = ensureRebalanceState();
+        reb.account = rebAcctEl.value;
+        lsSet("mp_v35_rebalance_targets", reb);
+        renderRebalancer();
+      };
+    }
+    const rebBasisTk = document.getElementById("reb-basis-ticker");
+    if (rebBasisTk) rebBasisTk.onclick = () => { const r = ensureRebalanceState(); r.basis = "ticker"; lsSet("mp_v35_rebalance_targets", r); renderRebalancer(); };
+    const rebBasisBk = document.getElementById("reb-basis-bucket");
+    if (rebBasisBk) rebBasisBk.onclick = () => { const r = ensureRebalanceState(); r.basis = "bucket"; lsSet("mp_v35_rebalance_targets", r); renderRebalancer(); };
+    const rebModeFr = document.getElementById("reb-mode-frac");
+    if (rebModeFr) rebModeFr.onclick = () => { const r = ensureRebalanceState(); r.mode = "fractional"; lsSet("mp_v35_rebalance_targets", r); renderRebalancer(); };
+    const rebModeWh = document.getElementById("reb-mode-whole");
+    if (rebModeWh) rebModeWh.onclick = () => { const r = ensureRebalanceState(); r.mode = "whole"; lsSet("mp_v35_rebalance_targets", r); renderRebalancer(); };
+    const rebEqBtn = document.getElementById("reb-equal-btn");
+    if (rebEqBtn) {
+      rebEqBtn.onclick = () => {
+        const r = ensureRebalanceState();
+        if (r.basis === "bucket") {
+          REB_BUCKETS.forEach((b) => { r.bucketWeights[b] = 25; });
+        } else {
+          const scoped = (st.holdings || []).filter((h) => r.account === "ALL" || h.account === r.account).map((h) => String(h.symbol || "").toUpperCase());
+          const keys = Array.from(new Set([...scoped, ...r.customTickers]));
+          if (!keys.length) return;
+          const eq = Number((100 / keys.length).toFixed(2));
+          keys.forEach((k, idx) => { r.tickerWeights[k] = idx === keys.length - 1 ? Number((100 - eq * (keys.length - 1)).toFixed(2)) : eq; });
+        }
+        lsSet("mp_v35_rebalance_targets", r);
+        renderRebalancer();
+      };
+    }
+    const rebNormBtn = document.getElementById("reb-norm-btn");
+    if (rebNormBtn) {
+      rebNormBtn.onclick = () => {
+        const r = ensureRebalanceState();
+        const map = r.basis === "bucket" ? r.bucketWeights : r.tickerWeights;
+        const keys = r.basis === "bucket"
+          ? REB_BUCKETS
+          : Array.from(new Set([...(st.holdings || []).filter((h) => r.account === "ALL" || h.account === r.account).map((h) => String(h.symbol || "").toUpperCase()), ...r.customTickers]));
+        const sum = keys.reduce((s, k) => s + (isFin(map[k]) ? Number(map[k]) : 0), 0);
+        if (sum <= 0 || !keys.length) return;
+        let running = 0;
+        keys.forEach((k, idx) => {
+          if (idx === keys.length - 1) {
+            map[k] = Number(Math.max(0, 100 - running).toFixed(2));
+          } else {
+            const nw = Number(((Number(map[k] || 0) / sum) * 100).toFixed(2));
+            map[k] = nw;
+            running += nw;
+          }
+        });
+        lsSet("mp_v35_rebalance_targets", r);
+        renderRebalancer();
+      };
+    }
 
     // Margin ACB Ledger & Superficial Loss Simulator Events
     const acbDateEl = document.getElementById("acb-date");
@@ -4604,6 +5458,7 @@
       e.target.reset();
       document.getElementById("acb-comm").value = "0";
       renderAcbLedger();
+      renderCraRoomTracker();
     };
     document.getElementById("acb-sim-form").onsubmit = (e) => {
       e.preventDefault();

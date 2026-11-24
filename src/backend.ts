@@ -3556,6 +3556,8 @@ async function handleSync(codeParam: string | null, method: string, bodyText?: s
       alerts,
       alertRules: alerts,
       marginTxns: Array.isArray(parsed?.marginTxns) ? parsed.marginTxns.slice(0, 300) : [],
+      rebalanceTargets: parsed?.rebalanceTargets && typeof parsed.rebalanceTargets === "object" ? parsed.rebalanceTargets : null,
+      craRoom: parsed?.craRoom && typeof parsed.craRoom === "object" ? parsed.craRoom : null,
       currency: parsed?.currency === "CAD" ? "CAD" : "USD",
       budget: Number(parsed?.budget) || 2500,
       notes: parsed?.notes && typeof parsed.notes === "object" ? parsed.notes : {},

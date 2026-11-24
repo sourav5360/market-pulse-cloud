@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v34-phase5-canadian-tax-acb
+        value: v35-canadian-rebalancer-cra-audit
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL
