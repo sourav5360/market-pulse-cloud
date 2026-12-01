@@ -1,4 +1,6 @@
 dist/
+public/
+.netlify/
 node_modules/
 .env
 *.log

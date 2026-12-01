@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start": "bun run src/server.ts",
-    "dev": "bun --watch src/server.ts"
+    "dev": "bun --watch src/server.ts",
+    "build:netlify": "node scripts/build-netlify.mjs"
   }
 }

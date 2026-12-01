@@ -3411,16 +3411,33 @@ async function handleSignalLog(bypass = false) {
 }
 
 let persistLoaded = false;
+function getRuntimeEnv(key: string): string {
+  try {
+    const nEnv = (globalThis as any)?.Netlify?.env?.get;
+    if (typeof nEnv === "function") {
+      const v = nEnv(key);
+      if (v) return String(v);
+    }
+  } catch {}
+  try {
+    if (typeof Bun !== "undefined" && Bun.env?.[key]) return String(Bun.env[key]);
+  } catch {}
+  try {
+    if (typeof process !== "undefined" && process.env?.[key]) return String(process.env[key]);
+  } catch {}
+  return "";
+}
+
 async function getPersistPath() {
-  const envPath = typeof Bun !== "undefined" ? Bun.env.MP_PERSIST_FILE : "";
+  const envPath = getRuntimeEnv("MP_PERSIST_FILE");
   if (envPath) return envPath;
   return "/tmp/mp_persist.json";
 }
 
 async function kvMirror(key: string, value?: any) {
   try {
-    const url = typeof Bun !== "undefined" ? (Bun.env.UPSTASH_REDIS_REST_URL || Bun.env.SYNC_KV_URL || "") : "";
-    const tok = typeof Bun !== "undefined" ? (Bun.env.UPSTASH_REDIS_REST_TOKEN || Bun.env.SYNC_KV_TOKEN || "") : "";
+    const url = getRuntimeEnv("UPSTASH_REDIS_REST_URL") || getRuntimeEnv("SYNC_KV_URL");
+    const tok = getRuntimeEnv("UPSTASH_REDIS_REST_TOKEN") || getRuntimeEnv("SYNC_KV_TOKEN");
     if (!url || !tok) return null;
     if (value === undefined) {
       const r = await fetch(`${url.replace(/\/+$/, "")}/get/${encodeURIComponent(key)}`, {
@@ -3445,12 +3462,19 @@ async function ensurePersistLoaded() {
   if (persistLoaded) return;
   persistLoaded = true;
   try {
-    if (typeof Bun === "undefined") return;
-    for (const p of ["./data/mp_persist.json", await getPersistPath()]) {
+    const paths = ["./data/mp_persist.json", await getPersistPath()];
+    for (const p of paths) {
       try {
-        const f = Bun.file(p);
-        if (await f.exists()) {
-          const raw: any = await f.json();
+        let raw: any = null;
+        if (typeof Bun !== "undefined") {
+          const f = Bun.file(p);
+          if (await f.exists()) raw = await f.json();
+        } else {
+          const fs = await import("node:fs/promises");
+          const txt = await fs.readFile(p, "utf8");
+          raw = JSON.parse(txt);
+        }
+        if (raw) {
           if (raw?.sync && typeof raw.sync === "object") {
             for (const [k, v] of Object.entries(raw.sync)) SYNC_STORE.set(k, v as any);
           }
@@ -3469,16 +3493,23 @@ async function ensurePersistLoaded() {
 
 async function savePersistStore() {
   try {
-    if (typeof Bun === "undefined") return;
     const payload = JSON.stringify({
       sync: Object.fromEntries(SYNC_STORE.entries()),
       alerts: Object.fromEntries(ALERT_STORE.entries()),
       signalLog: SIGNAL_LOG.slice(0, 120),
       savedAt: new Date().toISOString(),
     });
-    for (const p of ["./data/mp_persist.json", await getPersistPath()]) {
+    const paths = typeof Bun !== "undefined"
+      ? ["./data/mp_persist.json", await getPersistPath()]
+      : [await getPersistPath()];
+    for (const p of paths) {
       try {
-        await Bun.write(p, payload);
+        if (typeof Bun !== "undefined") {
+          await Bun.write(p, payload);
+        } else {
+          const fs = await import("node:fs/promises");
+          await fs.writeFile(p, payload, "utf8");
+        }
         return;
       } catch {}
     }
@@ -3486,8 +3517,8 @@ async function savePersistStore() {
 }
 
 function getStorageStatus() {
-  const url = typeof Bun !== "undefined" ? (Bun.env.UPSTASH_REDIS_REST_URL || Bun.env.SYNC_KV_URL || "") : "";
-  const tok = typeof Bun !== "undefined" ? (Bun.env.UPSTASH_REDIS_REST_TOKEN || Bun.env.SYNC_KV_TOKEN || "") : "";
+  const url = getRuntimeEnv("UPSTASH_REDIS_REST_URL") || getRuntimeEnv("SYNC_KV_URL");
+  const tok = getRuntimeEnv("UPSTASH_REDIS_REST_TOKEN") || getRuntimeEnv("SYNC_KV_TOKEN");
   const durable = Boolean(url && tok);
   return {
     durable,
