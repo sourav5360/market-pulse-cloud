@@ -1,7 +1,29 @@
 import { timingSafeEqual } from "node:crypto";
+import { getStore } from "@netlify/blobs";
 import * as a from "../../src/backend.ts";
 
-const BUILD_TAG = "v35-canadian-rebalancer-cra-audit-netlify";
+const BUILD_TAG = "v35-canadian-rebalancer-cra-audit-netlify-blobs";
+
+function initNetlifyBlobsAdapter(context: any) {
+  try {
+    const isProd = String(context?.deploy?.context || "production") === "production";
+    const storeName = isProd ? "marketpulse-sync-prod" : "marketpulse-sync-preview";
+    const store = getStore({ name: storeName, consistency: "strong" });
+    const safeKey = (k: string) => String(k || "").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 240);
+    a.setExternalKvAdapter({
+      provider: "Netlify Blobs (Strong)",
+      get: async (key: string) => {
+        const res = await store.get(safeKey(key), { type: "json", consistency: "strong" });
+        return res === null ? null : res;
+      },
+      set: async (key: string, value: any) => {
+        await store.setJSON(safeKey(key), value);
+      },
+    });
+  } catch (err) {
+    console.error("Netlify Blobs init error:", err);
+  }
+}
 
 function getEnv(key: string): string {
   try {
@@ -47,6 +69,7 @@ function getClientIp(req: Request, context?: any): string {
 }
 
 export default async (req: Request, context: any) => {
+  initNetlifyBlobsAdapter(context);
   const u = new URL(req.url);
   const p = u.pathname;
   const q = u.searchParams;

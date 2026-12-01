@@ -3434,26 +3434,43 @@ async function getPersistPath() {
   return "/tmp/mp_persist.json";
 }
 
+type ExternalKvAdapter = {
+  provider: string;
+  get: (key: string) => Promise<any>;
+  set: (key: string, value: any) => Promise<void>;
+};
+let externalKvAdapter: ExternalKvAdapter | null = null;
+function setExternalKvAdapter(adapter: ExternalKvAdapter | null) {
+  externalKvAdapter = adapter;
+}
+
 async function kvMirror(key: string, value?: any) {
   try {
     const url = getRuntimeEnv("UPSTASH_REDIS_REST_URL") || getRuntimeEnv("SYNC_KV_URL");
     const tok = getRuntimeEnv("UPSTASH_REDIS_REST_TOKEN") || getRuntimeEnv("SYNC_KV_TOKEN");
-    if (!url || !tok) return null;
-    if (value === undefined) {
-      const r = await fetch(`${url.replace(/\/+$/, "")}/get/${encodeURIComponent(key)}`, {
-        headers: { Authorization: `Bearer ${tok}` },
+    if (url && tok) {
+      if (value === undefined) {
+        const r = await fetch(`${url.replace(/\/+$/, "")}/get/${encodeURIComponent(key)}`, {
+          headers: { Authorization: `Bearer ${tok}` },
+          signal: AbortSignal.timeout(3500),
+        });
+        if (!r.ok) return null;
+        const j: any = await r.json();
+        return j?.result ? JSON.parse(j.result) : null;
+      }
+      await fetch(`${url.replace(/\/+$/, "")}/set/${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
+        body: JSON.stringify(value),
         signal: AbortSignal.timeout(3500),
       });
-      if (!r.ok) return null;
-      const j: any = await r.json();
-      return j?.result ? JSON.parse(j.result) : null;
+      return null;
     }
-    await fetch(`${url.replace(/\/+$/, "")}/set/${encodeURIComponent(key)}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
-      body: JSON.stringify(value),
-      signal: AbortSignal.timeout(3500),
-    });
+    if (externalKvAdapter) {
+      if (value === undefined) return await externalKvAdapter.get(key);
+      await externalKvAdapter.set(key, value);
+      return null;
+    }
   } catch {}
   return null;
 }
@@ -3519,11 +3536,16 @@ async function savePersistStore() {
 function getStorageStatus() {
   const url = getRuntimeEnv("UPSTASH_REDIS_REST_URL") || getRuntimeEnv("SYNC_KV_URL");
   const tok = getRuntimeEnv("UPSTASH_REDIS_REST_TOKEN") || getRuntimeEnv("SYNC_KV_TOKEN");
-  const durable = Boolean(url && tok);
+  if (url && tok) {
+    return { durable: true, provider: "Upstash Redis REST", warning: null };
+  }
+  if (externalKvAdapter) {
+    return { durable: true, provider: externalKvAdapter.provider, warning: null };
+  }
   return {
-    durable,
-    provider: durable ? "Upstash Redis REST" : "Ephemeral Local Disk",
-    warning: durable ? null : "External KV not configured (UPSTASH_REDIS_REST_URL/TOKEN). Data may reset on container spin-down/redeploy.",
+    durable: false,
+    provider: "Ephemeral Local Disk",
+    warning: "External KV not configured (UPSTASH_REDIS_REST_URL/TOKEN). Data may reset on container spin-down/redeploy.",
   };
 }
 
@@ -6511,4 +6533,4 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
   };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, handlePortfolioXray };
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray };
