@@ -388,6 +388,10 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         Macro &amp; Futures
       </button>
+      <button class="nav-tab" data-ws="govsignals" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
+        Government Money Signals
+      </button>
       <button class="nav-tab" data-ws="portfolio" type="button">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
         My Portfolio &amp; Alerts
@@ -1111,6 +1115,126 @@
       </div>
     </section>
 
+    <!-- WORKSPACE 5: GOVERNMENT MONEY SIGNALS (US & CANADA) -->
+    <section id="ws-govsignals" class="ws-panel">
+      <!-- Freshness & Lag Risk Disclaimer Banner -->
+      <div id="gov-freshness-banner" class="card-soft" style="margin-bottom:14px;border-left:3px solid var(--indigo);background:#F8FAFC;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <strong style="font-size:13.5px;" data-eli5="gov_signals">Government Money Signals (US &amp; Canada Federal Flows)</strong>
+              <span id="gov-updated-pill" class="pill pill-gray mono" style="font-size:11px;">Loading snapshot...</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.45;">
+              <strong>Data Lag &amp; Risk Notice:</strong> USAspending.gov award data lags real-world contract announcements by <strong>2&ndash;4 weeks</strong>, and Open Government Canada proactive disclosures update on a rolling/quarterly cycle. Government contracts, grants, and loans are informational signals only and do <strong>not</strong> constitute investment advice. Always click the official source link to verify award terms before acting.
+            </div>
+          </div>
+          <div class="seg" role="group" aria-label="Government Signals Timeframe" id="gov-tf-seg">
+            <button type="button" data-gov-tf="30">30D</button>
+            <button type="button" data-gov-tf="90" class="active">90D</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Summary Strip (4 KPI Cards) -->
+      <div id="gov-summary-strip" class="grid-4" style="margin-bottom:14px;">
+        <div class="card-soft"><span class="skel" style="height:56px"></span></div>
+        <div class="card-soft"><span class="skel" style="height:56px"></span></div>
+        <div class="card-soft"><span class="skel" style="height:56px"></span></div>
+        <div class="card-soft"><span class="skel" style="height:56px"></span></div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="card" style="padding:14px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;align-items:end;">
+          <div>
+            <label for="gov-f-region" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">Region</label>
+            <select id="gov-f-region" class="search-input" style="padding:0 8px;">
+              <option value="ALL">All (US &amp; Canada)</option>
+              <option value="US">United States (USD)</option>
+              <option value="CA">Canada (CAD)</option>
+            </select>
+          </div>
+          <div>
+            <label for="gov-f-type" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">Funding Type</label>
+            <select id="gov-f-type" class="search-input" style="padding:0 8px;">
+              <option value="ALL">All Types</option>
+              <option value="Contract">Contracts (Revenue)</option>
+              <option value="Grant">Grants (Non-Dilutive)</option>
+              <option value="Loan">Loans / Guarantees</option>
+            </select>
+          </div>
+          <div>
+            <label for="gov-f-sector" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">Sector</label>
+            <select id="gov-f-sector" class="search-input" style="padding:0 8px;">
+              <option value="ALL">All Sectors</option>
+            </select>
+          </div>
+          <div>
+            <label for="gov-f-min" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">Min Award Value</label>
+            <select id="gov-f-min" class="search-input" style="padding:0 8px;">
+              <option value="0">Any Value</option>
+              <option value="1000000">$1M+</option>
+              <option value="5000000">$5M+</option>
+              <option value="10000000">$10M+</option>
+              <option value="25000000">$25M+</option>
+              <option value="50000000">$50M+</option>
+              <option value="100000000">$100M+</option>
+            </select>
+          </div>
+          <div style="grid-column:span 2;min-width:190px;">
+            <label for="gov-f-search" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">Search Ticker, Company, or Agency</label>
+            <input id="gov-f-search" class="search-input" style="padding:0 10px;" type="text" placeholder="e.g. LMT, CAE.TO, Defense, NASA, Bell..." autocomplete="off" />
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="seg" role="group" aria-label="Public vs All Recipients">
+              <button id="gov-pub-only-btn" class="active" type="button">Public Companies Only</button>
+              <button id="gov-all-recip-btn" type="button">All Recipients (incl. Private)</button>
+            </div>
+            <span id="gov-match-count" class="muted mono" style="font-size:11.5px;"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;" class="muted">
+            <span data-eli5="gov_signal_badge">Signal Rules:</span>
+            <span class="pill pill-green">High (&ge;65)</span>
+            <span class="pill pill-amber">Medium (40&ndash;64)</span>
+            <span class="pill pill-gray">Watch (&lt;40)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Company Drill-Down Panel (shown when user clicks a public ticker) -->
+      <div id="gov-drilldown-panel" class="card" style="display:none;border-color:var(--indigo);background:#FCFAFF;"></div>
+
+      <!-- Top Matched Public Company Signal Cards -->
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <h2 class="card-title">Top Public Company Signal Leaders</h2>
+            <div class="muted" style="font-size:12px;">Click any company card or ticker below to open its full agency breakdown and 90-day government award history</div>
+          </div>
+        </div>
+        <div id="gov-top-cards" class="grid-3"><span class="skel" style="height:110px"></span><span class="skel" style="height:110px"></span><span class="skel" style="height:110px"></span></div>
+      </div>
+
+      <!-- Full Normalized Awards & Signals Table -->
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <h2 class="card-title">Government Contracts, Grants &amp; Loans Ledger</h2>
+            <div id="gov-source-caption" class="muted" style="font-size:11.5px;">Pre-ingested daily from USAspending.gov API v2 &amp; Open Government Canada (CanadaBuys / Proactive Disclosure)</div>
+          </div>
+          <select id="gov-sort-sel" class="btn btn-sm">
+            <option value="signal">Sort: Signal Strength</option>
+            <option value="amount">Sort: Largest Amount</option>
+            <option value="date">Sort: Most Recent Date</option>
+          </select>
+        </div>
+        <div id="gov-table-box" class="tbl-wrap"><span class="skel" style="height:240px"></span></div>
+      </div>
+    </section>
+
     <!-- Persistent Unobtrusive Institutional Footer Disclaimer -->
     <footer style="margin-top:28px;padding-top:14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);line-height:1.55;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
@@ -1356,6 +1480,8 @@
       buy_rebalancer: { title: "Buy-Only Portfolio Rebalancer", cat: "Basics", analogy: "Directing your next cash deposit exclusively into your most underweight holdings so your portfolio returns toward its target mix without selling or triggering capital gains.", rule: "Ideal for Canadian taxable Margin accounts and monthly Wealthsimple fractional-share deposits." },
       cra_room: { title: "CRA Contribution Room (TFSA / FHSA / RRSP)", cat: "Canadian Taxes", analogy: "The yearly maximum cash you are legally allowed to put into each Canadian registered tax-sheltered account.", rule: "Exceeding your room triggers a 1% per month CRA over-contribution penalty on the excess balance." },
       asset_location: { title: "Asset Location Tax Audit", cat: "Canadian Taxes", analogy: "Placing each type of investment into the Canadian account (TFSA, RRSP, FHSA, Margin) where it loses the least money to taxes.", rule: "Direct US dividend stocks -> RRSP; Interest/bonds -> Registered accounts; Canadian eligible dividends -> TFSA/FHSA or Margin (Dividend Tax Credit)." },
+      gov_signals: { title: "Government Money Signals", cat: "Macro", analogy: "Tracking major US and Canadian federal contracts, grants, and subsidized loans flowing into publicly traded companies before they show up in quarterly earnings.", rule: "USAspending.gov lags 2 to 4 weeks; treat federal awards as research signals, not guaranteed revenue timing." },
+      gov_signal_badge: { title: "Rule-Based Gov Signal Badge (High / Medium / Watch)", cat: "Macro", analogy: "Filters out routine government paperwork by scoring each public-company award on dollar size, 30-day repeat cluster velocity, and funding type.", rule: "High (>=65) = Mega award or rapid 30-day cluster | Medium (40-64) = Notable obligation | Watch (<40) = Standard baseline award. Grants (non-dilutive capital) score higher than routine contracts." },
     };
 
     // =========================================================================
@@ -1441,6 +1567,10 @@
       peers: null,
       historyData: null,
       newsData: null,
+      govData: null,
+      govTf: 90,
+      govPublicOnly: true,
+      govDrillTicker: null,
       charts: {},
       cmpSymB: "SPY",
       cmpTf: "1y",
@@ -1607,6 +1737,7 @@
       if (ws === "quote" && !st.analyze) loadQuote(st.sym, st.period);
       if (ws === "ideas") switchIdeaTab(st.ideaTab);
       if (ws === "macro" && !st.futures) loadMacro();
+      if (ws === "govsignals") loadGovSignals();
       if (ws === "portfolio") { renderPortfolio(); renderAcbLedger(); runPortfolioLookthrough(false); }
     }
 
@@ -4454,6 +4585,407 @@
         </div>`;
     }
 
+    // =========================================================================
+    // 7C. WORKSPACE 5: GOVERNMENT MONEY SIGNALS (US & CANADA STATIC SNAPSHOTS)
+    // =========================================================================
+    function fmtGovMoney(amt, cur) {
+      if (!isFin(amt)) return "N/A";
+      const n = Number(amt);
+      const pre = cur === "CAD" ? "CA$" : "$";
+      const suf = cur === "CAD" ? " CAD" : " USD";
+      const a = Math.abs(n);
+      if (a >= 1e9) return `${pre}${(n / 1e9).toFixed(2)}B${suf}`;
+      if (a >= 1e6) return `${pre}${(n / 1e6).toFixed(1)}M${suf}`;
+      if (a >= 1e3) return `${pre}${(n / 1e3).toFixed(0)}K${suf}`;
+      return `${pre}${n.toFixed(0)}${suf}`;
+    }
+
+    function fmtGovCompact(amt, cur) {
+      if (!isFin(amt)) return "N/A";
+      const n = Number(amt);
+      const pre = cur === "CAD" ? "CA$" : "$";
+      const a = Math.abs(n);
+      if (a >= 1e9) return `${pre}${(n / 1e9).toFixed(2)}B`;
+      if (a >= 1e6) return `${pre}${(n / 1e6).toFixed(1)}M`;
+      if (a >= 1e3) return `${pre}${(n / 1e3).toFixed(0)}K`;
+      return `${pre}${n.toFixed(0)}`;
+    }
+
+    async function loadGovSignals(force = false) {
+      if (st.govData && !force) {
+        renderGovSignals();
+        return;
+      }
+      const tbl = document.getElementById("gov-table-box");
+      if (tbl) tbl.innerHTML = `<span class="skel" style="height:240px"></span>`;
+      try {
+        const [usRes, caRes] = await Promise.all([
+          fetch("/data/gov-signals-us.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          fetch("/data/gov-signals-ca.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        ]);
+        const usAwards = Array.isArray(usRes?.awards) ? usRes.awards : [];
+        const caAwards = Array.isArray(caRes?.awards) ? caRes.awards : [];
+        st.govData = {
+          us: usRes,
+          ca: caRes,
+          awards: [...usAwards, ...caAwards],
+        };
+        // Populate sector dropdown dynamically
+        const secSel = document.getElementById("gov-f-sector");
+        if (secSel) {
+          const prev = secSel.value || "ALL";
+          const secs = Array.from(new Set(st.govData.awards.map((a) => a.sector).filter(Boolean))).sort();
+          secSel.innerHTML = `<option value="ALL">All Sectors (${secs.length})</option>` + secs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+          if (secs.includes(prev)) secSel.value = prev;
+        }
+        renderGovSignals();
+      } catch (e) {
+        if (tbl) tbl.innerHTML = errHtml(e.message, "govsignals");
+      }
+    }
+
+    function getGovTimeframedAwards(days) {
+      if (!st.govData?.awards) return [];
+      const refDates = [st.govData.us?.generated_at, st.govData.ca?.generated_at].filter(Boolean).map((d) => Date.parse(d)).filter(Number.isFinite);
+      const anchorMs = refDates.length ? Math.max(...refDates) : Date.now();
+      const cutoffMs = anchorMs - Number(days || 90) * 86_400_000;
+      return st.govData.awards.filter((a) => {
+        const ms = Date.parse(`${a.action_date || a.start_date}T12:00:00Z`);
+        if (!Number.isFinite(ms)) return true;
+        // For Canadian quarterly proactive disclosures in 90D view, include latest disclosed quarters so CA stays populated
+        if (Number(days) >= 90 && a.country === "CA") return ms >= anchorMs - 270 * 86_400_000;
+        return ms >= cutoffMs;
+      });
+    }
+
+    function renderGovDrilldown(ticker) {
+      const panel = document.getElementById("gov-drilldown-panel");
+      if (!panel) return;
+      if (!ticker || !st.govData?.awards) {
+        panel.style.display = "none";
+        panel.innerHTML = "";
+        return;
+      }
+      const all90 = getGovTimeframedAwards(90).filter((a) => a.ticker === ticker);
+      const all30 = getGovTimeframedAwards(30).filter((a) => a.ticker === ticker);
+      if (!all90.length) {
+        panel.style.display = "none";
+        return;
+      }
+      const first = all90[0];
+      const topScore = Math.max(...all90.map((a) => Number(a.signal_score) || 0));
+      const topBadge = all90.some((a) => a.signal_strength === "High") ? "High" : all90.some((a) => a.signal_strength === "Medium") ? "Medium" : "Watch";
+      const badgeCls = topBadge === "High" ? "pill-green" : topBadge === "Medium" ? "pill-amber" : "pill-gray";
+
+      const usdTotal90 = all90.filter((a) => a.currency === "USD").reduce((s, a) => s + (Number(a.amount) || 0), 0);
+      const cadTotal90 = all90.filter((a) => a.currency === "CAD").reduce((s, a) => s + (Number(a.amount) || 0), 0);
+      const totalLines = [];
+      if (usdTotal90 > 0) totalLines.push(fmtGovMoney(usdTotal90, "USD"));
+      if (cadTotal90 > 0) totalLines.push(fmtGovMoney(cadTotal90, "CAD"));
+
+      const agencyMap = new Map();
+      const fx = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+      let totalUsdEq = 0;
+      const typeCounts = { Contract: 0, Grant: 0, Loan: 0 };
+      for (const a of all90) {
+        typeCounts[a.funding_type] = (typeCounts[a.funding_type] || 0) + 1;
+        const eq = a.currency === "CAD" ? a.amount / fx : a.amount;
+        totalUsdEq += eq;
+        const cur = agencyMap.get(a.agency) || { agency: a.agency, usdEq: 0, usd: 0, cad: 0, count: 0 };
+        cur.usdEq += eq;
+        if (a.currency === "CAD") cur.cad += a.amount;
+        else cur.usd += a.amount;
+        cur.count += 1;
+        agencyMap.set(a.agency, cur);
+      }
+      const agencies = Array.from(agencyMap.values()).sort((a, b) => b.usdEq - a.usdEq);
+
+      panel.style.display = "block";
+      panel.innerHTML = `
+        <div class="card-hd">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h2 class="card-title" style="font-size:16.5px;">${esc(first.company_name || first.recipient_name)} <span class="mono" style="color:var(--indigo);">(${esc(ticker)})</span></h2>
+              <span class="pill pill-gray mono">${esc(first.exchange || first.country)}</span>
+              <span class="pill pill-indigo">${esc(first.sector)}</span>
+              <span class="pill ${badgeCls}" data-eli5="gov_signal_badge">${esc(topBadge)} Signal (${topScore}/100)</span>
+            </div>
+            <div class="muted" style="font-size:12px;margin-top:3px;">${all90.length} tracked federal award${all90.length === 1 ? "" : "s"} in 90-day window (${all30.length} in past 30 days) &middot; Mix: ${typeCounts.Contract} Contract, ${typeCounts.Grant} Grant, ${typeCounts.Loan} Loan</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" type="button" data-open-sym="${esc(ticker)}">Open Quote &amp; Research</button>
+            <button id="gov-dd-close" class="btn btn-sm" type="button">Close Drill-Down</button>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="card-soft" style="background:#FFF;">
+            <div class="muted" style="font-size:11px;">Total 90-Day Obligated Value</div>
+            <div class="mono" style="font-size:17px;font-weight:700;margin-top:3px;">${totalLines.join(" + ") || "N/A"}</div>
+          </div>
+          <div class="card-soft" style="background:#FFF;">
+            <div class="muted" style="font-size:11px;">Awarding Agencies (${agencies.length})</div>
+            <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;">
+              ${agencies.slice(0, 4).map((ag) => {
+                const pct = totalUsdEq > 0 ? Math.max(4, (ag.usdEq / totalUsdEq) * 100) : 0;
+                const valTxt = [ag.usd > 0 ? fmtGovCompact(ag.usd, "USD") : "", ag.cad > 0 ? fmtGovCompact(ag.cad, "CAD") : ""].filter(Boolean).join(" + ");
+                return `<div>
+                  <div style="display:flex;justify-content:space-between;font-size:11px;gap:6px;">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(ag.agency)} (${ag.count})</span>
+                    <strong class="mono" style="flex-shrink:0;">${valTxt}</strong>
+                  </div>
+                  <div style="height:5px;border-radius:99px;background:var(--border);overflow:hidden;margin-top:2px;"><div style="height:100%;width:${pct.toFixed(1)}%;background:var(--indigo);"></div></div>
+                </div>`;
+              }).join("")}
+            </div>
+          </div>
+          <div class="card-soft" style="background:#FFF;">
+            <div class="muted" style="font-size:11px;" data-eli5="gov_signal_badge">Rule-Based Signal Factors</div>
+            <div style="margin-top:4px;font-size:11.5px;line-height:1.45;">
+              ${(first.signal_reasons || []).map((r) => `<div>&middot; ${esc(r)}</div>`).join("")}
+            </div>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="mp-tbl">
+            <thead><tr><th>Date</th><th>Country</th><th>Awarding Agency</th><th>Type</th><th class="num">Amount</th><th>Signal</th><th>Official Record</th></tr></thead>
+            <tbody>${all90.slice(0, 12).map((a) => {
+              const sCls = a.signal_strength === "High" ? "pill-green" : a.signal_strength === "Medium" ? "pill-amber" : "pill-gray";
+              const tCls = a.funding_type === "Grant" ? "pill-outline-green" : a.funding_type === "Loan" ? "pill-indigo" : "pill-outline-blue";
+              return `<tr>
+                <td class="mono">${esc(a.action_date)}</td>
+                <td><span class="pill pill-gray mono">${esc(a.country)}</span></td>
+                <td><div style="font-weight:600;font-size:12px;">${esc(a.agency)}</div><div class="muted" style="font-size:11px;">${esc(a.description || a.sub_agency || "")}</div></td>
+                <td><span class="pill ${tCls}">${esc(a.funding_type)}</span></td>
+                <td class="num mono" style="font-weight:700;">${fmtGovMoney(a.amount, a.currency)}</td>
+                <td><span class="pill ${sCls}">${esc(a.signal_strength)}</span></td>
+                <td><a href="${esc(a.source_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;font-size:12px;text-decoration:none;">Verify &rarr;</a></td>
+              </tr>`;
+            }).join("")}</tbody>
+          </table>
+        </div>`;
+      const closeBtn = document.getElementById("gov-dd-close");
+      if (closeBtn) closeBtn.onclick = () => { st.govDrillTicker = null; renderGovDrilldown(null); };
+    }
+
+    function renderGovSignals() {
+      if (!st.govData) return;
+      const usMeta = st.govData.us;
+      const caMeta = st.govData.ca;
+
+      // Freshness timestamp pill
+      const updPill = document.getElementById("gov-updated-pill");
+      if (updPill) {
+        const tsList = [usMeta?.generated_at, caMeta?.generated_at].filter(Boolean).sort().reverse();
+        const latest = tsList[0] ? new Date(tsList[0]).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }) : "Snapshot Loaded";
+        updPill.textContent = `Updated ${latest}`;
+      }
+      const capEl = document.getElementById("gov-source-caption");
+      if (capEl) {
+        const srcs = [...(usMeta?.sources || []), ...(caMeta?.sources || [])];
+        capEl.textContent = `Pre-ingested static snapshots from ${srcs.join(" · ") || "USAspending.gov & Open Government Canada"} (instant CDN load)`;
+      }
+
+      // Sync timeframe & public-only toggles
+      document.querySelectorAll("#gov-tf-seg button").forEach((b) => b.classList.toggle("active", Number(b.dataset.govTf) === Number(st.govTf)));
+      document.getElementById("gov-pub-only-btn")?.classList.toggle("active", st.govPublicOnly);
+      document.getElementById("gov-all-recip-btn")?.classList.toggle("active", !st.govPublicOnly);
+
+      const tfAwards = getGovTimeframedAwards(st.govTf);
+      const fx = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+
+      // Top Summary Strip KPIs (over selected timeframe 30D / 90D)
+      const usTf = tfAwards.filter((a) => a.country === "US");
+      const caTf = tfAwards.filter((a) => a.country === "CA");
+      const usSum = usTf.reduce((s, a) => s + (Number(a.amount) || 0), 0);
+      const caSum = caTf.reduce((s, a) => s + (Number(a.amount) || 0), 0);
+      const usPubCnt = usTf.filter((a) => a.is_public).length;
+      const caPubCnt = caTf.filter((a) => a.is_public).length;
+
+      const secTotals = new Map();
+      const tkTotals = new Map();
+      for (const a of tfAwards) {
+        const eqUsd = a.currency === "CAD" ? a.amount / fx : a.amount;
+        const sc = secTotals.get(a.sector) || { sector: a.sector, eqUsd: 0, count: 0 };
+        sc.eqUsd += eqUsd; sc.count += 1;
+        secTotals.set(a.sector, sc);
+
+        if (a.is_public && a.ticker) {
+          const tk = tkTotals.get(a.ticker) || { ticker: a.ticker, name: a.company_name, country: a.country, currency: a.currency, sector: a.sector, eqUsd: 0, usd: 0, cad: 0, count: 0, topScore: 0, topBadge: "Watch", agencies: new Set(), types: new Set() };
+          tk.eqUsd += eqUsd;
+          if (a.currency === "CAD") tk.cad += a.amount;
+          else tk.usd += a.amount;
+          tk.count += 1;
+          tk.agencies.add(a.agency);
+          tk.types.add(a.funding_type);
+          if ((a.signal_score || 0) > tk.topScore) { tk.topScore = a.signal_score || 0; tk.topBadge = a.signal_strength || "Watch"; }
+          tkTotals.set(a.ticker, tk);
+        }
+      }
+      const topSec = Array.from(secTotals.values()).sort((a, b) => b.eqUsd - a.eqUsd)[0];
+      const topTk = Array.from(tkTotals.values()).sort((a, b) => b.eqUsd - a.eqUsd)[0];
+
+      document.getElementById("gov-summary-strip").innerHTML = `
+        <div class="card-soft">
+          <div class="muted" style="font-size:11px;">Tracked US Obligations (${st.govTf}D · USD)</div>
+          <div class="mono" style="font-size:19px;font-weight:700;margin-top:3px;">${fmtGovCompact(usSum, "USD")} <span class="muted" style="font-size:11px;">USD</span></div>
+          <div class="muted mono" style="font-size:11px;margin-top:2px;">${usTf.length} awards &middot; ${usPubCnt} public ticker matches</div>
+        </div>
+        <div class="card-soft">
+          <div class="muted" style="font-size:11px;">Tracked Canadian Obligations (${st.govTf}D · CAD)</div>
+          <div class="mono" style="font-size:19px;font-weight:700;margin-top:3px;">${fmtGovCompact(caSum, "CAD")} <span class="muted" style="font-size:11px;">CAD</span></div>
+          <div class="muted mono" style="font-size:11px;margin-top:2px;">${caTf.length} awards &middot; ${caPubCnt} public ticker matches</div>
+        </div>
+        <div class="card-soft">
+          <div class="muted" style="font-size:11px;">Top-Funded Sector (${st.govTf}D)</div>
+          <div style="font-size:15.5px;font-weight:700;margin-top:4px;color:var(--indigo);">${esc(topSec?.sector || "N/A")}</div>
+          <div class="muted mono" style="font-size:11px;margin-top:2px;">${topSec ? `${topSec.count} awards · ~${fmtGovCompact(topSec.eqUsd, "USD")} eq.` : "--"}</div>
+        </div>
+        <div class="card-soft" ${topTk ? `style="cursor:pointer;" data-gov-drill="${esc(topTk.ticker)}"` : ""}>
+          <div class="muted" style="font-size:11px;">Top-Funded Public Ticker (${st.govTf}D)</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;">
+            <span class="mono" style="font-size:16px;font-weight:700;color:var(--blue);">${esc(topTk?.ticker || "N/A")}</span>
+            ${topTk ? `<span class="pill ${topTk.topBadge === "High" ? "pill-green" : topTk.topBadge === "Medium" ? "pill-amber" : "pill-gray"}">${esc(topTk.topBadge)}</span>` : ""}
+          </div>
+          <div class="muted" style="font-size:11px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${topTk ? `${esc(topTk.name)} · ${topTk.usd > 0 ? fmtGovCompact(topTk.usd, "USD") : fmtGovCompact(topTk.cad, "CAD")} (${topTk.count})` : "--"}</div>
+        </div>`;
+
+      // Apply Filter Bar
+      const fRegion = document.getElementById("gov-f-region")?.value || "ALL";
+      const fType = document.getElementById("gov-f-type")?.value || "ALL";
+      const fSec = document.getElementById("gov-f-sector")?.value || "ALL";
+      const fMin = Number(document.getElementById("gov-f-min")?.value || 0);
+      const fSearch = (document.getElementById("gov-f-search")?.value || "").trim().toLowerCase();
+      const fSort = document.getElementById("gov-sort-sel")?.value || "signal";
+
+      let filtered = tfAwards.filter((a) => {
+        if (st.govPublicOnly && !a.is_public) return false;
+        if (fRegion !== "ALL" && a.country !== fRegion) return false;
+        if (fType !== "ALL" && a.funding_type !== fType) return false;
+        if (fSec !== "ALL" && a.sector !== fSec) return false;
+        if (fMin > 0 && (Number(a.amount) || 0) < fMin) return false;
+        if (fSearch) {
+          const hay = `${a.ticker || ""} ${a.company_name || ""} ${a.recipient_name || ""} ${a.agency || ""} ${a.sector || ""}`.toLowerCase();
+          if (!hay.includes(fSearch)) return false;
+        }
+        return true;
+      });
+
+      if (fSort === "amount") filtered.sort((a, b) => (b.currency === "CAD" ? b.amount / fx : b.amount) - (a.currency === "CAD" ? a.amount / fx : a.amount));
+      else if (fSort === "date") filtered.sort((a, b) => String(b.action_date || "").localeCompare(String(a.action_date || "")) || b.amount - a.amount);
+      else filtered.sort((a, b) => (b.is_public ? 1 : 0) - (a.is_public ? 1 : 0) || (b.signal_score || 0) - (a.signal_score || 0) || b.amount - a.amount);
+
+      const cntEl = document.getElementById("gov-match-count");
+      if (cntEl) cntEl.textContent = `Showing ${filtered.length} award${filtered.length === 1 ? "" : "s"} (${filtered.filter((x) => x.is_public).length} matched public)`;
+
+      // Top Public Company Signal Cards (grouped from current filtered public awards)
+      const fTkMap = new Map();
+      for (const a of filtered) {
+        if (!a.is_public || !a.ticker) continue;
+        const eq = a.currency === "CAD" ? a.amount / fx : a.amount;
+        const cur = fTkMap.get(a.ticker) || { ticker: a.ticker, name: a.company_name, country: a.country, exchange: a.exchange, sector: a.sector, usd: 0, cad: 0, eqUsd: 0, count: 0, topScore: 0, topBadge: "Watch", agencies: new Set(), types: new Set() };
+        cur.eqUsd += eq;
+        if (a.currency === "CAD") cur.cad += a.amount;
+        else cur.usd += a.amount;
+        cur.count += 1;
+        cur.agencies.add(a.agency);
+        cur.types.add(a.funding_type);
+        if ((a.signal_score || 0) > cur.topScore) { cur.topScore = a.signal_score || 0; cur.topBadge = a.signal_strength || "Watch"; }
+        fTkMap.set(a.ticker, cur);
+      }
+      const topCards = Array.from(fTkMap.values()).sort((a, b) => b.topScore - a.topScore || b.eqUsd - a.eqUsd).slice(0, 6);
+      const cardsEl = document.getElementById("gov-top-cards");
+      if (cardsEl) {
+        cardsEl.innerHTML = topCards.length ? topCards.map((c) => {
+          const sCls = c.topBadge === "High" ? "pill-green" : c.topBadge === "Medium" ? "pill-amber" : "pill-gray";
+          const valStr = [c.usd > 0 ? fmtGovMoney(c.usd, "USD") : "", c.cad > 0 ? fmtGovMoney(c.cad, "CAD") : ""].filter(Boolean).join(" + ");
+          return `<div class="card-soft" style="cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:6px;${st.govDrillTicker === c.ticker ? "border-color:var(--indigo);background:#F5F3FF;" : ""}" data-gov-drill="${esc(c.ticker)}">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;">
+                <span class="mono" style="font-size:15px;font-weight:700;color:var(--blue);">${esc(c.ticker)} <span class="pill pill-gray" style="font-size:10px;">${esc(c.exchange || c.country)}</span></span>
+                <span class="pill ${sCls}" data-eli5="gov_signal_badge">${esc(c.topBadge)} (${c.topScore})</span>
+              </div>
+              <div style="font-size:12.5px;font-weight:600;margin-bottom:3px;">${esc(c.name)}</div>
+              <div class="muted" style="font-size:11px;">${esc(c.sector)} &middot; ${Array.from(c.types).join(" / ")}</div>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:6px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+              <strong class="mono">${valStr}</strong>
+              <span class="muted mono">${c.count} award${c.count === 1 ? "" : "s"} &middot; ${c.agencies.size} agenc${c.agencies.size === 1 ? "y" : "ies"}</span>
+            </div>
+          </div>`;
+        }).join("") : `<div class="muted" style="font-size:12.5px;">No matched public companies for the current filter selection. Try expanding the timeframe or lowering the minimum award value.</div>`;
+      }
+
+      // Render Signals Table
+      const tblEl = document.getElementById("gov-table-box");
+      if (tblEl) {
+        tblEl.innerHTML = filtered.length ? `<table class="mp-tbl">
+          <thead><tr>
+            <th>Ticker &amp; Company</th>
+            <th>Country</th>
+            <th>Awarding Agency</th>
+            <th>Type</th>
+            <th class="num">Amount</th>
+            <th>Action Date</th>
+            <th><span data-eli5="gov_signal_badge">Signal</span></th>
+            <th>Source</th>
+          </tr></thead>
+          <tbody>${filtered.slice(0, 120).map((a) => {
+            const sCls = a.signal_strength === "High" ? "pill-green" : a.signal_strength === "Medium" ? "pill-amber" : "pill-gray";
+            const tCls = a.funding_type === "Grant" ? "pill-outline-green" : a.funding_type === "Loan" ? "pill-indigo" : "pill-outline-blue";
+            const tSub = a.funding_type === "Grant" ? "Non-dilutive" : a.funding_type === "Loan" ? "Financing" : "Revenue";
+            const reasonsTip = (a.signal_reasons || []).join(" | ");
+            return `<tr>
+              <td>
+                ${a.is_public && a.ticker
+                  ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <a class="tk-link" href="#gov-drill" data-gov-drill="${esc(a.ticker)}">${esc(a.ticker)}</a>
+                      <span class="pill pill-outline-green" style="font-size:10px;">Public</span>
+                      <span class="muted" style="font-size:11px;">${esc(a.sector)}</span>
+                    </div>
+                    <div style="font-size:12px;font-weight:600;">${esc(a.company_name || a.recipient_name)}</div>
+                    <div class="muted" style="font-size:10.5px;">Entity: ${esc(a.recipient_name)}</div>`
+                  : `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <span class="pill pill-gray" style="font-size:10px;">Private / Unmatched</span>
+                      <span class="muted" style="font-size:11px;">${esc(a.sector)}</span>
+                    </div>
+                    <div style="font-size:12px;font-weight:600;">${esc(a.recipient_name)}</div>`}
+              </td>
+              <td><span class="pill pill-gray mono">${esc(a.country)}</span></td>
+              <td>
+                <div style="font-size:12px;font-weight:600;">${esc(a.agency)}</div>
+                <div class="muted" style="font-size:10.5px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(a.description || a.sub_agency || "")}">${esc(a.description || a.sub_agency || "")}</div>
+              </td>
+              <td>
+                <span class="pill ${tCls}">${esc(a.funding_type)}</span>
+                <div class="muted" style="font-size:10px;margin-top:2px;">${tSub}</div>
+              </td>
+              <td class="num mono" style="font-weight:700;white-space:nowrap;">${fmtGovMoney(a.amount, a.currency)}</td>
+              <td class="mono" style="white-space:nowrap;">${esc(a.action_date)}</td>
+              <td>
+                <span class="pill ${sCls}" title="${esc(reasonsTip)}" data-eli5="gov_signal_badge">${esc(a.signal_strength)}</span>
+                ${a.is_public && a.cluster_30d_count >= 2 ? `<div class="muted mono" style="font-size:10px;margin-top:2px;">${a.cluster_30d_count}x in 30d</div>` : ""}
+              </td>
+              <td style="white-space:nowrap;"><a href="${esc(a.source_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;font-size:12px;text-decoration:none;">Verify &rarr;</a></td>
+            </tr>`;
+          }).join("")}</tbody>
+        </table>` : `<div class="muted" style="padding:12px;">No government awards match the active filters.</div>`;
+      }
+
+      // Bind company drill-down clicks
+      document.querySelectorAll("[data-gov-drill]").forEach((el) => {
+        el.onclick = (e) => {
+          e.preventDefault();
+          const tk = el.getAttribute("data-gov-drill");
+          if (!tk) return;
+          st.govDrillTicker = tk;
+          renderGovDrilldown(tk);
+          document.getElementById("gov-drilldown-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+      });
+
+      if (st.govDrillTicker) renderGovDrilldown(st.govDrillTicker);
+    }
+
     function downloadText(filename, text, mime) {
       const blob = new Blob([text], { type: mime });
       const a = document.createElement("a");
@@ -5500,11 +6032,27 @@
       downloadText("marketpulse_holdings.csv", csv, "text/csv");
     };
 
+    // Government Money Signals Filter Wiring
+    document.querySelectorAll("#gov-tf-seg button").forEach((b) => {
+      b.onclick = () => { st.govTf = Number(b.dataset.govTf) || 90; renderGovSignals(); };
+    });
+    const govPubBtn = document.getElementById("gov-pub-only-btn");
+    const govAllBtn = document.getElementById("gov-all-recip-btn");
+    if (govPubBtn) govPubBtn.onclick = () => { st.govPublicOnly = true; renderGovSignals(); };
+    if (govAllBtn) govAllBtn.onclick = () => { st.govPublicOnly = false; renderGovSignals(); };
+    ["gov-f-region", "gov-f-type", "gov-f-sector", "gov-f-min", "gov-sort-sel"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.onchange = () => renderGovSignals();
+    });
+    const govSearchEl = document.getElementById("gov-f-search");
+    if (govSearchEl) govSearchEl.oninput = () => renderGovSignals();
+
     window.__mpRetry = (which) => {
       if (which === "briefing") loadBriefing();
       else if (which === "screener") loadScreener();
       else if (which === "quote") loadQuote(st.sym, st.period);
       else if (which === "macro") loadMacro();
+      else if (which === "govsignals") loadGovSignals(true);
       else if (which === "multibagger") loadMultibagger();
       else if (which === "penny") loadPennyStocks();
       else if (which === "signallog") loadSignalLog(true);

@@ -22,7 +22,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v35-canadian-rebalancer-cra-audit";
+const BUILD_TAG = "v36-gov-money-signals";
 
 function verifyCronSecret(req: Request): { ok: boolean; status: number; error?: string } {
   const expected = String(Bun.env.CRON_SECRET || "").trim();
@@ -88,6 +88,21 @@ const srv = Bun.serve({
         return new Response(SVG_ICON, {
           headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" },
         });
+      }
+      if (p === "/data/gov-signals-us.json" || p === "/data/gov-signals-ca.json" || p === "/data/ticker-map.json") {
+        const fname = p.slice(6);
+        try {
+          const jsonStr = readFileSync(join(import.meta.dir, "..", "data", fname), "utf8");
+          return new Response(jsonStr, {
+            headers: {
+              "Access-Control-Allow-Origin": "*",
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "public, max-age=300",
+            },
+          });
+        } catch {
+          return j({ error: `Snapshot ${fname} not found` }, 404);
+        }
       }
 
       if (p === "/api/cron/run-alerts") {

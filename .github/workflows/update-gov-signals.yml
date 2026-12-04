@@ -1,0 +1,56 @@
+name: Update Government Money Signals (US & Canada)
+
+on:
+  schedule:
+    # Runs daily at 11:00 UTC (6:00 AM EST / 7:00 AM EDT)
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-gov-signals:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fetch & normalize US and Canadian government awards
+        env:
+          GOV_LOOKBACK_DAYS: "90"
+          GOV_US_MIN_USD: "10000000"
+          GOV_CA_MIN_CAD: "1000000"
+          # Optional API keys (stored in GitHub Secrets — never exposed to client code)
+          SAM_GOV_API_KEY: ${{ secrets.SAM_GOV_API_KEY }}
+          PROCUREDATA_API_KEY: ${{ secrets.PROCUREDATA_API_KEY }}
+        run: node scripts/fetch-gov-signals.mjs
+
+      - name: Validate JSON snapshots before commit
+        run: |
+          node -e '
+            const fs = require("fs");
+            for (const f of ["data/gov-signals-us.json", "data/gov-signals-ca.json"]) {
+              if (!fs.existsSync(f)) throw new Error("Missing " + f);
+              const d = JSON.parse(fs.readFileSync(f, "utf8"));
+              if (!Array.isArray(d.awards) || d.awards.length === 0) throw new Error("Empty awards in " + f);
+              console.log(f, "valid:", d.awards.length, "awards,", d.stats.public_records, "public");
+            }
+          '
+
+      - name: Commit and push updated JSON snapshots if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet data/gov-signals-us.json data/gov-signals-ca.json; then
+            echo "No changes to Government Money Signals snapshots."
+          else
+            git add data/gov-signals-us.json data/gov-signals-ca.json
+            git commit -m "chore(data): daily update Government Money Signals (US & Canada)"
+            git push
+          fi

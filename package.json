@@ -5,7 +5,8 @@
   "scripts": {
     "start": "bun run src/server.ts",
     "dev": "bun --watch src/server.ts",
-    "build:netlify": "node scripts/build-netlify.mjs"
+    "build:netlify": "node scripts/build-netlify.mjs",
+    "fetch:gov-signals": "node scripts/fetch-gov-signals.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^8.1.0"
