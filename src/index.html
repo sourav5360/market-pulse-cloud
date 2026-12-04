@@ -3214,7 +3214,7 @@
           apiFetch(`/api/options?symbol=${encodeURIComponent(d.symbol)}`).then((res) => {
             if (st.analyze && st.analyze.symbol === d.symbol) {
               st.analyze._optFallbackTried = true;
-              const sum = res?.options || res?.live_options_summary || (res?.ok && (res.chain || res.put_call_vol_ratio != null) ? res : null);
+              const sum = res?.options || res?.live_options_summary || ((res?.available || res?.ok) && (res.chain || res.put_call_vol_ratio != null) ? res : null);
               if (sum) st.analyze.live_options_summary = sum;
               optFallbackLoading = "";
               if (st.sub === "options") renderSubOptions();
