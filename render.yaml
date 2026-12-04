@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v36-gov-money-signals
+        value: v36.1-audit-fixes
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import * as a from "../../src/backend.ts";
 
-const BUILD_TAG = "v36-gov-money-signals-netlify";
+const BUILD_TAG = "v36.1-audit-fixes-netlify";
 
 function initNetlifyBlobsAdapter(context: any) {
   try {

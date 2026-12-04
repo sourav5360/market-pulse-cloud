@@ -2362,6 +2362,16 @@ async function handleFutures(bypass = false) {
             fetchRealtimeTick(item.symbol, bypass),
           ]);
           const closes = bars.map((b) => b.close), dates = bars.map((b) => b.date);
+          let futRsi: number | null = null;
+          if (closes.length >= 15) {
+            let gSum = 0, lSum = 0;
+            for (let ri = closes.length - 14; ri < closes.length; ri++) {
+              const diff = closes[ri] - closes[ri - 1];
+              if (diff > 0) gSum += diff; else lSum -= diff;
+            }
+            const avgG = gSum / 14, avgL = lSum / 14;
+            futRsi = avgL === 0 ? 100 : cleanNum(100 - 100 / (1 + avgG / avgL), 1);
+          }
           const price = tick.livePrice;
           const prevSettle = bars.length > 1 ? bars[bars.length - 2].close : (tick.prevClose || price);
           const dec = price < 2 ? 4 : 2;
@@ -2377,6 +2387,7 @@ async function handleFutures(bypass = false) {
             price, prev_settle: prevSettle, change, change_pct, month_pct, signal,
             session: tick.session, quote_time: tick.quoteTimeIso,
             high_1m: Math.max(...closes, price), low_1m: Math.min(...closes, price),
+            rsi: futRsi,
             sparkline: closes.slice(-20), dates: dates.slice(-20),
           };
         } catch (_) {
@@ -2569,6 +2580,16 @@ async function handleMacro(bypass = false) {
             fetchRealtimeTick(item.symbol, bypass),
           ]);
           const closes = bars.map((b) => b.close), dates = bars.map((b) => b.date);
+          let futRsi: number | null = null;
+          if (closes.length >= 15) {
+            let gSum = 0, lSum = 0;
+            for (let ri = closes.length - 14; ri < closes.length; ri++) {
+              const diff = closes[ri] - closes[ri - 1];
+              if (diff > 0) gSum += diff; else lSum -= diff;
+            }
+            const avgG = gSum / 14, avgL = lSum / 14;
+            futRsi = avgL === 0 ? 100 : cleanNum(100 - 100 / (1 + avgG / avgL), 1);
+          }
           const price = tick.livePrice;
           const prev = bars.length > 1 ? bars[bars.length - 2].close : (tick.prevClose || price);
           const dec = price < 2 || item.symbol === "CAD=X" ? 4 : 2;
@@ -2580,6 +2601,7 @@ async function handleMacro(bypass = false) {
             price, change, change_pct, session: tick.session,
             month_pct: closes[0] ? cleanNum(((price - closes[0]) / closes[0]) * 100, 2) || 0 : 0,
             high_1m: Math.max(...closes, price), low_1m: Math.min(...closes, price),
+            rsi: futRsi,
             sparkline: closes.slice(-20), dates: dates.slice(-20),
           };
         } catch (_) {

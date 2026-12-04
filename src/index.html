@@ -3203,9 +3203,32 @@
     }
 
     // --- Sub-Tab 6: Options Flow (Call/Put + Max Pain + Filterable Chain) ---
+    let optFallbackLoading = "";
     function renderSubOptions() {
       const d = st.analyze;
       const o = d?.live_options_summary;
+      if (!o && d?.symbol && !d._optFallbackTried) {
+        if (optFallbackLoading !== d.symbol) {
+          optFallbackLoading = d.symbol;
+          document.getElementById("sub-options").innerHTML = `<div class="card"><span class="skel" style="height:220px"></span></div>`;
+          apiFetch(`/api/options?symbol=${encodeURIComponent(d.symbol)}`).then((res) => {
+            if (st.analyze && st.analyze.symbol === d.symbol) {
+              st.analyze._optFallbackTried = true;
+              const sum = res?.options || res?.live_options_summary || (res?.ok && (res.chain || res.put_call_vol_ratio != null) ? res : null);
+              if (sum) st.analyze.live_options_summary = sum;
+              optFallbackLoading = "";
+              if (st.sub === "options") renderSubOptions();
+            }
+          }).catch(() => {
+            if (st.analyze && st.analyze.symbol === d.symbol) {
+              st.analyze._optFallbackTried = true;
+              optFallbackLoading = "";
+              if (st.sub === "options") renderSubOptions();
+            }
+          });
+        }
+        return;
+      }
       if (!o) {
         document.getElementById("sub-options").innerHTML = `<div class="card"><div class="muted">No listed US options chain available for ${esc(d?.symbol || "")}.</div></div>`;
         return;
@@ -5228,8 +5251,10 @@
       clearTimeout(searchTimer);
       if (!q) { gsDd.classList.remove("open"); return; }
       searchTimer = setTimeout(async () => {
+        if (!gsInput.value.trim()) { gsDd.classList.remove("open"); return; }
         try {
           const res = await apiFetch(`/api/search?q=${encodeURIComponent(q)}`);
+          if (!gsInput.value.trim()) { gsDd.classList.remove("open"); return; }
           const list = (res.quotes || res.results || res.items || []).slice(0, 8);
           gsDd.innerHTML = list.length ? list.map((x) => `<div class="search-item" data-pick-sym="${esc(x.symbol)}">
             <div><strong class="mono" style="color:var(--blue);">${esc(x.symbol)}</strong> <span style="font-size:12.5px;">${esc(x.name || "")}</span></div>
@@ -5237,13 +5262,14 @@
           </div>`).join("") : `<div class="search-item" data-pick-sym="${esc(q.toUpperCase())}">Open ticker <strong class="mono">${esc(q.toUpperCase())}</strong></div>`;
           gsDd.classList.add("open");
           gsDd.querySelectorAll("[data-pick-sym]").forEach((it) => {
-            it.onclick = () => { gsDd.classList.remove("open"); gsInput.value = ""; loadQuote(it.dataset.pickSym); };
+            it.onclick = () => { clearTimeout(searchTimer); gsDd.classList.remove("open"); gsInput.value = ""; loadQuote(it.dataset.pickSym); };
           });
         } catch {}
       }, 180);
     });
     gsInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && gsInput.value.trim()) {
+        clearTimeout(searchTimer);
         gsDd.classList.remove("open");
         const s = gsInput.value.trim().toUpperCase();
         gsInput.value = "";
