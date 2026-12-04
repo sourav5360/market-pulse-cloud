@@ -22,7 +22,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v36.1-audit-fixes";
+const BUILD_TAG = "v37-money-flow-rotation";
 
 function verifyCronSecret(req: Request): { ok: boolean; status: number; error?: string } {
   const expected = String(Bun.env.CRON_SECRET || "").trim();
@@ -181,6 +181,7 @@ const srv = Bun.serve({
         "/api/peers": () => a.handlePeers(g("symbol", "NVDA"), f),
         "/api/history": () => a.handleHistory(g("symbol", "NVDA"), g("period", "1y"), f),
         "/api/signal-log": () => a.handleSignalLog(f),
+        "/api/money-flow": () => a.handleMoneyFlow(f),
       };
 
       if (routes[p]) return j(await routes[p]());

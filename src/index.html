@@ -437,6 +437,7 @@
             <div class="muted" style="font-size:12px;">Automated multi-factor equity screens showing Technical Support Ranges, consensus targets, and factor summaries</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" type="button" data-jump-idea="moneyflow">Money Flow &amp; Rotation</button>
             <button class="btn btn-sm" type="button" data-open-meth="factor">Scoring Methodology</button>
             <button class="btn btn-sm" type="button" data-jump-idea="signallog">Signal Log</button>
             <button class="btn btn-sm" type="button" data-jump-idea="multibagger">High-Growth Compounder Screens</button>
@@ -577,12 +578,77 @@
         <div class="tf-row" id="ideas-sub-nav" style="gap:6px;">
           <button class="tf-btn active" data-idea="multibagger" type="button">High-Growth Compounder Screens</button>
           <button class="tf-btn" data-idea="penny" type="button">Penny Stocks</button>
+          <button class="tf-btn" data-idea="moneyflow" type="button">Money Flow &amp; Sector Rotation</button>
           <button class="tf-btn" data-idea="signallog" type="button">Signal Log (vs. SPY &amp; XIU)</button>
           <button class="tf-btn" data-idea="emerging" type="button">Emerging Markets</button>
           <button class="tf-btn" data-idea="gurus" type="button">Billionaire Gurus (13F)</button>
           <button class="tf-btn" data-idea="insiders" type="button">Insider Radar (Form 4)</button>
           <button class="tf-btn" data-idea="allocator" type="button">Smart Allocator</button>
           <button class="tf-btn" data-idea="daytrader" type="button">Day Trader Command Center</button>
+        </div>
+      </div>
+
+      <!-- Money Flow & Sector Rotation Heatmap + High-RVOL Accumulation Scanner -->
+      <div id="idea-moneyflow" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title" data-eli5="sector_rotation">Institutional Money Flow &amp; Sector Rotation Heatmap</h2>
+              <div class="muted" style="font-size:12px;">Tracks where capital is rotating across all 11 US GICS sectors (vs. SPY) and 7 Canadian TSX sectors (vs. XIU.TO) using multi-timeframe Relative Strength &amp; Relative Volume</div>
+              <div id="mf-freshness" class="muted mono" style="font-size:11px;margin-top:3px;"></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <div class="seg" id="mf-region-seg">
+                <button class="active" data-mfr="US" type="button">US 11 GICS Sectors (vs. SPY)</button>
+                <button data-mfr="CA" type="button">Canada TSX Sectors (vs. XIU.TO)</button>
+              </div>
+              <button id="mf-refresh-btn" class="btn btn-sm" type="button">Refresh Live</button>
+            </div>
+          </div>
+
+          <div id="mf-summary" class="grid-4" style="margin-bottom:14px;">
+            <div class="card-soft"><span class="skel" style="height:56px"></span></div>
+            <div class="card-soft"><span class="skel" style="height:56px"></span></div>
+            <div class="card-soft"><span class="skel" style="height:56px"></span></div>
+            <div class="card-soft"><span class="skel" style="height:56px"></span></div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <strong style="font-size:13px;">Sector Rotation Heatmap (Click any ETF to open Quote &amp; Research)</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;">
+              <span class="pill pill-green">Leading (Inflows)</span>
+              <span class="pill pill-indigo">Improving (Early Rotation)</span>
+              <span class="pill pill-amber">Weakening (Cooling)</span>
+              <span class="pill pill-red">Lagging (Outflows)</span>
+            </div>
+          </div>
+          <div id="mf-heatmap" class="grid-4" style="margin-bottom:14px;"><span class="skel" style="height:96px"></span><span class="skel" style="height:96px"></span><span class="skel" style="height:96px"></span><span class="skel" style="height:96px"></span></div>
+
+          <div id="mf-sector-table" class="tbl-wrap" style="margin-bottom:16px;"></div>
+
+          <div style="border-top:1px solid var(--border);padding-top:14px;">
+            <div class="card-hd">
+              <div>
+                <h3 class="card-title" data-eli5="rvol">High-RVOL Institutional Accumulation &amp; Distribution Scanner</h3>
+                <div class="muted" style="font-size:12px;">Identifies individual US &amp; Canadian leaders trading on elevated volume vs. their 20-day average (institutional footprint)</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <select id="mf-stock-filter" class="btn btn-sm">
+                  <option value="ALL">All Signals</option>
+                  <option value="ACCUM">Accumulation Only (Inflows)</option>
+                  <option value="DIST">Distribution / Outflows</option>
+                  <option value="US">US Stocks Only</option>
+                  <option value="CA">Canada TSX Only</option>
+                </select>
+                <select id="mf-stock-sort" class="btn btn-sm">
+                  <option value="rvol">Sort: Highest RVOL</option>
+                  <option value="flow">Sort: Strongest Inflow Score</option>
+                  <option value="dvol">Sort: Highest Dollar Volume</option>
+                </select>
+              </div>
+            </div>
+            <div id="mf-stock-table" class="tbl-wrap"><span class="skel" style="height:220px"></span></div>
+          </div>
         </div>
       </div>
 
@@ -1482,6 +1548,8 @@
       asset_location: { title: "Asset Location Tax Audit", cat: "Canadian Taxes", analogy: "Placing each type of investment into the Canadian account (TFSA, RRSP, FHSA, Margin) where it loses the least money to taxes.", rule: "Direct US dividend stocks -> RRSP; Interest/bonds -> Registered accounts; Canadian eligible dividends -> TFSA/FHSA or Margin (Dividend Tax Credit)." },
       gov_signals: { title: "Government Money Signals", cat: "Macro", analogy: "Tracking major US and Canadian federal contracts, grants, and subsidized loans flowing into publicly traded companies before they show up in quarterly earnings.", rule: "USAspending.gov lags 2 to 4 weeks; treat federal awards as research signals, not guaranteed revenue timing." },
       gov_signal_badge: { title: "Rule-Based Gov Signal Badge (High / Medium / Watch)", cat: "Macro", analogy: "Filters out routine government paperwork by scoring each public-company award on dollar size, 30-day repeat cluster velocity, and funding type.", rule: "High (>=65) = Mega award or rapid 30-day cluster | Medium (40-64) = Notable obligation | Watch (<40) = Standard baseline award. Grants (non-dilutive capital) score higher than routine contracts." },
+      sector_rotation: { title: "Sector Rotation Quadrants", cat: "Macro", analogy: "Institutional money rarely sits still—it cycles between growth sectors (Tech, Financials) and safe havens (Utilities, Staples, Gold). Comparing each sector ETF's 1-week and 1-month return against SPY or XIU.TO reveals where money is moving right now.", rule: "Leading = sustained inflows | Improving = fresh money just starting to rotate in | Weakening = losing steam | Lagging = outflows." },
+      rvol: { title: "Relative Volume (RVOL)", cat: "Sale & Charts", analogy: "Compares today's trading volume to the stock's normal 20-day average volume—like seeing 2x the usual crowd rush into a store.", rule: "RVOL >= 1.3x on a green day signals institutional Accumulation; RVOL >= 1.3x on a red day signals Distribution." },
     };
 
     // =========================================================================
@@ -1514,6 +1582,8 @@
       ideaTab: "multibagger",
       mbTier: "ALL",
       mbData: null,
+      mfData: null,
+      mfRegion: "US",
       psData: null,
       emData: null,
       guruData: null,
@@ -1720,6 +1790,7 @@
       if (Array.isArray(st.screenerItems)) renderSortableTable("tbl-screener", st.screenerItems);
       if (st.analyze) renderQuoteWorkspace();
       if (st.mbData) renderMultibagger();
+      if (st.mfData) renderMoneyFlow();
       if (st.psData) renderPennyStocks();
       if (st.signalLogData) renderSignalLog();
       if (st.emData) renderEmerging();
@@ -1970,6 +2041,7 @@
       document.querySelectorAll("#ideas-sub-nav .tf-btn").forEach((b) => b.classList.toggle("active", b.dataset.idea === tab));
       document.querySelectorAll(".idea-panel").forEach((p) => { p.style.display = p.id === `idea-${tab}` ? "block" : "none"; });
       if (tab === "multibagger" && !st.mbData) loadMultibagger();
+      if (tab === "moneyflow" && !st.mfData) loadMoneyFlow();
       if (tab === "penny" && !st.psData) loadPennyStocks();
       if (tab === "signallog") loadSignalLog();
       if (tab === "emerging" && !st.emData) loadEmerging();
@@ -1977,6 +2049,161 @@
       if (tab === "insiders" && !st.insRadarData) loadInsiderRadar("");
       if (tab === "allocator" && !st.allocData) loadAllocator();
       if (tab === "daytrader") renderDayTrader();
+    }
+
+    async function loadMoneyFlow(force = false) {
+      const hm = document.getElementById("mf-heatmap");
+      if (hm) hm.innerHTML = `<span class="skel" style="height:96px"></span><span class="skel" style="height:96px"></span><span class="skel" style="height:96px"></span><span class="skel" style="height:96px"></span>`;
+      try {
+        st.mfData = await apiFetch(`/api/money-flow${force ? "?fresh=1" : ""}`);
+        renderMoneyFlow();
+      } catch (e) {
+        if (hm) hm.innerHTML = errHtml(e.message, "moneyflow");
+      }
+    }
+
+    function renderMoneyFlow() {
+      const d = st.mfData;
+      if (!d) return;
+      document.querySelectorAll("#mf-region-seg button").forEach((b) => b.classList.toggle("active", b.dataset.mfr === st.mfRegion));
+      const fr = document.getElementById("mf-freshness");
+      if (fr) {
+        const bSpy = d.benchmarks?.spy;
+        const bXiu = d.benchmarks?.xiu;
+        fr.textContent = `${d.updated_et || "Live"} · Benchmarks: SPY 1M ${formatPercent(bSpy?.ret_1m, 2, true)} | XIU.TO 1M ${formatPercent(bXiu?.ret_1m, 2, true)}`;
+      }
+
+      const sectors = st.mfRegion === "CA" ? (d.ca_sectors || []) : (d.us_sectors || []);
+      const benchLbl = st.mfRegion === "CA" ? "XIU.TO" : "SPY";
+      const topLead = sectors.slice().sort((a, b) => b.ret_1m - a.ret_1m)[0];
+      const topImp = sectors.filter((s) => s.quadrant === "Improving").sort((a, b) => b.rs_1w - a.rs_1w)[0] || sectors.slice().sort((a, b) => b.rs_1w - a.rs_1w)[0];
+      const topAccum = (d.stock_flows || []).filter((x) => x.flow_signal.includes("Accumulation")).sort((a, b) => b.rvol - a.rvol)[0] || (d.stock_flows || [])[0];
+      const reg = d.regime || { label: "Balanced", spread_pct: 0 };
+      const regCls = reg.spread_pct >= 1 ? "up" : reg.spread_pct <= -1 ? "am" : "";
+
+      document.getElementById("mf-summary").innerHTML = `
+        <div class="card-soft">
+          <div class="muted" style="font-size:11px;" data-eli5="sector_rotation">Capital Rotation Regime</div>
+          <div class="${regCls}" style="font-size:15px;font-weight:700;margin-top:4px;">${esc(reg.label)}</div>
+          <div class="muted mono" style="font-size:11px;margin-top:2px;">Risk-On vs Def 1M: ${formatPercent(reg.spread_pct, 2, true)}</div>
+        </div>
+        <div class="card-soft" ${topLead ? `style="cursor:pointer;" data-open-sym="${esc(topLead.symbol)}"` : ""}>
+          <div class="muted" style="font-size:11px;">Top Inflow Sector (1M · ${st.mfRegion})</div>
+          <div style="font-size:15px;font-weight:700;margin-top:4px;color:var(--green);">${esc(topLead?.sector || "N/A")} <span class="mono" style="font-size:12px;">(${esc(topLead?.symbol || "")})</span></div>
+          <div class="muted mono" style="font-size:11px;margin-top:2px;">1M ${formatPercent(topLead?.ret_1m, 2, true)} · RS ${formatPercent(topLead?.rs_1m, 2, true)}</div>
+        </div>
+        <div class="card-soft" ${topImp ? `style="cursor:pointer;" data-open-sym="${esc(topImp.symbol)}"` : ""}>
+          <div class="muted" style="font-size:11px;">Early Rotation Watch (1W Turn)</div>
+          <div style="font-size:15px;font-weight:700;margin-top:4px;color:var(--indigo);">${esc(topImp?.sector || "N/A")} <span class="mono" style="font-size:12px;">(${esc(topImp?.symbol || "")})</span></div>
+          <div class="muted mono" style="font-size:11px;margin-top:2px;">${esc(topImp?.quadrant || "")} · 1W RS ${formatPercent(topImp?.rs_1w, 2, true)}</div>
+        </div>
+        <div class="card-soft" ${topAccum ? `style="cursor:pointer;" data-open-sym="${esc(topAccum.symbol)}"` : ""}>
+          <div class="muted" style="font-size:11px;" data-eli5="rvol">Top High-RVOL Accumulation</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
+            <strong class="mono" style="font-size:16px;color:var(--blue);">${esc(topAccum?.symbol || "N/A")}</strong>
+            <span class="pill pill-green mono">${topAccum ? `${Number(topAccum.rvol).toFixed(2)}x Vol` : "--"}</span>
+          </div>
+          <div class="muted mono" style="font-size:11px;margin-top:2px;">${topAccum ? `${esc(topAccum.name)} · 1D ${formatPercent(topAccum.ret_1d, 2, true)}` : "--"}</div>
+        </div>`;
+
+      const qStyles = {
+        Leading: { bg: "#ECFDF5", border: "#16A34A", pill: "pill-green" },
+        Improving: { bg: "#EEF2FF", border: "#6366F1", pill: "pill-indigo" },
+        Weakening: { bg: "#FFFBEB", border: "#F59E0B", pill: "pill-amber" },
+        Lagging: { bg: "#FEF2F2", border: "#EF4444", pill: "pill-red" },
+      };
+
+      document.getElementById("mf-heatmap").innerHTML = sectors.map((s) => {
+        const stq = qStyles[s.quadrant] || qStyles.Leading;
+        return `<div class="card-soft" style="cursor:pointer;background:${stq.bg};border-color:${stq.border};padding:11px 12px;" data-open-sym="${esc(s.symbol)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+            <strong class="mono" style="font-size:14px;color:var(--text);">${esc(s.symbol)}</strong>
+            <span class="pill ${stq.pill}" style="font-size:10px;">${esc(s.quadrant)}</span>
+          </div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(s.sector)}</div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;" class="mono">
+            <span>1D: ${formatChangeBadge(s.ret_1d)}</span>
+            <span>1M: <strong class="${s.ret_1m >= 0 ? "up" : "dn"}">${formatPercent(s.ret_1m, 1, true)}</strong></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;margin-top:3px;" class="muted mono">
+            <span>RS ${benchLbl}: ${formatPercent(s.rs_1m, 1, true)}</span>
+            <span>RVOL ${Number(s.rvol).toFixed(2)}x</span>
+          </div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("mf-sector-table").innerHTML = `<table class="mp-tbl">
+        <thead><tr>
+          <th>Sector &amp; ETF</th>
+          <th><span data-eli5="sector_rotation">Quadrant</span></th>
+          <th class="num">1D %</th>
+          <th class="num">1W %</th>
+          <th class="num">1M %</th>
+          <th class="num">3M %</th>
+          <th class="num">RS vs ${benchLbl} (1M)</th>
+          <th class="num"><span data-eli5="rvol">RVOL</span></th>
+          <th class="num">Flow Score</th>
+        </tr></thead>
+        <tbody>${sectors.map((s) => {
+          const stq = qStyles[s.quadrant] || qStyles.Leading;
+          return `<tr>
+            <td><a class="tk-link" data-open-sym="${esc(s.symbol)}">${esc(s.symbol)}</a> <span style="font-weight:600;margin-left:4px;">${esc(s.sector)}</span> <span class="muted" style="font-size:11px;">(${esc(s.style)})</span></td>
+            <td><span class="pill ${stq.pill}">${esc(s.quadrant)}</span></td>
+            <td class="num">${formatChangeBadge(s.ret_1d)}</td>
+            <td class="num">${formatChangeBadge(s.ret_1w)}</td>
+            <td class="num">${formatChangeBadge(s.ret_1m)}</td>
+            <td class="num">${formatChangeBadge(s.ret_3m)}</td>
+            <td class="num mono ${s.rs_1m >= 0 ? "up" : "dn"}" style="font-weight:700;">${formatPercent(s.rs_1m, 2, true)}</td>
+            <td class="num mono" style="${s.rvol >= 1.25 ? "font-weight:700;color:var(--indigo);" : ""}">${Number(s.rvol).toFixed(2)}x</td>
+            <td class="num mono" style="font-weight:700;">${s.flow_score}/100</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>`;
+
+      const fMode = document.getElementById("mf-stock-filter")?.value || "ALL";
+      const fSort = document.getElementById("mf-stock-sort")?.value || "rvol";
+      let stocks = (d.stock_flows || []).filter((x) => {
+        if (fMode === "ACCUM") return x.flow_signal.includes("Accumulation");
+        if (fMode === "DIST") return x.flow_signal === "Distribution" || x.flow_signal === "Mild Outflow";
+        if (fMode === "US") return x.country === "US";
+        if (fMode === "CA") return x.country === "CA";
+        return true;
+      });
+      if (fSort === "flow") stocks.sort((a, b) => b.flow_score - a.flow_score);
+      else if (fSort === "dvol") stocks.sort((a, b) => b.dollar_vol - a.dollar_vol);
+      else stocks.sort((a, b) => b.rvol - a.rvol || b.flow_score - a.flow_score);
+
+      document.getElementById("mf-stock-table").innerHTML = stocks.length ? `<table class="mp-tbl">
+        <thead><tr>
+          <th>Ticker &amp; Sector</th>
+          <th class="num">Price</th>
+          <th class="num">1D %</th>
+          <th class="num">1W %</th>
+          <th class="num"><span data-eli5="rvol">RVOL (20D)</span></th>
+          <th class="num">Dollar Vol</th>
+          <th>Institutional Flow Signal</th>
+        </tr></thead>
+        <tbody>${stocks.map((x) => {
+          const nc = nativeCurFor(x.symbol, x.native_currency);
+          const fCls = x.flow_signal === "Strong Accumulation" ? "pill-green"
+            : x.flow_signal === "Accumulation" ? "pill-outline-green"
+            : x.flow_signal === "Distribution" ? "pill-red"
+            : x.flow_signal === "Mild Outflow" ? "pill-amber" : "pill-gray";
+          return `<tr>
+            <td>
+              <a class="tk-link" data-open-sym="${esc(x.symbol)}">${esc(x.symbol)}</a> <span class="pill pill-gray" style="font-size:10px;">${esc(x.country)}</span>
+              <div style="font-size:12px;font-weight:600;">${esc(x.name)}</div>
+              <div class="muted" style="font-size:11px;">${esc(x.sector)}</div>
+            </td>
+            <td class="num mono" style="font-weight:600;">${formatCurrency(x.price, nc)}</td>
+            <td class="num">${formatChangeBadge(x.ret_1d)}</td>
+            <td class="num">${formatChangeBadge(x.ret_1w)}</td>
+            <td class="num mono" style="font-weight:700;${x.rvol >= 1.3 ? "color:var(--indigo);" : ""}">${Number(x.rvol).toFixed(2)}x</td>
+            <td class="num mono">${formatCompact(x.dollar_vol, nc)}</td>
+            <td><span class="pill ${fCls}">${esc(x.flow_signal)}</span></td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>` : `<div class="muted" style="padding:10px;">No stocks match this flow filter right now.</div>`;
     }
 
     function renderDayTrader() {
@@ -6073,12 +6300,23 @@
     const govSearchEl = document.getElementById("gov-f-search");
     if (govSearchEl) govSearchEl.oninput = () => renderGovSignals();
 
+    document.querySelectorAll("#mf-region-seg button").forEach((b) => {
+      b.onclick = () => { st.mfRegion = b.dataset.mfr; renderMoneyFlow(); };
+    });
+    const mfRefBtn = document.getElementById("mf-refresh-btn");
+    if (mfRefBtn) mfRefBtn.onclick = () => loadMoneyFlow(true);
+    const mfSfEl = document.getElementById("mf-stock-filter");
+    if (mfSfEl) mfSfEl.onchange = () => renderMoneyFlow();
+    const mfSsEl = document.getElementById("mf-stock-sort");
+    if (mfSsEl) mfSsEl.onchange = () => renderMoneyFlow();
+
     window.__mpRetry = (which) => {
       if (which === "briefing") loadBriefing();
       else if (which === "screener") loadScreener();
       else if (which === "quote") loadQuote(st.sym, st.period);
       else if (which === "macro") loadMacro();
       else if (which === "govsignals") loadGovSignals(true);
+      else if (which === "moneyflow") loadMoneyFlow(true);
       else if (which === "multibagger") loadMultibagger();
       else if (which === "penny") loadPennyStocks();
       else if (which === "signallog") loadSignalLog(true);

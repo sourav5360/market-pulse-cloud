@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import * as a from "../../src/backend.ts";
 
-const BUILD_TAG = "v36.1-audit-fixes-netlify";
+const BUILD_TAG = "v37-money-flow-rotation-netlify";
 
 function initNetlifyBlobsAdapter(context: any) {
   try {
@@ -164,6 +164,7 @@ export default async (req: Request, context: any) => {
       "/api/peers": () => a.handlePeers(g("symbol", "NVDA"), f),
       "/api/history": () => a.handleHistory(g("symbol", "NVDA"), g("period", "1y"), f),
       "/api/signal-log": () => a.handleSignalLog(f),
+      "/api/money-flow": () => a.handleMoneyFlow(f),
     };
 
     if (routes[p]) return j(await routes[p]());

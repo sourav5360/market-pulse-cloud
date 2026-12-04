@@ -6555,4 +6555,212 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
   };
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray };
+// =========================================================================
+// MONEY FLOW, SECTOR ROTATION (11 US GICS + TSX) & HIGH-RVOL ACCUMULATION
+// =========================================================================
+const US_SECTOR_ETFS = [
+  { symbol: "XLK", sector: "Technology", style: "Risk-On" },
+  { symbol: "XLF", sector: "Financials", style: "Risk-On" },
+  { symbol: "XLE", sector: "Energy", style: "Cyclical" },
+  { symbol: "XLV", sector: "Healthcare", style: "Defensive" },
+  { symbol: "XLI", sector: "Industrials", style: "Risk-On" },
+  { symbol: "XLY", sector: "Consumer Discretionary", style: "Risk-On" },
+  { symbol: "XLP", sector: "Consumer Staples", style: "Defensive" },
+  { symbol: "XLU", sector: "Utilities", style: "Defensive" },
+  { symbol: "XLB", sector: "Materials", style: "Cyclical" },
+  { symbol: "XLRE", sector: "Real Estate", style: "Defensive" },
+  { symbol: "XLC", sector: "Communication Services", style: "Risk-On" },
+];
+
+const CA_SECTOR_ETFS = [
+  { symbol: "ZEB.TO", sector: "Canadian Banks", style: "Risk-On" },
+  { symbol: "XEG.TO", sector: "Canadian Energy", style: "Cyclical" },
+  { symbol: "XIT.TO", sector: "Canadian Tech", style: "Risk-On" },
+  { symbol: "XGD.TO", sector: "Gold Miners", style: "Defensive" },
+  { symbol: "XRE.TO", sector: "Canadian REITs", style: "Defensive" },
+  { symbol: "XUT.TO", sector: "Canadian Utilities", style: "Defensive" },
+  { symbol: "XMA.TO", sector: "Canadian Materials", style: "Cyclical" },
+];
+
+const RVOL_UNIVERSE = [
+  { symbol: "NVDA", name: "NVIDIA Corp.", sector: "Technology", country: "US" },
+  { symbol: "AAPL", name: "Apple Inc.", sector: "Technology", country: "US" },
+  { symbol: "MSFT", name: "Microsoft Corp.", sector: "Technology", country: "US" },
+  { symbol: "AMZN", name: "Amazon.com Inc.", sector: "Consumer Discretionary", country: "US" },
+  { symbol: "META", name: "Meta Platforms", sector: "Communication Services", country: "US" },
+  { symbol: "GOOGL", name: "Alphabet Inc.", sector: "Communication Services", country: "US" },
+  { symbol: "AVGO", name: "Broadcom Inc.", sector: "Technology", country: "US" },
+  { symbol: "AMD", name: "Advanced Micro Devices", sector: "Technology", country: "US" },
+  { symbol: "TSLA", name: "Tesla Inc.", sector: "Consumer Discretionary", country: "US" },
+  { symbol: "PLTR", name: "Palantir Technologies", sector: "Technology", country: "US" },
+  { symbol: "JPM", name: "JPMorgan Chase", sector: "Financials", country: "US" },
+  { symbol: "GS", name: "Goldman Sachs", sector: "Financials", country: "US" },
+  { symbol: "LLY", name: "Eli Lilly & Co.", sector: "Healthcare", country: "US" },
+  { symbol: "UNH", name: "UnitedHealth Group", sector: "Healthcare", country: "US" },
+  { symbol: "XOM", name: "Exxon Mobil", sector: "Energy", country: "US" },
+  { symbol: "CVX", name: "Chevron Corp.", sector: "Energy", country: "US" },
+  { symbol: "CAT", name: "Caterpillar Inc.", sector: "Industrials", country: "US" },
+  { symbol: "GE", name: "GE Aerospace", sector: "Industrials", country: "US" },
+  { symbol: "LMT", name: "Lockheed Martin", sector: "Industrials", country: "US" },
+  { symbol: "RTX", name: "RTX Corp.", sector: "Industrials", country: "US" },
+  { symbol: "COST", name: "Costco Wholesale", sector: "Consumer Staples", country: "US" },
+  { symbol: "WMT", name: "Walmart Inc.", sector: "Consumer Staples", country: "US" },
+  { symbol: "NFLX", name: "Netflix Inc.", sector: "Communication Services", country: "US" },
+  { symbol: "ORCL", name: "Oracle Corp.", sector: "Technology", country: "US" },
+  { symbol: "SHOP.TO", name: "Shopify Inc.", sector: "Canadian Tech", country: "CA" },
+  { symbol: "RY.TO", name: "Royal Bank of Canada", sector: "Canadian Banks", country: "CA" },
+  { symbol: "TD.TO", name: "Toronto-Dominion Bank", sector: "Canadian Banks", country: "CA" },
+  { symbol: "ENB.TO", name: "Enbridge Inc.", sector: "Canadian Energy", country: "CA" },
+  { symbol: "CNQ.TO", name: "Canadian Natural Res.", sector: "Canadian Energy", country: "CA" },
+  { symbol: "BN.TO", name: "Brookfield Corp.", sector: "Financials", country: "CA" },
+  { symbol: "AEM.TO", name: "Agnico Eagle Mines", sector: "Gold Miners", country: "CA" },
+  { symbol: "CCO.TO", name: "Cameco Corp.", sector: "Canadian Materials", country: "CA" },
+  { symbol: "CSU.TO", name: "Constellation Software", sector: "Canadian Tech", country: "CA" },
+  { symbol: "WSP.TO", name: "WSP Global Inc.", sector: "Industrials", country: "CA" },
+];
+
+function computeBarMetrics(bars: Bar[]) {
+  if (!bars || bars.length < 6) return null;
+  const n = bars.length;
+  const last = bars[n - 1];
+  const prev1 = bars[n - 2] || last;
+  const prev5 = bars[Math.max(0, n - 6)];
+  const prev21 = bars[Math.max(0, n - 22)];
+  const first = bars[0];
+  const pct = (a: number, b: number) => (b > 0 ? Number((((a - b) / b) * 100).toFixed(2)) : 0);
+  const volSlice = bars.slice(Math.max(0, n - 21), n - 1).map((b) => b.volume).filter((v) => v > 0);
+  const avgVol20 = volSlice.length ? volSlice.reduce((s, v) => s + v, 0) / volSlice.length : 0;
+  const latestVol = last.volume > 0 ? last.volume : (prev1.volume || 0);
+  const rvol = avgVol20 > 0 ? Number((latestVol / avgVol20).toFixed(2)) : 1.0;
+  return {
+    price: Number(last.close.toFixed(2)),
+    ret_1d: pct(last.close, prev1.close),
+    ret_1w: pct(last.close, prev5.close),
+    ret_1m: pct(last.close, prev21.close),
+    ret_3m: pct(last.close, first.close),
+    latest_vol: Math.round(latestVol),
+    avg_vol_20d: Math.round(avgVol20),
+    rvol,
+    dollar_vol: Math.round(last.close * latestVol),
+  };
+}
+
+async function handleMoneyFlow(bypass = false) {
+  return withSWR("money_flow_rotation_v1", 90_000, bypass, async () => {
+    const fetchMetrics = async (sym: string) => {
+      try {
+        const bars = await fetchYahooHistory(sym, "3mo", bypass);
+        return computeBarMetrics(bars);
+      } catch {
+        return null;
+      }
+    };
+
+    const [fx, spyM, xiuM, usRaw, caRaw] = await Promise.all([
+      fetchFxRate(bypass),
+      fetchMetrics("SPY"),
+      fetchMetrics("XIU.TO"),
+      Promise.all(US_SECTOR_ETFS.map(async (s) => ({ ...s, m: await fetchMetrics(s.symbol) }))),
+      Promise.all(CA_SECTOR_ETFS.map(async (s) => ({ ...s, m: await fetchMetrics(s.symbol) }))),
+    ]);
+
+    const scoreSector = (item: any, bench: any, cur: "USD" | "CAD") => {
+      const m = item.m;
+      if (!m) return null;
+      const rs1w = Number((m.ret_1w - (bench?.ret_1w ?? 0)).toFixed(2));
+      const rs1m = Number((m.ret_1m - (bench?.ret_1m ?? 0)).toFixed(2));
+      const quadrant = rs1m >= 0 && rs1w >= 0
+        ? "Leading"
+        : rs1m < 0 && rs1w >= 0
+          ? "Improving"
+          : rs1m >= 0 && rs1w < 0
+            ? "Weakening"
+            : "Lagging";
+      const flowScore = Math.max(5, Math.min(99, Math.round(50 + rs1m * 3.2 + rs1w * 4.5 + (m.rvol - 1) * 12)));
+      return {
+        symbol: item.symbol,
+        sector: item.sector,
+        style: item.style,
+        native_currency: cur,
+        price: m.price,
+        ret_1d: m.ret_1d,
+        ret_1w: m.ret_1w,
+        ret_1m: m.ret_1m,
+        ret_3m: m.ret_3m,
+        rs_1w: rs1w,
+        rs_1m: rs1m,
+        rvol: m.rvol,
+        dollar_vol: m.dollar_vol,
+        quadrant,
+        flow_score: flowScore,
+      };
+    };
+
+    const usSectors = usRaw.map((x) => scoreSector(x, spyM, "USD")).filter(Boolean).sort((a: any, b: any) => b.flow_score - a.flow_score);
+    const caSectors = caRaw.map((x) => scoreSector(x, xiuM, "CAD")).filter(Boolean).sort((a: any, b: any) => b.flow_score - a.flow_score);
+
+    // Stock-level High-RVOL Institutional Accumulation / Distribution scan (batched concurrency 8)
+    const stockFlows: any[] = [];
+    for (let i = 0; i < RVOL_UNIVERSE.length; i += 8) {
+      const chunk = RVOL_UNIVERSE.slice(i, i + 8);
+      const res = await Promise.all(chunk.map(async (s) => ({ ...s, m: await fetchMetrics(s.symbol) })));
+      for (const r of res) {
+        if (!r.m) continue;
+        const m = r.m;
+        const cur = r.country === "CA" ? "CAD" : "USD";
+        let flowSignal = "Neutral";
+        if ((m.rvol >= 1.3 && m.ret_1d > 0.4) || (m.ret_1w >= 3.0 && m.rvol >= 1.1)) flowSignal = "Strong Accumulation";
+        else if (m.ret_1d > 0.2 && m.rvol >= 1.0) flowSignal = "Accumulation";
+        else if ((m.rvol >= 1.3 && m.ret_1d < -0.4) || (m.ret_1w <= -3.5 && m.rvol >= 1.1)) flowSignal = "Distribution";
+        else if (m.ret_1d < -0.5 && m.rvol >= 1.0) flowSignal = "Mild Outflow";
+
+        const flowScore = Math.max(5, Math.min(99, Math.round(50 + m.ret_1d * 4 + m.ret_1w * 1.8 + (m.rvol - 1) * (m.ret_1d >= 0 ? 18 : -18))));
+        stockFlows.push({
+          symbol: r.symbol,
+          name: r.name,
+          sector: r.sector,
+          country: r.country,
+          native_currency: cur,
+          price: m.price,
+          ret_1d: m.ret_1d,
+          ret_1w: m.ret_1w,
+          ret_1m: m.ret_1m,
+          rvol: m.rvol,
+          latest_vol: m.latest_vol,
+          avg_vol_20d: m.avg_vol_20d,
+          dollar_vol: m.dollar_vol,
+          flow_signal: flowSignal,
+          flow_score: flowScore,
+        });
+      }
+    }
+    stockFlows.sort((a, b) => b.rvol - a.rvol || b.flow_score - a.flow_score);
+
+    const riskOnAvg = usSectors.filter((s: any) => s.style === "Risk-On").reduce((acc: number, s: any, _: number, arr: any[]) => acc + s.ret_1m / arr.length, 0);
+    const defAvg = usSectors.filter((s: any) => s.style === "Defensive").reduce((acc: number, s: any, _: number, arr: any[]) => acc + s.ret_1m / arr.length, 0);
+    const spread = Number((riskOnAvg - defAvg).toFixed(2));
+    const regime = spread >= 1.0 ? "Risk-On Growth Rotation" : spread <= -1.0 ? "Defensive / Safe-Haven Rotation" : "Balanced / Selective Rotation";
+
+    return {
+      ok: true,
+      updated_at: new Date().toISOString(),
+      updated_et: getMarketHoursET().updated_et,
+      fx,
+      benchmarks: {
+        spy: spyM,
+        xiu: xiuM,
+      },
+      regime: {
+        label: regime,
+        risk_on_1m_pct: Number(riskOnAvg.toFixed(2)),
+        defensive_1m_pct: Number(defAvg.toFixed(2)),
+        spread_pct: spread,
+      },
+      us_sectors: usSectors,
+      ca_sectors: caSectors,
+      stock_flows: stockFlows,
+    };
+  });
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow };
