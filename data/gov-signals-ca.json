@@ -1,11 +1,11 @@
 {
   "country": "CA",
   "currency": "CAD",
-  "generated_at": "2026-12-05T19:11:53.212Z",
+  "generated_at": "2026-12-06T19:10:03.517Z",
   "lookback_days": 90,
   "date_range": {
-    "start": "2026-06-08",
-    "end": "2026-12-05"
+    "start": "2026-06-09",
+    "end": "2026-12-06"
   },
   "min_threshold": 1000000,
   "sources": [
