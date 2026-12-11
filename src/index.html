@@ -1023,6 +1023,7 @@
               <button data-opttab="strategies" type="button">3. 5 Core Strategies</button>
               <button data-opttab="glossary" type="button">4. A&ndash;Z Terms (ELI5)</button>
               <button data-opttab="rules" type="button">5. Rules &amp; Quiz</button>
+              <button data-opttab="drill" type="button">6. Practice Drill</button>
             </div>
           </div>
 
@@ -1105,6 +1106,69 @@
                 </div>
               </div>
             </div>
+
+            <!-- How to Read a Real Broker Option Chain (In Kid Terms) -->
+            <div class="card-soft" style="margin-top:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                <div>
+                  <h4 style="margin:0;font-size:13.5px;">How to Read a Real Broker Option Chain (In Kid Terms)</h4>
+                  <div class="muted" style="font-size:11.5px;">Calls (Bet UP) are always on the <strong>LEFT</strong>, Strike Prices in the <strong>MIDDLE</strong>, and Puts (Bet DOWN) on the <strong>RIGHT</strong>. Example stock trading at <strong>$100.00</strong>:</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" data-open-sym="NVDA">Live NVDA Chain</button>
+                  <button type="button" class="btn btn-sm" data-open-sym="AAPL">Live AAPL Chain</button>
+                </div>
+              </div>
+              <div class="tbl-wrap" style="margin-bottom:8px;">
+                <table class="mp-tbl" style="font-size:11.5px;">
+                  <thead>
+                    <tr>
+                      <th class="num" style="color:var(--green);">Call Bid / Ask</th>
+                      <th class="num" style="color:var(--green);">Call OI</th>
+                      <th class="num" style="color:var(--green);">Call IV</th>
+                      <th class="num" style="text-align:center;background:#EEF2FF;color:var(--indigo);">STRIKE ($)</th>
+                      <th class="num" style="color:var(--red);">Put Bid / Ask</th>
+                      <th class="num" style="color:var(--red);">Put OI</th>
+                      <th>Beginner Verdict</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr style="background:#F0FDF4;">
+                      <td class="num mono">$6.40 / $6.50</td>
+                      <td class="num mono">2,410</td>
+                      <td class="num mono">32%</td>
+                      <td class="num mono" style="text-align:center;font-weight:700;background:#EEF2FF;">$95.00</td>
+                      <td class="num mono">$1.15 / $1.20</td>
+                      <td class="num mono">1,820</td>
+                      <td><span class="pill pill-green" style="font-size:10px;">Call ITM · Tight $0.10 spread · High OI (Safe)</span></td>
+                    </tr>
+                    <tr>
+                      <td class="num mono">$3.10 / $3.15</td>
+                      <td class="num mono">5,890</td>
+                      <td class="num mono">34%</td>
+                      <td class="num mono" style="text-align:center;font-weight:700;background:#EEF2FF;">$100.00 (ATM)</td>
+                      <td class="num mono">$2.95 / $3.00</td>
+                      <td class="num mono">4,930</td>
+                      <td><span class="pill pill-indigo" style="font-size:10px;">ATM · Ultra-liquid ($0.05 spread · $315/contract)</span></td>
+                    </tr>
+                    <tr style="background:#FEF2F2;">
+                      <td class="num mono">$0.35 / $0.85</td>
+                      <td class="num mono">42</td>
+                      <td class="num mono">68%</td>
+                      <td class="num mono" style="text-align:center;font-weight:700;background:#EEF2FF;">$115.00</td>
+                      <td class="num mono">$14.90 / $15.60</td>
+                      <td class="num mono">19</td>
+                      <td><span class="pill pill-red" style="font-size:10px;">OTM Trap! Tiny OI (42) &amp; huge $0.50 spread</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="grid-3" style="font-size:11.5px;gap:8px;">
+                <div style="background:#FFF;border:1px solid var(--border);border-radius:6px;padding:7px;"><strong>1. Check Bid-Ask Gap First:</strong> Look for a tiny gap ($0.01&ndash;$0.10). A $0.50 gap means instant slippage loss!</div>
+                <div style="background:#FFF;border:1px solid var(--border);border-radius:6px;padding:7px;"><strong>2. Check Open Interest (OI):</strong> Stick to rows with <strong>OI &ge; 500</strong> so plenty of buyers &amp; sellers are active.</div>
+                <div style="background:#FFF;border:1px solid var(--border);border-radius:6px;padding:7px;"><strong>3. Always Multiply by 100:</strong> A $3.15 Ask price really costs <strong>$315</strong> cash for 1 contract.</div>
+              </div>
+            </div>
           </div>
 
           <!-- MODULE 2: THE 5 GREEKS IN KID TERMS -->
@@ -1118,6 +1182,9 @@
 
           <!-- MODULE 5: RULES, TRAPS & INTERACTIVE READINESS QUIZ -->
           <div id="opt-pane-rules" class="opt-pane" style="display:none;"></div>
+
+          <!-- MODULE 6: INTERACTIVE SPOT-THE-OPTION-TRAP PRACTICE DRILL -->
+          <div id="opt-pane-drill" class="opt-pane" style="display:none;"></div>
         </div>
       </div>
     </section>
@@ -3044,7 +3111,26 @@
           jStats.textContent = dtJournal.length ? `${dtJournal.length} trades · ${wr}% Win · ${totPnl >= 0 ? "+" : "-"}$${Math.abs(totPnl).toFixed(0)}` : "0 trades logged";
           jStats.className = `pill ${totPnl > 0 ? "pill-green" : totPnl < 0 ? "pill-red" : "pill-indigo"} mono`;
         }
-        jBox.innerHTML = dtJournal.length ? `<table class="mp-tbl">
+        let setupReviewHtml = "";
+        if (dtJournal.length) {
+          const bySetup = {};
+          dtJournal.forEach((t) => {
+            const k = t.setup || "Other";
+            if (!bySetup[k]) bySetup[k] = { n: 0, w: 0, pnl: 0 };
+            bySetup[k].n++;
+            if (t.pnl > 0) bySetup[k].w++;
+            bySetup[k].pnl += t.pnl;
+          });
+          const entries = Object.entries(bySetup).map(([k, v]) => ({ setup: k, n: v.n, wr: (v.w / v.n) * 100, pnl: v.pnl })).sort((a, b) => b.pnl - a.pnl);
+          const best = entries[0];
+          const worst = entries.length > 1 ? entries[entries.length - 1] : null;
+          setupReviewHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11px;background:#F8FAFC;border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <span><strong>Auto-Review:</strong> Best Setup: <strong class="up">${esc(best.setup)}</strong> (${best.wr.toFixed(0)}% win, ${best.pnl >= 0 ? "+" : "-"}$${Math.abs(best.pnl).toFixed(0)})</span>
+            ${worst ? `<span>&middot; Needs Work: <strong class="${worst.pnl < 0 ? "dn" : "am"}">${esc(worst.setup)}</strong> (${worst.wr.toFixed(0)}% win, ${worst.pnl >= 0 ? "+" : "-"}$${Math.abs(worst.pnl).toFixed(0)})</span>` : ""}
+            <span class="muted">&middot; Synced via Cloud Sync</span>
+          </div>`;
+        }
+        jBox.innerHTML = dtJournal.length ? `${setupReviewHtml}<table class="mp-tbl">
           <thead><tr><th>Ticker</th><th>Setup</th><th class="num">In &rarr; Out</th><th class="num">P&amp;L</th><th>Lesson</th><th></th></tr></thead>
           <tbody>${dtJournal.slice().reverse().slice(0, 12).map((t) => `<tr>
             <td class="mono" style="font-weight:700;">${esc(t.sym)} <span class="muted" style="font-size:10px;">(${t.qty})</span></td>
@@ -3372,6 +3458,111 @@
           badge.textContent = `Score: ${score} / 5 ${score === 5 ? "(Options Ready!)" : "(Review Explanations)"}`;
           badge.className = `pill ${score >= 4 ? "pill-green" : "pill-amber"} mono`;
         };
+      }
+
+      // MODULE 6: INTERACTIVE SPOT-THE-OPTION-TRAP PRACTICE DRILL (4 SCENARIOS)
+      const odEl = document.getElementById("opt-pane-drill");
+      if (odEl) {
+        const ODRILLS = [
+          {
+            title: "Scenario 1: Earnings Tomorrow + 145% Implied Volatility",
+            tag: "IV Crush Trap",
+            setup: "NVDA reports earnings after the bell today. Implied Volatility (IV) jumped from 45% to 145%, so a 5-day Call costs $9.50 ($950/contract). You think earnings will be decent (+2%). What is the smart move?",
+            choices: [
+              { id: "BUY", label: "Buy the $950 Call right before earnings" },
+              { id: "SKIP", label: "Skip / Wait until AFTER earnings (avoid IV Crush)" },
+            ],
+            ans: "SKIP",
+            exp: "Smart move: SKIP / WAIT! At 145% IV, you are paying hurricane prices for an umbrella. Tomorrow morning after earnings, IV Crush can slash the option by -40% to -60% even if the stock goes up +2%.",
+          },
+          {
+            title: "Scenario 2: You Own 100 Shares of a Flat Dividend Stock (TD.TO)",
+            tag: "Income Strategy (TFSA OK)",
+            setup: "You already own 100 shares of a steady bank stock in your Canadian TFSA. It has traded flat around $80 for months and you'd be happy to sell at $84 while earning extra monthly cash.",
+            choices: [
+              { id: "CC", label: "Sell a 30-45 DTE $84 Covered Call (collect rent)" },
+              { id: "CSP", label: "Sell a Naked Call or Cash-Secured Put in TFSA" },
+            ],
+            ans: "CC",
+            exp: "Smart move: Sell a Covered Call! It is 100% allowed in Canadian TFSA & RRSP accounts, Theta pays you every day, and you keep the cash rent upfront.",
+          },
+          {
+            title: "Scenario 3: Wide Bid-Ask Spread on a Thin Option Chain",
+            tag: "Liquidity & Slippage Check",
+            setup: "You find a small-cap stock option with Open Interest of only 25 contracts. The Bid is $1.10 and the Ask is $1.85 ($0.75 spread!). You want in quickly.",
+            choices: [
+              { id: "MKT", label: "Click Market Buy to get filled immediately" },
+              { id: "LIMIT", label: "Skip this illiquid chain (or only use a strict Limit Order)" },
+            ],
+            ans: "LIMIT",
+            exp: "Smart move: Skip illiquid chains! A Market Buy at $1.85 puts you instantly down -$0.75/share (-40%!) the second you get filled. Stick to liquid chains with OI >= 500 and tight spreads.",
+          },
+          {
+            title: "Scenario 4: 1-Day-Left (1DTE) $0.25 Far-OTM Lottery Ticket",
+            tag: "Theta Ice-Cube Trap",
+            setup: "A stock is at $100 and expires tomorrow at 4:00 PM. The $110 Call looks 'super cheap' at $0.25 ($25/contract). Should a beginner load up on 20 contracts ($500)?",
+            choices: [
+              { id: "LOTTO", label: "Buy 20 contracts — it's cheap so huge upside!" },
+              { id: "SKIP", label: "Skip — choose 45-60 DTE & higher Delta instead" },
+            ],
+            ans: "SKIP",
+            exp: "Smart move: SKIP! Cheap 1DTE far-OTM options need a miraculous +10% move in 24 hours just to break even, while Theta melts them to $0 almost every single time.",
+          },
+        ];
+        let odIdx = 0;
+        let odState = ODRILLS.map(() => ({ choice: null, revealed: false }));
+
+        const renderOptDrill = () => {
+          const d = ODRILLS[odIdx];
+          const s = odState[odIdx];
+          const solved = odState.filter((x) => x.revealed).length;
+          const correct = odState.filter((x, i) => x.revealed && x.choice === ODRILLS[i].ans).length;
+          odEl.innerHTML = `
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <div>
+                  <h4 style="margin:0;font-size:14px;">Interactive "Spot the Option Trap" Practice Simulator</h4>
+                  <div class="muted" style="font-size:12px;">Practice 4 real-world decisions beginners face on broker screens—before risking a single real dollar.</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span id="opt-drill-score" class="pill ${solved ? (correct === solved ? "pill-green" : "pill-amber") : "pill-indigo"} mono">Score: ${correct} / ${ODRILLS.length}</span>
+                  <div class="seg" role="group">
+                    ${ODRILLS.map((_, i) => `<button type="button" class="${i === odIdx ? "active" : ""}" data-od-jump="${i}">${i + 1}${odState[i].revealed ? (odState[i].choice === ODRILLS[i].ans ? " OK" : " X") : ""}</button>`).join("")}
+                  </div>
+                </div>
+              </div>
+
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                  <strong style="font-size:13.5px;color:var(--indigo);">${d.title}</strong>
+                  <span class="pill pill-amber">${d.tag}</span>
+                </div>
+                <div style="font-size:12.5px;line-height:1.55;">${d.setup}</div>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  ${d.choices.map((c) => `<button type="button" class="btn btn-sm ${s.choice === c.id ? "btn-primary" : ""}" data-od-act="${c.id}">${c.label}</button>`).join("")}
+                </div>
+                <div style="display:flex;gap:6px;">
+                  ${odIdx < ODRILLS.length - 1 ? `<button type="button" class="btn btn-sm" id="opt-drill-next">Next Scenario &rarr;</button>` : ""}
+                  <button type="button" class="btn btn-sm" id="opt-drill-reset">Reset Drill</button>
+                </div>
+              </div>
+
+              ${s.revealed ? `<div id="opt-drill-feedback" class="card-soft" style="margin-top:10px;border-color:${s.choice === d.ans ? "#16A34A" : "#EF4444"};background:${s.choice === d.ans ? "#F0FDF4" : "#FEF2F2"};font-size:12.5px;line-height:1.5;">
+                <strong style="color:${s.choice === d.ans ? "var(--green)" : "var(--red)"};">${s.choice === d.ans ? "Spot On!" : "Good Catch to Learn Here:"}</strong> ${d.exp}
+              </div>` : ""}
+            </div>`;
+
+          odEl.querySelectorAll("[data-od-jump]").forEach((b) => { b.onclick = () => { odIdx = Number(b.dataset.odJump); renderOptDrill(); }; });
+          odEl.querySelectorAll("[data-od-act]").forEach((b) => { b.onclick = () => { odState[odIdx] = { choice: b.dataset.odAct, revealed: true }; renderOptDrill(); }; });
+          const nb = document.getElementById("opt-drill-next");
+          if (nb) nb.onclick = () => { odIdx = Math.min(ODRILLS.length - 1, odIdx + 1); renderOptDrill(); };
+          const rb = document.getElementById("opt-drill-reset");
+          if (rb) rb.onclick = () => { odIdx = 0; odState = ODRILLS.map(() => ({ choice: null, revealed: false })); renderOptDrill(); };
+        };
+        renderOptDrill();
       }
     }
 
@@ -6939,6 +7130,7 @@
             marginTxns: st.marginTxns,
             rebalanceTargets: st.rebalanceTargets,
             craRoom: st.craRoom,
+            dtJournal,
             currency: st.currency,
           }),
         });
@@ -6976,11 +7168,13 @@
         if (Array.isArray(d.marginTxns)) { st.marginTxns = d.marginTxns; lsSet("mp_v34_margin_txns", st.marginTxns); }
         if (d.rebalanceTargets && typeof d.rebalanceTargets === "object") { st.rebalanceTargets = d.rebalanceTargets; lsSet("mp_v35_rebalance_targets", st.rebalanceTargets); }
         if (d.craRoom && typeof d.craRoom === "object") { st.craRoom = d.craRoom; lsSet("mp_v35_cra_room", st.craRoom); }
+        if (Array.isArray(d.dtJournal)) { dtJournal = d.dtJournal; lsSet("mp_v38_dt_journal", dtJournal); }
         lsSet("mp_v31_sync_token", code);
         renderPortfolio();
         renderAcbLedger();
+        if (st.ideaTab === "daytrader") renderDayTrader();
         refreshPortfolioQuotes();
-        out.textContent = "Restored portfolio, targets, CRA room, watchlist, and alerts from cloud.";
+        out.textContent = "Restored portfolio, targets, CRA room, paper journal, watchlist, and alerts from cloud.";
       } catch (e) { out.textContent = "Sync token invalid or unavailable."; }
     };
 
@@ -7352,6 +7546,7 @@
         marginTxns: st.marginTxns,
         rebalanceTargets: st.rebalanceTargets,
         craRoom: st.craRoom,
+        dtJournal,
         watchlist: st.watchlist,
         alerts: st.alerts,
       }, null, 2), "application/json");

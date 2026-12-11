@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import * as a from "../../src/backend.ts";
 
-const BUILD_TAG = "v39-options-academy-eli5-netlify";
+const BUILD_TAG = "v39.1-academies-complete-netlify";
 
 function initNetlifyBlobsAdapter(context: any) {
   try {
