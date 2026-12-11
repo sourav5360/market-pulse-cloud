@@ -874,6 +874,7 @@
               <button data-dttab="indicators" type="button">3. Indicators &amp; Orders</button>
               <button data-dttab="playbooks" type="button">4. Pro Setups</button>
               <button data-dttab="roadmap" type="button">5. Roadmap &amp; Quiz</button>
+              <button data-dttab="drill" type="button">6. Chart Drill</button>
             </div>
           </div>
 
@@ -943,6 +944,31 @@
                 <div id="dt-journal-list" class="tbl-wrap"></div>
               </div>
             </div>
+
+            <!-- Pre-Market Routine & Live Stocks in Play (High-RVOL Scanner) -->
+            <div class="grid-2" style="margin-top:14px;">
+              <div class="card-soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <h4 style="margin:0;font-size:13.5px;">Pre-Market Game Plan (8:30 &ndash; 9:30 AM ET)</h4>
+                  <span class="pill pill-indigo">How Pros Pick Stocks</span>
+                </div>
+                <div style="font-size:12px;line-height:1.5;">
+                  <div class="ks-row"><span><strong>1. Check Market Mood:</strong> S&amp;P 500 (ES) &amp; Nasdaq (NQ) futures + VIX in Macro tab.</span><span class="pill pill-gray">8:30 AM</span></div>
+                  <div class="ks-row"><span><strong>2. Filter "Stocks in Play":</strong> Look for <strong>RVOL &ge; 1.5x</strong>, <strong>&ge; 2% move</strong>, and &ge; 1M daily volume.</span><span class="pill pill-gray">8:45 AM</span></div>
+                  <div class="ks-row"><span><strong>3. Verify Catalyst:</strong> Earnings, FDA/contract news, analyst upgrade, or sector surge.</span><span class="pill pill-gray">9:00 AM</span></div>
+                  <div class="ks-row"><span><strong>4. Mark 3 Key Lines:</strong> Pre-Market High, Pre-Market Low, and Prior Day Close.</span><span class="pill pill-gray">9:15 AM</span></div>
+                  <div class="ks-row"><span><strong>5. Narrow to 2&ndash;3 Tickers:</strong> Ignore slow/choppy stocks; wait until 9:35 AM ET to enter.</span><span class="pill pill-green">9:25 AM</span></div>
+                </div>
+              </div>
+
+              <div class="card-soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+                  <h4 style="margin:0;font-size:13.5px;">Live "Stocks in Play" (High-RVOL Movers)</h4>
+                  <span class="muted" style="font-size:11px;">Live from Money Flow &middot; Click "Plan"</span>
+                </div>
+                <div id="dt-inplay-list"><div class="muted" style="font-size:12px;">Loading live high-RVOL movers...</div></div>
+              </div>
+            </div>
           </div>
 
           <!-- MODULE 2: VISUAL CHART READING & CANDLESTICK MASTERCLASS -->
@@ -956,6 +982,9 @@
 
           <!-- MODULE 5: 8-WEEK BEGINNER ROADMAP, PSYCHOLOGY, US/CA RULES & QUIZ -->
           <div id="dt-pane-roadmap" class="dt-pane" style="display:none;"></div>
+
+          <!-- MODULE 6: INTERACTIVE SPOT-THE-TRADE CHART DRILL SIMULATOR -->
+          <div id="dt-pane-drill" class="dt-pane" style="display:none;"></div>
         </div>
       </div>
     </section>
@@ -2304,29 +2333,29 @@
             <div class="card-soft">
               <h4 style="margin:0 0 6px;font-size:14px;">1. Anatomy of a Candlestick (The Language of Price)</h4>
               <div class="muted" style="font-size:12px;margin-bottom:10px;">Every single bar on a chart tells a 4-number story: <strong>Open</strong>, <strong>High</strong>, <strong>Low</strong>, and <strong>Close</strong> during that timeframe (e.g., 1 minute, 5 minutes, or 1 day).</div>
-              <svg viewBox="0 0 420 185" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
+              <svg viewBox="0 0 468 185" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
                 <!-- Green Bullish Candle -->
-                <text x="95" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#00873C">BULLISH (GREEN)</text>
-                <line x1="95" y1="30" x2="95" y2="155" stroke="#00873C" stroke-width="2.2"/>
-                <rect x="75" y="58" width="40" height="68" rx="3" fill="#00873C"/>
-                <text x="122" y="34" font-size="9.5" fill="#5B636A">High (Peak)</text>
-                <text x="122" y="62" font-size="9.5" font-weight="700" fill="#00873C">Close (Finished higher)</text>
-                <text x="122" y="96" font-size="9.5" fill="#111827">Real Body</text>
-                <text x="122" y="128" font-size="9.5" font-weight="700" fill="#00873C">Open (Started here)</text>
-                <text x="122" y="158" font-size="9.5" fill="#5B636A">Low (Bottom wick = buyers)</text>
-                <text x="95" y="176" text-anchor="middle" font-size="9.5" fill="#5B636A">Buyers won this period</text>
+                <text x="80" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#00873C">BULLISH (GREEN)</text>
+                <line x1="80" y1="30" x2="80" y2="155" stroke="#00873C" stroke-width="2.2"/>
+                <rect x="60" y="58" width="40" height="68" rx="3" fill="#00873C"/>
+                <text x="108" y="34" font-size="9.5" fill="#5B636A">High (Peak)</text>
+                <text x="108" y="62" font-size="9.5" font-weight="700" fill="#00873C">Close (Finished higher)</text>
+                <text x="108" y="96" font-size="9.5" fill="#111827">Real Body</text>
+                <text x="108" y="128" font-size="9.5" font-weight="700" fill="#00873C">Open (Started here)</text>
+                <text x="108" y="158" font-size="9.5" fill="#5B636A">Low (Bottom wick = buyers)</text>
+                <text x="80" y="176" text-anchor="middle" font-size="9.5" fill="#5B636A">Buyers won this period</text>
                 <!-- Divider -->
-                <line x1="215" y1="12" x2="215" y2="176" stroke="#E0E4E9" stroke-dasharray="3,3"/>
+                <line x1="234" y1="12" x2="234" y2="176" stroke="#E0E4E9" stroke-dasharray="3,3"/>
                 <!-- Red Bearish Candle -->
-                <text x="305" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#D60A22">BEARISH (RED)</text>
-                <line x1="305" y1="30" x2="305" y2="155" stroke="#D60A22" stroke-width="2.2"/>
-                <rect x="285" y="58" width="40" height="68" rx="3" fill="#D60A22"/>
-                <text x="332" y="34" font-size="9.5" fill="#5B636A">High (Upper wick = rejection)</text>
-                <text x="332" y="62" font-size="9.5" font-weight="700" fill="#D60A22">Open (Started higher)</text>
-                <text x="332" y="96" font-size="9.5" fill="#111827">Real Body</text>
-                <text x="332" y="128" font-size="9.5" font-weight="700" fill="#D60A22">Close (Finished lower)</text>
-                <text x="332" y="158" font-size="9.5" fill="#5B636A">Low (Trough)</text>
-                <text x="305" y="176" text-anchor="middle" font-size="9.5" fill="#5B636A">Sellers won this period</text>
+                <text x="292" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#D60A22">BEARISH (RED)</text>
+                <line x1="292" y1="30" x2="292" y2="155" stroke="#D60A22" stroke-width="2.2"/>
+                <rect x="272" y="58" width="40" height="68" rx="3" fill="#D60A22"/>
+                <text x="320" y="34" font-size="9.5" fill="#5B636A">High (Upper wick = reject)</text>
+                <text x="320" y="62" font-size="9.5" font-weight="700" fill="#D60A22">Open (Started higher)</text>
+                <text x="320" y="96" font-size="9.5" fill="#111827">Real Body</text>
+                <text x="320" y="128" font-size="9.5" font-weight="700" fill="#D60A22">Close (Finished lower)</text>
+                <text x="320" y="158" font-size="9.5" fill="#5B636A">Low (Trough)</text>
+                <text x="292" y="176" text-anchor="middle" font-size="9.5" fill="#5B636A">Sellers won this period</text>
               </svg>
               <div style="font-size:12px;margin-top:8px;"><strong>Key Insight:</strong> Long wicks show <em>rejection</em>. A long bottom wick means price dropped, then buyers aggressively pushed it back up. A long top wick means buyers tried to rally, but sellers slammed it down.</div>
             </div>
@@ -2415,6 +2444,42 @@
             <div class="card-soft" style="border-color:#16A34A;background:#F0FDF4;"><div class="mono" style="font-weight:700;color:var(--green);">9:30 &ndash; 11:00 AM ET</div><div style="font-weight:700;font-size:12.5px;margin:2px 0;">Prime Time (Best Moves)</div><div class="muted" style="font-size:11.5px;">Highest liquidity &amp; cleanest trends. Beginners: wait 5 minutes (until 9:35 AM) for opening whipsaws to settle.</div></div>
             <div class="card-soft" style="border-color:#EF4444;background:#FEF2F2;"><div class="mono" style="font-weight:700;color:var(--red);">11:30 AM &ndash; 2:00 PM ET</div><div style="font-weight:700;font-size:12.5px;margin:2px 0;">Midday Chop (Avoid!)</div><div class="muted" style="font-size:11.5px;">Volume dries up, fakeouts spike, and most beginners give back morning profits here. Walk away!</div></div>
             <div class="card-soft" style="border-color:#6366F1;background:#EEF2FF;"><div class="mono" style="font-weight:700;color:var(--indigo);">3:00 &ndash; 4:00 PM ET</div><div style="font-weight:700;font-size:12.5px;margin:2px 0;">Power Hour</div><div class="muted" style="font-size:11.5px;">Institutions rebalance into the close. Great for trend continuation; close all day trades by 3:55 PM ET.</div></div>
+          </div>
+
+          <h4 style="margin:14px 0 8px;font-size:14px;">4. Bid-Ask Spread, Slippage &amp; Level 2 Order Book Basics</h4>
+          <div class="grid-2">
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:12.5px;">Tight vs. Wide Bid-Ask Spread (Hidden Cost)</strong>
+                <span class="pill pill-green">Target &le; $0.05 Spread</span>
+              </div>
+              <svg viewBox="0 0 430 132" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
+                <text x="12" y="18" font-size="10" font-weight="700" fill="#00873C">LIQUID STOCK (e.g. NVDA, AAPL, SPY) &mdash; SAFE</text>
+                <rect x="12" y="26" width="165" height="28" rx="4" fill="#F0FDF4" stroke="#16A34A"/>
+                <text x="94" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#00873C">BID: $150.00 (Buyers)</text>
+                <rect x="183" y="26" width="46" height="28" rx="4" fill="#EEF2FF" stroke="#6366F1"/>
+                <text x="206" y="44" text-anchor="middle" font-size="9" font-weight="700" fill="#4F46E5">$0.01</text>
+                <rect x="235" y="26" width="180" height="28" rx="4" fill="#FEF2F2" stroke="#EF4444"/>
+                <text x="325" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#D60A22">ASK: $150.01 (Sellers)</text>
+
+                <text x="12" y="76" font-size="10" font-weight="700" fill="#D60A22">THIN / ILLIQUID STOCK &mdash; SLIPPAGE TRAP!</text>
+                <rect x="12" y="84" width="128" height="28" rx="4" fill="#F0FDF4" stroke="#16A34A"/>
+                <text x="76" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#00873C">BID: $14.20</text>
+                <rect x="146" y="84" width="136" height="28" rx="4" fill="#FEF2F2" stroke="#D60A22" stroke-dasharray="3,2"/>
+                <text x="214" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="#D60A22">SPREAD: $0.45 (-3.1%)</text>
+                <rect x="288" y="84" width="127" height="28" rx="4" fill="#FEF2F2" stroke="#EF4444"/>
+                <text x="351" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#D60A22">ASK: $14.65</text>
+                <text x="12" y="126" font-size="9" fill="#5B636A">If you click Market Buy at $14.65, you are immediately down -$0.45/share before price even moves.</text>
+              </svg>
+            </div>
+            <div class="card-soft">
+              <strong style="font-size:12.5px;display:block;margin-bottom:6px;">Level 2 &amp; Tape (Time &amp; Sales) 3 Golden Rules</strong>
+              <div style="font-size:12px;line-height:1.55;">
+                <div style="margin-bottom:6px;"><strong>1. Bid = Buyers, Ask = Sellers:</strong> The <em>Bid</em> is the highest price buyers will pay right now; the <em>Ask</em> is the lowest price sellers will accept. The gap between them is the <strong>Spread</strong>.</div>
+                <div style="margin-bottom:6px;"><strong>2. Avoid Wide Spreads (&gt; 0.2%):</strong> Always use <strong>Limit Orders</strong> if the spread is wider than a few cents—otherwise Market Orders cause instant slippage.</div>
+                <div><strong>3. Watch Big Order Walls:</strong> On Level 2, huge stacked buy orders on the Bid at a round number (like $150.00) act as temporary support, while fast green prints on the Tape confirm aggressive buyers lifting the Ask.</div>
+              </div>
+            </div>
           </div>`;
       }
 
@@ -2472,7 +2537,19 @@
               <div><strong style="color:var(--indigo);">Target:</strong> ${p.target}</div>
               <div><strong class="am">When to Skip:</strong> ${p.skip}</div>
             </div>
-          </div>`).join("")}</div>`;
+          </div>`).join("")}</div>
+          <div class="card-soft" style="margin-top:14px;border-color:#6366F1;background:#F8FAFC;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+              <h4 style="margin:0;font-size:14px;">After-Entry Trade Management Playbook (Scaling Out &amp; Trailing Stops)</h4>
+              <span class="pill pill-indigo">How Pros Protect Gains</span>
+            </div>
+            <div class="grid-4" style="font-size:12px;line-height:1.45;">
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:9px;"><strong class="dn">1. Never Widen a Stop</strong><div class="muted" style="margin-top:3px;">Once filled, your stop-loss is set in stone. Moving it lower turns a planned 1R scratch into an account-blowing loss.</div></div>
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:9px;"><strong class="up">2. Scale 50% at 1R</strong><div class="muted" style="margin-top:3px;">When profit equals your initial risk (1R), sell half your shares and move your stop to <strong>Break-Even</strong>. Now you cannot lose.</div></div>
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:9px;"><strong style="color:var(--indigo);">3. Trail with 9 EMA</strong><div class="muted" style="margin-top:3px;">Let the remaining 50% run to 2R&ndash;3R+. Exit the runner only when a 5-min candle closes cleanly below the 9 EMA.</div></div>
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:9px;"><strong class="am">4. Hard 3:55 PM Exit</strong><div class="muted" style="margin-top:3px;">Close every day trade before the 4:00 PM ET closing bell. Never turn a losing day trade into an unplanned "long-term investment."</div></div>
+            </div>
+          </div>`;
       }
 
       // MODULE 5: 8-WEEK ROADMAP, RULES, PSYCHOLOGY & INTERACTIVE QUIZ
@@ -2541,6 +2618,143 @@
           badge.className = `pill ${score >= 4 ? "pill-green" : "pill-amber"} mono`;
         };
       }
+
+      // MODULE 6: INTERACTIVE SPOT-THE-TRADE CHART DRILL SIMULATOR
+      const drEl = document.getElementById("dt-pane-drill");
+      if (drEl) {
+        const DRILLS = [
+          {
+            title: "Drill 1: VWAP Pullback & Hammer Rejection",
+            meta: "Time: 10:05 AM ET · RVOL: 2.8x · Catalyst: Strong Earnings Beat · Price vs VWAP: Above",
+            prompt: "Price surged above VWAP on heavy volume, pulled back gently on low volume to kiss VWAP, and just printed a green Hammer candle right on VWAP. What is the pro move?",
+            answer: "BUY",
+            vwapY: [130, 122, 114, 108, 103, 98, 94, 91, 88, 86, 84, 82, 80, 78, 76, 74, 72, 70, 68, 66],
+            levelY: 62, levelLabel: "Prior HOD Resistance ($154.00)",
+            // [openY, closeY, highY, lowY] (smaller Y = higher price)
+            pre: [[132,120,116,136],[120,104,100,122],[104,88,84,106],[88,74,70,92],[74,64,60,78],[64,70,62,74],[70,78,68,82],[78,84,76,88],[84,88,82,92],[88,86,84,96],[86,82,78,94],[82,78,76,92]],
+            post: [[78,66,64,80],[66,58,54,68],[58,48,44,60],[48,42,38,52],[42,46,40,50],[46,36,32,48],[36,28,24,38],[28,24,20,32]],
+            explain: "Correct Play: BUY LONG. All 4 confluences aligned — Prime Time (10:05 AM), high RVOL (2.8x), uptrend above VWAP, and a Hammer wick rejecting VWAP. Stop goes just below VWAP/Hammer low; scaling 50% at HOD and trailing the rest captured a clean 2.5R winner.",
+          },
+          {
+            title: "Drill 2: Low-Volume Breakout Fakeout (Bull Trap)",
+            meta: "Time: 10:40 AM ET · RVOL: 0.65x · Catalyst: None · Candle at Resistance: Long Upper Wick",
+            prompt: "Price poked $0.20 above daily resistance on weak volume (0.65x RVOL) and just closed as a red Shooting Star with a huge upper wick. Do you chase the breakout?",
+            answer: "SKIP",
+            vwapY: [108, 106, 105, 104, 103, 102, 102, 101, 101, 100, 100, 100, 101, 102, 104, 106, 108, 110, 112, 114],
+            levelY: 64, levelLabel: "Daily Resistance Ceiling ($88.50)",
+            pre: [[112,104,100,116],[104,96,92,106],[96,88,84,98],[88,82,78,92],[82,76,74,86],[76,72,68,80],[72,68,65,76],[68,66,64,72],[66,70,64,74],[70,65,62,72],[65,60,54,68],[60,67,44,70]],
+            post: [[67,78,65,82],[78,88,76,92],[88,96,86,100],[96,106,94,110],[106,112,102,116],[112,118,108,122],[118,126,114,130],[126,132,122,138]],
+            explain: "Correct Play: SKIP / WAIT. Breakouts on weak RVOL (< 1.0x) with a Shooting Star upper wick are textbook Bull Traps. Buyers got trapped above $88.50 and price flushed straight back below VWAP.",
+          },
+          {
+            title: "Drill 3: Opening Range Breakout (ORB) + Retest Hold",
+            meta: "Time: 9:45 AM ET · RVOL: 3.4x · Catalyst: Gov Contract Award · Price vs VWAP: Above",
+            prompt: "After a 5-min Opening Range, price broke cleanly above the ORB High on 3.4x volume, pulled back to retest that exact line, and held with a solid green candle. Your call?",
+            answer: "BUY",
+            vwapY: [122, 118, 114, 110, 107, 104, 100, 96, 93, 90, 88, 86, 83, 80, 77, 74, 71, 68, 65, 62],
+            levelY: 78, levelLabel: "5m Opening Range High ($64.20)",
+            pre: [[118,92,84,122],[92,102,86,106],[102,86,80,104],[86,94,82,98],[94,82,78,96],[82,74,70,84],[74,64,60,76],[64,70,62,74],[70,76,68,80],[76,77,72,81],[77,74,70,79],[74,66,64,76]],
+            post: [[66,58,54,68],[58,50,46,60],[50,44,40,54],[44,48,42,52],[48,38,34,50],[38,32,28,40],[32,26,22,34],[26,22,18,30]],
+            explain: "Correct Play: BUY LONG. Role Reversal in action: Old Opening Range Resistance became new Support on massive 3.4x RVOL. Buying the retest gives a tight stop right below $64.20 for a clean 3:1 R:R run.",
+          },
+          {
+            title: "Drill 4: Midday Lunch Chop Below VWAP",
+            meta: "Time: 12:35 PM ET · RVOL: 0.7x · Catalyst: None · Price vs VWAP: Below VWAP",
+            prompt: "It is 12:35 PM ET (Midday Lunch). Price is below VWAP, printing tiny alternating red/green Doji bars inside a flat sideways box. Should you force a trade?",
+            answer: "SKIP",
+            vwapY: [62, 63, 64, 65, 65, 66, 66, 67, 67, 68, 68, 69, 69, 70, 70, 71, 71, 72, 72, 73],
+            levelY: 96, levelLabel: "Choppy Midday Range Box",
+            pre: [[94,100,90,104],[100,95,91,103],[95,102,92,106],[102,97,93,105],[97,99,92,104],[99,94,90,102],[94,101,91,105],[101,96,92,104],[96,100,93,103],[100,95,91,104],[95,99,92,102],[99,96,93,103]],
+            post: [[96,104,94,108],[104,95,92,106],[95,106,93,110],[106,98,94,108],[98,103,95,107],[103,96,92,105],[96,105,94,109],[105,99,95,108]],
+            explain: "Correct Play: SKIP / WAIT. Trading during 11:30 AM – 2:00 PM ET below VWAP in a flat sideways box is the #1 way beginners get chopped up by stop-outs. Protecting your capital IS a winning trade.",
+          },
+        ];
+
+        let drillIdx = 0;
+        let drillState = DRILLS.map(() => ({ choice: null, revealed: false }));
+
+        const drawDrillSvg = (d, revealed) => {
+          const bars = revealed ? [...d.pre, ...d.post] : d.pre;
+          const xStart = 28;
+          const step = 20;
+          const vwapPts = bars.map((_, i) => `${xStart + i * step},${d.vwapY[i]}`).join(" ");
+          const revealBg = revealed ? `<rect x="${xStart + d.pre.length * step - 10}" y="12" width="${d.post.length * step + 12}" height="136" fill="#EEF2FF" opacity="0.55" rx="4"/><text x="${xStart + d.pre.length * step}" y="24" font-size="9" font-weight="700" fill="#4F46E5">OUTCOME REVEALED (+8 BARS)</text>` : `<rect x="${xStart + d.pre.length * step - 10}" y="12" width="${d.post.length * step + 12}" height="136" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="4,3" rx="4"/><text x="${xStart + (d.pre.length + 3.5) * step}" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="#64748B">Next 8 Candles Hidden</text><text x="${xStart + (d.pre.length + 3.5) * step}" y="98" text-anchor="middle" font-size="9" fill="#94A3B8">Pick BUY or SKIP below to reveal</text>`;
+          const candles = bars.map(([o, c, h, l], i) => {
+            const x = xStart + i * step;
+            const bull = c <= o;
+            const col = bull ? "#00873C" : "#D60A22";
+            const top = Math.min(o, c);
+            const bh = Math.max(3, Math.abs(c - o));
+            return `<line x1="${x}" y1="${h}" x2="${x}" y2="${l}" stroke="${col}" stroke-width="1.8"/><rect x="${x - 5.5}" y="${top}" width="11" height="${bh}" rx="1.5" fill="${col}"/>`;
+          }).join("");
+          return `<svg viewBox="0 0 440 160" style="width:100%;height:auto;max-height:240px;background:#FFF;border:1px solid var(--border);border-radius:8px;">
+            ${revealBg}
+            <line x1="14" y1="${d.levelY}" x2="426" y2="${d.levelY}" stroke="#6001D2" stroke-width="1.2" stroke-dasharray="4,3"/>
+            <text x="18" y="${d.levelY - 5}" font-size="8.5" font-weight="700" fill="#6001D2">${d.levelLabel}</text>
+            <polyline fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="3,2" points="${vwapPts}"/>
+            <text x="18" y="152" font-size="8.5" font-weight="700" fill="#D97706">--- Orange Dashed Line = VWAP</text>
+            ${candles}
+          </svg>`;
+        };
+
+        const renderDrill = () => {
+          const d = DRILLS[drillIdx];
+          const stD = drillState[drillIdx];
+          const solved = drillState.filter((x) => x.revealed).length;
+          const correct = drillState.filter((x, i) => x.revealed && x.choice === DRILLS[i].answer).length;
+          drEl.innerHTML = `
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <div>
+                  <h4 style="margin:0;font-size:14px;">Interactive "Spot the Trade" Chart Simulator</h4>
+                  <div class="muted" style="font-size:12px;">Read the developing candles, VWAP, and RVOL—decide whether to <strong>Buy Long</strong> or <strong>Skip / Wait</strong>, then reveal the next 8 candles.</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span id="dt-drill-score" class="pill ${solved ? (correct === solved ? "pill-green" : "pill-amber") : "pill-indigo"} mono">Score: ${correct} / ${DRILLS.length}</span>
+                  <div class="seg" role="group">
+                    ${DRILLS.map((_, i) => `<button type="button" class="${i === drillIdx ? "active" : ""}" data-drill-jump="${i}">${i + 1}${drillState[i].revealed ? (drillState[i].choice === DRILLS[i].answer ? " OK" : " X") : ""}</button>`).join("")}
+                  </div>
+                </div>
+              </div>
+
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                  <strong style="font-size:13.5px;color:var(--indigo);">${d.title}</strong>
+                  <span class="pill pill-gray mono" style="font-size:10.5px;">${d.meta}</span>
+                </div>
+                ${drawDrillSvg(d, stD.revealed)}
+                <div style="font-size:12.5px;margin-top:10px;line-height:1.5;"><strong>Situation:</strong> ${d.prompt}</div>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm ${stD.choice === "BUY" ? "btn-primary" : ""}" data-drill-act="BUY">Buy Long (Enter Setup)</button>
+                  <button type="button" class="btn btn-sm ${stD.choice === "SKIP" ? "btn-primary" : ""}" data-drill-act="SKIP">Skip / Wait (Protect Capital)</button>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  ${drillIdx < DRILLS.length - 1 ? `<button type="button" class="btn btn-sm" id="dt-drill-next">Next Scenario &rarr;</button>` : ""}
+                  <button type="button" class="btn btn-sm" id="dt-drill-reset">Reset Drill</button>
+                </div>
+              </div>
+
+              ${stD.revealed ? `<div id="dt-drill-feedback" class="card-soft" style="margin-top:10px;border-color:${stD.choice === d.answer ? "#16A34A" : "#EF4444"};background:${stD.choice === d.answer ? "#F0FDF4" : "#FEF2F2"};font-size:12.5px;line-height:1.5;">
+                <strong style="color:${stD.choice === d.answer ? "var(--green)" : "var(--red)"};">${stD.choice === d.answer ? "Great Read!" : "Good Lesson — Review Why:"}</strong> ${d.explain}
+              </div>` : ""}
+            </div>`;
+
+          drEl.querySelectorAll("[data-drill-jump]").forEach((b) => {
+            b.onclick = () => { drillIdx = Number(b.dataset.drillJump); renderDrill(); };
+          });
+          drEl.querySelectorAll("[data-drill-act]").forEach((b) => {
+            b.onclick = () => { drillState[drillIdx] = { choice: b.dataset.drillAct, revealed: true }; renderDrill(); };
+          });
+          const nextBtn = document.getElementById("dt-drill-next");
+          if (nextBtn) nextBtn.onclick = () => { drillIdx = Math.min(DRILLS.length - 1, drillIdx + 1); renderDrill(); };
+          const rstBtn = document.getElementById("dt-drill-reset");
+          if (rstBtn) rstBtn.onclick = () => { drillIdx = 0; drillState = DRILLS.map(() => ({ choice: null, revealed: false })); renderDrill(); };
+        };
+        renderDrill();
+      }
     }
 
     function renderDayTrader() {
@@ -2578,6 +2792,10 @@
         const estProfit = shares * rewardPerSh;
         const rrCls = rr >= 2 ? "pill-green" : rr >= 1.5 ? "pill-amber" : "pill-red";
         const rrLabel = rr >= 2 ? `Strong ${rr.toFixed(2)}:1 R:R` : rr >= 1.5 ? `Fair ${rr.toFixed(2)}:1 R:R` : `Skip (${rr.toFixed(2)}:1 < 1.5:1)`;
+        const price1R = isLong ? entry + riskPerSh : entry - riskPerSh;
+        const price2R = isLong ? entry + riskPerSh * 2 : entry - riskPerSh * 2;
+        const halfSh = Math.floor(shares / 2);
+        const remSh = Math.max(0, shares - halfSh);
         const outEl = document.getElementById("dt-calc-out");
         if (outEl) {
           outEl.innerHTML = `
@@ -2587,7 +2805,12 @@
             </div>
             <div>Suggested Size: <strong style="color:var(--indigo);font-size:14px;">${shares} shares</strong> ($${posVal.toLocaleString("en-US", { maximumFractionDigits: 0 })} = ${bpPct.toFixed(0)}% of acct)</div>
             <div>Max Loss (1R): <strong class="dn">-$${maxRiskUsd.toFixed(2)}</strong> &middot; Target Profit: <strong class="up">+$${estProfit.toFixed(2)}</strong> &middot; Break-Even Win Rate: <strong>${beWinRate.toFixed(1)}%</strong></div>
-            <div class="muted" style="font-size:11px;margin-top:3px;">Daily Walk-Away Cap (${dailyMaxPct}%): <strong>-$${dailyCapUsd.toFixed(0)}</strong> (${Math.max(1, Math.floor(dailyCapUsd / Math.max(1, maxRiskUsd)))} full stop-outs max per day)</div>`;
+            <div class="muted" style="font-size:11px;margin-top:3px;">Daily Walk-Away Cap (${dailyMaxPct}%): <strong>-$${dailyCapUsd.toFixed(0)}</strong> (${Math.max(1, Math.floor(dailyCapUsd / Math.max(1, maxRiskUsd)))} full stop-outs max per day)</div>
+            <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);font-size:11px;">
+              <div><strong style="color:var(--indigo);">Pro Trade Management Ladder:</strong></div>
+              <div>&bull; <strong>Scale 1 (1R @ $${price1R.toFixed(2)}):</strong> Sell 50% (${halfSh} sh) &rarr; Lock <strong class="up">+$${(halfSh * riskPerSh).toFixed(0)}</strong>, move stop to <strong>Break-Even ($${entry.toFixed(2)})</strong></div>
+              <div>&bull; <strong>Scale 2 (2R @ $${price2R.toFixed(2)}):</strong> Trail remaining ${remSh} sh with 9 EMA &rarr; Blended <strong class="up">+$${(halfSh * riskPerSh + remSh * riskPerSh * 2).toFixed(0)}</strong></div>
+            </div>`;
         }
       };
       ["dt-acct", "dt-risk", "dt-daily-max", "dt-entry", "dt-stop", "dt-target"].forEach((id) => {
@@ -2693,6 +2916,47 @@
           e.target.reset();
           renderJournal();
         };
+      }
+
+      // 5. Live "Stocks in Play" (High-RVOL Movers from /api/money-flow)
+      const renderInPlay = (mfData) => {
+        const ipEl = document.getElementById("dt-inplay-list");
+        if (!ipEl) return;
+        const arr = (mfData?.stocks || []).slice().sort((a, b) => (b.rvol || 0) - (a.rvol || 0));
+        const top = arr.filter((x) => (x.rvol || 0) >= 1.1 || Math.abs(x.ret_1d || 0) >= 1.5).slice(0, 6);
+        const list = top.length ? top : arr.slice(0, 6);
+        ipEl.innerHTML = list.length ? list.map((x) => {
+          const nc = nativeCurFor(x.symbol, x.native_currency);
+          return `<div class="ks-row">
+            <span>
+              <a class="tk-link" data-open-sym="${esc(x.symbol)}">${esc(x.symbol)}</a>
+              <span class="pill ${(x.rvol || 0) >= 1.5 ? "pill-indigo" : "pill-gray"} mono" style="font-size:10px;">RVOL ${Number(x.rvol || 0).toFixed(2)}x</span>
+              <span class="muted" style="font-size:10.5px;">${esc(x.flow_signal || "")}</span>
+            </span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span class="mono">${formatCurrency(x.price, nc)} ${formatChangeBadge(x.ret_1d)}</span>
+              ${isFin(x.price) ? `<button class="btn btn-sm" style="height:24px;padding:0 7px;font-size:10.5px;" data-dt-inplay-plan="${Number(x.price).toFixed(2)}" type="button">Plan</button>` : ""}
+            </span>
+          </div>`;
+        }).join("") : `<div class="muted" style="font-size:12px;">No high-RVOL movers available yet.</div>`;
+        ipEl.querySelectorAll("[data-dt-inplay-plan]").forEach((b) => {
+          b.onclick = () => {
+            const px = Number(b.dataset.dtInplayPlan);
+            if (!(px > 0)) return;
+            document.getElementById("dt-entry").value = px.toFixed(2);
+            document.getElementById("dt-stop").value = (px * 0.985).toFixed(2);
+            document.getElementById("dt-target").value = (px * 1.03).toFixed(2);
+            calc();
+          };
+        });
+      };
+      if (st.moneyFlow?.stocks?.length) {
+        renderInPlay(st.moneyFlow);
+      } else {
+        apiFetch("/api/money-flow").then((mf) => { st.moneyFlow = mf; renderInPlay(mf); }).catch(() => {
+          const ipEl = document.getElementById("dt-inplay-list");
+          if (ipEl) ipEl.innerHTML = `<div class="muted" style="font-size:12px;">Live RVOL scanner unavailable right now.</div>`;
+        });
       }
     }
 
