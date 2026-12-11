@@ -439,6 +439,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-sm btn-primary" type="button" data-jump-idea="moneyflow">Money Flow &amp; Rotation</button>
             <button class="btn btn-sm" type="button" data-jump-idea="daytrader">Day Trading Academy</button>
+            <button class="btn btn-sm" type="button" data-jump-idea="options">Options Academy (ELI5)</button>
             <button class="btn btn-sm" type="button" data-open-meth="factor">Scoring Methodology</button>
             <button class="btn btn-sm" type="button" data-jump-idea="signallog">Signal Log</button>
             <button class="btn btn-sm" type="button" data-jump-idea="multibagger">High-Growth Compounder Screens</button>
@@ -586,6 +587,7 @@
           <button class="tf-btn" data-idea="insiders" type="button">Insider Radar (Form 4)</button>
           <button class="tf-btn" data-idea="allocator" type="button">Smart Allocator</button>
           <button class="tf-btn" data-idea="daytrader" type="button">Day Trader Command Center</button>
+          <button class="tf-btn" data-idea="options" type="button">Options Academy (ELI5)</button>
         </div>
       </div>
 
@@ -1005,6 +1007,117 @@
 
           <!-- MODULE 6: INTERACTIVE SPOT-THE-TRADE CHART DRILL SIMULATOR -->
           <div id="dt-pane-drill" class="dt-pane" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div id="idea-options" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">Options Trading Academy (Explained Like You're 5)</h2>
+              <div class="muted" style="font-size:12px;">Zero-jargon beginner-to-pro options guide: interactive profit &amp; break-even payoff calculator, the 5 Greeks in kid terms, 5 safe strategies, A&ndash;Z glossary &amp; readiness quiz</div>
+            </div>
+            <div class="seg" id="opt-sub-nav" role="group" aria-label="Options Academy Modules">
+              <button class="active" data-opttab="basics" type="button">1. Basics &amp; Calculator</button>
+              <button data-opttab="greeks" type="button">2. The 5 Greeks</button>
+              <button data-opttab="strategies" type="button">3. 5 Core Strategies</button>
+              <button data-opttab="glossary" type="button">4. A&ndash;Z Terms (ELI5)</button>
+              <button data-opttab="rules" type="button">5. Rules &amp; Quiz</button>
+            </div>
+          </div>
+
+          <!-- Mandatory Risk & Canadian TFSA/RRSP Guardrail -->
+          <div class="card-soft" style="margin-bottom:10px;border-color:#F59E0B;background:#FFFBEB;font-size:12px;line-height:1.5;">
+            <strong style="color:var(--amber);">Safety First (Read Before Trading Options):</strong>
+            Unlike regular stocks (which you can hold forever), options have an <strong>expiration timer</strong> and can drop to <strong>$0 (100% loss)</strong> if price doesn't move in time. Always practice in a <strong>Paper Trading account</strong> first, never sell "naked" calls (unlimited loss!), and know Canadian rules: inside a <strong>TFSA / RRSP</strong>, you can only buy Long Calls, buy Long Puts, or sell <strong>Covered Calls</strong> (no Cash-Secured Puts or spreads). Educational only.
+          </div>
+
+          <!-- ELI5 60-Second Options Story -->
+          <details open class="card-soft" style="margin-bottom:14px;border-color:#93C5FD;background:#EFF6FF;font-size:12px;line-height:1.55;">
+            <summary style="cursor:pointer;font-weight:700;color:var(--indigo);font-size:13px;">Options Trading Explained Like You're 5 (The Coupon &amp; Insurance Story)</summary>
+            <div class="grid-3" style="margin-top:8px;gap:8px;">
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:7px;padding:8px;">
+                <strong style="color:var(--green);">1. <span data-eli5="call_option">Call Option</span> = A Toy Coupon</strong>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">A hot toy costs $100 today. You pay <strong>$5</strong> for a coupon to buy it at $100 anytime in the next 30 days. If it jumps to $130, you buy at $100 and pocket <strong>$25 profit</strong>! If it drops to $80, you toss the coupon and only lose $5.</div>
+              </div>
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:7px;padding:8px;">
+                <strong style="color:var(--red);">2. <span data-eli5="put_option">Put Option</span> = Bike Insurance</strong>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">You pay <strong>$4</strong> for an insurance ticket that forces someone to buy your $100 stock for $100 even if it crashes to $70. If the stock drops, your insurance ticket becomes worth a lot of money!</div>
+              </div>
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:7px;padding:8px;">
+                <strong style="color:var(--indigo);">3. The <span data-eli5="opt_multiplier">100x Pack Rule</span></strong>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">Options are always sold in packs of <strong>100 shares</strong>. If your broker says a Call costs <strong>$2.50</strong>, multiply by 100: 1 contract really costs <strong>$250</strong>!</div>
+              </div>
+            </div>
+            <div class="muted" style="font-size:11px;margin-top:6px;">Tip: Click any dotted-underlined word (like <span data-eli5="opt_strike">Strike Price</span>, <span data-eli5="opt_theta">Theta</span>, or <span data-eli5="opt_iv_crush">IV Crush</span>) for an instant 5-year-old explanation!</div>
+          </details>
+
+          <!-- MODULE 1: OPTIONS BASICS & INTERACTIVE PAYOFF CALCULATOR -->
+          <div id="opt-pane-basics" class="opt-pane">
+            <div class="grid-2" style="margin-bottom:14px;">
+              <div class="card-soft">
+                <h4 style="margin:0 0 8px;font-size:13.5px;">Interactive Option Profit, Break-Even &amp; Payoff Calculator</h4>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+                  <div style="grid-column:span 3;">
+                    <label class="muted" style="font-size:11px;">Strategy</label>
+                    <select id="opt-strat" class="search-input" style="height:32px;padding:0 8px;background:#FFF;">
+                      <option value="long_call">Buy Call (Bullish Toy Coupon &mdash; Expecting UP)</option>
+                      <option value="long_put">Buy Put (Crash Insurance &mdash; Expecting DOWN)</option>
+                      <option value="covered_call">Covered Call (Own 100 Shares + Collect Rent)</option>
+                      <option value="csp">Cash-Secured Put (Get Paid to Buy the Dip)</option>
+                    </select>
+                  </div>
+                  <div><label class="muted" style="font-size:11px;">Stock Price ($)</label><input id="opt-spot" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.5" value="100" min="1" /></div>
+                  <div><label class="muted" style="font-size:11px;" data-eli5="opt_strike">Strike Price ($)</label><input id="opt-strike" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.5" value="105" min="1" /></div>
+                  <div><label class="muted" style="font-size:11px;" data-eli5="opt_premium">Premium ($/sh)</label><input id="opt-prem" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.1" value="3.00" min="0.05" /></div>
+                  <div><label class="muted" style="font-size:11px;" data-eli5="opt_multiplier">Contracts (x100)</label><input id="opt-qty" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="1" value="1" min="1" max="100" /></div>
+                  <div><label class="muted" style="font-size:11px;" data-eli5="opt_dte">Days Left (DTE)</label><input id="opt-dte" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="1" value="30" min="1" max="730" /></div>
+                  <div><label class="muted" style="font-size:11px;">Test Price @ Exp ($)</label><input id="opt-test" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="1" value="115" min="0" /></div>
+                </div>
+                <div id="opt-calc-out" class="mono" style="font-size:12px;background:#FFF;padding:11px;border-radius:8px;border:1px solid var(--border);line-height:1.6;"></div>
+              </div>
+
+              <div class="card-soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+                  <h4 style="margin:0;font-size:13.5px;">Live Payoff Diagram at Expiration</h4>
+                  <span id="opt-moneyness-badge" class="pill pill-indigo mono">OTM</span>
+                </div>
+                <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Green zone = Profit. Red zone = Loss. Dashed purple line = your exact Break-Even stock price.</div>
+                <div id="opt-payoff-svg"></div>
+                <div id="opt-payoff-kid" style="font-size:12px;margin-top:8px;line-height:1.5;"></div>
+              </div>
+            </div>
+
+            <div class="card-soft">
+              <h4 style="margin:0 0 8px;font-size:13.5px;"><span data-eli5="opt_itm">ITM</span> vs. <span data-eli5="opt_atm">ATM</span> vs. <span data-eli5="opt_otm">OTM</span> (Moneyness in Kid Terms)</h4>
+              <div class="grid-3" style="font-size:12px;line-height:1.5;">
+                <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:8px;padding:10px;">
+                  <strong style="color:var(--green);">In-The-Money (ITM) &mdash; "Already Winning"</strong>
+                  <div class="muted" style="margin-top:3px;">Your coupon already has real cash value right now (e.g., a $95 Call when the stock is $100). Costs more upfront, moves faster with the stock, and is much safer for beginners.</div>
+                </div>
+                <div style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:8px;padding:10px;">
+                  <strong style="color:var(--indigo);">At-The-Money (ATM) &mdash; "Right on the Line"</strong>
+                  <div class="muted" style="margin-top:3px;">The strike price matches today's stock price ($100 Call on a $100 stock). Balanced cost and speed, with the highest time value (<span data-eli5="opt_theta">Theta</span>).</div>
+                </div>
+                <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:10px;">
+                  <strong style="color:var(--red);">Out-of-The-Money (OTM) &mdash; "Lottery Ticket"</strong>
+                  <div class="muted" style="margin-top:3px;">Has $0 real value today (e.g., a $115 Call on a $100 stock). Looks cheap ($0.50), so beginners love it&mdash;but ~70%+ expire completely worthless!</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODULE 2: THE 5 GREEKS IN KID TERMS -->
+          <div id="opt-pane-greeks" class="opt-pane" style="display:none;"></div>
+
+          <!-- MODULE 3: 5 BEGINNER STRATEGIES WITH SVG PAYOFFS -->
+          <div id="opt-pane-strategies" class="opt-pane" style="display:none;"></div>
+
+          <!-- MODULE 4: A-Z OPTIONS GLOSSARY (ELI5) -->
+          <div id="opt-pane-glossary" class="opt-pane" style="display:none;"></div>
+
+          <!-- MODULE 5: RULES, TRAPS & INTERACTIVE READINESS QUIZ -->
+          <div id="opt-pane-rules" class="opt-pane" style="display:none;"></div>
         </div>
       </div>
     </section>
@@ -1683,6 +1796,20 @@
       dt_level2: { title: "Level 2 Order Book", cat: "Day Trading", analogy: "A live X-ray list showing all the buyers lined up on the left and all the sellers lined up on the right, plus how many shares each wants.", rule: "Giant stacks of buy orders at a round price (like $100.00) often act like a temporary floor." },
       dt_scale_out: { title: "Scaling Out (Taking Partials)", cat: "Day Trading", analogy: "Pocketing half your arcade tickets once you're ahead, then playing with 'house money' for the rest of the ride.", rule: "Sell 50% at 1R profit, move your stop-loss to Break-Even, and trail the rest with the 9 EMA." },
       dt_pdt: { title: "PDT Rule & Canadian TFSA Warning", cat: "Day Trading", analogy: "Traffic rules for day traders: US accounts under $25k have a 3-trade speed limit in margin accounts; in Canada, CRA forbids running a day-trading business inside a tax-free TFSA.", rule: "Practice free in a Paper Simulator first; Canadians should day trade only in a Margin/Non-Registered account." },
+      opt_strike: { title: "Strike Price", cat: "Options (ELI5)", analogy: "The locked-in price printed on your coupon—the exact price where you have the right to buy (Call) or sell (Put) the stock.", rule: "Closer to today's stock price = safer & pricier | Farther away = cheaper & riskier." },
+      opt_premium: { title: "Option Premium", cat: "Options (ELI5)", analogy: "The non-refundable ticket price you pay upfront to buy the coupon (or the cash you collect if you sell it).", rule: "Always multiply the quoted premium by 100 to get the real dollar cost of 1 contract." },
+      opt_multiplier: { title: "100x Contract Multiplier", cat: "Options (ELI5)", analogy: "Options are sold like eggs in a carton—you cannot buy 1 single share; 1 option contract ALWAYS controls 100 shares.", rule: "A $2.00 option quote x 100 shares = $200 real cost per contract." },
+      opt_dte: { title: "DTE (Days to Expiration)", cat: "Options (ELI5)", analogy: "The countdown timer on your coupon. When the clock hits zero, an Out-of-The-Money coupon turns into worthless paper.", rule: "Beginners should choose 30–60+ DTE (or LEAPS) so the melting timer doesn't crush them." },
+      opt_itm: { title: "In-The-Money (ITM)", cat: "Options (ELI5)", analogy: "A coupon that is already worth real cash right now (like a $90 coupon for a $100 toy = $10 built-in value).", rule: "Higher win rate and less time melt than OTM options." },
+      opt_atm: { title: "At-The-Money (ATM)", cat: "Options (ELI5)", analogy: "A coupon whose locked-in price is right at today's store price ($100 coupon for a $100 toy).", rule: "Balanced risk/reward; carries the highest daily Theta (time melt)." },
+      opt_otm: { title: "Out-of-The-Money (OTM)", cat: "Options (ELI5)", analogy: "A lottery ticket coupon ($120 coupon for a $100 toy)—worth $0 today unless the stock rockets past $120 before time runs out.", rule: "Cheap to buy, but most expire worthless—never go all-in on OTM lotto tickets." },
+      opt_delta: { title: "Delta (The Speedometer)", cat: "Options (ELI5)", analogy: "Shows how fast your option price moves when the stock moves $1. A 0.60 Delta means if the stock goes up $1, your option goes up ~$0.60.", rule: "Also gives a rough % chance the option finishes In-The-Money (0.70 Delta ≈ 70% chance)." },
+      opt_theta: { title: "Theta (The Melting Ice Cube)", cat: "Options (ELI5)", analogy: "How much money your option melts away every single day just from time ticking down—even if the stock doesn't move!", rule: "Hurts option buyers; pays option sellers. Melting speeds up fast in the last 30 days." },
+      opt_gamma: { title: "Gamma (The Turbo Pedal)", cat: "Options (ELI5)", analogy: "How quickly your speedometer (Delta) jumps when the stock moves—like hitting turbo boost in a racing game.", rule: "Highest right before expiration (0DTE), causing wild rollercoaster price swings." },
+      opt_vega: { title: "Vega & Implied Volatility (Fear Meter)", cat: "Options (ELI5)", analogy: "How much extra people pay for insurance when a big storm (like Earnings) is coming. Higher fear = pricier options.", rule: "Buying options when IV is sky-high is like buying umbrellas during a hurricane—expensive!" },
+      opt_iv_crush: { title: "IV Crush (Post-Earnings Drop)", cat: "Options (ELI5)", analogy: "The morning after a big storm passes, nobody wants expensive umbrellas anymore—so option prices suddenly crash overnight!", rule: "Never buy expensive calls/puts right before earnings unless you understand IV Crush." },
+      opt_covered_call: { title: "Covered Call (Rent Collector)", cat: "Options (ELI5)", analogy: "You already own 100 shares of a house/stock, and you sell someone a coupon to buy it higher—collecting monthly 'rent' cash upfront.", rule: "One of the safest beginner strategies and 100% allowed in Canadian TFSA & RRSP accounts." },
+      opt_csp: { title: "Cash-Secured Put (Paid to Wait)", cat: "Options (ELI5)", analogy: "You put cash aside to buy a stock you already love at a lower sale price, and someone pays you a fee just for waiting!", rule: "Allowed in US IRAs/Margin and Canadian Margin accounts (NOT allowed in a Canadian TFSA)." },
     };
 
     // =========================================================================
@@ -2182,6 +2309,7 @@
       if (tab === "insiders" && !st.insRadarData) loadInsiderRadar("");
       if (tab === "allocator" && !st.allocData) loadAllocator();
       if (tab === "daytrader") renderDayTrader();
+      if (tab === "options") renderOptionsAcademy();
     }
 
     async function loadMoneyFlow(force = false) {
@@ -2990,6 +3118,397 @@
           if (ipEl) ipEl.innerHTML = `<div class="muted" style="font-size:12px;">Live RVOL scanner unavailable right now.</div>`;
         });
       }
+    }
+
+    let optActiveTab = "basics";
+    let optAcademyRendered = false;
+
+    function renderOptionsAcademyStatic() {
+      if (optAcademyRendered) return;
+      optAcademyRendered = true;
+
+      // MODULE 2: THE 5 GREEKS (KID-FRIENDLY)
+      const grEl = document.getElementById("opt-pane-greeks");
+      if (grEl) {
+        grEl.innerHTML = `
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--green);" data-eli5="opt_delta">1. Delta (&Delta;) &mdash; The Speedometer</strong><span class="pill pill-green">Direction &amp; Odds</span></div>
+              <div style="font-size:12px;line-height:1.5;">
+                <div><strong>In Kid Terms:</strong> How fast your option price moves when the stock moves $1. If your Call has a <strong>0.60 Delta</strong> and the stock goes up $1, your option goes up about <strong>$0.60</strong> ($60 per contract).</div>
+                <div class="muted" style="margin-top:4px;"><strong>Bonus Shortcut:</strong> Delta also hints at your rough % chance of finishing In-The-Money (0.70 Delta &approx; 70% chance; 0.15 Delta &approx; 15% lottery ticket).</div>
+              </div>
+            </div>
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--red);" data-eli5="opt_theta">2. Theta (&Theta;) &mdash; The Melting Ice Cube</strong><span class="pill pill-red">Time Decay</span></div>
+              <div style="font-size:12px;line-height:1.5;">
+                <div><strong>In Kid Terms:</strong> Every option is like an ice cube sitting in the sun. <strong>Theta</strong> tells you how much cash melts away <em>every single day</em> just from time passing&mdash;even if the stock doesn't move!</div>
+                <div class="muted" style="margin-top:4px;"><strong>Pro Rule:</strong> Theta hurts option <em>buyers</em> and pays option <em>sellers</em> (like Covered Calls). Melting speeds up sharply in the last 30 days.</div>
+              </div>
+            </div>
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--indigo);" data-eli5="opt_gamma">3. Gamma (&Gamma;) &mdash; The Turbo Pedal</strong><span class="pill pill-indigo">Acceleration</span></div>
+              <div style="font-size:12px;line-height:1.5;">
+                <div><strong>In Kid Terms:</strong> How fast your speedometer (Delta) jumps when the stock moves. High Gamma is like hitting turbo boost in a video game&mdash;your option can double or crash in minutes.</div>
+                <div class="muted" style="margin-top:4px;"><strong>Beginner Warning:</strong> Gamma is wildest on same-day (<span data-eli5="opt_dte">0DTE</span>) options&mdash;beginners should avoid 0DTE!</div>
+              </div>
+            </div>
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--amber);" data-eli5="opt_vega">4. Vega (&nu;) &amp; <span data-eli5="opt_iv_crush">IV Crush</span> &mdash; The Storm Meter</strong><span class="pill pill-amber">Fear &amp; Earnings</span></div>
+              <div style="font-size:12px;line-height:1.5;">
+                <div><strong>In Kid Terms:</strong> Before a big storm (like Earnings), everyone rushes to buy umbrellas&mdash;so umbrella prices (Implied Volatility) skyrocket. The morning after Earnings, the sun comes out and umbrella prices crash (<strong class="dn">IV Crush</strong>)!</div>
+                <div class="muted" style="margin-top:4px;"><strong>Classic Trap:</strong> You can buy a Call before earnings, the stock goes UP +2%, and you STILL lose money because IV Crush wiped out the option price.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card-soft">
+              <h4 style="margin:0 0 6px;font-size:13.5px;">Why Time Melt (<span data-eli5="opt_theta">Theta</span>) Accelerates in the Final 30 Days</h4>
+              <div class="muted" style="font-size:11.5px;margin-bottom:8px;">Notice how the curve stays gentle from 90 to 45 days left, then drops off a cliff in the final 30 days!</div>
+              <svg viewBox="0 0 430 140" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
+                <rect x="275" y="14" width="135" height="100" fill="#FEF2F2" rx="4"/>
+                <text x="342" y="28" text-anchor="middle" font-size="9" font-weight="700" fill="#D60A22">DANGER ZONE (&lt;30 DTE)</text>
+                <line x1="25" y1="114" x2="412" y2="114" stroke="#CBD5E1" stroke-width="1.2"/>
+                <path d="M 30 22 Q 180 28 275 56 T 405 113" fill="none" stroke="#6001D2" stroke-width="2.6"/>
+                <circle cx="275" cy="56" r="4" fill="#D60A22"/>
+                <text x="268" y="48" text-anchor="end" font-size="9" font-weight="700" fill="#D60A22">Melt speeds up here!</text>
+                <text x="30" y="130" font-size="9" fill="#5B636A">90 Days Left</text>
+                <text x="165" y="130" font-size="9" fill="#5B636A">60 Days</text>
+                <text x="270" y="130" font-size="9" font-weight="700" fill="#D60A22">30 Days</text>
+                <text x="385" y="130" font-size="9" font-weight="700" fill="#D60A22">0 DTE</text>
+              </svg>
+            </div>
+            <div class="card-soft">
+              <strong style="color:var(--blue);font-size:13.5px;display:block;margin-bottom:6px;">5. Rho (&rho;) &mdash; The Interest Rate Dial + Quick Cheat Sheet</strong>
+              <div style="font-size:12px;line-height:1.55;">
+                <div style="margin-bottom:8px;"><strong>Rho in Kid Terms:</strong> Measures how much central bank interest rates nudge option prices. For short-term options (under 90 days), Rho is tiny&mdash;it only matters on 1-to-2 year <span data-eli5="opt_dte">LEAPS</span>.</div>
+                <div style="background:#FFF;border:1px solid var(--border);border-radius:7px;padding:8px;">
+                  <strong>3-Second Greek Rules for Beginners:</strong>
+                  <div>&bull; <strong>Buying Calls/Puts?</strong> Pick <strong>0.60+ Delta</strong> (ITM) and <strong>45&ndash;60+ DTE</strong> to beat Theta melt.</div>
+                  <div>&bull; <strong>Selling Covered Calls?</strong> Pick <strong>0.20&ndash;0.30 Delta</strong> (OTM) and <strong>30&ndash;45 DTE</strong> so Theta pays you!</div>
+                  <div>&bull; <strong>Before Earnings?</strong> Watch out for <strong>IV Crush</strong>&mdash;don't overpay for hype!</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // MODULE 3: 5 CORE BEGINNER STRATEGIES WITH SVG PAYOFFS
+      const stEl = document.getElementById("opt-pane-strategies");
+      if (stEl) {
+        const strats = [
+          {
+            title: "1. Covered Call (The Rent Collector)",
+            badge: "TFSA / RRSP Eligible",
+            badgeCls: "pill-green",
+            svg: `<line x1="14" y1="62" x2="256" y2="62" stroke="#CBD5E1" stroke-dasharray="3,3"/><polyline fill="none" stroke="#00873C" stroke-width="2.4" points="18,98 150,32 252,32"/><circle cx="150" cy="32" r="3.8" fill="#6001D2"/><text x="156" y="26" font-size="8.5" font-weight="700" fill="#6001D2">Capped Profit @ Strike</text><text x="18" y="20" font-size="8.5" fill="#00873C">+ Profit (Rent Collected)</text><text x="18" y="102" font-size="8.5" fill="#D60A22">- Stock drops (cushioned by rent)</text>`,
+            kid: "You already own 100 shares of a solid company (like TD.TO or AAPL). You sell someone a coupon to buy your shares at a higher price, collecting instant cash 'rent' every month.",
+            best: "Stock is flat or slowly rising and you want extra monthly income.",
+            risk: "Same downside as owning the stock (minus the cash rent you collected). Upside is capped above the strike price.",
+          },
+          {
+            title: "2. Cash-Secured Put (Paid to Buy the Dip)",
+            badge: "Margin Only in Canada (No TFSA)",
+            badgeCls: "pill-amber",
+            svg: `<line x1="14" y1="62" x2="256" y2="62" stroke="#CBD5E1" stroke-dasharray="3,3"/><polyline fill="none" stroke="#00873C" stroke-width="2.4" points="22,98 118,34 252,34"/><circle cx="118" cy="34" r="3.8" fill="#6001D2"/><text x="124" y="28" font-size="8.5" font-weight="700" fill="#6001D2">Keep 100% Premium if above Strike</text><text x="18" y="102" font-size="8.5" fill="#D60A22">Buy 100 shares at discount if below</text>`,
+            kid: "You love a $100 stock and would happily buy 100 shares if it went on sale at $95. You set $9,500 aside and get paid cash TODAY just for promising to buy it if it drops to $95!",
+            best: "You want to own a great stock cheaper, or keep free cash if it stays above $95.",
+            risk: "Must have cash to buy 100 shares if the stock drops below your strike price.",
+          },
+          {
+            title: "3. Long Call (Bullish Toy Coupon)",
+            badge: "TFSA / RRSP Eligible",
+            badgeCls: "pill-green",
+            svg: `<line x1="14" y1="62" x2="256" y2="62" stroke="#CBD5E1" stroke-dasharray="3,3"/><polyline fill="none" stroke="#D60A22" stroke-width="2.2" points="18,84 128,84"/><polyline fill="none" stroke="#00873C" stroke-width="2.4" points="128,84 162,62 246,14"/><circle cx="162" cy="62" r="3.8" fill="#6001D2"/><text x="166" y="76" font-size="8.5" font-weight="700" fill="#6001D2">Break-Even</text><text x="20" y="96" font-size="8.5" fill="#D60A22">Max Loss = Coupon Cost</text>`,
+            kid: "You think a stock is about to climb. Instead of paying $10,000 for 100 shares, you pay a small coupon fee ($300) to control 100 shares for 30&ndash;60+ days.",
+            best: "Strong uptrend, low Implied Volatility, and 45&ndash;60+ days left on the clock.",
+            risk: "Strictly capped at the premium you paid (never owe more), but can expire $0 if stock stays flat or drops.",
+          },
+          {
+            title: "4. Long Put (Portfolio Crash Insurance)",
+            badge: "TFSA / RRSP Eligible",
+            badgeCls: "pill-green",
+            svg: `<line x1="14" y1="62" x2="256" y2="62" stroke="#CBD5E1" stroke-dasharray="3,3"/><polyline fill="none" stroke="#00873C" stroke-width="2.4" points="22,16 106,62 138,84"/><polyline fill="none" stroke="#D60A22" stroke-width="2.2" points="138,84 252,84"/><circle cx="106" cy="62" r="3.8" fill="#6001D2"/><text x="112" y="56" font-size="8.5" font-weight="700" fill="#6001D2">Break-Even</text><text x="148" y="96" font-size="8.5" fill="#D60A22">Max Loss = Insurance Fee</text>`,
+            kid: "Just like house or bike insurance: you pay a small fee so if a stock crashes, your Put rises in value and protects your account (or profits from a downtrend).",
+            best: "Hedging a big portfolio before uncertainty, or riding a clean bearish breakdown.",
+            risk: "Strictly capped at the premium paid; loses value if the stock stays flat or rises.",
+          },
+          {
+            title: "5. Bull Call Debit Spread (Discount Coupon)",
+            badge: "Margin Only in Canada",
+            badgeCls: "pill-amber",
+            svg: `<line x1="14" y1="62" x2="256" y2="62" stroke="#CBD5E1" stroke-dasharray="3,3"/><polyline fill="none" stroke="#D60A22" stroke-width="2.2" points="18,84 96,84"/><polyline fill="none" stroke="#00873C" stroke-width="2.4" points="96,84 166,28 252,28"/><circle cx="166" cy="28" r="3.8" fill="#6001D2"/><text x="148" y="20" font-size="8.5" font-weight="700" fill="#6001D2">Capped Max Profit</text><text x="20" y="96" font-size="8.5" fill="#D60A22">Lower Cost + Less Theta Melt</text>`,
+            kid: "You buy 1 Call coupon AND sell a higher-strike Call coupon at the same time. Selling the second coupon gives you a discount upfront and slows down daily ice-cube melting!",
+            best: "Moderately bullish view when regular Calls feel too expensive.",
+            risk: "Capped small max loss (net debit paid), in exchange for capping your max upside.",
+          },
+        ];
+        stEl.innerHTML = `<div class="grid-2">${strats.map((s) => `
+          <div class="card-soft">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <strong style="font-size:13.5px;">${s.title}</strong>
+              <span class="pill ${s.badgeCls}">${s.badge}</span>
+            </div>
+            <svg viewBox="0 0 270 108" style="width:100%;height:110px;background:#FFF;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;">${s.svg}</svg>
+            <div style="font-size:12px;line-height:1.5;">
+              <div><strong style="color:var(--indigo);">In Kid Terms:</strong> ${s.kid}</div>
+              <div><strong class="up">Best When:</strong> ${s.best}</div>
+              <div><strong class="dn">Risk Profile:</strong> ${s.risk}</div>
+            </div>
+          </div>`).join("")}</div>`;
+      }
+
+      // MODULE 4: A-Z OPTIONS GLOSSARY (ELI5)
+      const glEl = document.getElementById("opt-pane-glossary");
+      if (glEl) {
+        const TERMS = [
+          ["Call Option", "A coupon giving you the RIGHT (not obligation) to BUY 100 shares at a locked-in price before the timer runs out. You want the stock to go UP."],
+          ["Put Option", "An insurance ticket giving you the RIGHT to SELL 100 shares at a locked-in price before the timer runs out. You want the stock to go DOWN (or protect shares you own)."],
+          ["Strike Price", "The exact locked-in price printed on your coupon (e.g., $100)."],
+          ["Premium", "The upfront ticket price of the option. Always multiply the screen quote by 100 to see real dollars ($2.50 quote = $250 per contract)."],
+          ["Expiration Date / DTE", "Days To Expiration — the countdown clock on your option. After 4:00 PM ET on expiration Friday, unused OTM options vanish to $0."],
+          ["Intrinsic vs. Extrinsic Value", "Intrinsic = real cash value right now (a $95 Call on a $100 stock has $5 intrinsic value). Extrinsic = extra 'hope & time' value that melts away to $0 at expiration."],
+          ["ITM / ATM / OTM", "In-The-Money (already has real cash value), At-The-Money (right at stock price), Out-of-The-Money (needs a big move before timer ends)."],
+          ["Open Interest (OI)", "Total number of active option contracts currently open. Higher OI (500+) means easier, fairer fills."],
+          ["Bid-Ask Spread", "Gap between buyer's offer (Bid) and seller's price (Ask). Avoid options with huge spreads (e.g. $1.00 Bid / $1.80 Ask) — you lose money instantly!"],
+          ["Exercise & Assignment", "Exercise = buyer uses their coupon to buy/sell 100 shares. Assignment = seller must deliver or buy those 100 shares. (Most traders simply sell their option before expiration instead of exercising!)"],
+          ["Implied Volatility (IV)", "The market's 'fear/excitement meter' baked into option prices. High IV = expensive options; Low IV = cheaper options."],
+          ["IV Crush", "The sudden crash in option prices right after a big event (like Earnings) because the mystery is over."],
+          ["LEAPS", "Long-Term Equity Anticipation Securities — options with 1 to 2+ years left on the clock! Much slower time melt, popular with patient investors."],
+          ["0DTE (Zero Days Left)", "Options expiring TODAY at 4:00 PM ET. Pure rollercoaster gambling — beginners should stay completely away from 0DTE."],
+          ["Rolling an Option", "Closing your current option and opening a new one with a later date (and/or new strike) in one combined click — like extending your coupon timer."],
+          ["Naked Option (NEVER DO THIS)", "Selling a Call without owning 100 shares. If the stock rockets from $50 to $500, your loss is UNLIMITED. Beginners must stick strictly to defined-risk or Covered strategies."],
+        ];
+        glEl.innerHTML = `
+          <div class="card-soft">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <div>
+                <h4 style="margin:0;font-size:14px;">Every Options Term You'll See on Your Broker Screen (Explained Like You're 5)</h4>
+                <div class="muted" style="font-size:12px;">Type any confusing word below (e.g., "Theta", "Assignment", "IV Crush", "LEAPS") to filter instantly.</div>
+              </div>
+              <input id="opt-gl-search" class="search-input" style="max-width:240px;height:32px;padding:0 10px;background:#FFF;" placeholder="Filter options terms..." />
+            </div>
+            <div id="opt-gl-list" class="grid-2"></div>
+          </div>`;
+        const drawGl = (q = "") => {
+          const s = q.trim().toLowerCase();
+          const filt = TERMS.filter(([k, v]) => !s || k.toLowerCase().includes(s) || v.toLowerCase().includes(s));
+          document.getElementById("opt-gl-list").innerHTML = filt.length ? filt.map(([k, v]) => `
+            <div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px;line-height:1.5;">
+              <strong style="color:var(--indigo);">${k}</strong>
+              <div class="muted" style="margin-top:3px;">${v}</div>
+            </div>`).join("") : `<div class="muted" style="font-size:12px;">No matching options term found.</div>`;
+        };
+        drawGl();
+        document.getElementById("opt-gl-search").oninput = (e) => drawGl(e.target.value);
+      }
+
+      // MODULE 5: RULES, TRAPS & INTERACTIVE READINESS QUIZ
+      const ruEl = document.getElementById("opt-pane-rules");
+      if (ruEl) {
+        ruEl.innerHTML = `
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card-soft">
+              <h4 style="margin:0 0 8px;font-size:14px;">Canadian (CRA / Wealthsimple / Questrade) &amp; US Account Rules</h4>
+              <div style="font-size:12px;line-height:1.55;">
+                <div style="margin-bottom:6px;"><strong class="up">Allowed in Canadian TFSA &amp; RRSP:</strong> Buying Long Calls, buying Long Puts, and selling <strong>Covered Calls</strong> (against 100 shares you already own).</div>
+                <div style="margin-bottom:6px;"><strong class="dn">NOT Allowed in Canadian TFSA / RRSP:</strong> Cash-Secured Puts, Credit/Debit Spreads, or Naked Options. Those require a Canadian <strong>Margin Account</strong> (Level 2&ndash;4 approval).</div>
+                <div style="margin-bottom:6px;"><strong class="am">CRA Frequent Trading Warning:</strong> Just like day trading stocks, rapid daily options flipping inside a TFSA can be taxed by CRA as business income.</div>
+                <div><strong style="color:var(--indigo);">US Brokers &amp; T+1 Settlement:</strong> Options settle next business day (<strong>T+1</strong>). Always check your broker's per-contract fee ($0.65&ndash;$2.00) so small trades aren't eaten by commissions.</div>
+              </div>
+            </div>
+
+            <div class="card-soft">
+              <h4 style="margin:0 0 8px;font-size:14px;">Top 5 Beginner Options Traps (Avoid These!)</h4>
+              <div style="font-size:12px;line-height:1.55;">
+                <div style="margin-bottom:5px;"><strong>1. Buying 0DTE / Weekly Lotto Tickets:</strong> Cheap $0.30 options expire $0 almost every time because Theta melts them overnight.</div>
+                <div style="margin-bottom:5px;"><strong>2. Buying Right Before Earnings (<span data-eli5="opt_iv_crush">IV Crush</span>):</strong> Options are overpriced before earnings and collapse the next morning.</div>
+                <div style="margin-bottom:5px;"><strong>3. Using Market Orders on Wide Spreads:</strong> Always use <strong>Limit Orders</strong> near the midpoint between Bid and Ask!</div>
+                <div style="margin-bottom:5px;"><strong>4. Holding Into Expiration Friday Afternoon:</strong> Close your option before 3:00 PM ET on expiration day so you never get surprised by auto-exercise/assignment.</div>
+                <div><strong>5. Risking Too Much Per Trade:</strong> Because options can drop -50% to -100%, never put more than <strong>1%&ndash;2%</strong> of your account into a single long option trade.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-soft">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+              <h4 style="margin:0;font-size:14px;">5-Question Options Readiness Quiz (ELI5 Check)</h4>
+              <span id="opt-quiz-score" class="pill pill-indigo mono">Answer all 5 to test your knowledge</span>
+            </div>
+            <div id="opt-quiz-box" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;"></div>
+            <div style="margin-top:10px;">
+              <button id="opt-quiz-grade" class="btn btn-sm btn-primary" type="button">Grade Options Quiz</button>
+            </div>
+          </div>`;
+
+        const OQUIZ = [
+          { q: "1. Your broker shows a Call option priced at $3.20. How much real cash does buying 1 contract cost?", opts: ["$3.20", "$32.00", "$320.00 (100 shares x $3.20)"], ans: 2, exp: "1 option contract ALWAYS controls 100 shares, so $3.20 x 100 = $320.00." },
+          { q: "2. Which Greek acts like a 'melting ice cube' that shrinks an option's value every single day just from time passing?", opts: ["Delta (Speedometer)", "Theta (Time Decay)", "Rho (Interest Rates)"], ans: 1, exp: "Theta measures daily time decay—hurting option buyers and paying option sellers." },
+          { q: "3. You buy a $100 Call for $4.00 ($400 total). What price must the stock reach at expiration just to break even?", opts: ["$100.00", "$104.00 (Strike + Premium)", "$96.00"], ans: 1, exp: "For a Long Call, Break-Even = Strike ($100) + Premium Paid ($4) = $104.00." },
+          { q: "4. Why can a Call buyer LOSE money the morning after an Earnings report even if the stock goes UP +2%?", opts: ["IV Crush (the pre-earnings storm fear vanished)", "Because Calls only work on Mondays", "Dividend withholding tax"], ans: 0, exp: "Before earnings, Implied Volatility inflates option prices. Once the news is out, IV Crush deflates the option price." },
+          { q: "5. Which income strategy is 100% allowed inside a Canadian TFSA or RRSP?", opts: ["Selling Naked Calls", "Selling Covered Calls (owning 100 shares first)", "Selling Cash-Secured Puts"], ans: 1, exp: "In Canada, TFSA & RRSP accounts allow Long Calls, Long Puts, and Covered Calls—never Naked options or Cash-Secured Puts." },
+        ];
+        const oqBox = document.getElementById("opt-quiz-box");
+        oqBox.innerHTML = OQUIZ.map((item, idx) => `<div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:10px;">
+          <div style="font-weight:700;margin-bottom:6px;">${item.q}</div>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            ${item.opts.map((o, oi) => `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="optq_${idx}" value="${oi}" /> <span>${o}</span></label>`).join("")}
+          </div>
+          <div id="optq_exp_${idx}" class="muted" style="font-size:11.5px;margin-top:5px;display:none;"></div>
+        </div>`).join("");
+        document.getElementById("opt-quiz-grade").onclick = () => {
+          let score = 0;
+          OQUIZ.forEach((item, idx) => {
+            const sel = document.querySelector(`input[name="optq_${idx}"]:checked`);
+            const expEl = document.getElementById(`optq_exp_${idx}`);
+            const ok = sel && Number(sel.value) === item.ans;
+            if (ok) score++;
+            expEl.style.display = "block";
+            expEl.style.color = ok ? "var(--green)" : "var(--red)";
+            expEl.textContent = `${ok ? "Correct:" : "Review:"} ${item.exp}`;
+          });
+          const badge = document.getElementById("opt-quiz-score");
+          badge.textContent = `Score: ${score} / 5 ${score === 5 ? "(Options Ready!)" : "(Review Explanations)"}`;
+          badge.className = `pill ${score >= 4 ? "pill-green" : "pill-amber"} mono`;
+        };
+      }
+    }
+
+    function renderOptionsAcademy() {
+      renderOptionsAcademyStatic();
+
+      document.querySelectorAll("#opt-sub-nav button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.opttab === optActiveTab);
+        b.onclick = () => {
+          optActiveTab = b.dataset.opttab;
+          document.querySelectorAll("#opt-sub-nav button").forEach((x) => x.classList.toggle("active", x.dataset.opttab === optActiveTab));
+          document.querySelectorAll(".opt-pane").forEach((p) => { p.style.display = p.id === `opt-pane-${optActiveTab}` ? "block" : "none"; });
+        };
+      });
+      document.querySelectorAll(".opt-pane").forEach((p) => { p.style.display = p.id === `opt-pane-${optActiveTab}` ? "block" : "none"; });
+
+      const calcOpt = () => {
+        const strat = document.getElementById("opt-strat")?.value || "long_call";
+        const spot = Math.max(1, Number(document.getElementById("opt-spot")?.value || 100));
+        const strike = Math.max(1, Number(document.getElementById("opt-strike")?.value || 105));
+        const prem = Math.max(0.01, Number(document.getElementById("opt-prem")?.value || 3));
+        const qty = Math.max(1, Math.floor(Number(document.getElementById("opt-qty")?.value || 1)));
+        const dte = Math.max(1, Math.floor(Number(document.getElementById("opt-dte")?.value || 30)));
+        const testPx = Math.max(0, Number(document.getElementById("opt-test")?.value || 115));
+        const mult = qty * 100;
+
+        const pnlAt = (px) => {
+          if (strat === "long_call") return (Math.max(0, px - strike) - prem) * mult;
+          if (strat === "long_put") return (Math.max(0, strike - px) - prem) * mult;
+          if (strat === "covered_call") return ((Math.min(px, strike) - spot) + prem) * mult;
+          // cash-secured put
+          return (prem - Math.max(0, strike - px)) * mult;
+        };
+
+        let be = 0, maxLossTxt = "", maxProfTxt = "", costLabel = "", costVal = 0, kidTxt = "";
+        if (strat === "long_call") {
+          be = strike + prem;
+          costLabel = "Total Cash Paid (Max Risk)";
+          costVal = prem * mult;
+          maxLossTxt = `-$${costVal.toFixed(0)} (100% of coupon)`;
+          maxProfTxt = "Unlimited as stock climbs";
+          kidTxt = `You paid <strong>$${costVal.toFixed(0)}</strong> for a coupon to buy ${mult} shares at <strong>$${strike.toFixed(2)}</strong>. Stock must finish above <strong>$${be.toFixed(2)}</strong> to make a profit.`;
+        } else if (strat === "long_put") {
+          be = Math.max(0, strike - prem);
+          costLabel = "Total Insurance Cost (Max Risk)";
+          costVal = prem * mult;
+          maxLossTxt = `-$${costVal.toFixed(0)} (100% of ticket)`;
+          maxProfTxt = `+$${((strike - prem) * mult).toFixed(0)} (if stock hits $0)`;
+          kidTxt = `You paid <strong>$${costVal.toFixed(0)}</strong> for insurance to sell ${mult} shares at <strong>$${strike.toFixed(2)}</strong>. Stock must drop below <strong>$${be.toFixed(2)}</strong> to profit.`;
+        } else if (strat === "covered_call") {
+          be = Math.max(0, spot - prem);
+          costLabel = "Instant Rent Cash Collected";
+          costVal = prem * mult;
+          const maxP = ((strike - spot) + prem) * mult;
+          maxLossTxt = `-$${(be * mult).toFixed(0)} (if stock hits $0)`;
+          maxProfTxt = `+$${maxP.toFixed(0)} (capped at $${strike.toFixed(2)})`;
+          kidTxt = `You own ${mult} shares at $${spot.toFixed(2)} and collect <strong>+$${costVal.toFixed(0)}</strong> cash rent upfront! Your cost basis drops to <strong>$${be.toFixed(2)}</strong>.`;
+        } else {
+          be = Math.max(0, strike - prem);
+          costLabel = "Cash Collateral Required";
+          costVal = strike * mult;
+          const maxP = prem * mult;
+          maxLossTxt = `-$${(be * mult).toFixed(0)} (if stock hits $0)`;
+          maxProfTxt = `+$${maxP.toFixed(0)} (keep 100% fee if > $${strike.toFixed(2)})`;
+          kidTxt = `You set aside <strong>$${costVal.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong> and collect <strong>+$${maxP.toFixed(0)}</strong> upfront! If stock drops below $${strike.toFixed(2)}, you buy ${mult} shares at an effective discount of <strong>$${be.toFixed(2)}</strong>.`;
+        }
+
+        const isCallType = strat === "long_call" || strat === "covered_call";
+        const diffPct = Math.abs(spot - strike) / spot;
+        let mTag = "ATM (Right on Line)", mCls = "pill-indigo";
+        if (diffPct >= 0.015) {
+          const itm = isCallType ? spot > strike : spot < strike;
+          mTag = itm ? "ITM (Already Has Real Value)" : "OTM (Needs Move to Win)";
+          mCls = itm ? "pill-green" : "pill-amber";
+        }
+        const mBadge = document.getElementById("opt-moneyness-badge");
+        if (mBadge) { mBadge.textContent = mTag; mBadge.className = `pill ${mCls} mono`; }
+
+        const testPnl = pnlAt(testPx);
+        const estTheta = (prem * mult * 0.45) / Math.max(1, dte);
+        const outEl = document.getElementById("opt-calc-out");
+        if (outEl) {
+          outEl.innerHTML = `
+            <div>${costLabel}: <strong style="color:var(--indigo);font-size:14px;">$${costVal.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong> (${qty} x 100 sh)</div>
+            <div>Break-Even Price: <strong style="color:var(--indigo);">$${be.toFixed(2)}</strong> &middot; Est. Daily Time Melt: <strong>${strat === "long_call" || strat === "long_put" ? "-" : "+"}$${estTheta.toFixed(1)}/day</strong></div>
+            <div>Max Profit: <strong class="up">${maxProfTxt}</strong></div>
+            <div>Max Loss: <strong class="dn">${maxLossTxt}</strong></div>
+            <div style="margin-top:5px;padding-top:5px;border-top:1px dashed var(--border);">At Test Price <strong>$${testPx.toFixed(2)}</strong>: <strong class="${testPnl >= 0 ? "up" : "dn"}" style="font-size:13.5px;">${testPnl >= 0 ? "+" : "-"}$${Math.abs(testPnl).toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong></div>`;
+        }
+
+        // Dynamic SVG Payoff Chart
+        const lo = Math.max(1, Math.min(spot, strike, testPx) * 0.72);
+        const hi = Math.max(spot, strike, testPx) * 1.28;
+        const pts = [];
+        let minP = 0, maxP = 0;
+        for (let i = 0; i <= 40; i++) {
+          const px = lo + ((hi - lo) * i) / 40;
+          const v = pnlAt(px);
+          pts.push([px, v]);
+          if (v < minP) minP = v;
+          if (v > maxP) maxP = v;
+        }
+        const spanY = Math.max(100, maxP - minP);
+        const toX = (px) => 28 + ((px - lo) / Math.max(1, hi - lo)) * 372;
+        const toY = (v) => 128 - ((v - minP) / spanY) * 104;
+        const zeroY = Math.max(18, Math.min(132, toY(0)));
+        const poly = pts.map(([px, v]) => `${toX(px).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
+        const beX = Math.max(28, Math.min(400, toX(be)));
+        const testX = Math.max(28, Math.min(400, toX(testPx)));
+        const testY = Math.max(16, Math.min(134, toY(testPnl)));
+
+        const svgBox = document.getElementById("opt-payoff-svg");
+        if (svgBox) {
+          svgBox.innerHTML = `<svg viewBox="0 0 420 155" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;">
+            <rect x="28" y="14" width="372" height="${Math.max(0, zeroY - 14)}" fill="#F0FDF4" opacity="0.65"/>
+            <rect x="28" y="${zeroY}" width="372" height="${Math.max(0, 134 - zeroY)}" fill="#FEF2F2" opacity="0.65"/>
+            <line x1="28" y1="${zeroY}" x2="400" y2="${zeroY}" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4,3"/>
+            <text x="32" y="${Math.max(24, zeroY - 4)}" font-size="8.5" font-weight="700" fill="#00873C">PROFIT (+)</text>
+            <text x="32" y="${Math.min(130, zeroY + 11)}" font-size="8.5" font-weight="700" fill="#D60A22">LOSS (-)</text>
+            <line x1="${beX}" y1="14" x2="${beX}" y2="134" stroke="#6001D2" stroke-width="1.4" stroke-dasharray="3,2"/>
+            <text x="${Math.min(350, beX + 4)}" y="24" font-size="8.5" font-weight="700" fill="#6001D2">BE $${be.toFixed(1)}</text>
+            <polyline fill="none" stroke="#111827" stroke-width="2.4" points="${poly}"/>
+            <circle cx="${testX}" cy="${testY}" r="4.5" fill="${testPnl >= 0 ? "#00873C" : "#D60A22"}" stroke="#FFF" stroke-width="1.5"/>
+            <text x="28" y="148" font-size="8.5" fill="#5B636A">$${lo.toFixed(0)}</text>
+            <text x="214" y="148" text-anchor="middle" font-size="8.5" font-weight="700" fill="#111827">Stock Price at Expiration (Dot = Test $${testPx.toFixed(0)})</text>
+            <text x="400" y="148" text-anchor="end" font-size="8.5" fill="#5B636A">$${hi.toFixed(0)}</text>
+          </svg>`;
+        }
+        const kidBox = document.getElementById("opt-payoff-kid");
+        if (kidBox) kidBox.innerHTML = `<strong style="color:var(--indigo);">In Kid Terms:</strong> ${kidTxt}`;
+      };
+
+      ["opt-strat", "opt-spot", "opt-strike", "opt-prem", "opt-qty", "opt-dte", "opt-test"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) { el.oninput = calcOpt; el.onchange = calcOpt; }
+      });
+      calcOpt();
     }
 
     async function loadMultibagger(customSym = "") {

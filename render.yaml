@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v38.2-day-trading-eli5
+        value: v39-options-academy-eli5
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL
