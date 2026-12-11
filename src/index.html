@@ -3554,13 +3554,14 @@
                 <strong style="color:${s.choice === d.ans ? "var(--green)" : "var(--red)"};">${s.choice === d.ans ? "Spot On!" : "Good Catch to Learn Here:"}</strong> ${d.exp}
               </div>` : ""}
             </div>`;
-
-          odEl.querySelectorAll("[data-od-jump]").forEach((b) => { b.onclick = () => { odIdx = Number(b.dataset.odJump); renderOptDrill(); }; });
-          odEl.querySelectorAll("[data-od-act]").forEach((b) => { b.onclick = () => { odState[odIdx] = { choice: b.dataset.odAct, revealed: true }; renderOptDrill(); }; });
-          const nb = document.getElementById("opt-drill-next");
-          if (nb) nb.onclick = () => { odIdx = Math.min(ODRILLS.length - 1, odIdx + 1); renderOptDrill(); };
-          const rb = document.getElementById("opt-drill-reset");
-          if (rb) rb.onclick = () => { odIdx = 0; odState = ODRILLS.map(() => ({ choice: null, revealed: false })); renderOptDrill(); };
+        };
+        odEl.onclick = (e) => {
+          const jumpBtn = e.target.closest("[data-od-jump]");
+          if (jumpBtn) { odIdx = Number(jumpBtn.getAttribute("data-od-jump")); renderOptDrill(); return; }
+          const actBtn = e.target.closest("[data-od-act]");
+          if (actBtn) { odState[odIdx] = { choice: actBtn.getAttribute("data-od-act"), revealed: true }; renderOptDrill(); return; }
+          if (e.target.closest("#opt-drill-next")) { odIdx = Math.min(ODRILLS.length - 1, odIdx + 1); renderOptDrill(); return; }
+          if (e.target.closest("#opt-drill-reset")) { odIdx = 0; odState = ODRILLS.map(() => ({ choice: null, revealed: false })); renderOptDrill(); return; }
         };
         renderOptDrill();
       }
