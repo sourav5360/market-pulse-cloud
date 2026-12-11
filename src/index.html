@@ -879,10 +879,30 @@
           </div>
 
           <!-- Mandatory Risk & Canadian TFSA Guardrail Banner -->
-          <div class="card-soft" style="margin-bottom:14px;border-color:#F59E0B;background:#FFFBEB;font-size:12px;line-height:1.5;">
+          <div class="card-soft" style="margin-bottom:10px;border-color:#F59E0B;background:#FFFBEB;font-size:12px;line-height:1.5;">
             <strong style="color:var(--amber);">Before You Risk Real Money:</strong>
             Active day trading carries a high risk of loss (studies show ~80%+ of untrained day traders lose money). Always practice in a <strong>Paper Trading (Simulator)</strong> account for 60&ndash;90 days first, risk at most <strong>0.5%&ndash;1%</strong> per trade, and <strong>never day trade inside a Canadian TFSA</strong> (CRA can reclassify frequent trading as 100% taxable business income). Educational &amp; informational only.
           </div>
+
+          <!-- ELI5 60-Second Plain-English Intro Box -->
+          <details open class="card-soft" style="margin-bottom:14px;border-color:#93C5FD;background:#EFF6FF;font-size:12px;line-height:1.55;">
+            <summary style="cursor:pointer;font-weight:700;color:var(--indigo);font-size:13px;">Day Trading Explained Like You're 5 (Read This First &mdash; Zero Jargon!)</summary>
+            <div class="grid-3" style="margin-top:8px;gap:8px;">
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:7px;padding:8px;">
+                <strong style="color:var(--green);">1. The Tug-of-War (<span data-eli5="dt_candlestick">Candlesticks</span>)</strong>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">Every 5-minute bar is a mini tug-of-war. <strong>Green</strong> = buyers pulled price up. <strong>Red</strong> = sellers pushed price down. A long tail (<span data-eli5="dt_wick">wick</span>) means one side tried to push, then got smacked back!</div>
+              </div>
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:7px;padding:8px;">
+                <strong style="color:var(--indigo);">2. The Fair Price Line (<span data-eli5="vwap">VWAP</span>)</strong>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">Think of VWAP as the "average price the big banks paid today." Only buy when the stock is <strong>above</strong> the line (buyers winning) and lots of kids are lined up at the store (<span data-eli5="rvol">high RVOL</span>).</div>
+              </div>
+              <div style="background:#FFF;border:1px solid var(--border);border-radius:7px;padding:8px;">
+                <strong style="color:var(--red);">3. Your Safety Parachute (<span data-eli5="dt_stoploss">Stop-Loss</span> &amp; <span data-eli5="dt_rr">2:1 R:R</span>)</strong>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">Before you jump, pack a parachute: risk <strong>$1</strong> to try to win <strong>$2+</strong>. If you're wrong, your <span data-eli5="dt_stoploss">Stop-Loss</span> sells automatically so one bad trade never breaks your piggy bank.</div>
+              </div>
+            </div>
+            <div class="muted" style="font-size:11px;margin-top:6px;">Tip: Click any dotted-underlined word anywhere in this Academy (like <span data-eli5="dt_orb">ORB</span>, <span data-eli5="dt_spread">Bid-Ask Spread</span>, or <span data-eli5="dt_scale_out">Scaling Out</span>) for an instant kid-friendly explanation!</div>
+          </details>
 
           <!-- MODULE 1: LIVE DESK, RISK CALCULATOR, PRE-TRADE CHECKLIST & PAPER JOURNAL -->
           <div id="dt-pane-desk" class="dt-pane">
@@ -1651,6 +1671,18 @@
       gov_signal_badge: { title: "Rule-Based Gov Signal Badge (High / Medium / Watch)", cat: "Macro", analogy: "Filters out routine government paperwork by scoring each public-company award on dollar size, 30-day repeat cluster velocity, and funding type.", rule: "High (>=65) = Mega award or rapid 30-day cluster | Medium (40-64) = Notable obligation | Watch (<40) = Standard baseline award. Grants (non-dilutive capital) score higher than routine contracts." },
       sector_rotation: { title: "Sector Rotation Quadrants", cat: "Macro", analogy: "Institutional money rarely sits still—it cycles between growth sectors (Tech, Financials) and safe havens (Utilities, Staples, Gold). Comparing each sector ETF's 1-week and 1-month return against SPY or XIU.TO reveals where money is moving right now.", rule: "Leading = sustained inflows | Improving = fresh money just starting to rotate in | Weakening = losing steam | Lagging = outflows." },
       rvol: { title: "Relative Volume (RVOL)", cat: "Sale & Charts", analogy: "Compares today's trading volume to the stock's normal 20-day average volume—like seeing 2x the usual crowd rush into a store.", rule: "RVOL >= 1.3x on a green day signals institutional Accumulation; RVOL >= 1.3x on a red day signals Distribution." },
+      dt_candlestick: { title: "Candlestick (OHLC Bar)", cat: "Day Trading", analogy: "A mini scoreboard showing who won the tug-of-war between buyers and sellers during one time block (like 5 minutes).", rule: "Green = buyers won (closed higher than it opened) | Red = sellers won." },
+      dt_wick: { title: "Candle Wick / Shadow", cat: "Day Trading", analogy: "The thin stick poking out the top or bottom of a candle—showing where price tried to go, then got smacked back.", rule: "Long bottom wick at support = strong buyers stepping in | Long top wick = sellers rejecting price." },
+      dt_stoploss: { title: "Stop-Loss (Safety Parachute)", cat: "Day Trading", analogy: "An automatic 'eject button' you set before entering so your broker sells for you if the trade goes wrong.", rule: "Never risk more than 1% of your account on one trade, and NEVER move your stop-loss further away." },
+      dt_rr: { title: "Reward-to-Risk Ratio (R:R)", cat: "Day Trading", analogy: "Like risking $1 in a fair game to try to win $2 or $3—so you can be wrong half the time and still make money.", rule: "Target at least 2:1 R:R (at 2:1, you only need to win 34% of trades to break even)." },
+      dt_orb: { title: "Opening Range Breakout (ORB)", cat: "Day Trading", analogy: "Waiting for the first 5 or 15 minutes of morning rush-hour chaos to finish, drawing a box around it, and riding the winning direction when price breaks out.", rule: "Works best between 9:35 AM and 10:30 AM ET on stocks with high RVOL (>= 1.5x)." },
+      dt_bull_flag: { title: "Bull Flag Pattern", cat: "Day Trading", analogy: "A runner sprints hard up a hill (flagpole), pauses to catch their breath for a few minutes (flag), then sprints up again.", rule: "Look for heavy volume on the sprint up and tiny, calm volume during the pause." },
+      dt_role_reversal: { title: "Support & Resistance Role Reversal", cat: "Day Trading", analogy: "Once you climb through the ceiling onto the second floor, that old ceiling becomes the new floor under your feet.", rule: "Waiting for price to retest the old ceiling (now floor) gives a safer entry than chasing." },
+      dt_spread: { title: "Bid-Ask Spread", cat: "Day Trading", analogy: "The gap between what buyers are offering to pay (Bid) and what sellers are asking for (Ask)—like the hidden fee at a currency exchange booth.", rule: "Stick to liquid stocks with tiny spreads ($0.01 to $0.05) so you don't start in a hole." },
+      dt_slippage: { title: "Slippage", cat: "Day Trading", analogy: "Ordering a $5 burger, but by the time you reach the register the price jumped to $5.40—happens when you use Market Orders on thin stocks.", rule: "Use Limit Orders on volatile or low-volume stocks to control your exact fill price." },
+      dt_level2: { title: "Level 2 Order Book", cat: "Day Trading", analogy: "A live X-ray list showing all the buyers lined up on the left and all the sellers lined up on the right, plus how many shares each wants.", rule: "Giant stacks of buy orders at a round price (like $100.00) often act like a temporary floor." },
+      dt_scale_out: { title: "Scaling Out (Taking Partials)", cat: "Day Trading", analogy: "Pocketing half your arcade tickets once you're ahead, then playing with 'house money' for the rest of the ride.", rule: "Sell 50% at 1R profit, move your stop-loss to Break-Even, and trail the rest with the 9 EMA." },
+      dt_pdt: { title: "PDT Rule & Canadian TFSA Warning", cat: "Day Trading", analogy: "Traffic rules for day traders: US accounts under $25k have a 3-trade speed limit in margin accounts; in Canada, CRA forbids running a day-trading business inside a tax-free TFSA.", rule: "Practice free in a Paper Simulator first; Canadians should day trade only in a Margin/Non-Registered account." },
     };
 
     // =========================================================================
@@ -2331,8 +2363,8 @@
         chEl.innerHTML = `
           <div class="grid-2" style="margin-bottom:14px;">
             <div class="card-soft">
-              <h4 style="margin:0 0 6px;font-size:14px;">1. Anatomy of a Candlestick (The Language of Price)</h4>
-              <div class="muted" style="font-size:12px;margin-bottom:10px;">Every single bar on a chart tells a 4-number story: <strong>Open</strong>, <strong>High</strong>, <strong>Low</strong>, and <strong>Close</strong> during that timeframe (e.g., 1 minute, 5 minutes, or 1 day).</div>
+              <h4 style="margin:0 0 6px;font-size:14px;">1. Anatomy of a <span data-eli5="dt_candlestick">Candlestick</span> (The Language of Price)</h4>
+              <div class="muted" style="font-size:12px;margin-bottom:10px;"><strong>In Kid Terms:</strong> Think of every bar as a 5-minute tug-of-war scoreboard showing 4 things: where it started (<strong>Open</strong>), highest peak (<strong>High</strong>), lowest drop (<strong>Low</strong>), and where it finished (<strong>Close</strong>).</div>
               <svg viewBox="0 0 468 185" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
                 <!-- Green Bullish Candle -->
                 <text x="80" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#00873C">BULLISH (GREEN)</text>
@@ -2361,8 +2393,8 @@
             </div>
 
             <div class="card-soft">
-              <h4 style="margin:0 0 6px;font-size:14px;">2. Market Structure, Support &amp; Resistance (Role Reversal)</h4>
-              <div class="muted" style="font-size:12px;margin-bottom:10px;">Before looking at any indicator, draw horizontal lines at obvious price floors (<strong>Support</strong>) and ceilings (<strong>Resistance</strong>), and identify the trend.</div>
+              <h4 style="margin:0 0 6px;font-size:14px;">2. Market Structure, <span data-eli5="support">Support</span> &amp; <span data-eli5="resistance">Resistance</span> (<span data-eli5="dt_role_reversal">Role Reversal</span>)</h4>
+              <div class="muted" style="font-size:12px;margin-bottom:10px;"><strong>In Kid Terms:</strong> Imagine a bouncing ball inside a house—it bounces off the floor (<strong>Support</strong>) and hits the ceiling (<strong>Resistance</strong>). Once it breaks through the ceiling onto the 2nd floor, that old ceiling becomes the new floor!</div>
               <svg viewBox="0 0 420 185" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
                 <line x1="15" y1="100" x2="405" y2="100" stroke="#6001D2" stroke-width="1.4" stroke-dasharray="5,4"/>
                 <text x="20" y="94" font-size="9.5" font-weight="700" fill="#6001D2">Resistance Ceiling -&gt; Becomes New Support Floor (Role Reversal)</text>
@@ -2446,7 +2478,7 @@
             <div class="card-soft" style="border-color:#6366F1;background:#EEF2FF;"><div class="mono" style="font-weight:700;color:var(--indigo);">3:00 &ndash; 4:00 PM ET</div><div style="font-weight:700;font-size:12.5px;margin:2px 0;">Power Hour</div><div class="muted" style="font-size:11.5px;">Institutions rebalance into the close. Great for trend continuation; close all day trades by 3:55 PM ET.</div></div>
           </div>
 
-          <h4 style="margin:14px 0 8px;font-size:14px;">4. Bid-Ask Spread, Slippage &amp; Level 2 Order Book Basics</h4>
+          <h4 style="margin:14px 0 8px;font-size:14px;">4. <span data-eli5="dt_spread">Bid-Ask Spread</span>, <span data-eli5="dt_slippage">Slippage</span> &amp; <span data-eli5="dt_level2">Level 2 Order Book</span> Basics</h4>
           <div class="grid-2">
             <div class="card-soft">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -2540,7 +2572,7 @@
           </div>`).join("")}</div>
           <div class="card-soft" style="margin-top:14px;border-color:#6366F1;background:#F8FAFC;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-              <h4 style="margin:0;font-size:14px;">After-Entry Trade Management Playbook (Scaling Out &amp; Trailing Stops)</h4>
+              <h4 style="margin:0;font-size:14px;">After-Entry Trade Management Playbook (<span data-eli5="dt_scale_out">Scaling Out</span> &amp; Trailing Stops)</h4>
               <span class="pill pill-indigo">How Pros Protect Gains</span>
             </div>
             <div class="grid-4" style="font-size:12px;line-height:1.45;">
@@ -2566,7 +2598,7 @@
             </div>
 
             <div class="card-soft">
-              <h4 style="margin:0 0 8px;font-size:14px;">Essential US &amp; Canadian Account Rules + Psychology</h4>
+              <h4 style="margin:0 0 8px;font-size:14px;">Essential US &amp; Canadian Account Rules (<span data-eli5="dt_pdt">PDT &amp; TFSA</span>) + Psychology</h4>
               <div style="font-size:12px;line-height:1.55;">
                 <div style="margin-bottom:6px;"><strong class="dn">Canadian CRA TFSA Rule:</strong> Never day trade inside a TFSA. Frequent intraday trading can be audited as a "business" by the CRA—taxing 100% of profits plus penalties. Use a <strong>Margin / Non-Registered</strong> account for day trading.</div>
                 <div style="margin-bottom:6px;"><strong style="color:var(--indigo);">US PDT Rule ($25,000):</strong> US Margin accounts under $25,000 are limited to 3 day trades per 5 rolling business days. Cash accounts have no PDT limit (just wait T+1 for cash settlement).</div>
