@@ -2485,7 +2485,7 @@
                 <strong style="font-size:12.5px;">Tight vs. Wide Bid-Ask Spread (Hidden Cost)</strong>
                 <span class="pill pill-green">Target &le; $0.05 Spread</span>
               </div>
-              <svg viewBox="0 0 430 132" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
+              <svg viewBox="0 0 445 132" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
                 <text x="12" y="18" font-size="10" font-weight="700" fill="#00873C">LIQUID STOCK (e.g. NVDA, AAPL, SPY) &mdash; SAFE</text>
                 <rect x="12" y="26" width="165" height="28" rx="4" fill="#F0FDF4" stroke="#16A34A"/>
                 <text x="94" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#00873C">BID: $150.00 (Buyers)</text>
@@ -2954,7 +2954,7 @@
       const renderInPlay = (mfData) => {
         const ipEl = document.getElementById("dt-inplay-list");
         if (!ipEl) return;
-        const arr = (mfData?.stocks || []).slice().sort((a, b) => (b.rvol || 0) - (a.rvol || 0));
+        const arr = (mfData?.stock_flows || mfData?.stocks || []).slice().sort((a, b) => (b.rvol || 0) - (a.rvol || 0));
         const top = arr.filter((x) => (x.rvol || 0) >= 1.1 || Math.abs(x.ret_1d || 0) >= 1.5).slice(0, 6);
         const list = top.length ? top : arr.slice(0, 6);
         ipEl.innerHTML = list.length ? list.map((x) => {
@@ -2982,10 +2982,10 @@
           };
         });
       };
-      if (st.moneyFlow?.stocks?.length) {
-        renderInPlay(st.moneyFlow);
+      if (st.mfData?.stock_flows?.length) {
+        renderInPlay(st.mfData);
       } else {
-        apiFetch("/api/money-flow").then((mf) => { st.moneyFlow = mf; renderInPlay(mf); }).catch(() => {
+        apiFetch("/api/money-flow").then((mf) => { st.mfData = mf; renderInPlay(mf); }).catch(() => {
           const ipEl = document.getElementById("dt-inplay-list");
           if (ipEl) ipEl.innerHTML = `<div class="muted" style="font-size:12px;">Live RVOL scanner unavailable right now.</div>`;
         });
