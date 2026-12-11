@@ -438,6 +438,7 @@
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-sm btn-primary" type="button" data-jump-idea="moneyflow">Money Flow &amp; Rotation</button>
+            <button class="btn btn-sm" type="button" data-jump-idea="daytrader">Day Trading Academy</button>
             <button class="btn btn-sm" type="button" data-open-meth="factor">Scoring Methodology</button>
             <button class="btn btn-sm" type="button" data-jump-idea="signallog">Signal Log</button>
             <button class="btn btn-sm" type="button" data-jump-idea="multibagger">High-Growth Compounder Screens</button>
@@ -859,31 +860,102 @@
         </div>
       </div>
 
-      <!-- Day Trader Command Center & Short-Term Pulse -->
+      <!-- Day Trader Command Center & Complete Beginner-to-Pro Academy -->
       <div id="idea-daytrader" class="idea-panel" style="display:none;">
         <div class="card">
           <div class="card-hd">
             <div>
-              <h2 class="card-title">Day Trader Command Center &amp; Live Short-Term Pulse</h2>
-              <div class="muted" style="font-size:12px;">Intraday tape (ES, NQ, VIX), active oversold/momentum setups, and strict position-sizing risk calculator</div>
+              <h2 class="card-title">Day Trader Command Center &amp; Beginner-to-Pro Academy</h2>
+              <div class="muted" style="font-size:12px;">Everything a beginner needs to learn day trading in plain English: live risk tools, visual candlestick &amp; chart reading, pro indicators, 4 core setups, rules &amp; paper trade journal</div>
+            </div>
+            <div class="seg" id="dt-sub-nav" role="group" aria-label="Day Trading Modules">
+              <button class="active" data-dttab="desk" type="button">1. Live Desk &amp; Risk</button>
+              <button data-dttab="charts" type="button">2. Chart Reading</button>
+              <button data-dttab="indicators" type="button">3. Indicators &amp; Orders</button>
+              <button data-dttab="playbooks" type="button">4. Pro Setups</button>
+              <button data-dttab="roadmap" type="button">5. Roadmap &amp; Quiz</button>
             </div>
           </div>
-          <div class="grid-2" style="margin-bottom:14px;">
-            <div class="card-soft">
-              <h4 style="margin:0 0 8px;font-size:13.5px;">Position Size &amp; Risk/Reward Calculator</h4>
-              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;">
-                <div><label class="muted" style="font-size:11px;">Account Size ($)</label><input id="dt-acct" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" value="10000" /></div>
-                <div><label class="muted" style="font-size:11px;">Max Risk (%)</label><input id="dt-risk" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.25" value="1" /></div>
-                <div><label class="muted" style="font-size:11px;">Entry Price ($)</label><input id="dt-entry" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.01" value="150" /></div>
-                <div><label class="muted" style="font-size:11px;">Stop-Loss ($)</label><input id="dt-stop" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.01" value="144" /></div>
+
+          <!-- Mandatory Risk & Canadian TFSA Guardrail Banner -->
+          <div class="card-soft" style="margin-bottom:14px;border-color:#F59E0B;background:#FFFBEB;font-size:12px;line-height:1.5;">
+            <strong style="color:var(--amber);">Before You Risk Real Money:</strong>
+            Active day trading carries a high risk of loss (studies show ~80%+ of untrained day traders lose money). Always practice in a <strong>Paper Trading (Simulator)</strong> account for 60&ndash;90 days first, risk at most <strong>0.5%&ndash;1%</strong> per trade, and <strong>never day trade inside a Canadian TFSA</strong> (CRA can reclassify frequent trading as 100% taxable business income). Educational &amp; informational only.
+          </div>
+
+          <!-- MODULE 1: LIVE DESK, RISK CALCULATOR, PRE-TRADE CHECKLIST & PAPER JOURNAL -->
+          <div id="dt-pane-desk" class="dt-pane">
+            <div class="grid-2" style="margin-bottom:14px;">
+              <div class="card-soft">
+                <h4 style="margin:0 0 8px;font-size:13.5px;">Position Size, Risk/Reward &amp; Break-Even Calculator</h4>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+                  <div><label class="muted" style="font-size:11px;">Account Size ($)</label><input id="dt-acct" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" value="10000" min="100" /></div>
+                  <div><label class="muted" style="font-size:11px;">Max Risk / Trade (%)</label><input id="dt-risk" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.25" value="1" min="0.1" max="5" /></div>
+                  <div><label class="muted" style="font-size:11px;">Daily Max Loss (%)</label><input id="dt-daily-max" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.5" value="3" min="0.5" max="10" /></div>
+                  <div><label class="muted" style="font-size:11px;">Entry Price ($)</label><input id="dt-entry" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.01" value="150" /></div>
+                  <div><label class="muted" style="font-size:11px;">Stop-Loss ($)</label><input id="dt-stop" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.01" value="147" /></div>
+                  <div><label class="muted" style="font-size:11px;">Target Price ($)</label><input id="dt-target" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.01" value="156" /></div>
+                </div>
+                <div id="dt-calc-out" class="mono" style="font-size:12px;background:#FFF;padding:11px;border-radius:8px;border:1px solid var(--border);line-height:1.6;"></div>
               </div>
-              <div id="dt-calc-out" class="mono" style="font-size:12.5px;background:#FFF;padding:10px;border-radius:8px;border:1px solid var(--border);"></div>
+
+              <div class="card-soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <h4 style="margin:0;font-size:13.5px;">Pre-Trade 7-Point Pro Checklist</h4>
+                  <span id="dt-chk-badge" class="pill pill-amber mono">0 / 7 Ready</span>
+                </div>
+                <div id="dt-checklist" style="display:flex;flex-direction:column;gap:6px;font-size:12px;"></div>
+                <div style="margin-top:8px;text-align:right;">
+                  <button id="dt-chk-reset" class="btn btn-sm" type="button">Reset Checklist</button>
+                </div>
+              </div>
             </div>
-            <div class="card-soft">
-              <h4 style="margin:0 0 8px;font-size:13.5px;">Live Short-Term Pulse Setups</h4>
-              <div id="dt-pulse-list"></div>
+
+            <div class="grid-2">
+              <div class="card-soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <h4 style="margin:0;font-size:13.5px;">Live Short-Term Pulse Setups</h4>
+                  <span class="muted" style="font-size:11px;">Click "Plan" to load into calculator</span>
+                </div>
+                <div id="dt-pulse-list"></div>
+              </div>
+
+              <div class="card-soft">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+                  <h4 style="margin:0;font-size:13.5px;">Paper Trade Journal (Track Your Edge)</h4>
+                  <span id="dt-j-stats" class="pill pill-indigo mono">0 trades</span>
+                </div>
+                <form id="dt-journal-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px;margin-bottom:8px;">
+                  <input id="dt-j-sym" class="search-input mono" style="height:30px;padding:0 8px;background:#FFF;font-size:12px;" placeholder="Ticker" required />
+                  <select id="dt-j-setup" class="search-input" style="height:30px;padding:0 6px;background:#FFF;font-size:11.5px;">
+                    <option value="ORB">ORB Breakout</option>
+                    <option value="VWAP Pullback">VWAP Pullback</option>
+                    <option value="Support Bounce">Support Bounce</option>
+                    <option value="Bull Flag">Bull Flag</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <input id="dt-j-qty" class="search-input mono" style="height:30px;padding:0 8px;background:#FFF;font-size:12px;" type="number" min="1" step="any" placeholder="Shares" required />
+                  <input id="dt-j-in" class="search-input mono" style="height:30px;padding:0 8px;background:#FFF;font-size:12px;" type="number" step="0.01" placeholder="Entry $" required />
+                  <input id="dt-j-out" class="search-input mono" style="height:30px;padding:0 8px;background:#FFF;font-size:12px;" type="number" step="0.01" placeholder="Exit $" required />
+                  <input id="dt-j-note" class="search-input" style="height:30px;padding:0 8px;background:#FFF;font-size:12px;" placeholder="Lesson / Rule followed?" />
+                  <button class="btn btn-sm btn-primary" type="submit" style="height:30px;justify-content:center;">Log Trade</button>
+                </form>
+                <div id="dt-journal-list" class="tbl-wrap"></div>
+              </div>
             </div>
           </div>
+
+          <!-- MODULE 2: VISUAL CHART READING & CANDLESTICK MASTERCLASS -->
+          <div id="dt-pane-charts" class="dt-pane" style="display:none;"></div>
+
+          <!-- MODULE 3: INDICATORS, ORDER TYPES & MARKET SESSIONS -->
+          <div id="dt-pane-indicators" class="dt-pane" style="display:none;"></div>
+
+          <!-- MODULE 4: 4 HIGH-PROBABILITY PRO PLAYBOOKS -->
+          <div id="dt-pane-playbooks" class="dt-pane" style="display:none;"></div>
+
+          <!-- MODULE 5: 8-WEEK BEGINNER ROADMAP, PSYCHOLOGY, US/CA RULES & QUIZ -->
+          <div id="dt-pane-roadmap" class="dt-pane" style="display:none;"></div>
         </div>
       </div>
     </section>
@@ -2206,41 +2278,421 @@
       </table>` : `<div class="muted" style="padding:10px;">No stocks match this flow filter right now.</div>`;
     }
 
+    let dtActiveTab = "desk";
+    let dtAcademyRendered = false;
+    const DT_CHECKLIST_ITEMS = [
+      "Daily & 15-min trend agree with my trade direction (never fight the trend)",
+      "Stock is on the right side of VWAP (above VWAP for longs, below for shorts)",
+      "Trading on strong Relative Volume (RVOL >= 1.5x) with a clear catalyst or level",
+      "Exact Stop-Loss level is defined BEFORE entering (at technical invalidation)",
+      "Position size risks <= 1% of my account (verified in calculator)",
+      "Reward-to-Risk ratio is at least 2:1 to the next major resistance/target",
+      "Not trading during low-volume midday chop (11:30 AM - 2:00 PM ET) or revenge trading",
+    ];
+    let dtChecked = lsGet("mp_v38_dt_chk", [false, false, false, false, false, false, false]);
+    let dtJournal = lsGet("mp_v38_dt_journal", []);
+
+    function renderDayTraderAcademyStatic() {
+      if (dtAcademyRendered) return;
+      dtAcademyRendered = true;
+
+      // MODULE 2: VISUAL CHART READING & CANDLESTICKS
+      const chEl = document.getElementById("dt-pane-charts");
+      if (chEl) {
+        chEl.innerHTML = `
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card-soft">
+              <h4 style="margin:0 0 6px;font-size:14px;">1. Anatomy of a Candlestick (The Language of Price)</h4>
+              <div class="muted" style="font-size:12px;margin-bottom:10px;">Every single bar on a chart tells a 4-number story: <strong>Open</strong>, <strong>High</strong>, <strong>Low</strong>, and <strong>Close</strong> during that timeframe (e.g., 1 minute, 5 minutes, or 1 day).</div>
+              <svg viewBox="0 0 420 185" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
+                <!-- Green Bullish Candle -->
+                <text x="95" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#00873C">BULLISH (GREEN)</text>
+                <line x1="95" y1="30" x2="95" y2="155" stroke="#00873C" stroke-width="2.2"/>
+                <rect x="75" y="58" width="40" height="68" rx="3" fill="#00873C"/>
+                <text x="122" y="34" font-size="9.5" fill="#5B636A">High (Peak)</text>
+                <text x="122" y="62" font-size="9.5" font-weight="700" fill="#00873C">Close (Finished higher)</text>
+                <text x="122" y="96" font-size="9.5" fill="#111827">Real Body</text>
+                <text x="122" y="128" font-size="9.5" font-weight="700" fill="#00873C">Open (Started here)</text>
+                <text x="122" y="158" font-size="9.5" fill="#5B636A">Low (Bottom wick = buyers)</text>
+                <text x="95" y="176" text-anchor="middle" font-size="9.5" fill="#5B636A">Buyers won this period</text>
+                <!-- Divider -->
+                <line x1="215" y1="12" x2="215" y2="176" stroke="#E0E4E9" stroke-dasharray="3,3"/>
+                <!-- Red Bearish Candle -->
+                <text x="305" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#D60A22">BEARISH (RED)</text>
+                <line x1="305" y1="30" x2="305" y2="155" stroke="#D60A22" stroke-width="2.2"/>
+                <rect x="285" y="58" width="40" height="68" rx="3" fill="#D60A22"/>
+                <text x="332" y="34" font-size="9.5" fill="#5B636A">High (Upper wick = rejection)</text>
+                <text x="332" y="62" font-size="9.5" font-weight="700" fill="#D60A22">Open (Started higher)</text>
+                <text x="332" y="96" font-size="9.5" fill="#111827">Real Body</text>
+                <text x="332" y="128" font-size="9.5" font-weight="700" fill="#D60A22">Close (Finished lower)</text>
+                <text x="332" y="158" font-size="9.5" fill="#5B636A">Low (Trough)</text>
+                <text x="305" y="176" text-anchor="middle" font-size="9.5" fill="#5B636A">Sellers won this period</text>
+              </svg>
+              <div style="font-size:12px;margin-top:8px;"><strong>Key Insight:</strong> Long wicks show <em>rejection</em>. A long bottom wick means price dropped, then buyers aggressively pushed it back up. A long top wick means buyers tried to rally, but sellers slammed it down.</div>
+            </div>
+
+            <div class="card-soft">
+              <h4 style="margin:0 0 6px;font-size:14px;">2. Market Structure, Support &amp; Resistance (Role Reversal)</h4>
+              <div class="muted" style="font-size:12px;margin-bottom:10px;">Before looking at any indicator, draw horizontal lines at obvious price floors (<strong>Support</strong>) and ceilings (<strong>Resistance</strong>), and identify the trend.</div>
+              <svg viewBox="0 0 420 185" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
+                <line x1="15" y1="100" x2="405" y2="100" stroke="#6001D2" stroke-width="1.4" stroke-dasharray="5,4"/>
+                <text x="20" y="94" font-size="9.5" font-weight="700" fill="#6001D2">Resistance Ceiling -&gt; Becomes New Support Floor (Role Reversal)</text>
+                <polyline fill="none" stroke="#00873C" stroke-width="2.4" points="22,155 65,102 105,138 150,101 190,126 238,52 278,99 340,34 390,24"/>
+                <circle cx="65" cy="102" r="3.5" fill="#D60A22"/><text x="58" y="116" font-size="8.5" fill="#5B636A">Reject</text>
+                <circle cx="150" cy="101" r="3.5" fill="#D60A22"/><text x="142" y="116" font-size="8.5" fill="#5B636A">Reject</text>
+                <circle cx="105" cy="138" r="3.5" fill="#00873C"/><text x="95" y="152" font-size="8.5" fill="#00873C">HL</text>
+                <circle cx="190" cy="126" r="3.5" fill="#00873C"/><text x="180" y="140" font-size="8.5" fill="#00873C">HL</text>
+                <circle cx="238" cy="52" r="3.5" fill="#6001D2"/><text x="208" y="44" font-size="9" font-weight="700" fill="#6001D2">Breakout (Vol)</text>
+                <circle cx="278" cy="99" r="4.5" fill="#00873C"/><text x="255" y="117" font-size="9.5" font-weight="700" fill="#00873C">Retest Entry</text>
+                <circle cx="340" cy="34" r="3.5" fill="#00873C"/><text x="328" y="25" font-size="8.5" fill="#00873C">HH</text>
+                <text x="20" y="175" font-size="9.5" fill="#5B636A">Uptrend = Higher Highs (HH) + Higher Lows (HL). Avoid flat, choppy sideways ranges.</text>
+              </svg>
+              <div style="font-size:12px;margin-top:8px;"><strong>Top-Down Timeframe Rule:</strong> Check the <strong>Daily</strong> chart for big levels, the <strong>15-min</strong> chart for today's trend, and the <strong>5-min</strong> chart for your actual entry &amp; stop-loss.</div>
+            </div>
+          </div>
+
+          <h4 style="margin:0 0 8px;font-size:14px;">3. The 6 High-Probability Candlestick Patterns Pros Watch</h4>
+          <div class="grid-3">
+            ${[
+              ["Hammer (Bullish Reversal)", "At Support / VWAP", "#00873C", `<line x1="30" y1="14" x2="30" y2="56" stroke="#00873C" stroke-width="2"/><rect x="21" y="16" width="18" height="12" rx="2" fill="#00873C"/>`, "Tiny body at top with a long lower wick (2x+ body). Sellers pushed price down, buyers snapped it right back up."],
+              ["Shooting Star (Bearish)", "At Resistance / Highs", "#D60A22", `<line x1="30" y1="8" x2="30" y2="52" stroke="#D60A22" stroke-width="2"/><rect x="21" y="38" width="18" height="12" rx="2" fill="#D60A22"/>`, "Tiny body at bottom with a long upper wick. Buyers failed to hold the breakout—warning of a pullback."],
+              ["Bullish Engulfing", "Reversal / Pullback End", "#00873C", `<line x1="20" y1="22" x2="20" y2="46" stroke="#D60A22" stroke-width="1.8"/><rect x="14" y="26" width="12" height="16" rx="2" fill="#D60A22"/><line x1="40" y1="12" x2="40" y2="54" stroke="#00873C" stroke-width="2"/><rect x="31" y="16" width="18" height="32" rx="2" fill="#00873C"/>`, "A strong green candle completely swallows the previous red candle's body. Clear momentum shift to buyers."],
+              ["Bearish Engulfing", "Resistance Rejection", "#D60A22", `<line x1="20" y1="20" x2="20" y2="44" stroke="#00873C" stroke-width="1.8"/><rect x="14" y="24" width="12" height="16" rx="2" fill="#00873C"/><line x1="40" y1="12" x2="40" y2="54" stroke="#D60A22" stroke-width="2"/><rect x="31" y="16" width="18" height="32" rx="2" fill="#D60A22"/>`, "A heavy red candle swallows the prior green candle. Strong signal to take profits or avoid buying."],
+              ["Doji (Indecision)", "Pause Before Move", "#6001D2", `<line x1="30" y1="10" x2="30" y2="54" stroke="#6001D2" stroke-width="2"/><line x1="18" y1="32" x2="42" y2="32" stroke="#6001D2" stroke-width="3"/>`, "Open and Close are almost identical. Buyers and sellers are tied—wait for the NEXT candle to pick direction."],
+              ["Marubozu (Full Power)", "Breakout / Trend Bar", "#00873C", `<rect x="20" y="10" width="20" height="44" rx="2" fill="#00873C"/>`, "Full solid body with almost zero wicks. Institutions controlled every single minute of the bar—strong continuation."],
+            ].map(([title, where, clr, svgInner, desc]) => `
+              <div class="card-soft" style="display:flex;gap:10px;align-items:flex-start;">
+                <svg viewBox="0 0 60 64" width="56" height="60" style="flex-shrink:0;background:#FFF;border:1px solid var(--border);border-radius:7px;">${svgInner}</svg>
+                <div>
+                  <div style="font-weight:700;font-size:12.5px;color:${clr};">${title}</div>
+                  <div class="pill pill-gray" style="font-size:10px;margin:2px 0 4px;">Best: ${where}</div>
+                  <div class="muted" style="font-size:11.5px;line-height:1.4;">${desc}</div>
+                </div>
+              </div>`).join("")}
+          </div>`;
+      }
+
+      // MODULE 3: INDICATORS, ORDER TYPES & MARKET SESSIONS
+      const indEl = document.getElementById("dt-pane-indicators");
+      if (indEl) {
+        indEl.innerHTML = `
+          <h4 style="margin:0 0 8px;font-size:14px;">1. The Only 4 Intraday Indicators Pros Actually Need (Keep Charts Clean)</h4>
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--indigo);" data-eli5="vwap">VWAP (Volume-Weighted Average Price)</strong><span class="pill pill-indigo">#1 Institutional Line</span></div>
+              <div style="font-size:12px;line-height:1.45;">Shows the true average price institutions paid today, weighted by volume. <strong>Simple Rule:</strong> Only look for <em>Long (Buy)</em> setups when price is <strong>above VWAP</strong>. When price drops below VWAP, sellers control the day.</div>
+            </div>
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--blue);" data-eli5="moving_avg">9 EMA &amp; 20 EMA (Exponential Moving Averages)</strong><span class="pill pill-outline-blue">Dynamic Trend</span></div>
+              <div style="font-size:12px;line-height:1.45;">Fast trend lines that hug price. In a strong uptrend, price pulls back to kiss the <strong>9 EMA</strong> (fast) or <strong>20 EMA</strong> (medium) and bounces. If the 9 EMA crosses cleanly below the 20 EMA, momentum is fading.</div>
+            </div>
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--green);" data-eli5="rvol">Volume &amp; Relative Volume (RVOL)</strong><span class="pill pill-green">Truth Detector</span></div>
+              <div style="font-size:12px;line-height:1.45;">Price can lie; volume rarely does. A breakout above resistance on <strong>1.5x&ndash;3x normal volume</strong> is real institutional buying. A breakout on tiny volume is usually a trap (fakeout) that reverses fast.</div>
+            </div>
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--amber);" data-eli5="rsi">RSI (14) &amp; ATR (14)</strong><span class="pill pill-amber">Timing &amp; Stop Width</span></div>
+              <div style="font-size:12px;line-height:1.45;"><strong>RSI &gt; 75</strong> warns you not to chase an overextended candle; <strong>RSI &lt; 30</strong> flags oversold exhaustion. <strong>ATR</strong> (Average True Range) shows normal candle size so you don't place your stop-loss too tight.</div>
+            </div>
+          </div>
+
+          <h4 style="margin:0 0 8px;font-size:14px;">2. Broker Order Types Explained Simply</h4>
+          <div class="tbl-wrap" style="margin-bottom:14px;">
+            <table class="mp-tbl">
+              <thead><tr><th>Order Type</th><th>What It Does in Plain English</th><th>When Pros Use It</th><th>Beginner Caution</th></tr></thead>
+              <tbody>
+                <tr><td style="font-weight:700;">Limit Order</td><td>Sets the exact maximum price you will pay (buy) or minimum you will accept (sell).</td><td>Entries at Support / VWAP and taking profits at targets.</td><td>May not fill if price runs away without touching your price.</td></tr>
+                <tr><td style="font-weight:700;">Market Order</td><td>Buys or sells immediately at whatever price is available right now.</td><td>Emergency exits on ultra-liquid stocks (SPY, AAPL, NVDA).</td><td class="dn">Never use on low-volume stocks (bad fills / wide bid-ask spread).</td></tr>
+                <tr><td style="font-weight:700;">Stop-Loss (Stop Market)</td><td>Automatically sells your shares if price drops to your safety floor.</td><td>Mandatory downside protection on every single trade.</td><td>Can slip slightly below your stop during fast news spikes.</td></tr>
+                <tr><td style="font-weight:700;">Bracket / OCO Order</td><td>Places BOTH your Profit Target (Limit) and Stop-Loss together—when one fills, the other cancels.</td><td>Set-and-forget disciplined execution without staring at ticks.</td><td>Best way for beginners to stop moving their stop-loss!</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style="margin:0 0 8px;font-size:14px;">3. Best &amp; Worst Times of Day to Day Trade (Eastern Time)</h4>
+          <div class="grid-4">
+            <div class="card-soft"><div class="mono" style="font-weight:700;color:var(--indigo);">8:00 &ndash; 9:30 AM ET</div><div style="font-weight:700;font-size:12.5px;margin:2px 0;">Pre-Market Prep</div><div class="muted" style="font-size:11.5px;">Scan news catalysts &amp; high-RVOL gappers. Mark Pre-Market High, Low, and Prior Day Close.</div></div>
+            <div class="card-soft" style="border-color:#16A34A;background:#F0FDF4;"><div class="mono" style="font-weight:700;color:var(--green);">9:30 &ndash; 11:00 AM ET</div><div style="font-weight:700;font-size:12.5px;margin:2px 0;">Prime Time (Best Moves)</div><div class="muted" style="font-size:11.5px;">Highest liquidity &amp; cleanest trends. Beginners: wait 5 minutes (until 9:35 AM) for opening whipsaws to settle.</div></div>
+            <div class="card-soft" style="border-color:#EF4444;background:#FEF2F2;"><div class="mono" style="font-weight:700;color:var(--red);">11:30 AM &ndash; 2:00 PM ET</div><div style="font-weight:700;font-size:12.5px;margin:2px 0;">Midday Chop (Avoid!)</div><div class="muted" style="font-size:11.5px;">Volume dries up, fakeouts spike, and most beginners give back morning profits here. Walk away!</div></div>
+            <div class="card-soft" style="border-color:#6366F1;background:#EEF2FF;"><div class="mono" style="font-weight:700;color:var(--indigo);">3:00 &ndash; 4:00 PM ET</div><div style="font-weight:700;font-size:12.5px;margin:2px 0;">Power Hour</div><div class="muted" style="font-size:11.5px;">Institutions rebalance into the close. Great for trend continuation; close all day trades by 3:55 PM ET.</div></div>
+          </div>`;
+      }
+
+      // MODULE 4: 4 HIGH-PROBABILITY PRO PLAYBOOKS
+      const pbEl = document.getElementById("dt-pane-playbooks");
+      if (pbEl) {
+        const playbooks = [
+          {
+            title: "Playbook 1: Opening Range Breakout (ORB — 5m / 15m)",
+            badge: "Best 9:35–10:30 AM ET",
+            svg: `<rect x="14" y="50" width="90" height="44" fill="#EEF2FF" stroke="#6001D2" stroke-dasharray="3,2"/><text x="18" y="45" font-size="9" font-weight="700" fill="#6001D2">5m/15m Opening Range High</text><polyline fill="none" stroke="#00873C" stroke-width="2.2" points="18,86 42,54 68,80 98,55 130,36 155,50 210,18 255,14"/><circle cx="155" cy="50" r="4" fill="#00873C"/><text x="150" y="66" font-size="9" font-weight="700" fill="#00873C">Entry</text><line x1="110" y1="82" x2="250" y2="82" stroke="#D60A22" stroke-dasharray="3,3"/><text x="160" y="94" font-size="9" fill="#D60A22">Stop below midpoint/low</text>`,
+            entry: "Mark the high and low of the first 5-min (or 15-min) candle after 9:30 AM. Enter when a candle breaks & closes above the Opening Range High on strong volume (or on the quick retest).",
+            stop: "Place Stop-Loss just below the midpoint of the opening range (or just below VWAP).",
+            target: "Take 50% profit at 2:1 R:R, move stop to break-even, trail remaining shares with the 9 EMA.",
+            skip: "Skip if the first 5-min candle is already huge (> 2x normal ATR) or price is far below VWAP.",
+          },
+          {
+            title: "Playbook 2: VWAP Pullback (Trend Continuation)",
+            badge: "Highest Win-Rate Beginner Setup",
+            svg: `<path d="M 14 96 Q 120 75 260 44" fill="none" stroke="#6001D2" stroke-width="1.8" stroke-dasharray="4,3"/><text x="200" y="64" font-size="9.5" font-weight="700" fill="#6001D2">VWAP</text><polyline fill="none" stroke="#00873C" stroke-width="2.2" points="18,92 55,48 92,38 128,68 152,62 195,30 245,16"/><circle cx="132" cy="67" r="4.2" fill="#00873C"/><text x="112" y="84" font-size="9" font-weight="700" fill="#00873C">VWAP Bounce Entry</text><line x1="95" y1="90" x2="205" y2="90" stroke="#D60A22" stroke-dasharray="3,3"/><text x="112" y="102" font-size="8.5" fill="#D60A22">Stop just under VWAP</text>`,
+            entry: "Find a strong stock trending above VWAP on high RVOL. Wait patiently for a low-volume red pullback to touch VWAP. Buy the first green candle that rejects VWAP and makes a new candle high.",
+            stop: "Just below VWAP and the pullback swing low (tight, clearly defined risk!).",
+            target: "Prior high-of-day (HOD) for first scale-out, then 2:1 to 3:1 R:R extension.",
+            skip: "Skip if price slices straight through VWAP on heavy red volume (trend is broken).",
+          },
+          {
+            title: "Playbook 3: Bull Flag Breakout",
+            badge: "Momentum Continuation",
+            svg: `<polyline fill="none" stroke="#00873C" stroke-width="2.4" points="18,98 48,72 78,28 106,42 128,34 152,48 176,38 212,18 252,12"/><line x1="82" y1="26" x2="178" y2="40" stroke="#6001D2" stroke-width="1.3" stroke-dasharray="3,2"/><line x1="94" y1="46" x2="176" y2="56" stroke="#6001D2" stroke-width="1.3" stroke-dasharray="3,2"/><circle cx="176" cy="38" r="4" fill="#00873C"/><text x="166" y="72" font-size="9" font-weight="700" fill="#00873C">Flag Break Entry</text><text x="20" y="52" font-size="8.5" fill="#5B636A">Flagpole</text>`,
+            entry: "After a sharp high-volume rally ('flagpole'), price pauses in a tight, orderly, low-volume drift ('flag'). Enter as price breaks above the top trendline of the flag on rising volume.",
+            stop: "Just below the lowest candle of the flag consolidation.",
+            target: "Measured move (height of flagpole) or minimum 2:1 R:R.",
+            skip: "Skip if the pullback retraces more than 50% of the flagpole or shows heavy selling volume.",
+          },
+          {
+            title: "Playbook 4: Key Level Break & Retest",
+            badge: "Patient Sniper Entry",
+            svg: `<line x1="14" y1="56" x2="258" y2="56" stroke="#6001D2" stroke-width="1.5" stroke-dasharray="4,3"/><text x="18" y="50" font-size="8.5" font-weight="700" fill="#6001D2">Pre-Market / Daily Resistance</text><polyline fill="none" stroke="#00873C" stroke-width="2.2" points="18,92 58,58 95,80 132,34 166,55 215,20 250,14"/><circle cx="166" cy="55" r="4.2" fill="#00873C"/><text x="150" y="74" font-size="9" font-weight="700" fill="#00873C">Retest &amp; Hold Entry</text><line x1="130" y1="78" x2="225" y2="78" stroke="#D60A22" stroke-dasharray="3,3"/><text x="152" y="90" font-size="8.5" fill="#D60A22">Stop below level</text>`,
+            entry: "Instead of chasing the initial breakout, wait for price to break above Pre-Market High or Prior Day High, pull back to touch that exact level, hold with a green candle/hammer, and enter.",
+            stop: "Cleanly below the broken resistance level (if it falls back inside, it was a fakeout).",
+            target: "Next major daily resistance level or 2:1–3:1 R:R.",
+            skip: "Skip if the retest candle closes heavily back below the resistance line.",
+          },
+        ];
+        pbEl.innerHTML = `<div class="grid-2">${playbooks.map((p) => `
+          <div class="card-soft">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <strong style="font-size:13.5px;">${p.title}</strong>
+              <span class="pill pill-indigo">${p.badge}</span>
+            </div>
+            <svg viewBox="0 0 270 108" style="width:100%;height:115px;background:#FFF;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;">${p.svg}</svg>
+            <div style="font-size:12px;line-height:1.5;">
+              <div><strong class="up">Entry:</strong> ${p.entry}</div>
+              <div><strong class="dn">Stop-Loss:</strong> ${p.stop}</div>
+              <div><strong style="color:var(--indigo);">Target:</strong> ${p.target}</div>
+              <div><strong class="am">When to Skip:</strong> ${p.skip}</div>
+            </div>
+          </div>`).join("")}</div>`;
+      }
+
+      // MODULE 5: 8-WEEK ROADMAP, RULES, PSYCHOLOGY & INTERACTIVE QUIZ
+      const rmEl = document.getElementById("dt-pane-roadmap");
+      if (rmEl) {
+        rmEl.innerHTML = `
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card-soft">
+              <h4 style="margin:0 0 8px;font-size:14px;">8-Week Professional Beginner Roadmap</h4>
+              <div class="ks-row"><span><strong>Weeks 1&ndash;2: Foundations &amp; Chart Reading</strong><div class="muted" style="font-size:11.5px;">Learn candlesticks, Support/Resistance, VWAP, and open a free Paper Trading simulator. Zero real money.</div></span><span class="pill pill-gray">Phase 1</span></div>
+              <div class="ks-row"><span><strong>Weeks 3&ndash;4: Master ONE Single Setup</strong><div class="muted" style="font-size:11.5px;">Pick ONLY VWAP Pullback or ORB. Take 30 simulated trades and log every single one in the Paper Trade Journal.</div></span><span class="pill pill-indigo">Phase 2</span></div>
+              <div class="ks-row"><span><strong>Weeks 5&ndash;6: Strict 1% Risk &amp; 2:1 R:R</strong><div class="muted" style="font-size:11.5px;">Enforce the 7-Point Checklist, never move a stop-loss wider, and stop trading for the day after 2&ndash;3 losses.</div></span><span class="pill pill-amber">Phase 3</span></div>
+              <div class="ks-row"><span><strong>Weeks 7&ndash;8+: Go Live Tiny (Micro-Risk)</strong><div class="muted" style="font-size:11.5px;">Only after 2 profitable paper months, trade real cash with tiny risk ($10&ndash;$25 max loss/trade) to master real emotions.</div></span><span class="pill pill-green">Phase 4</span></div>
+            </div>
+
+            <div class="card-soft">
+              <h4 style="margin:0 0 8px;font-size:14px;">Essential US &amp; Canadian Account Rules + Psychology</h4>
+              <div style="font-size:12px;line-height:1.55;">
+                <div style="margin-bottom:6px;"><strong class="dn">Canadian CRA TFSA Rule:</strong> Never day trade inside a TFSA. Frequent intraday trading can be audited as a "business" by the CRA—taxing 100% of profits plus penalties. Use a <strong>Margin / Non-Registered</strong> account for day trading.</div>
+                <div style="margin-bottom:6px;"><strong style="color:var(--indigo);">US PDT Rule ($25,000):</strong> US Margin accounts under $25,000 are limited to 3 day trades per 5 rolling business days. Cash accounts have no PDT limit (just wait T+1 for cash settlement).</div>
+                <div style="margin-bottom:6px;"><strong>Top 4 Psychology Traps to Eliminate:</strong> (1) <em>FOMO</em> chasing huge green candles, (2) <em>Revenge trading</em> after a loss, (3) <em>Widening your stop-loss</em> hoping it comes back, (4) <em>Overtrading</em> during midday lunch chop.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-soft">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+              <h4 style="margin:0;font-size:14px;">5-Question Day Trading Readiness Quiz</h4>
+              <span id="dt-quiz-score" class="pill pill-indigo mono">Answer all 5 to check readiness</span>
+            </div>
+            <div id="dt-quiz-box" style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;"></div>
+            <div style="margin-top:10px;">
+              <button id="dt-quiz-grade" class="btn btn-sm btn-primary" type="button">Grade My Readiness</button>
+            </div>
+          </div>`;
+
+        const QUIZ = [
+          { q: "1. You have a $10,000 account and follow the 1% max risk rule. If your entry is $50 and stop-loss is $48 ($2 risk/share), how many shares should you buy?", opts: ["50 shares ($100 risk)", "200 shares ($400 risk)", "100 shares ($200 risk)"], ans: 0, exp: "1% of $10,000 = $100 max risk. $100 / $2 risk per share = 50 shares." },
+          { q: "2. A stock is trading cleanly ABOVE VWAP on 2.5x normal volume and pulls back gently to touch VWAP with a green Hammer candle. What does this signal?", opts: ["Immediate short setup", "High-probability VWAP Pullback long setup", "Midday chop — ignore"], ans: 1, exp: "Above VWAP + high RVOL + Hammer rejection at VWAP is a classic institutional trend-continuation long setup." },
+          { q: "3. If your average trade targets a 2:1 Reward-to-Risk ratio, what is the minimum win rate needed just to break even?", opts: ["66.7%", "50.0%", "33.4%"], ans: 2, exp: "Break-even win rate = 1 / (1 + 2) = 33.3%. That is why asymmetric R:R beats chasing a 90% win rate." },
+          { q: "4. Which time window has the LOWEST win rate and highest fakeout risk for day traders (Eastern Time)?", opts: ["9:35 AM – 10:45 AM ET", "11:30 AM – 2:00 PM ET (Midday Lunch)", "3:00 PM – 3:55 PM ET"], ans: 1, exp: "Midday lunch (11:30 AM – 2:00 PM ET) has thin volume and choppy range whipsaws." },
+          { q: "5. For Canadian residents, which account should you NEVER use for frequent day trading?", opts: ["TFSA (Tax-Free Savings Account)", "Non-Registered Margin Account", "Paper Trading Simulator"], ans: 0, exp: "CRA treats frequent day trading in a TFSA as carrying on a business, which can trigger full income tax and penalties." },
+        ];
+        const qBox = document.getElementById("dt-quiz-box");
+        qBox.innerHTML = QUIZ.map((item, idx) => `<div style="background:#FFF;border:1px solid var(--border);border-radius:8px;padding:10px;">
+          <div style="font-weight:700;margin-bottom:6px;">${item.q}</div>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            ${item.opts.map((o, oi) => `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="dtq_${idx}" value="${oi}" /> <span>${o}</span></label>`).join("")}
+          </div>
+          <div id="dtq_exp_${idx}" class="muted" style="font-size:11.5px;margin-top:5px;display:none;"></div>
+        </div>`).join("");
+
+        document.getElementById("dt-quiz-grade").onclick = () => {
+          let score = 0;
+          QUIZ.forEach((item, idx) => {
+            const sel = document.querySelector(`input[name="dtq_${idx}"]:checked`);
+            const expEl = document.getElementById(`dtq_exp_${idx}`);
+            const ok = sel && Number(sel.value) === item.ans;
+            if (ok) score++;
+            expEl.style.display = "block";
+            expEl.style.color = ok ? "var(--green)" : "var(--red)";
+            expEl.textContent = `${ok ? "Correct:" : "Review:"} ${item.exp}`;
+          });
+          const badge = document.getElementById("dt-quiz-score");
+          badge.textContent = `Score: ${score} / 5 ${score === 5 ? "(Paper-Trading Ready)" : "(Review Explanations)"}`;
+          badge.className = `pill ${score >= 4 ? "pill-green" : "pill-amber"} mono`;
+        };
+      }
+    }
+
     function renderDayTrader() {
+      renderDayTraderAcademyStatic();
+
+      // Wire sub-module tabs
+      document.querySelectorAll("#dt-sub-nav button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.dttab === dtActiveTab);
+        b.onclick = () => {
+          dtActiveTab = b.dataset.dttab;
+          document.querySelectorAll("#dt-sub-nav button").forEach((x) => x.classList.toggle("active", x.dataset.dttab === dtActiveTab));
+          document.querySelectorAll(".dt-pane").forEach((p) => { p.style.display = p.id === `dt-pane-${dtActiveTab}` ? "block" : "none"; });
+        };
+      });
+      document.querySelectorAll(".dt-pane").forEach((p) => { p.style.display = p.id === `dt-pane-${dtActiveTab}` ? "block" : "none"; });
+
+      // 1. Upgraded Position Size, R:R & Break-Even Calculator
       const calc = () => {
-        const acct = Number(document.getElementById("dt-acct")?.value || 10000);
-        const riskPct = Number(document.getElementById("dt-risk")?.value || 1);
+        const acct = Math.max(100, Number(document.getElementById("dt-acct")?.value || 10000));
+        const riskPct = Math.max(0.1, Number(document.getElementById("dt-risk")?.value || 1));
+        const dailyMaxPct = Math.max(0.5, Number(document.getElementById("dt-daily-max")?.value || 3));
         const entry = Number(document.getElementById("dt-entry")?.value || 150);
-        const stop = Number(document.getElementById("dt-stop")?.value || 144);
+        const stop = Number(document.getElementById("dt-stop")?.value || 147);
+        const target = Number(document.getElementById("dt-target")?.value || 156);
+        const isLong = entry >= stop;
         const riskPerSh = Math.abs(entry - stop);
+        const rewardPerSh = isLong ? Math.max(0, target - entry) : Math.max(0, entry - target);
+        const rr = riskPerSh > 0 ? rewardPerSh / riskPerSh : 0;
+        const beWinRate = rr > 0 ? (100 / (1 + rr)) : 100;
         const maxRiskUsd = acct * (riskPct / 100);
+        const dailyCapUsd = acct * (dailyMaxPct / 100);
         const shares = riskPerSh > 0 ? Math.floor(maxRiskUsd / riskPerSh) : 0;
         const posVal = shares * entry;
-        const tp2 = entry + (entry >= stop ? 1 : -1) * riskPerSh * 2;
+        const bpPct = acct > 0 ? (posVal / acct) * 100 : 0;
+        const estProfit = shares * rewardPerSh;
+        const rrCls = rr >= 2 ? "pill-green" : rr >= 1.5 ? "pill-amber" : "pill-red";
+        const rrLabel = rr >= 2 ? `Strong ${rr.toFixed(2)}:1 R:R` : rr >= 1.5 ? `Fair ${rr.toFixed(2)}:1 R:R` : `Skip (${rr.toFixed(2)}:1 < 1.5:1)`;
         const outEl = document.getElementById("dt-calc-out");
         if (outEl) {
-          outEl.innerHTML = `Max Dollar Risk: <strong class="dn">$${maxRiskUsd.toFixed(2)}</strong> &middot; Risk/Share: <strong>$${riskPerSh.toFixed(2)}</strong><br/>
-            Suggested Size: <strong style="color:var(--indigo);">${shares} shares</strong> ($${posVal.toLocaleString("en-US", { maximumFractionDigits: 0 })} position)<br/>
-            2:1 Reward Target: <strong class="up">$${tp2.toFixed(2)}</strong> (+$${(shares * riskPerSh * 2).toFixed(0)} est. profit)`;
+          outEl.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+              <span>Direction: <strong>${isLong ? "LONG (Buy)" : "SHORT"}</strong> &middot; Risk/Share: <strong>$${riskPerSh.toFixed(2)}</strong></span>
+              <span class="pill ${rrCls}">${rrLabel}</span>
+            </div>
+            <div>Suggested Size: <strong style="color:var(--indigo);font-size:14px;">${shares} shares</strong> ($${posVal.toLocaleString("en-US", { maximumFractionDigits: 0 })} = ${bpPct.toFixed(0)}% of acct)</div>
+            <div>Max Loss (1R): <strong class="dn">-$${maxRiskUsd.toFixed(2)}</strong> &middot; Target Profit: <strong class="up">+$${estProfit.toFixed(2)}</strong> &middot; Break-Even Win Rate: <strong>${beWinRate.toFixed(1)}%</strong></div>
+            <div class="muted" style="font-size:11px;margin-top:3px;">Daily Walk-Away Cap (${dailyMaxPct}%): <strong>-$${dailyCapUsd.toFixed(0)}</strong> (${Math.max(1, Math.floor(dailyCapUsd / Math.max(1, maxRiskUsd)))} full stop-outs max per day)</div>`;
         }
       };
-      ["dt-acct", "dt-risk", "dt-entry", "dt-stop"].forEach((id) => {
+      ["dt-acct", "dt-risk", "dt-daily-max", "dt-entry", "dt-stop", "dt-target"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.oninput = calc;
       });
       calc();
 
+      // 2. Pre-Trade 7-Point Checklist
+      const renderChecklist = () => {
+        const box = document.getElementById("dt-checklist");
+        const badge = document.getElementById("dt-chk-badge");
+        if (!box) return;
+        const done = dtChecked.filter(Boolean).length;
+        if (badge) {
+          badge.textContent = done === DT_CHECKLIST_ITEMS.length ? "7 / 7 READY TO EXECUTE" : `${done} / ${DT_CHECKLIST_ITEMS.length} Checked`;
+          badge.className = `pill ${done === DT_CHECKLIST_ITEMS.length ? "pill-green" : "pill-amber"} mono`;
+        }
+        box.innerHTML = DT_CHECKLIST_ITEMS.map((txt, i) => `
+          <label style="display:flex;align-items:flex-start;gap:7px;cursor:pointer;padding:4px 6px;border-radius:6px;background:${dtChecked[i] ? "#F0FDF4" : "#FFF"};border:1px solid ${dtChecked[i] ? "#86EFAC" : "var(--border)"};">
+            <input type="checkbox" data-dtchk="${i}" ${dtChecked[i] ? "checked" : ""} style="margin-top:2px;" />
+            <span style="${dtChecked[i] ? "text-decoration:line-through;color:var(--muted);" : ""}">${esc(txt)}</span>
+          </label>`).join("");
+        box.querySelectorAll("[data-dtchk]").forEach((cb) => {
+          cb.onchange = () => { dtChecked[Number(cb.dataset.dtchk)] = cb.checked; lsSet("mp_v38_dt_chk", dtChecked); renderChecklist(); };
+        });
+      };
+      renderChecklist();
+      const chkReset = document.getElementById("dt-chk-reset");
+      if (chkReset) chkReset.onclick = () => { dtChecked = DT_CHECKLIST_ITEMS.map(() => false); lsSet("mp_v38_dt_chk", dtChecked); renderChecklist(); };
+
+      // 3. Live Short-Term Pulse Setups (with 1-click Load into Calculator)
       const listEl = document.getElementById("dt-pulse-list");
       const pool = [...(st.briefing?.top_5_must_buys || []), ...(st.briefing?.top_5_crypto || []), ...(st.briefing?.wait_or_watch_list || [])];
       const uniq = [];
       const seen = new Set();
       for (const x of pool) { if (x && x.symbol && !seen.has(x.symbol)) { seen.add(x.symbol); uniq.push(x); } }
       if (listEl) {
-        listEl.innerHTML = uniq.length ? uniq.slice(0, 6).map((x) => {
+        listEl.innerHTML = uniq.length ? uniq.slice(0, 7).map((x) => {
           const nc = nativeCurFor(x.symbol, x.native_currency);
           const tag = isFin(x.rsi) && x.rsi < 35 ? "Oversold Bounce" : isFin(x.rsi) && x.rsi > 68 ? "Extended / Fade Watch" : "Momentum Active";
-          return `<div class="ks-row"><span><a class="tk-link" data-open-sym="${esc(x.symbol)}">${esc(x.symbol)}</a> <span class="pill pill-gray" style="font-size:10px;">${tag}</span></span><span class="mono">${formatCurrency(x.price, nc)} ${formatChangeBadge(x.change_pct)}</span></div>`;
+          return `<div class="ks-row">
+            <span><a class="tk-link" data-open-sym="${esc(x.symbol)}">${esc(x.symbol)}</a> <span class="pill pill-gray" style="font-size:10px;">${tag}</span></span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span class="mono">${formatCurrency(x.price, nc)} ${formatChangeBadge(x.change_pct)}</span>
+              ${isFin(x.price) ? `<button class="btn btn-sm" style="height:24px;padding:0 7px;font-size:10.5px;" data-dt-plan="${Number(x.price).toFixed(2)}" type="button">Plan</button>` : ""}
+            </span>
+          </div>`;
         }).join("") : `<div class="muted">Short-term setups will populate once Market Pulse loads.</div>`;
+        listEl.querySelectorAll("[data-dt-plan]").forEach((b) => {
+          b.onclick = () => {
+            const px = Number(b.dataset.dtPlan);
+            if (!(px > 0)) return;
+            document.getElementById("dt-entry").value = px.toFixed(2);
+            document.getElementById("dt-stop").value = (px * 0.98).toFixed(2);
+            document.getElementById("dt-target").value = (px * 1.04).toFixed(2);
+            calc();
+          };
+        });
+      }
+
+      // 4. Paper Trade Journal
+      const renderJournal = () => {
+        const jBox = document.getElementById("dt-journal-list");
+        const jStats = document.getElementById("dt-j-stats");
+        if (!jBox) return;
+        const wins = dtJournal.filter((t) => t.pnl > 0).length;
+        const totPnl = dtJournal.reduce((s, t) => s + t.pnl, 0);
+        const wr = dtJournal.length ? ((wins / dtJournal.length) * 100).toFixed(0) : "0";
+        if (jStats) {
+          jStats.textContent = dtJournal.length ? `${dtJournal.length} trades · ${wr}% Win · ${totPnl >= 0 ? "+" : "-"}$${Math.abs(totPnl).toFixed(0)}` : "0 trades logged";
+          jStats.className = `pill ${totPnl > 0 ? "pill-green" : totPnl < 0 ? "pill-red" : "pill-indigo"} mono`;
+        }
+        jBox.innerHTML = dtJournal.length ? `<table class="mp-tbl">
+          <thead><tr><th>Ticker</th><th>Setup</th><th class="num">In &rarr; Out</th><th class="num">P&amp;L</th><th>Lesson</th><th></th></tr></thead>
+          <tbody>${dtJournal.slice().reverse().slice(0, 12).map((t) => `<tr>
+            <td class="mono" style="font-weight:700;">${esc(t.sym)} <span class="muted" style="font-size:10px;">(${t.qty})</span></td>
+            <td><span class="pill pill-gray" style="font-size:10px;">${esc(t.setup)}</span></td>
+            <td class="num mono" style="font-size:11.5px;">$${Number(t.entry).toFixed(2)} &rarr; $${Number(t.exit).toFixed(2)}</td>
+            <td class="num mono ${t.pnl >= 0 ? "up" : "dn"}" style="font-weight:700;">${t.pnl >= 0 ? "+" : "-"}$${Math.abs(t.pnl).toFixed(2)}</td>
+            <td class="muted" style="font-size:11px;">${esc(t.note || "--")}</td>
+            <td class="num"><button class="btn btn-sm" style="height:22px;padding:0 6px;" data-del-dtj="${esc(t.id)}" type="button">x</button></td>
+          </tr>`).join("")}</tbody>
+        </table>` : `<div class="muted" style="font-size:12px;">No paper trades logged yet. Log every simulated trade to track your real win rate and discipline.</div>`;
+        jBox.querySelectorAll("[data-del-dtj]").forEach((b) => {
+          b.onclick = () => { dtJournal = dtJournal.filter((x) => x.id !== b.dataset.delDtj); lsSet("mp_v38_dt_journal", dtJournal); renderJournal(); };
+        });
+      };
+      renderJournal();
+      const jForm = document.getElementById("dt-journal-form");
+      if (jForm) {
+        jForm.onsubmit = (e) => {
+          e.preventDefault();
+          const sym = document.getElementById("dt-j-sym").value.trim().toUpperCase();
+          const setup = document.getElementById("dt-j-setup").value;
+          const qty = Number(document.getElementById("dt-j-qty").value);
+          const entry = Number(document.getElementById("dt-j-in").value);
+          const exit = Number(document.getElementById("dt-j-out").value);
+          const note = document.getElementById("dt-j-note").value.trim().slice(0, 80);
+          if (!sym || !(qty > 0) || !(entry > 0) || !(exit > 0)) return;
+          dtJournal.push({ id: `dt_${Date.now()}`, sym, setup, qty, entry, exit, pnl: (exit - entry) * qty, note });
+          lsSet("mp_v38_dt_journal", dtJournal);
+          e.target.reset();
+          renderJournal();
+        };
       }
     }
 
