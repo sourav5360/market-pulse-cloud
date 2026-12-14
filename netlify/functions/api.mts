@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import * as a from "../../src/backend.ts";
 
-const BUILD_TAG = "v40-tv-pro-desk-netlify";
+const BUILD_TAG = "v41-pro-suite-unlocked-netlify";
 
 function initNetlifyBlobsAdapter(context: any) {
   try {

@@ -487,7 +487,20 @@
               <option value="DIV">Dividend Leaders</option>
             </select>
             <button id="scr-go" class="btn btn-sm btn-primary" type="button">Load Top 10</button>
+            <button id="scr-csv-btn" class="btn btn-sm" type="button">Export CSV</button>
           </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="muted" style="font-size:11px;font-weight:700;" data-eli5="finviz_presets">PRO PRESETS:</span>
+            <div class="seg" id="scr-preset-seg" role="group" aria-label="Finviz Pro Screener Presets">
+              <button type="button" class="active" data-scr-pre="ALL">All Top 10</button>
+              <button type="button" data-scr-pre="DIP">Oversold Dips (RSI &lt; 45)</button>
+              <button type="button" data-scr-pre="SAFE">High Safety (&ge; 70)</button>
+              <button type="button" data-scr-pre="DIV">Dividend Payers (&ge; 2%)</button>
+            </div>
+          </div>
+          <span id="scr-preset-count" class="muted mono" style="font-size:11px;"></span>
         </div>
         <div id="tbl-screener" class="tbl-wrap"><span class="skel" style="height:220px"></span></div>
       </div>
@@ -1326,6 +1339,9 @@
       <!-- Portfolio Concentration & Overlap X-Ray -->
       <div id="pf-xray-card" class="card"></div>
 
+      <!-- Snowball-Style Passive Dividend Income & 12-Month Payout Forecaster -->
+      <div id="pf-div-forecast-card" class="card"></div>
+
       <!-- CRA Contribution Room Tracker (TFSA / RRSP / FHSA) -->
       <div id="pf-cra-room-card" class="card">
         <div class="card-hd">
@@ -1984,6 +2000,10 @@
       tv_vpvr: { title: "VPVR (Volume Profile & Point of Control)", cat: "Day Trading", analogy: "Sideways volume bars showing which exact price level had the biggest crowd of buyers and sellers today. The longest bar (POC) acts like a magnet!", rule: "A classic TradingView Paid feature: high-volume nodes act as strong support/resistance; price moves fast through low-volume gaps." },
       tv_bollinger: { title: "Bollinger Bands (20, 2)", cat: "Day Trading", analogy: "Two stretchy rubber bands hugging price. When the bands squeeze super tight, a big breakout is loading; when price pokes way outside, it's stretched.", rule: "Tight squeeze = calm before a big move | Price riding the upper band = strong uptrend." },
       tv_replay: { title: "Bar Replay (Time Machine)", cat: "Day Trading", analogy: "Rewinds a real stock chart back in time and hides the future candles so you can practice pressing '+1 Bar' and calling trades honestly.", rule: "One of the fastest ways to build real chart-reading skill without risking a single dollar." },
+      sa_quant: { title: "Quant Factor Report Card (A+ to F)", cat: "Basics", analogy: "A school report card grading a stock on 5 subjects—Value, Growth, Profit, Momentum, and Safety—so you can tell a great business from a weak one in 2 seconds.", rule: "Look for B+ or higher in Profitability & Safety before buying long-term." },
+      sws_snowflake: { title: "5-Axis Health Snowflake", cat: "Basics", analogy: "A visual star shape showing a company's 5 strengths at once. A big, full green snowflake means strong all-around; a tiny jagged red shape warns of weak spots.", rule: "Instantly spot if a stock is great at Profit/Growth but overpriced on Value." },
+      snowball_div: { title: "Passive Dividend Income & Yield on Cost (YoC)", cat: "Dividends", analogy: "Shows how much cash your portfolio pays you every year and every month while you sleep—like rent checks from your stocks!", rule: "Yield on Cost (YoC) measures your annual dividends divided by what you originally paid—it grows every time companies raise dividends." },
+      finviz_presets: { title: "1-Click Pro Screener Presets", cat: "Basics", analogy: "Smart instant filters that hide the noise and immediately surface Bargain Dips, High-Safety Leaders, or Steady Dividend Payers.", rule: "Click Export CSV anytime to save the filtered shortlist to Excel or Google Sheets." },
     };
 
     // =========================================================================
@@ -2453,6 +2473,24 @@
       }
     }
 
+    let scrPreset = "ALL";
+    function applyScreenerPreset() {
+      const all = Array.isArray(st.screenerItems) ? st.screenerItems : [];
+      let filt = all;
+      if (scrPreset === "DIP") filt = all.filter((x) => isFin(x.rsi) && Number(x.rsi) < 45);
+      else if (scrPreset === "SAFE") filt = all.filter((x) => isFin(x.score ?? x.safety_score) && Number(x.score ?? x.safety_score) >= 70);
+      else if (scrPreset === "DIV") filt = all.filter((x) => isFin(x.dividend_yield_pct ?? x.dividend_yield) && Number(x.dividend_yield_pct ?? x.dividend_yield) >= 2);
+      const cntEl = document.getElementById("scr-preset-count");
+      if (cntEl) cntEl.textContent = `Showing ${filt.length} of ${all.length} stocks`;
+      document.querySelectorAll("#scr-preset-seg button").forEach((b) => b.classList.toggle("active", b.dataset.scrPre === scrPreset));
+      if (filt.length) {
+        renderSortableTable("tbl-screener", filt);
+      } else {
+        document.getElementById("tbl-screener").innerHTML = `<div class="muted" style="padding:14px;font-size:12.5px;">No stocks in this sector/exchange match that strict preset right now. Try switching Sector (e.g. Dividend Leaders) or clicking "All Top 10".</div>`;
+      }
+      return filt;
+    }
+
     async function loadScreener() {
       const ex = document.getElementById("scr-ex").value;
       const sec = document.getElementById("scr-sec").value;
@@ -2461,7 +2499,7 @@
       try {
         const res = await apiFetch(`/api/sector-top?exchange=${encodeURIComponent(ex)}&sector=${encodeURIComponent(sec)}&limit=10`);
         st.screenerItems = res.items || [];
-        renderSortableTable("tbl-screener", st.screenerItems);
+        applyScreenerPreset();
       } catch (e) {
         box.innerHTML = errHtml(e.message, "screener");
       }
@@ -5078,6 +5116,226 @@
     }
 
     // --- Sub-Tab 1: Summary ---
+    // =========================================================================
+    // PAID-APP PRO SUITE: QUANT GRADES (A+..F), 5-AXIS SNOWFLAKE & STOCK BATTLE (ELI5)
+    // =========================================================================
+    function computeQuantGrades(d) {
+      const f = d?.fundamentals || {};
+      const clamp = (v) => Math.max(12, Math.min(98, Math.round(v)));
+      const toGrade = (s) => {
+        if (s >= 90) return { g: "A+", cls: "pill-green" };
+        if (s >= 82) return { g: "A", cls: "pill-green" };
+        if (s >= 75) return { g: "A-", cls: "pill-green" };
+        if (s >= 68) return { g: "B+", cls: "pill-green" };
+        if (s >= 60) return { g: "B", cls: "pill-indigo" };
+        if (s >= 52) return { g: "C+", cls: "pill-amber" };
+        if (s >= 42) return { g: "C", cls: "pill-amber" };
+        if (s >= 30) return { g: "D", cls: "pill-red" };
+        return { g: "F", cls: "pill-red" };
+      };
+
+      // 1. Value (Forward P/E + Margin of Safety / Fair Value)
+      let vScore = 58;
+      const fpe = isFin(f.forward_pe) ? Number(f.forward_pe) : (isFin(f.pe_ratio) ? Number(f.pe_ratio) : null);
+      if (fpe != null && fpe > 0) {
+        if (fpe < 15) vScore += 24;
+        else if (fpe < 22) vScore += 14;
+        else if (fpe < 32) vScore += 2;
+        else if (fpe > 45) vScore -= 18;
+        else vScore -= 8;
+      }
+      const mos = isFin(d?.dcf?.margin_of_safety_pct) ? Number(d.dcf.margin_of_safety_pct) : null;
+      if (mos != null) vScore += Math.max(-20, Math.min(22, mos * 0.6));
+      vScore = clamp(vScore);
+
+      // 2. Growth (Revenue Growth + 1Y Target Upside)
+      let gScore = 56;
+      const revG = isFin(f.revenue_growth_pct) ? Number(f.revenue_growth_pct) : null;
+      if (revG != null) gScore += Math.max(-22, Math.min(28, revG * 1.1));
+      const up1y = (isFin(d?.price) && isFin(f.target_mean_price) && d.price > 0) ? ((f.target_mean_price - d.price) / d.price) * 100 : null;
+      if (up1y != null) gScore += Math.max(-12, Math.min(18, up1y * 0.6));
+      gScore = clamp(gScore);
+
+      // 3. Profitability (ROE + Net/Operating Margin)
+      let pScore = 56;
+      const roe = isFin(f.roe_pct) ? Number(f.roe_pct) : null;
+      if (roe != null) pScore += Math.max(-22, Math.min(24, roe * 0.75));
+      const nm = isFin(f.profit_margin_pct) ? Number(f.profit_margin_pct) : (isFin(f.operating_margin_pct) ? Number(f.operating_margin_pct) : null);
+      if (nm != null) pScore += Math.max(-18, Math.min(20, nm * 0.8));
+      pScore = clamp(pScore);
+
+      // 4. Momentum (RSI sweet spot + Trend)
+      let mScore = 58;
+      const rsi = isFin(d?.sale_meter?.rsi) ? Number(d.sale_meter.rsi) : (isFin(d?.rsi) ? Number(d.rsi) : null);
+      if (rsi != null) {
+        if (rsi >= 45 && rsi <= 68) mScore += 18;
+        else if (rsi < 35) mScore += 6;
+        else if (rsi > 75) mScore -= 8;
+      }
+      if (isFin(d?.price) && isFin(d?.sma_50) && d.price >= d.sma_50) mScore += 12;
+      if (isFin(d?.price) && isFin(d?.sma_200) && d.price >= d.sma_200) mScore += 10;
+      mScore = clamp(mScore);
+
+      // 5. Safety / Balance Sheet
+      let sScore = isFin(d?.safety_score) ? Number(d.safety_score) : (isFin(d?.score) ? Number(d.score) : 60);
+      if (isFin(f.debt_to_equity) && Number(f.debt_to_equity) > 180) sScore -= 10;
+      if (isFin(f.current_ratio) && Number(f.current_ratio) >= 1.5) sScore += 6;
+      sScore = clamp(sScore);
+
+      const overall = Math.round((vScore + gScore + pScore + mScore + sScore) / 5);
+      const rating = overall >= 78 ? { label: "Strong Buy", cls: "pill-green" }
+        : overall >= 65 ? { label: "Buy", cls: "pill-green" }
+        : overall >= 50 ? { label: "Hold / Watch", cls: "pill-amber" }
+        : { label: "Cautious", cls: "pill-red" };
+
+      return {
+        overall,
+        rating,
+        pillars: [
+          { key: "Value", score: vScore, ...toGrade(vScore), kid: "Is the price tag fair or on sale?" },
+          { key: "Growth", score: gScore, ...toGrade(gScore), kid: "Are sales & profits getting bigger?" },
+          { key: "Profit", score: pScore, ...toGrade(pScore), kid: "How much cash does it keep per $1?" },
+          { key: "Momentum", score: mScore, ...toGrade(mScore), kid: "Are buyers currently pushing it up?" },
+          { key: "Safety", score: sScore, ...toGrade(sScore), kid: "Is its piggy bank strong with low debt?" },
+        ],
+      };
+    }
+
+    function buildSnowflakeSvg(q) {
+      const cx = 115, cy = 96, R = 64;
+      const angles = q.pillars.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / 5);
+      const ring = (frac) => angles.map((a) => `${(cx + Math.cos(a) * R * frac).toFixed(1)},${(cy + Math.sin(a) * R * frac).toFixed(1)}`).join(" ");
+      const dataPts = q.pillars.map((p, i) => {
+        const r = R * (Math.max(15, p.score) / 100);
+        return `${(cx + Math.cos(angles[i]) * r).toFixed(1)},${(cy + Math.sin(angles[i]) * r).toFixed(1)}`;
+      }).join(" ");
+      const strokeCol = q.overall >= 70 ? "#00873C" : q.overall >= 52 ? "#D97706" : "#D60A22";
+      const fillCol = q.overall >= 70 ? "rgba(0, 135, 60, 0.24)" : q.overall >= 52 ? "rgba(217, 119, 6, 0.24)" : "rgba(214, 10, 34, 0.22)";
+      const labels = q.pillars.map((p, i) => {
+        const lx = cx + Math.cos(angles[i]) * (R + 20);
+        const ly = cy + Math.sin(angles[i]) * (R + 16);
+        return `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1E293B">${p.key} (${p.g})</text>`;
+      }).join("");
+      return `<svg viewBox="0 0 230 192" style="width:100%;max-width:240px;height:auto;display:block;margin:0 auto;">
+        <polygon points="${ring(1)}" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+        <polygon points="${ring(0.66)}" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+        <polygon points="${ring(0.33)}" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+        ${angles.map((a) => `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * R).toFixed(1)}" y2="${(cy + Math.sin(a) * R).toFixed(1)}" stroke="#E2E8F0" stroke-width="1"/>`).join("")}
+        <polygon points="${dataPts}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.2"/>
+        ${labels}
+      </svg>`;
+    }
+
+    function renderQuoteProSuite(d, nc) {
+      const box = document.getElementById("sum-pro-suite-card");
+      if (!box || !d) return;
+      const q = computeQuantGrades(d);
+      const symA = String(d.symbol || st.sym || "NVDA").toUpperCase();
+      const quickPeers = ["AMD", "MSFT", "AAPL", "RY.TO", "SPY"].filter((x) => x !== symA).slice(0, 4);
+
+      box.innerHTML = `
+        <div class="card-hd" style="margin-bottom:10px;">
+          <div>
+            <h3 class="card-title"><span data-eli5="sa_quant">Stock Report Card (A+ to F)</span> &amp; <span data-eli5="sws_snowflake">5-Axis Health Snowflake</span></h3>
+            <div class="muted" style="font-size:11.5px;"><strong>In Kid Terms:</strong> Like a school report card + star chart! Bigger green star &amp; A/B grades = stronger all-around business.</div>
+          </div>
+          <span class="pill ${q.rating.cls} mono" style="font-size:12px;">Quant: ${q.rating.label} (${q.overall}/100)</span>
+        </div>
+
+        <div class="grid-2" style="align-items:center;margin-bottom:14px;">
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            ${q.pillars.map((p) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#F8FAFC;border:1px solid var(--border);border-radius:8px;">
+                <div>
+                  <strong style="font-size:12.5px;">${p.key}</strong>
+                  <div class="muted" style="font-size:11px;">${p.kid}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div style="width:68px;height:6px;background:#E2E8F0;border-radius:99px;overflow:hidden;"><div style="height:100%;width:${p.score}%;background:${p.score >= 68 ? "var(--green)" : p.score >= 48 ? "var(--amber)" : "var(--red)"};"></div></div>
+                  <span class="pill ${p.cls} mono" style="min-width:34px;justify-content:center;font-weight:700;">${p.g}</span>
+                </div>
+              </div>`).join("")}
+          </div>
+          <div class="card-soft" style="text-align:center;">
+            ${buildSnowflakeSvg(q)}
+            <div class="muted" style="font-size:11px;margin-top:2px;">5-Axis Health Shape for <strong class="mono">${esc(symA)}</strong></div>
+          </div>
+        </div>
+
+        <!-- Head-to-Head Stock Battle Compare (Yahoo Finance Plus / Koyfin Style) -->
+        <div class="card-soft" style="background:#F8FAFC;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <strong style="font-size:13px;color:var(--indigo);">Head-to-Head Stock Battle (Compare ${esc(symA)} vs. Any Stock)</strong>
+              <div class="muted" style="font-size:11px;"><strong>In Kid Terms:</strong> Put two companies in a friendly match&mdash;green highlights show who wins each round!</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <input id="cmp-battle-in" class="search-input mono" style="width:92px;height:28px;padding:0 8px;background:#FFF;font-size:11.5px;text-transform:uppercase;" placeholder="e.g. AMD" />
+              <button id="cmp-battle-go" class="btn btn-sm btn-primary" type="button" style="height:28px;">Battle</button>
+              ${quickPeers.map((p) => `<button type="button" class="btn btn-sm" style="height:26px;padding:0 7px;font-size:10.5px;" data-cmp-peer="${p}">vs ${p}</button>`).join("")}
+            </div>
+          </div>
+          <div id="cmp-battle-out"></div>
+        </div>`;
+
+      const runBattle = async (rivalSym) => {
+        const symB = String(rivalSym || "").trim().toUpperCase();
+        const out = document.getElementById("cmp-battle-out");
+        if (!symB || !out) return;
+        out.innerHTML = `<div class="muted" style="font-size:12px;padding:6px 0;">Comparing ${esc(symA)} vs ${esc(symB)} live...</div>`;
+        try {
+          const b = await apiFetch(`/api/analyze?symbol=${encodeURIComponent(symB)}&period=6mo`);
+          if (!b || !isFin(b.price)) { out.innerHTML = `<div class="dn" style="font-size:12px;">Could not load ${esc(symB)}. Try a valid US or .TO ticker.</div>`; return; }
+          const qB = computeQuantGrades(b);
+          const ncB = nativeCurFor(symB, b.native_currency);
+          const fA = d.fundamentals || {}, fB = b.fundamentals || {};
+          const upA = isFin(d.price) && isFin(fA.target_mean_price) ? ((fA.target_mean_price - d.price) / d.price) * 100 : null;
+          const upB = isFin(b.price) && isFin(fB.target_mean_price) ? ((fB.target_mean_price - b.price) / b.price) * 100 : null;
+          const rows = [
+            { lbl: "Quant Score (0-100)", a: q.overall, b: qB.overall, fmt: (v) => `${v}/100`, hi: true },
+            { lbl: "Forward P/E (Lower = Cheaper)", a: fA.forward_pe ?? fA.pe_ratio, b: fB.forward_pe ?? fB.pe_ratio, fmt: (v) => isFin(v) ? `${Number(v).toFixed(1)}x` : "N/A", hi: false },
+            { lbl: "Profit Margin %", a: fA.profit_margin_pct, b: fB.profit_margin_pct, fmt: (v) => isFin(v) ? `${Number(v).toFixed(1)}%` : "N/A", hi: true },
+            { lbl: "Return on Equity (ROE)", a: fA.roe_pct, b: fB.roe_pct, fmt: (v) => isFin(v) ? `${Number(v).toFixed(1)}%` : "N/A", hi: true },
+            { lbl: "Dividend Yield %", a: fA.dividend_yield_pct, b: fB.dividend_yield_pct, fmt: (v) => isFin(v) ? `${Number(v).toFixed(2)}%` : "0.00%", hi: true },
+            { lbl: "Safety Score", a: d.safety_score ?? d.score, b: b.safety_score ?? b.score, fmt: (v) => isFin(v) ? `${Math.round(v)}/100` : "N/A", hi: true },
+            { lbl: "1-Year Analyst Upside", a: upA, b: upB, fmt: (v) => isFin(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(1)}%` : "N/A", hi: true },
+          ];
+          let winsA = 0, winsB = 0;
+          const bodyHtml = rows.map((r) => {
+            const valid = isFin(r.a) && isFin(r.b) && Number(r.a) !== Number(r.b);
+            const aWin = valid && (r.hi ? Number(r.a) > Number(r.b) : Number(r.a) < Number(r.b) && Number(r.a) > 0);
+            const bWin = valid && !aWin;
+            if (aWin) winsA++; else if (bWin) winsB++;
+            return `<tr>
+              <td style="font-weight:600;">${r.lbl}</td>
+              <td class="num mono" style="${aWin ? "background:#F0FDF4;color:var(--green);font-weight:700;" : ""}">${r.fmt(r.a)}${aWin ? " (Win)" : ""}</td>
+              <td class="num mono" style="${bWin ? "background:#F0FDF4;color:var(--green);font-weight:700;" : ""}">${r.fmt(r.b)}${bWin ? " (Win)" : ""}</td>
+            </tr>`;
+          }).join("");
+          const champ = winsA > winsB ? `${symA} leads ${winsA}–${winsB}` : winsB > winsA ? `${symB} leads ${winsB}–${winsA}` : `Tie ${winsA}–${winsB}`;
+          out.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+              <span class="mono" style="font-size:12px;"><strong>${esc(symA)}</strong> (${formatCurrency(d.price, nc)}) vs <strong>${esc(symB)}</strong> (${formatCurrency(b.price, ncB)})</span>
+              <span class="pill pill-green mono">Battle Winner: ${esc(champ)}</span>
+            </div>
+            <div class="tbl-wrap"><table class="mp-tbl" style="font-size:12px;">
+              <thead><tr><th>Round / Metric</th><th class="num">${esc(symA)}</th><th class="num">${esc(symB)}</th></tr></thead>
+              <tbody>${bodyHtml}</tbody>
+            </table></div>`;
+        } catch {
+          out.innerHTML = `<div class="dn" style="font-size:12px;">Unable to fetch comparison for ${esc(symB)} right now.</div>`;
+        }
+      };
+
+      const goBtn = document.getElementById("cmp-battle-go");
+      const inEl = document.getElementById("cmp-battle-in");
+      if (goBtn) goBtn.onclick = () => runBattle(inEl?.value);
+      if (inEl) inEl.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); runBattle(inEl.value); } };
+      box.querySelectorAll("[data-cmp-peer]").forEach((b) => {
+        b.onclick = () => { if (inEl) inEl.value = b.dataset.cmpPeer; runBattle(b.dataset.cmpPeer); };
+      });
+    }
+
     function renderSubSummary() {
       const d = st.analyze;
       if (!d) return;
@@ -5163,6 +5421,9 @@
             <strong>Bottom Line:</strong> ${esc(d.bottom_line || "Review valuation, trend, and risk before investing.")}
           </div>
         </div>
+
+        <!-- Seeking Alpha Quant Report Card + Simply Wall St 5-Axis Snowflake + Head-to-Head Stock Battle -->
+        <div id="sum-pro-suite-card" class="card"></div>
 
         <!-- Yahoo Key Stats + Interactive Price Chart -->
         <div class="card">
@@ -5251,6 +5512,7 @@
         </div>` : ""}`;
 
       // Wire Summary interactions
+      renderQuoteProSuite(d, nc);
       document.querySelectorAll("#sum-tfs .tf-btn").forEach((b) => {
         b.onclick = () => loadQuote(st.sym, b.dataset.tf);
       });
@@ -6098,6 +6360,58 @@
               <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;">${geoEntries.map((g, i) => `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${SECTOR_COLORS[(i + 2) % SECTOR_COLORS.length]};margin-right:4px;"></span>${esc(g.label)} <strong class="mono">${g.pct.toFixed(0)}%</strong></span>`).join("")}</div>
             </div>
           </div>` : `<div class="muted">Add holdings below to activate your Portfolio Concentration X-Ray.</div>`}`;
+
+      // Snowball-Style Passive Dividend Income & 12-Month Payout Forecaster
+      const divCardEl = document.getElementById("pf-div-forecast-card");
+      if (divCardEl) {
+        const annualDivTotal = enriched.reduce((sum, h) => sum + (h.valDisp * (h.dy / 100)), 0);
+        const monthlyAvg = annualDivTotal / 12;
+        const yoc = totalCost > 0 ? (annualDivTotal / totalCost) * 100 : 0;
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const monthTotals = new Array(12).fill(0);
+        const payers = enriched
+          .map((h) => ({ sym: h.symbol, annual: h.valDisp * (h.dy / 100), dy: h.dy }))
+          .filter((x) => x.annual > 0.01)
+          .sort((a, b) => b.annual - a.annual);
+        payers.forEach((p, idx) => {
+          // Distribute quarterly payers across staggered payment cycles (Jan/Apr/Jul/Oct, Feb/May/Aug/Nov, Mar/Jun/Sep/Dec)
+          const cycle = idx % 3;
+          for (let m = cycle; m < 12; m += 3) monthTotals[m] += p.annual / 4;
+        });
+        const maxM = Math.max(1, ...monthTotals);
+        divCardEl.innerHTML = `
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title" data-eli5="snowball_div">Passive Dividend Income &amp; 12-Month Payout Forecaster</h2>
+              <div class="muted" style="font-size:12px;"><strong>In Kid Terms:</strong> Shows how much free cash "allowance" your stocks pay you every year &amp; every month while you sleep!</div>
+            </div>
+            <span class="pill pill-green mono">${formatCurrency(annualDivTotal, st.currency)} / yr</span>
+          </div>
+          <div class="grid-4" style="margin-bottom:12px;">
+            <div class="card-soft"><div class="muted" style="font-size:11px;">Est. Annual Passive Income</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">${formatCurrency(annualDivTotal, st.currency)}</div></div>
+            <div class="card-soft"><div class="muted" style="font-size:11px;">Monthly Average ("Allowance")</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${formatCurrency(monthlyAvg, st.currency)}/mo</div></div>
+            <div class="card-soft"><div class="muted" style="font-size:11px;" data-eli5="dividend_yield">Portfolio Dividend Yield</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;">${wYield.toFixed(2)}%</div></div>
+            <div class="card-soft"><div class="muted" style="font-size:11px;" data-eli5="snowball_div">Yield on Cost (YoC)</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">${yoc.toFixed(2)}%</div></div>
+          </div>
+          ${payers.length ? `
+            <div class="card-soft" style="margin-bottom:8px;">
+              <div style="font-size:11.5px;font-weight:700;margin-bottom:8px;">Projected 12-Month Cash Payout Calendar (${st.currency})</div>
+              <div style="display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:86px;">
+                ${months.map((m, i) => {
+                  const pctH = Math.max(8, Math.round((monthTotals[i] / maxM) * 62));
+                  return `<div style="text-align:center;">
+                    <div class="mono muted" style="font-size:9px;margin-bottom:2px;">${monthTotals[i] >= 1 ? `$${Math.round(monthTotals[i])}` : ""}</div>
+                    <div style="height:${pctH}px;background:${monthTotals[i] > 0 ? "var(--indigo)" : "#E2E8F0"};border-radius:4px 4px 0 0;opacity:${monthTotals[i] > 0 ? "0.85" : "0.5"};" title="${m}: ${formatCurrency(monthTotals[i], st.currency)}"></div>
+                    <div class="muted" style="font-size:9.5px;margin-top:3px;">${m}</div>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;align-items:center;">
+              <strong class="muted">Top Payers:</strong>
+              ${payers.slice(0, 5).map((p) => `<span class="pill pill-gray mono">${esc(p.sym)}: ${formatCurrency(p.annual, st.currency)}/yr (${p.dy.toFixed(2)}%)</span>`).join("")}
+            </div>` : `<div class="muted" style="font-size:12px;">Add dividend-paying stocks or ETFs (like TD.TO, RY.TO, SCHD, VDY.TO) to see your 12-month passive cashflow calendar.</div>`}`;
+      }
 
       const fxSummaryStrip = hasFxDecomp
         ? `<div class="card-soft" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
@@ -7871,6 +8185,26 @@
       document.getElementById("toggle-pro-subtabs").textContent = st.proTabsExpanded ? "Hide Pro Tabs" : "Show Pro Tabs";
     };
     document.getElementById("scr-go").onclick = loadScreener;
+    document.querySelectorAll("#scr-preset-seg button").forEach((b) => {
+      b.onclick = () => { scrPreset = b.dataset.scrPre || "ALL"; applyScreenerPreset(); };
+    });
+    const scrCsvBtn = document.getElementById("scr-csv-btn");
+    if (scrCsvBtn) {
+      scrCsvBtn.onclick = () => {
+        const rows = applyScreenerPreset();
+        const hdr = ["Symbol", "Name", "Price", "ChangePct", "Score", "RSI", "DividendYieldPct"];
+        const lines = [hdr.join(","), ...rows.map((x) => [
+          x.symbol || "",
+          `"${String(x.name || "").replace(/"/g, '""')}"`,
+          isFin(x.price) ? Number(x.price).toFixed(2) : "",
+          isFin(x.change_pct) ? Number(x.change_pct).toFixed(2) : "",
+          isFin(x.score ?? x.safety_score) ? Number(x.score ?? x.safety_score).toFixed(0) : "",
+          isFin(x.rsi) ? Number(x.rsi).toFixed(1) : "",
+          isFin(x.dividend_yield_pct ?? x.dividend_yield) ? Number(x.dividend_yield_pct ?? x.dividend_yield).toFixed(2) : "0",
+        ].join(","))];
+        downloadText(`marketpulse_screener_${scrPreset.toLowerCase()}.csv`, lines.join("\n"), "text/csv");
+      };
+    }
     document.getElementById("guide-open-btn").onclick = () => { document.getElementById("guide-backdrop").classList.add("open"); renderGuideDrawer(); };
     document.getElementById("guide-tab-dict").onclick = () => { guideMode = "dict"; renderGuideDrawer(); };
     document.getElementById("guide-tab-az").onclick = () => { guideMode = "az"; renderGuideDrawer(); };
