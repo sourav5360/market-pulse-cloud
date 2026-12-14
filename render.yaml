@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v39.1-academies-complete
+        value: v40-tv-pro-desk
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

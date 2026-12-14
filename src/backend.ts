@@ -6763,4 +6763,62 @@ async function handleMoneyFlow(bypass = false) {
   });
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow };
+async function handleIntraday(symbolParam = "NVDA", intervalParam = "5m", bypass = false) {
+  const sym = normSymInput(symbolParam || "NVDA") || "NVDA";
+  const cfgMap: Record<string, { range: string; interval: string; ttl: number }> = {
+    "1m": { range: "1d", interval: "1m", ttl: 45_000 },
+    "5m": { range: "5d", interval: "5m", ttl: 60_000 },
+    "15m": { range: "5d", interval: "15m", ttl: 90_000 },
+    "30m": { range: "1mo", interval: "30m", ttl: 180_000 },
+    "1h": { range: "1mo", interval: "60m", ttl: 300_000 },
+    "1d": { range: "6mo", interval: "1d", ttl: 600_000 },
+  };
+  const ivKey = cfgMap[intervalParam] ? intervalParam : "5m";
+  const cfg = cfgMap[ivKey];
+  const ck = `intraday_v1:${sym}:${ivKey}`;
+  return withSWR(ck, cfg.ttl, bypass, async () => {
+    const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${cfg.range}&interval=${cfg.interval}&includePrePost=false`;
+    const res = await fetch(u, { headers: { "User-Agent": YF_UA }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return { ok: false, symbol: sym, interval: ivKey, bars: [] };
+    const j: any = await res.json();
+    const r = j?.chart?.result?.[0];
+    if (!r) return { ok: false, symbol: sym, interval: ivKey, bars: [] };
+    const ts: number[] = r.timestamp || [];
+    const q = r.indicators?.quote?.[0] || {};
+    const bars: any[] = [];
+    for (let i = 0; i < ts.length; i++) {
+      const c = Number(q.close?.[i]);
+      if (!Number.isFinite(c)) continue;
+      const o = Number.isFinite(Number(q.open?.[i])) ? Number(q.open[i]) : c;
+      const h = Number.isFinite(Number(q.high?.[i])) ? Number(q.high[i]) : Math.max(o, c);
+      const l = Number.isFinite(Number(q.low?.[i])) ? Number(q.low[i]) : Math.min(o, c);
+      const v = Number.isFinite(Number(q.volume?.[i])) ? Math.max(0, Math.round(Number(q.volume[i]))) : 0;
+      bars.push({
+        t: ts[i] * 1000,
+        o: Number(o.toFixed(2)),
+        h: Number(h.toFixed(2)),
+        l: Number(l.toFixed(2)),
+        c: Number(c.toFixed(2)),
+        v,
+      });
+    }
+    const sliced = bars.slice(-180);
+    const meta = r.meta || {};
+    const lastPx = sliced.length ? sliced[sliced.length - 1].c : Number(meta.regularMarketPrice || 0);
+    const prevClose = Number(meta.chartPreviousClose || meta.previousClose || (sliced.length ? sliced[0].o : lastPx));
+    const chgPct = prevClose > 0 ? ((lastPx - prevClose) / prevClose) * 100 : 0;
+    return {
+      ok: true,
+      symbol: sym,
+      interval: ivKey,
+      currency: meta.currency || (/\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
+      price: Number(lastPx.toFixed(2)),
+      prev_close: Number(prevClose.toFixed(2)),
+      change_pct: Number(chgPct.toFixed(2)),
+      updated_et: getMarketHoursET().updated_et,
+      bars: sliced,
+    };
+  });
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday };

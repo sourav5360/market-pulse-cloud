@@ -439,6 +439,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-sm btn-primary" type="button" data-jump-idea="moneyflow">Money Flow &amp; Rotation</button>
             <button class="btn btn-sm" type="button" data-jump-idea="daytrader">Day Trading Academy</button>
+            <button class="btn btn-sm" type="button" data-jump-idea="daytrader" data-jump-dttab="tvpro">Pro Chart Desk (TV Pro)</button>
             <button class="btn btn-sm" type="button" data-jump-idea="options">Options Academy (ELI5)</button>
             <button class="btn btn-sm" type="button" data-open-meth="factor">Scoring Methodology</button>
             <button class="btn btn-sm" type="button" data-jump-idea="signallog">Signal Log</button>
@@ -877,6 +878,7 @@
               <button data-dttab="playbooks" type="button">4. Pro Setups</button>
               <button data-dttab="roadmap" type="button">5. Roadmap &amp; Quiz</button>
               <button data-dttab="drill" type="button">6. Chart Drill</button>
+              <button data-dttab="tvpro" type="button">7. Pro Chart Desk (TV Pro)</button>
             </div>
           </div>
 
@@ -1007,6 +1009,108 @@
 
           <!-- MODULE 6: INTERACTIVE SPOT-THE-TRADE CHART DRILL SIMULATOR -->
           <div id="dt-pane-drill" class="dt-pane" style="display:none;"></div>
+
+          <!-- MODULE 7: PRO CHART DESK (TRADINGVIEW PAID FEATURES ALL IN ONE TAB) -->
+          <div id="dt-pane-tvpro" class="dt-pane" style="display:none;">
+            <div class="card-soft" style="margin-bottom:10px;border-color:#6366F1;background:#EEF2FF;font-size:12px;line-height:1.5;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                <div>
+                  <strong style="color:var(--indigo);">Pro Chart Desk (TradingView Paid Workstation &mdash; Unlocked Free):</strong>
+                  Multi-chart split layouts (1 / 2 / 4 charts), unlimited stacked indicators (VWAP + 9/20/50 EMA + <span data-eli5="tv_bollinger">Bollinger Bands</span> + <span data-eli5="tv_vpvr">VPVR Volume Profile &amp; POC</span> + RSI + MACD), interactive S/R &amp; Long/Short R:R drawing tools, <span data-eli5="tv_replay">Bar Replay</span> time-machine, and instant chart alerts.
+                </div>
+                <span class="pill pill-indigo mono">Real Live OHLCV</span>
+              </div>
+            </div>
+
+            <!-- Row 1: Layout, Ticker, Timeframe & Quick Alert -->
+            <div class="card-soft" style="margin-bottom:10px;display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="muted" style="font-size:11px;font-weight:700;">LAYOUT:</span>
+                  <div class="seg" id="tv-layout-seg" role="group" aria-label="Chart Layout">
+                    <button type="button" class="active" data-tv-layout="1">1-Chart</button>
+                    <button type="button" data-tv-layout="2">2-Split</button>
+                    <button type="button" data-tv-layout="4">4-Quad</button>
+                  </div>
+                  <span class="muted" style="font-size:11px;font-weight:700;margin-left:4px;">ACTIVE PANE:</span>
+                  <input id="tv-sym-in" class="search-input mono" style="width:92px;height:30px;padding:0 8px;background:#FFF;font-size:12px;text-transform:uppercase;" value="NVDA" />
+                  <button id="tv-sym-go" class="btn btn-sm btn-primary" type="button" style="height:30px;">Load</button>
+                  <div class="seg" id="tv-tf-seg" role="group" aria-label="Timeframe">
+                    <button type="button" data-tv-tf="1m">1m</button>
+                    <button type="button" class="active" data-tv-tf="5m">5m</button>
+                    <button type="button" data-tv-tf="15m">15m</button>
+                    <button type="button" data-tv-tf="30m">30m</button>
+                    <button type="button" data-tv-tf="1h">1h</button>
+                    <button type="button" data-tv-tf="1d">1D</button>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" style="height:26px;padding:0 7px;font-size:11px;" data-tv-preset="NVDA">NVDA</button>
+                  <button type="button" class="btn btn-sm" style="height:26px;padding:0 7px;font-size:11px;" data-tv-preset="SPY">SPY</button>
+                  <button type="button" class="btn btn-sm" style="height:26px;padding:0 7px;font-size:11px;" data-tv-preset="QQQ">QQQ</button>
+                  <button type="button" class="btn btn-sm" style="height:26px;padding:0 7px;font-size:11px;" data-tv-preset="AAPL">AAPL</button>
+                  <button type="button" class="btn btn-sm" style="height:26px;padding:0 7px;font-size:11px;" data-tv-preset="TSLA">TSLA</button>
+                  <button type="button" class="btn btn-sm" style="height:26px;padding:0 7px;font-size:11px;" data-tv-preset="SHOP.TO">SHOP.TO</button>
+                  <button type="button" class="btn btn-sm" style="height:26px;padding:0 7px;font-size:11px;" data-tv-preset="BTC-USD">BTC</button>
+                </div>
+              </div>
+
+              <!-- Row 2: Unlimited Multi-Indicator Stack -->
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border);">
+                <span class="muted" style="font-size:11px;font-weight:700;">INDICATORS (UNLIMITED):</span>
+                <button type="button" class="btn btn-sm btn-primary" data-tv-ind="vwap" style="height:26px;font-size:11px;">VWAP</button>
+                <button type="button" class="btn btn-sm btn-primary" data-tv-ind="ema9" style="height:26px;font-size:11px;">9 EMA</button>
+                <button type="button" class="btn btn-sm btn-primary" data-tv-ind="ema20" style="height:26px;font-size:11px;">20 EMA</button>
+                <button type="button" class="btn btn-sm" data-tv-ind="ema50" style="height:26px;font-size:11px;">50 EMA</button>
+                <button type="button" class="btn btn-sm" data-tv-ind="bb" style="height:26px;font-size:11px;">Bollinger (20,2)</button>
+                <button type="button" class="btn btn-sm btn-primary" data-tv-ind="vpvr" style="height:26px;font-size:11px;">VPVR + POC</button>
+                <button type="button" class="btn btn-sm btn-primary" data-tv-ind="rsi" style="height:26px;font-size:11px;">RSI (14)</button>
+                <button type="button" class="btn btn-sm" data-tv-ind="macd" style="height:26px;font-size:11px;">MACD (12,26,9)</button>
+              </div>
+
+              <!-- Row 3: Interactive Drawing Tools, Bar Replay & Quick Alert -->
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span class="muted" style="font-size:11px;font-weight:700;">DRAW:</span>
+                  <div class="seg" id="tv-tool-seg" role="group" aria-label="Drawing Tools">
+                    <button type="button" class="active" data-tv-tool="cursor">Crosshair</button>
+                    <button type="button" data-tv-tool="hline">H-Line (S/R)</button>
+                    <button type="button" data-tv-tool="trend">Trendline</button>
+                    <button type="button" data-tv-tool="long">Long R:R</button>
+                    <button type="button" data-tv-tool="short">Short R:R</button>
+                  </div>
+                  <button id="tv-draw-undo" class="btn btn-sm" type="button" style="height:26px;font-size:11px;">Undo</button>
+                  <button id="tv-draw-clear" class="btn btn-sm" type="button" style="height:26px;font-size:11px;">Clear</button>
+                  <button id="tv-rr-send" class="btn btn-sm" type="button" style="height:26px;font-size:11px;display:none;border-color:#16A34A;color:var(--green);">Send R:R to Risk Calc</button>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span class="muted" style="font-size:11px;font-weight:700;" data-eli5="tv_replay">BAR REPLAY:</span>
+                  <button id="tv-rep-toggle" class="btn btn-sm" type="button" style="height:26px;font-size:11px;">Start Replay</button>
+                  <button id="tv-rep-prev" class="btn btn-sm" type="button" style="height:26px;font-size:11px;display:none;">-1 Bar</button>
+                  <button id="tv-rep-play" class="btn btn-sm btn-primary" type="button" style="height:26px;font-size:11px;display:none;">Play</button>
+                  <button id="tv-rep-next" class="btn btn-sm" type="button" style="height:26px;font-size:11px;display:none;">+1 Bar</button>
+                  <span id="tv-rep-status" class="pill pill-indigo mono" style="font-size:10px;display:none;"></span>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span class="muted" style="font-size:11px;font-weight:700;">ALERT:</span>
+                  <input id="tv-alert-px" class="search-input mono" style="width:78px;height:26px;padding:0 6px;background:#FFF;font-size:11.5px;" type="number" step="0.01" placeholder="Price $" />
+                  <button id="tv-alert-add" class="btn btn-sm" type="button" style="height:26px;font-size:11px;">+ Alert</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Multi-Chart Canvas Grid -->
+            <div id="tv-chart-grid" style="display:grid;grid-template-columns:1fr;gap:10px;"></div>
+
+            <!-- Plain-English Pro Tool Legend -->
+            <div class="grid-3" style="margin-top:10px;font-size:11.5px;gap:8px;">
+              <div class="card-soft"><strong style="color:var(--indigo);" data-eli5="tv_vpvr">VPVR &amp; POC (Paid Feature):</strong> Horizontal bars on the right show where the BIGGEST volume traded. The gold <strong>POC</strong> line acts like a price magnet &amp; strong support/resistance.</div>
+              <div class="card-soft"><strong style="color:var(--green);">Long / Short R:R Drawing Tool:</strong> Pick <em>Long R:R</em> or <em>Short R:R</em> and click anywhere on the chart to drop a 2:1 Target/Stop box—then click <em>Send R:R to Risk Calc</em> to size your shares!</div>
+              <div class="card-soft"><strong style="color:var(--amber);" data-eli5="tv_replay">Bar Replay Time Machine:</strong> Rewinds real historical candles so you can step forward 1 candle at a time and practice spotting breakouts without hindsight bias.</div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1877,6 +1981,9 @@
       opt_iv_crush: { title: "IV Crush (Post-Earnings Drop)", cat: "Options (ELI5)", analogy: "The morning after a big storm passes, nobody wants expensive umbrellas anymore—so option prices suddenly crash overnight!", rule: "Never buy expensive calls/puts right before earnings unless you understand IV Crush." },
       opt_covered_call: { title: "Covered Call (Rent Collector)", cat: "Options (ELI5)", analogy: "You already own 100 shares of a house/stock, and you sell someone a coupon to buy it higher—collecting monthly 'rent' cash upfront.", rule: "One of the safest beginner strategies and 100% allowed in Canadian TFSA & RRSP accounts." },
       opt_csp: { title: "Cash-Secured Put (Paid to Wait)", cat: "Options (ELI5)", analogy: "You put cash aside to buy a stock you already love at a lower sale price, and someone pays you a fee just for waiting!", rule: "Allowed in US IRAs/Margin and Canadian Margin accounts (NOT allowed in a Canadian TFSA)." },
+      tv_vpvr: { title: "VPVR (Volume Profile & Point of Control)", cat: "Day Trading", analogy: "Sideways volume bars showing which exact price level had the biggest crowd of buyers and sellers today. The longest bar (POC) acts like a magnet!", rule: "A classic TradingView Paid feature: high-volume nodes act as strong support/resistance; price moves fast through low-volume gaps." },
+      tv_bollinger: { title: "Bollinger Bands (20, 2)", cat: "Day Trading", analogy: "Two stretchy rubber bands hugging price. When the bands squeeze super tight, a big breakout is loading; when price pokes way outside, it's stretched.", rule: "Tight squeeze = calm before a big move | Price riding the upper band = strong uptrend." },
+      tv_replay: { title: "Bar Replay (Time Machine)", cat: "Day Trading", analogy: "Rewinds a real stock chart back in time and hides the future candles so you can practice pressing '+1 Bar' and calling trades honestly.", rule: "One of the fastest ways to build real chart-reading skill without risking a single dollar." },
     };
 
     // =========================================================================
@@ -2984,6 +3091,736 @@
       }
     }
 
+    // =========================================================================
+    // PRO CHART DESK (TRADINGVIEW PAID WORKSTATION — MULTI-CHART, UNLIMITED INDICATORS, VPVR, DRAWINGS & BAR REPLAY)
+    // =========================================================================
+    const tvPro = {
+      wired: false,
+      layout: 1,
+      activePane: 0,
+      tool: "cursor",
+      inds: { vwap: true, ema9: true, ema20: true, ema50: false, bb: false, vpvr: true, rsi: true, macd: false },
+      panes: [
+        { sym: "NVDA", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null },
+        { sym: "SPY", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null },
+        { sym: "QQQ", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null },
+        { sym: "AAPL", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null },
+      ],
+    };
+
+    function tvCalcEMA(vals, period) {
+      const out = new Array(vals.length).fill(null);
+      if (!vals.length) return out;
+      const k = 2 / (period + 1);
+      let ema = vals[0];
+      out[0] = ema;
+      for (let i = 1; i < vals.length; i++) {
+        ema = vals[i] * k + ema * (1 - k);
+        out[i] = ema;
+      }
+      return out;
+    }
+
+    function tvCalcVWAP(bars) {
+      const out = [];
+      let cumPV = 0, cumV = 0;
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        const tp = (b.h + b.l + b.c) / 3;
+        const vol = Math.max(1, b.v || 0);
+        cumPV += tp * vol;
+        cumV += vol;
+        out.push(cumV > 0 ? cumPV / cumV : b.c);
+      }
+      return out;
+    }
+
+    function tvCalcBB(vals, period = 20, mult = 2) {
+      const up = new Array(vals.length).fill(null);
+      const mid = new Array(vals.length).fill(null);
+      const lo = new Array(vals.length).fill(null);
+      for (let i = period - 1; i < vals.length; i++) {
+        let sum = 0;
+        for (let j = i - period + 1; j <= i; j++) sum += vals[j];
+        const mean = sum / period;
+        let sq = 0;
+        for (let j = i - period + 1; j <= i; j++) sq += (vals[j] - mean) ** 2;
+        const sd = Math.sqrt(sq / period);
+        mid[i] = mean;
+        up[i] = mean + mult * sd;
+        lo[i] = mean - mult * sd;
+      }
+      return { up, mid, lo };
+    }
+
+    function tvCalcRSI(vals, period = 14) {
+      const out = new Array(vals.length).fill(null);
+      if (vals.length <= period) return out;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const d = vals[i] - vals[i - 1];
+        if (d >= 0) gains += d; else losses -= d;
+      }
+      let ag = gains / period, al = losses / period;
+      out[period] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+      for (let i = period + 1; i < vals.length; i++) {
+        const d = vals[i] - vals[i - 1];
+        ag = (ag * (period - 1) + (d > 0 ? d : 0)) / period;
+        al = (al * (period - 1) + (d < 0 ? -d : 0)) / period;
+        out[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+      }
+      return out;
+    }
+
+    function tvCalcMACD(vals) {
+      const e12 = tvCalcEMA(vals, 12);
+      const e26 = tvCalcEMA(vals, 26);
+      const macd = vals.map((_, i) => (e12[i] != null && e26[i] != null ? e12[i] - e26[i] : 0));
+      const sig = tvCalcEMA(macd, 9);
+      const hist = macd.map((v, i) => v - (sig[i] || 0));
+      return { macd, sig, hist };
+    }
+
+    function tvSyncToolbar() {
+      const pane = tvPro.panes[tvPro.activePane] || tvPro.panes[0];
+      const symIn = document.getElementById("tv-sym-in");
+      if (symIn) symIn.value = pane.sym;
+      document.querySelectorAll("#tv-layout-seg button").forEach((b) => b.classList.toggle("active", Number(b.dataset.tvLayout) === tvPro.layout));
+      document.querySelectorAll("#tv-tf-seg button").forEach((b) => b.classList.toggle("active", b.dataset.tvTf === pane.tf));
+      document.querySelectorAll("[data-tv-ind]").forEach((b) => b.classList.toggle("btn-primary", Boolean(tvPro.inds[b.dataset.tvInd])));
+      document.querySelectorAll("#tv-tool-seg button").forEach((b) => b.classList.toggle("active", b.dataset.tvTool === tvPro.tool));
+
+      const hasRR = pane.drawings.some((d) => d.type === "long" || d.type === "short");
+      const sendBtn = document.getElementById("tv-rr-send");
+      if (sendBtn) sendBtn.style.display = hasRR ? "inline-flex" : "none";
+
+      const repBtn = document.getElementById("tv-rep-toggle");
+      const prevBtn = document.getElementById("tv-rep-prev");
+      const playBtn = document.getElementById("tv-rep-play");
+      const nextBtn = document.getElementById("tv-rep-next");
+      const repStat = document.getElementById("tv-rep-status");
+      if (repBtn) {
+        repBtn.textContent = pane.replayOn ? "Exit Replay" : "Start Replay";
+        repBtn.classList.toggle("btn-primary", pane.replayOn);
+      }
+      if (prevBtn) prevBtn.style.display = pane.replayOn ? "inline-flex" : "none";
+      if (playBtn) {
+        playBtn.style.display = pane.replayOn ? "inline-flex" : "none";
+        playBtn.textContent = pane.replayTimer ? "Pause" : "Play";
+      }
+      if (nextBtn) nextBtn.style.display = pane.replayOn ? "inline-flex" : "none";
+      if (repStat) {
+        repStat.style.display = pane.replayOn ? "inline-flex" : "none";
+        repStat.textContent = `Bar ${pane.replayIdx} / ${pane.bars.length}`;
+      }
+    }
+
+    function tvStopReplayTimer(pane) {
+      if (pane && pane.replayTimer) {
+        clearInterval(pane.replayTimer);
+        pane.replayTimer = null;
+      }
+    }
+
+    async function tvLoadPaneData(idx, force = false) {
+      const pane = tvPro.panes[idx];
+      if (!pane) return;
+      tvStopReplayTimer(pane);
+      pane.replayOn = false;
+      pane.loading = true;
+      tvDrawPaneCanvas(idx);
+      try {
+        const res = await apiFetch(`/api/intraday?symbol=${encodeURIComponent(pane.sym)}&interval=${encodeURIComponent(pane.tf)}${force ? "&fresh=1" : ""}`);
+        pane.bars = Array.isArray(res?.bars) ? res.bars : [];
+        pane.meta = res || null;
+        pane.replayIdx = pane.bars.length;
+      } catch {
+        pane.bars = [];
+        pane.meta = null;
+      } finally {
+        pane.loading = false;
+        tvUpdatePaneHeader(idx);
+        tvDrawPaneCanvas(idx);
+        if (idx === tvPro.activePane) tvSyncToolbar();
+      }
+    }
+
+    function tvUpdatePaneHeader(idx) {
+      const pane = tvPro.panes[idx];
+      const hd = document.getElementById(`tv-pane-hd-${idx}`);
+      if (!hd || !pane) return;
+      const vis = pane.replayOn ? pane.bars.slice(0, Math.max(10, pane.replayIdx)) : pane.bars;
+      const b = pane.hoverIdx >= 0 && pane.hoverIdx < vis.length ? vis[pane.hoverIdx] : vis[vis.length - 1];
+      const chg = pane.meta?.change_pct;
+      const chgHtml = isFin(chg) ? `<span class="${chg >= 0 ? "up" : "dn"}" style="font-weight:700;">${chg >= 0 ? "+" : ""}${Number(chg).toFixed(2)}%</span>` : "";
+      const ohlcHtml = b
+        ? `<span class="mono muted" style="font-size:10.5px;">O:${b.o.toFixed(2)} H:${b.h.toFixed(2)} L:${b.l.toFixed(2)} C:<strong>${b.c.toFixed(2)}</strong> V:${formatCompact(b.v, "")}</span>`
+        : `<span class="muted" style="font-size:10.5px;">${pane.loading ? "Loading live candles..." : "No bars"}</span>`;
+      hd.innerHTML = `
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong class="mono" style="font-size:12.5px;color:var(--indigo);">${esc(pane.sym)}</strong>
+          <span class="pill pill-gray mono" style="font-size:10px;">${esc(pane.tf)}</span>
+          ${chgHtml}
+          ${pane.replayOn ? `<span class="pill pill-amber mono" style="font-size:9.5px;">REPLAY</span>` : ""}
+        </div>
+        <div>${ohlcHtml}</div>`;
+    }
+
+    function tvDrawPaneCanvas(idx) {
+      const pane = tvPro.panes[idx];
+      const canvas = document.getElementById(`tv-cv-${idx}`);
+      if (!pane || !canvas) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(280, Math.floor(rect.width || 600));
+      const H = Math.max(220, Math.floor(rect.height || 360));
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      // Background
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, W, H);
+
+      const vis = pane.replayOn ? pane.bars.slice(0, Math.max(10, pane.replayIdx)) : pane.bars;
+      if (!vis.length) {
+        ctx.fillStyle = "#64748B";
+        ctx.font = "600 12px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(pane.loading ? `Loading ${pane.sym} (${pane.tf}) live OHLCV...` : `No intraday bars for ${pane.sym} (${pane.tf}). Try 1D or another ticker.`, W / 2, H / 2);
+        return;
+      }
+
+      const showRsi = Boolean(tvPro.inds.rsi);
+      const showMacd = Boolean(tvPro.inds.macd);
+      const subCount = (showRsi ? 1 : 0) + (showMacd ? 1 : 0);
+      const padL = 8, padR = 58, padT = 14, padB = 20;
+      const subH = subCount ? Math.min(68, Math.floor((H - padT - padB) * (subCount === 2 ? 0.20 : 0.24))) : 0;
+      const mainH = H - padT - padB - subCount * (subH + 6);
+      const plotW = W - padL - padR;
+
+      const closes = vis.map((b) => b.c);
+      const vwap = tvPro.inds.vwap ? tvCalcVWAP(vis) : null;
+      const ema9 = tvPro.inds.ema9 ? tvCalcEMA(closes, 9) : null;
+      const ema20 = tvPro.inds.ema20 ? tvCalcEMA(closes, 20) : null;
+      const ema50 = tvPro.inds.ema50 ? tvCalcEMA(closes, 50) : null;
+      const bb = tvPro.inds.bb ? tvCalcBB(closes, 20, 2) : null;
+      const rsi = showRsi ? tvCalcRSI(closes, 14) : null;
+      const macd = showMacd ? tvCalcMACD(closes) : null;
+
+      let minP = Infinity, maxP = -Infinity, maxV = 1;
+      for (let i = 0; i < vis.length; i++) {
+        if (vis[i].l < minP) minP = vis[i].l;
+        if (vis[i].h > maxP) maxP = vis[i].h;
+        if (vis[i].v > maxV) maxV = vis[i].v;
+        if (bb && bb.lo[i] != null && bb.lo[i] < minP) minP = bb.lo[i];
+        if (bb && bb.up[i] != null && bb.up[i] > maxP) maxP = bb.up[i];
+      }
+      const pPad = Math.max(0.05, (maxP - minP) * 0.08);
+      minP -= pPad;
+      maxP += pPad;
+      const spanP = Math.max(0.01, maxP - minP);
+
+      const xAt = (i) => padL + ((i + 0.5) / vis.length) * plotW;
+      const yAt = (p) => padT + ((maxP - p) / spanP) * mainH;
+      const pAtY = (y) => maxP - ((y - padT) / mainH) * spanP;
+      const iAtX = (x) => Math.max(0, Math.min(vis.length - 1, Math.floor(((x - padL) / plotW) * vis.length)));
+
+      // Store geometry on canvas for click/hover tools
+      canvas._tvGeo = { padL, padR, padT, mainH, plotW, minP, maxP, spanP, count: vis.length, yAt, pAtY, xAt, iAtX };
+
+      // Grid & Right Price Axis
+      ctx.strokeStyle = "#F1F5F9";
+      ctx.lineWidth = 1;
+      ctx.font = "10px monospace";
+      ctx.fillStyle = "#64748B";
+      ctx.textAlign = "left";
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (mainH * g) / 4;
+        const pv = maxP - (spanP * g) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillText(pv.toFixed(2), W - padR + 4, y + 3);
+      }
+
+      // VPVR (Visible Range Volume Profile + Point of Control — TradingView PAID feature!)
+      if (tvPro.inds.vpvr) {
+        const buckets = 22;
+        const bVol = new Array(buckets).fill(0);
+        for (let i = 0; i < vis.length; i++) {
+          const b = vis[i];
+          const mid = (b.h + b.l) / 2;
+          const bi = Math.max(0, Math.min(buckets - 1, Math.floor(((mid - minP) / spanP) * buckets)));
+          bVol[bi] += Math.max(1, b.v || 1);
+        }
+        let maxBV = 1, pocIdx = 0;
+        for (let i = 0; i < buckets; i++) { if (bVol[i] > maxBV) { maxBV = bVol[i]; pocIdx = i; } }
+        const maxBarW = Math.min(82, plotW * 0.22);
+        const bh = mainH / buckets;
+        for (let i = 0; i < buckets; i++) {
+          const bw = (bVol[i] / maxBV) * maxBarW;
+          const yTop = padT + mainH - (i + 1) * bh;
+          ctx.fillStyle = i === pocIdx ? "rgba(245, 158, 11, 0.36)" : "rgba(99, 102, 241, 0.14)";
+          ctx.fillRect(W - padR - bw, yTop + 1, bw, Math.max(2, bh - 2));
+        }
+        const pocPrice = minP + ((pocIdx + 0.5) / buckets) * spanP;
+        const pocY = yAt(pocPrice);
+        ctx.save();
+        ctx.strokeStyle = "#D97706";
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(padL, pocY); ctx.lineTo(W - padR, pocY); ctx.stroke();
+        ctx.fillStyle = "#D97706";
+        ctx.font = "bold 9px monospace";
+        ctx.fillText(`POC ${pocPrice.toFixed(2)}`, padL + 4, Math.max(padT + 10, pocY - 3));
+        ctx.restore();
+      }
+
+      // Volume Histogram (bottom 18% of main pane)
+      const volH = mainH * 0.18;
+      const bw = Math.max(2, Math.min(10, (plotW / vis.length) * 0.7));
+      for (let i = 0; i < vis.length; i++) {
+        const b = vis[i];
+        const vh = (b.v / maxV) * volH;
+        ctx.fillStyle = b.c >= b.o ? "rgba(0, 135, 60, 0.18)" : "rgba(214, 10, 34, 0.18)";
+        ctx.fillRect(xAt(i) - bw / 2, padT + mainH - vh, bw, vh);
+      }
+
+      // Bollinger Bands Cloud
+      if (bb) {
+        ctx.save();
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < vis.length; i++) {
+          if (bb.up[i] == null) continue;
+          const x = xAt(i), y = yAt(bb.up[i]);
+          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+        }
+        for (let i = vis.length - 1; i >= 0; i--) {
+          if (bb.lo[i] == null) continue;
+          ctx.lineTo(xAt(i), yAt(bb.lo[i]));
+        }
+        ctx.closePath();
+        ctx.fillStyle = "rgba(99, 102, 241, 0.07)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(99, 102, 241, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Candlesticks
+      for (let i = 0; i < vis.length; i++) {
+        const b = vis[i];
+        const x = xAt(i);
+        const bull = b.c >= b.o;
+        ctx.strokeStyle = bull ? "#00873C" : "#D60A22";
+        ctx.fillStyle = bull ? "#00873C" : "#D60A22";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, yAt(b.h));
+        ctx.lineTo(x, yAt(b.l));
+        ctx.stroke();
+        const top = yAt(Math.max(b.o, b.c));
+        const bot = yAt(Math.min(b.o, b.c));
+        ctx.fillRect(x - bw / 2, top, bw, Math.max(1.5, bot - top));
+      }
+
+      // Overlay Lines helper
+      const drawLine = (arr, color, dash = [], lw = 1.4) => {
+        if (!arr) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        let stp = false;
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i] == null) continue;
+          const x = xAt(i), y = yAt(arr[i]);
+          if (!stp) { ctx.moveTo(x, y); stp = true; } else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawLine(vwap, "#6001D2", [4, 3], 1.7);
+      drawLine(ema9, "#06B6D4", [], 1.3);
+      drawLine(ema20, "#F59E0B", [], 1.3);
+      drawLine(ema50, "#2563EB", [], 1.4);
+
+      // User Drawings (H-Line, Trendline, Long/Short R:R Boxes, Price Alerts)
+      pane.drawings.forEach((d) => {
+        ctx.save();
+        if (d.type === "hline" || d.type === "alert") {
+          const y = yAt(d.price);
+          ctx.strokeStyle = d.type === "alert" ? "#EA580C" : "#6001D2";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash(d.type === "alert" ? [5, 3] : []);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+          ctx.fillStyle = d.type === "alert" ? "#EA580C" : "#6001D2";
+          ctx.font = "bold 9.5px monospace";
+          ctx.fillText(`${d.type === "alert" ? "ALERT" : "S/R"} $${d.price.toFixed(2)}`, W - padR - 86, Math.max(padT + 10, y - 3));
+        } else if (d.type === "trend") {
+          ctx.strokeStyle = "#2563EB";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(xAt(d.i1), yAt(d.p1));
+          ctx.lineTo(xAt(d.i2), yAt(d.p2));
+          ctx.stroke();
+        } else if (d.type === "long" || d.type === "short") {
+          const x1 = Math.max(padL, xAt(d.idx));
+          const boxW = Math.max(54, W - padR - x1);
+          const yE = yAt(d.entry), yT = yAt(d.target), yS = yAt(d.stop);
+          ctx.fillStyle = "rgba(0, 135, 60, 0.16)";
+          ctx.fillRect(x1, Math.min(yE, yT), boxW, Math.abs(yT - yE));
+          ctx.fillStyle = "rgba(214, 10, 34, 0.16)";
+          ctx.fillRect(x1, Math.min(yE, yS), boxW, Math.abs(yS - yE));
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(x1, yE); ctx.lineTo(x1 + boxW, yE); ctx.stroke();
+          ctx.fillStyle = "#00873C";
+          ctx.font = "bold 9.5px monospace";
+          ctx.fillText(`TP $${d.target.toFixed(2)} (2:1)`, x1 + 4, Math.min(yE, yT) + 11);
+          ctx.fillStyle = "#D60A22";
+          ctx.fillText(`SL $${d.stop.toFixed(2)}`, x1 + 4, Math.max(yE, yS) - 4);
+        }
+        ctx.restore();
+      });
+
+      // Pending trendline anchor dot
+      if (pane.pendingTrend) {
+        ctx.fillStyle = "#2563EB";
+        ctx.beginPath();
+        ctx.arc(xAt(pane.pendingTrend.i1), yAt(pane.pendingTrend.p1), 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Live Last Price Tag
+      const lastB = vis[vis.length - 1];
+      const ly = yAt(lastB.c);
+      ctx.fillStyle = lastB.c >= lastB.o ? "#00873C" : "#D60A22";
+      ctx.fillRect(W - padR + 1, ly - 8, padR - 2, 16);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 9.5px monospace";
+      ctx.fillText(lastB.c.toFixed(2), W - padR + 4, ly + 3);
+
+      // Sub-Panes (RSI & MACD)
+      let curTop = padT + mainH + 6;
+      if (showRsi && rsi) {
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.strokeRect(padL, curTop, plotW, subH);
+        const y70 = curTop + subH * 0.3, y30 = curTop + subH * 0.7;
+        ctx.save();
+        ctx.strokeStyle = "#CBD5E1";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, y70); ctx.lineTo(W - padR, y70); ctx.moveTo(padL, y30); ctx.lineTo(W - padR, y30); ctx.stroke();
+        ctx.restore();
+        ctx.strokeStyle = "#6001D2";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        let stp = false;
+        for (let i = 0; i < rsi.length; i++) {
+          if (rsi[i] == null) continue;
+          const x = xAt(i), y = curTop + ((100 - rsi[i]) / 100) * subH;
+          if (!stp) { ctx.moveTo(x, y); stp = true; } else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        const lastR = rsi.filter((x) => x != null).slice(-1)[0];
+        ctx.fillStyle = "#6001D2";
+        ctx.font = "bold 9px monospace";
+        ctx.fillText(`RSI(14): ${lastR != null ? lastR.toFixed(1) : "--"}`, padL + 4, curTop + 10);
+        ctx.fillStyle = "#64748B";
+        ctx.fillText("70", W - padR + 4, y70 + 3);
+        ctx.fillText("30", W - padR + 4, y30 + 3);
+        curTop += subH + 6;
+      }
+
+      if (showMacd && macd) {
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.strokeRect(padL, curTop, plotW, subH);
+        let maxM = 0.01;
+        for (let i = 0; i < macd.macd.length; i++) {
+          maxM = Math.max(maxM, Math.abs(macd.macd[i]), Math.abs(macd.sig[i] || 0), Math.abs(macd.hist[i] || 0));
+        }
+        const midY = curTop + subH / 2;
+        const mY = (v) => midY - (v / maxM) * (subH * 0.42);
+        for (let i = 0; i < macd.hist.length; i++) {
+          const hv = macd.hist[i];
+          ctx.fillStyle = hv >= 0 ? "rgba(0, 135, 60, 0.45)" : "rgba(214, 10, 34, 0.45)";
+          const yv = mY(hv);
+          ctx.fillRect(xAt(i) - bw / 2, Math.min(midY, yv), bw, Math.max(1, Math.abs(yv - midY)));
+        }
+        const drawSub = (arr, col) => {
+          ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath();
+          for (let i = 0; i < arr.length; i++) {
+            const x = xAt(i), y = mY(arr[i] || 0);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+        drawSub(macd.macd, "#2563EB");
+        drawSub(macd.sig, "#F59E0B");
+        ctx.fillStyle = "#2563EB";
+        ctx.font = "bold 9px monospace";
+        ctx.fillText("MACD(12,26,9)", padL + 4, curTop + 10);
+      }
+
+      // Crosshair on Hover
+      if (pane.hoverIdx >= 0 && pane.hoverIdx < vis.length) {
+        const hx = xAt(pane.hoverIdx);
+        const hy = yAt(vis[pane.hoverIdx].c);
+        ctx.save();
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.55)";
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padT); ctx.lineTo(hx, H - padB);
+        ctx.moveTo(padL, hy); ctx.lineTo(W - padR, hy);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function renderTvChartGrid() {
+      const grid = document.getElementById("tv-chart-grid");
+      if (!grid) return;
+      const count = tvPro.layout;
+      if (tvPro.activePane >= count) tvPro.activePane = 0;
+      grid.style.gridTemplateColumns = count === 1 ? "1fr" : "repeat(2, minmax(0, 1fr))";
+      const cvH = count === 1 ? 410 : count === 2 ? 330 : 255;
+
+      grid.innerHTML = Array.from({ length: count }, (_, idx) => `
+        <div class="card-soft" data-tv-pane="${idx}" style="padding:8px;border:2px solid ${idx === tvPro.activePane ? "var(--indigo)" : "var(--border)"};background:#FFF;cursor:pointer;">
+          <div id="tv-pane-hd-${idx}" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;min-height:22px;"></div>
+          <canvas id="tv-cv-${idx}" style="width:100%;height:${cvH}px;display:block;cursor:crosshair;"></canvas>
+        </div>`).join("");
+
+      for (let idx = 0; idx < count; idx++) {
+        const box = grid.querySelector(`[data-tv-pane="${idx}"]`);
+        const cv = document.getElementById(`tv-cv-${idx}`);
+        if (box) {
+          box.onclick = () => {
+            if (tvPro.activePane !== idx) {
+              tvPro.activePane = idx;
+              grid.querySelectorAll("[data-tv-pane]").forEach((el) => {
+                el.style.borderColor = Number(el.dataset.tvPane) === tvPro.activePane ? "var(--indigo)" : "var(--border)";
+              });
+              tvSyncToolbar();
+            }
+          };
+        }
+        if (cv) {
+          cv.onmousemove = (e) => {
+            const g = cv._tvGeo;
+            if (!g) return;
+            const r = cv.getBoundingClientRect();
+            const x = e.clientX - r.left;
+            tvPro.panes[idx].hoverIdx = g.iAtX(x);
+            tvUpdatePaneHeader(idx);
+            tvDrawPaneCanvas(idx);
+          };
+          cv.onmouseleave = () => {
+            tvPro.panes[idx].hoverIdx = -1;
+            tvUpdatePaneHeader(idx);
+            tvDrawPaneCanvas(idx);
+          };
+          cv.onclick = (e) => {
+            const g = cv._tvGeo;
+            if (!g) return;
+            const pane = tvPro.panes[idx];
+            const r = cv.getBoundingClientRect();
+            const x = e.clientX - r.left;
+            const y = e.clientY - r.top;
+            if (y < g.padT || y > g.padT + g.mainH || x < g.padL || x > g.padL + g.plotW) return;
+            const price = Number(g.pAtY(y).toFixed(2));
+            const bi = g.iAtX(x);
+            if (tvPro.tool === "hline") {
+              pane.drawings.push({ type: "hline", price });
+            } else if (tvPro.tool === "trend") {
+              if (!pane.pendingTrend) {
+                pane.pendingTrend = { i1: bi, p1: price };
+              } else {
+                pane.drawings.push({ type: "trend", i1: pane.pendingTrend.i1, p1: pane.pendingTrend.p1, i2: bi, p2: price });
+                pane.pendingTrend = null;
+              }
+            } else if (tvPro.tool === "long") {
+              const stop = Number((price * 0.985).toFixed(2));
+              const target = Number((price * 1.03).toFixed(2));
+              pane.drawings.push({ type: "long", idx: bi, entry: price, stop, target });
+            } else if (tvPro.tool === "short") {
+              const stop = Number((price * 1.015).toFixed(2));
+              const target = Number((price * 0.97).toFixed(2));
+              pane.drawings.push({ type: "short", idx: bi, entry: price, stop, target });
+            }
+            tvDrawPaneCanvas(idx);
+            tvSyncToolbar();
+          };
+        }
+        tvUpdatePaneHeader(idx);
+        if (!tvPro.panes[idx].bars.length) {
+          tvLoadPaneData(idx);
+        } else {
+          tvDrawPaneCanvas(idx);
+        }
+      }
+      tvSyncToolbar();
+    }
+
+    function initTvProDesk() {
+      if (!tvPro.wired) {
+        tvPro.wired = true;
+        document.querySelectorAll("#tv-layout-seg button").forEach((b) => {
+          b.onclick = () => { tvPro.layout = Number(b.dataset.tvLayout); renderTvChartGrid(); };
+        });
+        const loadActiveSym = () => {
+          const sym = (document.getElementById("tv-sym-in")?.value || "").trim().toUpperCase();
+          if (!sym) return;
+          const pane = tvPro.panes[tvPro.activePane];
+          pane.sym = sym;
+          pane.drawings = [];
+          pane.pendingTrend = null;
+          tvLoadPaneData(tvPro.activePane);
+        };
+        const goBtn = document.getElementById("tv-sym-go");
+        if (goBtn) goBtn.onclick = loadActiveSym;
+        const symIn = document.getElementById("tv-sym-in");
+        if (symIn) symIn.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); loadActiveSym(); } };
+
+        document.querySelectorAll("[data-tv-preset]").forEach((b) => {
+          b.onclick = () => {
+            const pane = tvPro.panes[tvPro.activePane];
+            pane.sym = b.dataset.tvPreset;
+            pane.drawings = [];
+            pane.pendingTrend = null;
+            tvSyncToolbar();
+            tvLoadPaneData(tvPro.activePane);
+          };
+        });
+        document.querySelectorAll("#tv-tf-seg button").forEach((b) => {
+          b.onclick = () => {
+            tvPro.panes[tvPro.activePane].tf = b.dataset.tvTf;
+            tvSyncToolbar();
+            tvLoadPaneData(tvPro.activePane);
+          };
+        });
+        document.querySelectorAll("[data-tv-ind]").forEach((b) => {
+          b.onclick = () => {
+            const k = b.dataset.tvInd;
+            tvPro.inds[k] = !tvPro.inds[k];
+            tvSyncToolbar();
+            for (let i = 0; i < tvPro.layout; i++) tvDrawPaneCanvas(i);
+          };
+        });
+        document.querySelectorAll("#tv-tool-seg button").forEach((b) => {
+          b.onclick = () => {
+            tvPro.tool = b.dataset.tvTool;
+            tvPro.panes[tvPro.activePane].pendingTrend = null;
+            tvSyncToolbar();
+          };
+        });
+        const undoBtn = document.getElementById("tv-draw-undo");
+        if (undoBtn) undoBtn.onclick = () => {
+          const pane = tvPro.panes[tvPro.activePane];
+          pane.pendingTrend = null;
+          pane.drawings.pop();
+          tvDrawPaneCanvas(tvPro.activePane);
+          tvSyncToolbar();
+        };
+        const clrBtn = document.getElementById("tv-draw-clear");
+        if (clrBtn) clrBtn.onclick = () => {
+          const pane = tvPro.panes[tvPro.activePane];
+          pane.pendingTrend = null;
+          pane.drawings = [];
+          tvDrawPaneCanvas(tvPro.activePane);
+          tvSyncToolbar();
+        };
+        const sendRR = document.getElementById("tv-rr-send");
+        if (sendRR) sendRR.onclick = () => {
+          const pane = tvPro.panes[tvPro.activePane];
+          const rr = pane.drawings.slice().reverse().find((d) => d.type === "long" || d.type === "short");
+          if (!rr) return;
+          document.getElementById("dt-entry").value = rr.entry.toFixed(2);
+          document.getElementById("dt-stop").value = rr.stop.toFixed(2);
+          document.getElementById("dt-target").value = rr.target.toFixed(2);
+          dtActiveTab = "desk";
+          renderDayTrader();
+        };
+
+        // Bar Replay Controls
+        const repTog = document.getElementById("tv-rep-toggle");
+        if (repTog) repTog.onclick = () => {
+          const pane = tvPro.panes[tvPro.activePane];
+          if (!pane.bars.length) return;
+          tvStopReplayTimer(pane);
+          pane.replayOn = !pane.replayOn;
+          pane.replayIdx = pane.replayOn ? Math.max(20, Math.floor(pane.bars.length * 0.65)) : pane.bars.length;
+          tvUpdatePaneHeader(tvPro.activePane);
+          tvDrawPaneCanvas(tvPro.activePane);
+          tvSyncToolbar();
+        };
+        const repPrev = document.getElementById("tv-rep-prev");
+        if (repPrev) repPrev.onclick = () => {
+          const pane = tvPro.panes[tvPro.activePane];
+          pane.replayIdx = Math.max(15, pane.replayIdx - 1);
+          tvUpdatePaneHeader(tvPro.activePane);
+          tvDrawPaneCanvas(tvPro.activePane);
+          tvSyncToolbar();
+        };
+        const repNext = document.getElementById("tv-rep-next");
+        if (repNext) repNext.onclick = () => {
+          const pane = tvPro.panes[tvPro.activePane];
+          pane.replayIdx = Math.min(pane.bars.length, pane.replayIdx + 1);
+          tvUpdatePaneHeader(tvPro.activePane);
+          tvDrawPaneCanvas(tvPro.activePane);
+          tvSyncToolbar();
+        };
+        const repPlay = document.getElementById("tv-rep-play");
+        if (repPlay) repPlay.onclick = () => {
+          const idx = tvPro.activePane;
+          const pane = tvPro.panes[idx];
+          if (pane.replayTimer) {
+            tvStopReplayTimer(pane);
+          } else {
+            pane.replayTimer = setInterval(() => {
+              if (!pane.replayOn || pane.replayIdx >= pane.bars.length) {
+                tvStopReplayTimer(pane);
+                tvSyncToolbar();
+                return;
+              }
+              pane.replayIdx++;
+              tvUpdatePaneHeader(idx);
+              tvDrawPaneCanvas(idx);
+              tvSyncToolbar();
+            }, 650);
+          }
+          tvSyncToolbar();
+        };
+
+        // Quick Chart Alert
+        const alBtn = document.getElementById("tv-alert-add");
+        if (alBtn) alBtn.onclick = () => {
+          const pane = tvPro.panes[tvPro.activePane];
+          const pxIn = document.getElementById("tv-alert-px");
+          const px = Number(pxIn?.value);
+          if (!(px > 0)) return;
+          const lastPx = pane.bars.length ? pane.bars[pane.bars.length - 1].c : px;
+          const dir = px >= lastPx ? "above" : "below";
+          st.alerts.push({ id: `al_${Date.now()}`, symbol: pane.sym, dir, price: px });
+          lsSet("mp_v27_alerts", st.alerts);
+          pane.drawings.push({ type: "alert", price: px });
+          if (pxIn) pxIn.value = "";
+          tvDrawPaneCanvas(tvPro.activePane);
+        };
+
+        window.addEventListener("resize", () => {
+          if (dtActiveTab === "tvpro") {
+            for (let i = 0; i < tvPro.layout; i++) tvDrawPaneCanvas(i);
+          }
+        });
+      }
+      renderTvChartGrid();
+    }
+
     function renderDayTrader() {
       renderDayTraderAcademyStatic();
 
@@ -2994,9 +3831,11 @@
           dtActiveTab = b.dataset.dttab;
           document.querySelectorAll("#dt-sub-nav button").forEach((x) => x.classList.toggle("active", x.dataset.dttab === dtActiveTab));
           document.querySelectorAll(".dt-pane").forEach((p) => { p.style.display = p.id === `dt-pane-${dtActiveTab}` ? "block" : "none"; });
+          if (dtActiveTab === "tvpro") initTvProDesk();
         };
       });
       document.querySelectorAll(".dt-pane").forEach((p) => { p.style.display = p.id === `dt-pane-${dtActiveTab}` ? "block" : "none"; });
+      if (dtActiveTab === "tvpro") initTvProDesk();
 
       // 1. Upgraded Position Size, R:R & Break-Even Calculator
       const calc = () => {
@@ -6974,7 +7813,11 @@
     document.querySelectorAll(".yf-sub-btn").forEach((b) => { b.onclick = () => switchSubTab(b.dataset.sub); });
     document.querySelectorAll("#ideas-sub-nav .tf-btn").forEach((b) => { b.onclick = () => switchIdeaTab(b.dataset.idea); });
     document.querySelectorAll("[data-jump-idea]").forEach((b) => {
-      b.onclick = () => { st.ideaTab = b.dataset.jumpIdea; switchWorkspace("ideas"); };
+      b.onclick = () => {
+        if (b.dataset.jumpDttab) dtActiveTab = b.dataset.jumpDttab;
+        st.ideaTab = b.dataset.jumpIdea;
+        switchWorkspace("ideas");
+      };
     });
     document.querySelectorAll("[data-open-meth]").forEach((b) => {
       b.onclick = () => openMethodologyModal(b.dataset.openMeth);
