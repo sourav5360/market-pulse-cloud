@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v43-wealth-timemachine-suite
+        value: v44-world-affairs-impact
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

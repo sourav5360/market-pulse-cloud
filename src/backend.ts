@@ -6830,4 +6830,379 @@ async function handleIntraday(symbolParam = "NVDA", intervalParam = "5m", bypass
   });
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday };
+// ============================================================================
+// WORLD AFFAIRS & STOCK IMPACT ANALYZER (100% LIVE NEWS + CLEAR COMPANY NAMES)
+// ============================================================================
+interface WorldStockRef {
+  symbol: string;
+  name: string;
+  sector: string;
+}
+
+const WORLD_DIRECT_MENTIONS: { re: RegExp; stock: WorldStockRef }[] = [
+  { re: /\bnvidia\b/i, stock: { symbol: "NVDA", name: "NVIDIA", sector: "Semiconductors" } },
+  { re: /\bapple\b/i, stock: { symbol: "AAPL", name: "Apple", sector: "Technology" } },
+  { re: /\bmicrosoft\b/i, stock: { symbol: "MSFT", name: "Microsoft", sector: "Technology" } },
+  { re: /\bamazon\b/i, stock: { symbol: "AMZN", name: "Amazon", sector: "Consumer/Cloud" } },
+  { re: /\bgoogle\b|\balphabet\b/i, stock: { symbol: "GOOGL", name: "Alphabet (Google)", sector: "Technology" } },
+  { re: /\bmeta\b|\bfacebook\b/i, stock: { symbol: "META", name: "Meta Platforms", sector: "Technology" } },
+  { re: /\btesla\b/i, stock: { symbol: "TSLA", name: "Tesla", sector: "EV / Auto" } },
+  { re: /\bamd\b/i, stock: { symbol: "AMD", name: "AMD", sector: "Semiconductors" } },
+  { re: /\bintel\b/i, stock: { symbol: "INTC", name: "Intel", sector: "Semiconductors" } },
+  { re: /\btsmc\b|\btaiwan semi/i, stock: { symbol: "TSM", name: "TSMC", sector: "Semiconductors" } },
+  { re: /\bboeing\b/i, stock: { symbol: "BA", name: "Boeing", sector: "Aerospace" } },
+  { re: /\blockheed\b/i, stock: { symbol: "LMT", name: "Lockheed Martin", sector: "Defense" } },
+  { re: /\bexxon/i, stock: { symbol: "XOM", name: "ExxonMobil", sector: "Energy" } },
+  { re: /\bchevron\b/i, stock: { symbol: "CVX", name: "Chevron", sector: "Energy" } },
+  { re: /\bwalmart\b/i, stock: { symbol: "WMT", name: "Walmart", sector: "Consumer Staples" } },
+  { re: /\bcostco\b/i, stock: { symbol: "COST", name: "Costco", sector: "Consumer Staples" } },
+  { re: /\bjpmorgan\b|\bjp morgan\b/i, stock: { symbol: "JPM", name: "JPMorgan Chase", sector: "Financials" } },
+  { re: /\bshopify\b/i, stock: { symbol: "SHOP.TO", name: "Shopify", sector: "Canadian Tech" } },
+  { re: /\broyal bank\b|\brbc\b/i, stock: { symbol: "RY.TO", name: "Royal Bank of Canada", sector: "Canadian Banks" } },
+  { re: /\btd bank\b|\btoronto-dominion\b/i, stock: { symbol: "TD.TO", name: "TD Bank", sector: "Canadian Banks" } },
+  { re: /\bair canada\b/i, stock: { symbol: "AC.TO", name: "Air Canada", sector: "Airlines" } },
+  { re: /\bsuncor\b/i, stock: { symbol: "SU.TO", name: "Suncor Energy", sector: "Canadian Energy" } },
+  { re: /\benbridge\b/i, stock: { symbol: "ENB.TO", name: "Enbridge", sector: "Pipelines" } },
+  { re: /\bbarrick\b/i, stock: { symbol: "ABX.TO", name: "Barrick Gold", sector: "Gold Mining" } },
+  { re: /\bcameco\b/i, stock: { symbol: "CCO.TO", name: "Cameco", sector: "Uranium" } },
+  { re: /\bbitcoin\b|\bcrypto\b/i, stock: { symbol: "BTC-USD", name: "Bitcoin", sector: "Crypto" } },
+  { re: /\bcoinbase\b/i, stock: { symbol: "COIN", name: "Coinbase", sector: "Crypto" } },
+  { re: /\bpalantir\b/i, stock: { symbol: "PLTR", name: "Palantir", sector: "AI / Defense" } },
+  { re: /\bbroadcom\b/i, stock: { symbol: "AVGO", name: "Broadcom", sector: "Semiconductors" } },
+  { re: /\beli lilly\b/i, stock: { symbol: "LLY", name: "Eli Lilly", sector: "Healthcare" } },
+  { re: /\bford\b/i, stock: { symbol: "F", name: "Ford Motor", sector: "Auto" } },
+  { re: /\bgeneral motors\b/i, stock: { symbol: "GM", name: "General Motors", sector: "Auto" } },
+  { re: /\balibaba\b/i, stock: { symbol: "BABA", name: "Alibaba", sector: "China Tech" } },
+];
+
+function classifyWorldHeadline(title: string, fallbackTheme: string) {
+  const t = String(title || "");
+  const low = t.toLowerCase();
+  const isNeg = /\b(fall|drop|plunge|crash|slump|cut|ban|restrict|warn|fear|risk|escalat|strike|attack|sanction|tariff|hike|hotter|surge in inflation|recession|default|lawsuit|antitrust|probe)\b/.test(low);
+  const isPos = /\b(deal|truce|ceasefire|pause|cool|easing|cut rate|rate cut|boom|surge|rally|record|approve|boost|stimulus|agreement|peace|rebound)\b/.test(low);
+
+  let theme = fallbackTheme || "Global Macro";
+  let market_impact: "Bullish / Risk-On" | "Cautious / Risk-Off" | "Sector Rotation" = "Sector Rotation";
+  let kid_why = "Global headlines shift where big investors put their money—often helping one industry while putting pressure on another.";
+  let helps: WorldStockRef[] = [];
+  let hurts: WorldStockRef[] = [];
+
+  if (/\b(war|missile|attack|nato|military|defense|defence|middle east|iran|israel|ukraine|russia|conflict|pentagon|sanction)\b/.test(low)) {
+    theme = "Geopolitics & Conflicts";
+    if (/\b(ceasefire|peace|truce|de-escalat|talks)\b/.test(low)) {
+      market_impact = "Bullish / Risk-On";
+      kid_why = "Peace talks calm nervous markets and usually cool down oil prices—helping airlines, travel, and everyday stocks rally.";
+      helps = [
+        { symbol: "SPY", name: "S&P 500 ETF", sector: "Broad Market" },
+        { symbol: "DAL", name: "Delta Air Lines", sector: "Airlines" },
+        { symbol: "AC.TO", name: "Air Canada", sector: "Canadian Airlines" },
+        { symbol: "CCL", name: "Carnival Cruise", sector: "Travel" },
+      ];
+      hurts = [
+        { symbol: "LMT", name: "Lockheed Martin", sector: "Defense" },
+        { symbol: "RTX", name: "RTX Corp", sector: "Defense" },
+        { symbol: "GLD", name: "SPDR Gold ETF", sector: "Safe Haven" },
+      ];
+    } else {
+      market_impact = "Cautious / Risk-Off";
+      kid_why = "When countries clash, governments buy more defense gear and oil supply gets risky—helping defense, oil & gold stocks while higher fuel costs hurt airlines.";
+      helps = [
+        { symbol: "LMT", name: "Lockheed Martin", sector: "Defense" },
+        { symbol: "RTX", name: "RTX Corp", sector: "Defense" },
+        { symbol: "XOM", name: "ExxonMobil", sector: "Energy" },
+        { symbol: "CNQ.TO", name: "Canadian Natural Resources", sector: "Canadian Energy" },
+        { symbol: "GLD", name: "SPDR Gold ETF", sector: "Safe Haven" },
+      ];
+      hurts = [
+        { symbol: "DAL", name: "Delta Air Lines", sector: "Airlines" },
+        { symbol: "AC.TO", name: "Air Canada", sector: "Canadian Airlines" },
+        { symbol: "CCL", name: "Carnival Cruise", sector: "Travel" },
+      ];
+    }
+  } else if (/\b(tariff|trade war|customs|import duty|export ban|retaliat|usmca|nafta)\b/.test(low)) {
+    theme = "Tariffs & Trade Wars";
+    if (/\b(deal|pause|exempt|lift|agree|ease|drop tariff)\b/.test(low)) {
+      market_impact = "Bullish / Risk-On";
+      kid_why = "Lowering trade taxes makes it cheaper for companies to build and ship products across borders—boosting tech, autos, and railways.";
+      helps = [
+        { symbol: "AAPL", name: "Apple", sector: "Global Tech" },
+        { symbol: "NVDA", name: "NVIDIA", sector: "Semiconductors" },
+        { symbol: "CNR.TO", name: "CN Rail", sector: "Canadian Rail" },
+        { symbol: "CAT", name: "Caterpillar", sector: "Industrials" },
+        { symbol: "BABA", name: "Alibaba", sector: "China Tech" },
+      ];
+      hurts = [
+        { symbol: "GLD", name: "SPDR Gold ETF", sector: "Safe Haven" },
+      ];
+    } else {
+      market_impact = "Cautious / Risk-Off";
+      kid_why = "Tariffs are extra taxes on imported goods—making parts pricier for global brands (phones, cars, railways) while helping domestic producers and discount stores.";
+      helps = [
+        { symbol: "NUE", name: "Nucor Steel", sector: "US Steel" },
+        { symbol: "WMT", name: "Walmart", sector: "Discount Retail" },
+        { symbol: "COST", name: "Costco", sector: "Consumer Staples" },
+        { symbol: "GLD", name: "SPDR Gold ETF", sector: "Safe Haven" },
+      ];
+      hurts = [
+        { symbol: "AAPL", name: "Apple", sector: "Global Supply Chain" },
+        { symbol: "TSLA", name: "Tesla", sector: "Global Auto" },
+        { symbol: "F", name: "Ford Motor", sector: "Auto" },
+        { symbol: "CNR.TO", name: "CN Rail", sector: "Cross-Border Freight" },
+        { symbol: "BABA", name: "Alibaba", sector: "China Tech" },
+      ];
+    }
+  } else if (/\b(fed|fomc|powell|bank of canada|boc|interest rate|inflation|cpi|ppi|treasury yield|rate cut|rate hike)\b/.test(low)) {
+    theme = "Central Banks & Inflation";
+    if (/\b(cut|cool|ease|lower rate|dovish|slowing inflation|disinflation)\b/.test(low)) {
+      market_impact = "Bullish / Risk-On";
+      kid_why = "Lower interest rates make loans and mortgages cheaper—like giving the whole economy a boost! Tech, real estate, and dividend stocks usually love rate cuts.";
+      helps = [
+        { symbol: "QQQ", name: "Nasdaq 100 ETF", sector: "Growth Tech" },
+        { symbol: "MSFT", name: "Microsoft", sector: "Big Tech" },
+        { symbol: "SHOP.TO", name: "Shopify", sector: "Canadian Tech" },
+        { symbol: "ENB.TO", name: "Enbridge", sector: "High-Yield Pipelines" },
+        { symbol: "TD.TO", name: "TD Bank", sector: "Canadian Banks" },
+      ];
+      hurts = [
+        { symbol: "BIL", name: "Short-Term T-Bill ETF", sector: "Cash Yields" },
+      ];
+    } else {
+      market_impact = "Cautious / Risk-Off";
+      kid_why = "Stubborn inflation keeps borrowing rates high—which squeezes expensive growth stocks and mortgages, while big banks & defensive grocers hold up better.";
+      helps = [
+        { symbol: "JPM", name: "JPMorgan Chase", sector: "US Banks" },
+        { symbol: "BRK-B", name: "Berkshire Hathaway", sector: "Value / Insurance" },
+        { symbol: "WMT", name: "Walmart", sector: "Consumer Staples" },
+        { symbol: "XOM", name: "ExxonMobil", sector: "Inflation Hedge" },
+      ];
+      hurts = [
+        { symbol: "TSLA", name: "Tesla", sector: "Rate-Sensitive Auto" },
+        { symbol: "SHOP.TO", name: "Shopify", sector: "High-Multiple Tech" },
+        { symbol: "QQQ", name: "Nasdaq 100 ETF", sector: "Growth Tech" },
+      ];
+    }
+  } else if (/\b(oil|crude|opec|brent|wti|pipeline|natural gas|lng|refiner)\b/.test(low)) {
+    theme = "Oil, Gold & Energy";
+    if (/\b(drop|fall|slump|glut|surplus|sink|lower|slide)\b/.test(low)) {
+      market_impact = "Sector Rotation";
+      kid_why = "Cheaper oil means cheaper jet fuel and gas at the pump—giving airlines, shipping, and shoppers extra cash while trimming oil producer profits.";
+      helps = [
+        { symbol: "DAL", name: "Delta Air Lines", sector: "Airlines" },
+        { symbol: "AC.TO", name: "Air Canada", sector: "Canadian Airlines" },
+        { symbol: "AMZN", name: "Amazon", sector: "Shipping / Retail" },
+        { symbol: "WMT", name: "Walmart", sector: "Retail" },
+      ];
+      hurts = [
+        { symbol: "XOM", name: "ExxonMobil", sector: "Oil Producer" },
+        { symbol: "CNQ.TO", name: "Canadian Natural Resources", sector: "Canadian Oil" },
+        { symbol: "SU.TO", name: "Suncor Energy", sector: "Canadian Oil" },
+      ];
+    } else {
+      market_impact = "Sector Rotation";
+      kid_why = "Higher crude oil prices directly boost oil & pipeline company profits (especially in Canada's TSX!), while raising fuel bills for airlines and delivery companies.";
+      helps = [
+        { symbol: "XOM", name: "ExxonMobil", sector: "Oil & Gas" },
+        { symbol: "CVX", name: "Chevron", sector: "Oil & Gas" },
+        { symbol: "CNQ.TO", name: "Canadian Natural Resources", sector: "Canadian Oil" },
+        { symbol: "SU.TO", name: "Suncor Energy", sector: "Canadian Oil" },
+        { symbol: "ENB.TO", name: "Enbridge", sector: "Pipelines" },
+      ];
+      hurts = [
+        { symbol: "DAL", name: "Delta Air Lines", sector: "Airlines" },
+        { symbol: "AC.TO", name: "Air Canada", sector: "Canadian Airlines" },
+        { symbol: "UPS", name: "UPS", sector: "Logistics" },
+      ];
+    }
+  } else if (/\b(gold|silver|copper|uranium|lithium|mining|mineral|commodity)\b/.test(low)) {
+    theme = "Oil, Gold & Energy";
+    market_impact = "Sector Rotation";
+    kid_why = "When investors buy gold for safety or copper/uranium for AI power grids, Canadian & US mining companies earn much bigger profit margins.";
+    helps = [
+      { symbol: "ABX.TO", name: "Barrick Gold", sector: "Gold Mining" },
+      { symbol: "AEM.TO", name: "Agnico Eagle Mines", sector: "Gold Mining" },
+      { symbol: "CCO.TO", name: "Cameco", sector: "Uranium / Nuclear" },
+      { symbol: "FCX", name: "Freeport-McMoRan", sector: "Copper Mining" },
+      { symbol: "GLD", name: "SPDR Gold ETF", sector: "Precious Metals" },
+    ];
+    hurts = [
+      { symbol: "TSLA", name: "Tesla", sector: "Battery Input Costs" },
+    ];
+  } else if (/\b(ai|artificial intelligence|chip|semiconductor|data center|gpu|antitrust|export control|nvidia|tsmc|openai)\b/.test(low)) {
+    theme = "AI & Tech Regulation";
+    if (/\b(ban|restrict|export control|antitrust|lawsuit|fine|probe|crackdown)\b/.test(low)) {
+      market_impact = "Cautious / Risk-Off";
+      kid_why = "Government chip bans or antitrust lawsuits can block sales in huge markets like China—putting pressure on big chipmakers and mega-tech platforms.";
+      helps = [
+        { symbol: "INTC", name: "Intel", sector: "US Domestic Fabs" },
+        { symbol: "TXN", name: "Texas Instruments", sector: "Analog Chips" },
+      ];
+      hurts = [
+        { symbol: "NVDA", name: "NVIDIA", sector: "AI Chips" },
+        { symbol: "AMD", name: "AMD", sector: "AI Chips" },
+        { symbol: "ASML", name: "ASML", sector: "Chip Equipment" },
+        { symbol: "GOOGL", name: "Alphabet (Google)", sector: "Big Tech" },
+      ];
+    } else {
+      market_impact = "Bullish / Risk-On";
+      kid_why = "Massive AI data center spending sends billions straight to chip designers, cloud giants, and nuclear/electric power companies running the servers!";
+      helps = [
+        { symbol: "NVDA", name: "NVIDIA", sector: "AI Chips" },
+        { symbol: "MSFT", name: "Microsoft", sector: "Cloud & AI" },
+        { symbol: "AVGO", name: "Broadcom", sector: "AI Networking" },
+        { symbol: "TSM", name: "TSMC", sector: "Chip Manufacturing" },
+        { symbol: "CCO.TO", name: "Cameco", sector: "Nuclear Power Fuel" },
+      ];
+      hurts = [];
+    }
+  } else if (/\b(canada|canadian|tsx|loonie|ottawa|housing|mortgage|toronto|alberta)\b/.test(low)) {
+    theme = "Canada & Economy";
+    market_impact = isNeg && !isPos ? "Cautious / Risk-Off" : "Sector Rotation";
+    kid_why = "Canadian economic news directly moves TSX banks, railways, energy exporters, and the Canadian dollar (Loonie).";
+    helps = [
+      { symbol: "RY.TO", name: "Royal Bank of Canada", sector: "Canadian Banks" },
+      { symbol: "TD.TO", name: "TD Bank", sector: "Canadian Banks" },
+      { symbol: "SHOP.TO", name: "Shopify", sector: "Canadian Tech" },
+      { symbol: "CSU.TO", name: "Constellation Software", sector: "Canadian Tech" },
+    ];
+    hurts = [
+      { symbol: "CNR.TO", name: "CN Rail", sector: "Trade Sensitivity" },
+    ];
+  } else if (/\b(recession|layoff|unemployment|credit|bank failure|debt ceiling|shutdown|gdp slowdown)\b/.test(low)) {
+    theme = "Central Banks & Inflation";
+    market_impact = "Cautious / Risk-Off";
+    kid_why = "When shoppers tighten their belts, people still buy groceries and medicine (helping defensive staples) but cut back on new cars, vacations, and luxury items.";
+    helps = [
+      { symbol: "WMT", name: "Walmart", sector: "Defensive Retail" },
+      { symbol: "COST", name: "Costco", sector: "Consumer Staples" },
+      { symbol: "JNJ", name: "Johnson & Johnson", sector: "Healthcare" },
+      { symbol: "L.TO", name: "Loblaw", sector: "Canadian Grocer" },
+      { symbol: "GLD", name: "SPDR Gold ETF", sector: "Safe Haven" },
+    ];
+    hurts = [
+      { symbol: "DAL", name: "Delta Air Lines", sector: "Travel" },
+      { symbol: "F", name: "Ford Motor", sector: "Autos" },
+      { symbol: "JPM", name: "JPMorgan Chase", sector: "Cyclical Banks" },
+    ];
+  } else {
+    market_impact = isPos && !isNeg ? "Bullish / Risk-On" : isNeg && !isPos ? "Cautious / Risk-Off" : "Sector Rotation";
+    kid_why = "Broad market headlines sway overall investor confidence—moving major US & Canadian index ETFs first.";
+    helps = [
+      { symbol: "SPY", name: "S&P 500 ETF", sector: "US Broad Market" },
+      { symbol: "XIU.TO", name: "iShares TSX 60 ETF", sector: "Canada Broad Market" },
+    ];
+    hurts = [];
+  }
+
+  // Prepend any directly named companies from the live headline!
+  for (const m of WORLD_DIRECT_MENTIONS) {
+    if (m.re.test(t)) {
+      const targetArr = (isNeg && !isPos) ? hurts : helps;
+      if (!targetArr.some((x) => x.symbol === m.stock.symbol) && !helps.some((x) => x.symbol === m.stock.symbol) && !hurts.some((x) => x.symbol === m.stock.symbol)) {
+        targetArr.unshift(m.stock);
+      }
+    }
+  }
+
+  return {
+    theme,
+    market_impact,
+    kid_why,
+    helps: helps.slice(0, 5),
+    hurts: hurts.slice(0, 4),
+  };
+}
+
+async function handleWorldAffairs(bypass = false) {
+  const ck = "world_affairs_v1";
+  return withSWR(ck, 300_000, bypass, async () => {
+    const queries = [
+      { q: "geopolitics war defense sanctions oil stock market", theme: "Geopolitics & Conflicts" },
+      { q: "tariffs trade war US China Canada stock market", theme: "Tariffs & Trade Wars" },
+      { q: "Federal Reserve Bank of Canada interest rates inflation CPI", theme: "Central Banks & Inflation" },
+      { q: "OPEC crude oil gold copper commodities market", theme: "Oil, Gold & Energy" },
+      { q: "AI chips semiconductor export controls big tech antitrust", theme: "AI & Tech Regulation" },
+      { q: "Canada economy TSX banks housing oil loonie", theme: "Canada & Economy" },
+    ];
+
+    const batches = await Promise.all(
+      queries.map(async (item) => {
+        try {
+          const rows = await fetchGoogleNewsRss(item.q, 6);
+          return rows.map((r) => ({ ...r, seedTheme: item.theme }));
+        } catch {
+          return [];
+        }
+      })
+    );
+
+    const nowMs = Date.now();
+    const seen = new Set<string>();
+    const items: any[] = [];
+    for (const batch of batches) {
+      for (const r of batch) {
+        const key = String(r.title || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 52);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        const tsMs = Number.isFinite(Number(r.tsMs)) ? Number(r.tsMs) : nowMs - 3600_000;
+        const hrs = Math.max(0, Math.round((nowMs - tsMs) / 3600_000));
+        const ageText = hrs < 1 ? "Just now" : hrs < 24 ? `${hrs}h ago` : `${Math.round(hrs / 24)}d ago`;
+        const analysis = classifyWorldHeadline(r.title, r.seedTheme);
+        items.push({
+          title: r.title,
+          publisher: r.publisher || "Global News",
+          link: r.url || "",
+          published_at: new Date(tsMs).toISOString(),
+          age_text: ageText,
+          ...analysis,
+        });
+      }
+    }
+
+    // Sort newest first
+    items.sort((a, b) => Date.parse(b.published_at || "") - Date.parse(a.published_at || ""));
+
+    // Aggregate top helped & top at-risk stocks across all live headlines
+    const helpCounts = new Map<string, { symbol: string; name: string; sector: string; count: number }>();
+    const hurtCounts = new Map<string, { symbol: string; name: string; sector: string; count: number }>();
+    const themeCounts = new Map<string, number>();
+    let bullN = 0, bearN = 0;
+
+    for (const it of items) {
+      themeCounts.set(it.theme, (themeCounts.get(it.theme) || 0) + 1);
+      if (it.market_impact === "Bullish / Risk-On") bullN++;
+      else if (it.market_impact === "Cautious / Risk-Off") bearN++;
+      for (const s of it.helps) {
+        const cur = helpCounts.get(s.symbol) || { ...s, count: 0 };
+        cur.count++;
+        helpCounts.set(s.symbol, cur);
+      }
+      for (const s of it.hurts) {
+        const cur = hurtCounts.get(s.symbol) || { ...s, count: 0 };
+        cur.count++;
+        hurtCounts.set(s.symbol, cur);
+      }
+    }
+
+    const topTheme = Array.from(themeCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] || "Global Macro";
+    const overallMood = bullN > bearN + 2 ? "Risk-On / Constructive" : bearN > bullN + 2 ? "Cautious / Risk-Off" : "Mixed / Sector Rotation";
+
+    return {
+      ok: true,
+      updated_at: new Date().toISOString(),
+      updated_et: getMarketHoursET().updated_et,
+      source: "Live Global News RSS (Reuters / CNBC / Bloomberg / Yahoo Finance)",
+      summary: {
+        total_headlines: items.length,
+        overall_mood: overallMood,
+        bullish_count: bullN,
+        cautious_count: bearN,
+        top_theme: topTheme,
+        top_beneficiaries: Array.from(helpCounts.values()).sort((a, b) => b.count - a.count).slice(0, 6),
+        top_at_risk: Array.from(hurtCounts.values()).sort((a, b) => b.count - a.count).slice(0, 6),
+      },
+      items: items.slice(0, 36),
+    };
+  });
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs };

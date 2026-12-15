@@ -438,6 +438,7 @@
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-sm btn-primary" type="button" data-jump-idea="moneyflow">Money Flow &amp; Rotation</button>
+            <button class="btn btn-sm" type="button" data-jump-idea="worldaffairs">World Affairs &amp; Impact</button>
             <button class="btn btn-sm" type="button" data-jump-idea="daytrader">Day Trading Academy</button>
             <button class="btn btn-sm" type="button" data-jump-idea="daytrader" data-jump-dttab="tvpro">Pro Chart Desk (TV Pro)</button>
             <button class="btn btn-sm" type="button" data-jump-idea="options">Options Academy (ELI5)</button>
@@ -602,6 +603,7 @@
           <button class="tf-btn" data-idea="allocator" type="button">Smart Allocator</button>
           <button class="tf-btn" data-idea="daytrader" type="button">Day Trader Command Center</button>
           <button class="tf-btn" data-idea="options" type="button">Options Academy (ELI5)</button>
+          <button class="tf-btn" data-idea="worldaffairs" type="button">World Affairs &amp; Impact</button>
         </div>
       </div>
 
@@ -1310,6 +1312,42 @@
 
           <!-- MODULE 6: INTERACTIVE SPOT-THE-OPTION-TRAP PRACTICE DRILL -->
           <div id="opt-pane-drill" class="opt-pane" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- WORLD AFFAIRS & STOCK IMPACT ANALYZER (LIVE GLOBAL NEWS) -->
+      <div id="idea-worldaffairs" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title" data-eli5="world_affairs">World Affairs &amp; Stock Market Impact Analyzer</h2>
+              <div class="muted" style="font-size:12px;"><strong>In Kid Terms:</strong> Scans live global news (wars, tariffs, oil, central banks, AI &amp; Canada) and shows which exact companies may <strong>benefit</strong> vs. face <strong>headwinds</strong>—click any stock pill to research it!</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span id="wa-updated" class="muted mono" style="font-size:11px;"></span>
+              <button id="wa-refresh-btn" class="btn btn-sm" type="button">Refresh Live News</button>
+            </div>
+          </div>
+
+          <div id="wa-summary-grid" class="grid-4" style="margin-bottom:12px;"><span class="skel" style="height:88px"></span><span class="skel" style="height:88px"></span><span class="skel" style="height:88px"></span><span class="skel" style="height:88px"></span></div>
+
+          <div class="card-soft" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div class="seg" id="wa-theme-seg" role="group" aria-label="World Affairs Themes">
+              <button type="button" class="active" data-watheme="ALL">All Themes</button>
+              <button type="button" data-watheme="Geopolitics & Conflicts">Geopolitics</button>
+              <button type="button" data-watheme="Tariffs & Trade Wars">Tariffs &amp; Trade</button>
+              <button type="button" data-watheme="Central Banks & Inflation">Rates &amp; Inflation</button>
+              <button type="button" data-watheme="Oil, Gold & Energy">Oil &amp; Gold</button>
+              <button type="button" data-watheme="AI & Tech Regulation">AI &amp; Tech</button>
+              <button type="button" data-watheme="Canada & Economy">Canada</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <input id="wa-search-in" class="search-input" style="width:185px;height:30px;padding:0 10px;background:#FFF;font-size:12px;" placeholder="Filter ticker or topic (e.g. NVDA)" />
+              <button id="wa-pf-btn" class="btn btn-sm" type="button" style="height:30px;">Scan My Portfolio</button>
+            </div>
+          </div>
+
+          <div id="wa-cards-box" style="display:flex;flex-direction:column;gap:10px;"><span class="skel" style="height:260px"></span></div>
         </div>
       </div>
     </section>
@@ -2026,6 +2064,7 @@
       pf_stress: { title: "Portfolio Crash Stress-Test", cat: "Risk & Options", analogy: "A weather drill for your money! Uses each stock's real Beta (bounciness) to show how much your portfolio would drop in a -10%, -25%, or -34% market storm—before a storm hits.", rule: "If a -25% market drop feels too scary, adding steady dividend stocks or bonds lowers your Beta." },
       qt_timemachine: { title: "Time Machine Backtest ($1,000 vs S&P 500)", cat: "Basics", analogy: "A real historical time machine using Yahoo Finance data: shows what $1,000 invested 1, 3, or 5 years ago would be worth today compared to simply buying the S&P 500 (SPY).", rule: "Past performance does not guarantee future results, but it instantly shows whether a stock has historically beaten the market." },
       ca_fire: { title: "Canadian Wealth & FIRE Calculator (4% Rule)", cat: "Canadian Taxes", analogy: "Shows how your monthly piggy-bank savings snowball over time—and how much extra money you keep inside a tax-free Canadian TFSA compared to a taxable Margin account!", rule: "The 4% Rule estimates how much monthly passive income a portfolio can pay sustainably in retirement (Balance x 4% / 12)." },
+      world_affairs: { title: "World Affairs & Stock Impact Analyzer", cat: "Macro", analogy: "Connects real world news (like oil spikes, tariffs, interest rates, or AI chip rules) to the exact US & Canadian companies that could win or lose—just like seeing rain clouds and knowing umbrella stores win while ice cream stands slow down!", rule: "Always verify the linked news article and treat macro impact tags as research signals, not guaranteed price moves." },
     };
 
     // =========================================================================
@@ -2544,6 +2583,7 @@
       if (tab === "allocator" && !st.allocData) loadAllocator();
       if (tab === "daytrader") renderDayTrader();
       if (tab === "options") renderOptionsAcademy();
+      if (tab === "worldaffairs") loadWorldAffairs(false);
     }
 
     async function loadMoneyFlow(force = false) {
@@ -4789,6 +4829,121 @@
         if (el) { el.oninput = calcOpt; el.onchange = calcOpt; }
       });
       calcOpt();
+    }
+
+    let waData = null;
+    let waTheme = "ALL";
+    let waQuery = "";
+    let waPortfolioOnly = false;
+    let waWired = false;
+
+    function renderWorldAffairs() {
+      const sumEl = document.getElementById("wa-summary-grid");
+      const boxEl = document.getElementById("wa-cards-box");
+      const updEl = document.getElementById("wa-updated");
+      if (!sumEl || !boxEl) return;
+      if (!waData || !Array.isArray(waData.items)) {
+        boxEl.innerHTML = `<div class="muted" style="font-size:12.5px;">No live world news loaded yet. Click "Refresh Live News".</div>`;
+        return;
+      }
+      if (updEl) updEl.textContent = `${waData.updated_et || "Live"} · ${waData.summary?.total_headlines || waData.items.length} live stories`;
+      const s = waData.summary || {};
+      const moodCls = /Risk-On/i.test(s.overall_mood) ? "up" : /Risk-Off/i.test(s.overall_mood) ? "dn" : "am";
+      const topHelpHtml = (s.top_beneficiaries || []).slice(0, 3).map((x) => `<a class="tk-link" data-open-sym="${esc(x.symbol)}" style="font-size:11.5px;">${esc(x.symbol)}</a> <span class="muted" style="font-size:10.5px;">(${esc(x.name)})</span>`).join("<br/>") || "--";
+      const topHurtHtml = (s.top_at_risk || []).slice(0, 3).map((x) => `<a class="tk-link" data-open-sym="${esc(x.symbol)}" style="font-size:11.5px;color:var(--red);">${esc(x.symbol)}</a> <span class="muted" style="font-size:10.5px;">(${esc(x.name)})</span>`).join("<br/>") || "--";
+
+      sumEl.innerHTML = `
+        <div class="card-soft">
+          <div class="muted" style="font-size:11px;">Global Market Mood</div>
+          <div class="${moodCls}" style="font-size:15px;font-weight:700;margin-top:4px;">${esc(s.overall_mood || "Mixed Rotation")}</div>
+          <div class="muted mono" style="font-size:10.5px;margin-top:3px;">${s.bullish_count || 0} Positive · ${s.cautious_count || 0} Cautious</div>
+        </div>
+        <div class="card-soft">
+          <div class="muted" style="font-size:11px;">Hottest World Theme</div>
+          <div style="font-size:14.5px;font-weight:700;margin-top:4px;color:var(--indigo);">${esc(s.top_theme || "Global Macro")}</div>
+          <div class="muted" style="font-size:10.5px;margin-top:3px;">Live Google News / Reuters / CNBC</div>
+        </div>
+        <div class="card-soft" style="border-color:#86EFAC;background:#F0FDF4;">
+          <div class="muted" style="font-size:11px;">Most-Helped Companies Today</div>
+          <div style="margin-top:4px;line-height:1.45;">${topHelpHtml}</div>
+        </div>
+        <div class="card-soft" style="border-color:#FECACA;background:#FEF2F2;">
+          <div class="muted" style="font-size:11px;">Most-At-Risk Companies Today</div>
+          <div style="margin-top:4px;line-height:1.45;">${topHurtHtml}</div>
+        </div>`;
+
+      const heldSyms = new Set(st.holdings.map((h) => String(h.symbol || "").toUpperCase()));
+      const qLow = waQuery.trim().toLowerCase();
+      const filtered = waData.items.filter((it) => {
+        if (waTheme !== "ALL" && it.theme !== waTheme) return false;
+        if (waPortfolioOnly) {
+          const allSyms = [...(it.helps || []), ...(it.hurts || [])].map((x) => x.symbol.toUpperCase());
+          if (!allSyms.some((sym) => heldSyms.has(sym))) return false;
+        }
+        if (qLow) {
+          const blob = [it.title, it.publisher, it.theme, it.kid_why, ...(it.helps || []).map((x) => `${x.symbol} ${x.name}`), ...(it.hurts || []).map((x) => `${x.symbol} ${x.name}`)].join(" ").toLowerCase();
+          if (!blob.includes(qLow)) return false;
+        }
+        return true;
+      });
+
+      document.querySelectorAll("#wa-theme-seg button").forEach((b) => b.classList.toggle("active", b.dataset.watheme === waTheme));
+      const pfBtn = document.getElementById("wa-pf-btn");
+      if (pfBtn) pfBtn.classList.toggle("btn-primary", waPortfolioOnly);
+
+      if (!filtered.length) {
+        boxEl.innerHTML = `<div class="card-soft muted" style="font-size:12.5px;">No live world headlines match that filter right now. Try clicking "All Themes" or clearing your search.</div>`;
+        return;
+      }
+
+      boxEl.innerHTML = filtered.map((it) => {
+        const impCls = /Bullish/i.test(it.market_impact) ? "pill-green" : /Cautious/i.test(it.market_impact) ? "pill-red" : "pill-indigo";
+        const helpChips = (it.helps || []).map((x) => `<button type="button" class="btn btn-sm" data-open-sym="${esc(x.symbol)}" style="height:24px;padding:0 8px;font-size:11px;border-color:#86EFAC;background:#F0FDF4;color:var(--green);"><strong>${esc(x.symbol)}</strong> &mdash; ${esc(x.name)}</button>`).join("");
+        const hurtChips = (it.hurts || []).map((x) => `<button type="button" class="btn btn-sm" data-open-sym="${esc(x.symbol)}" style="height:24px;padding:0 8px;font-size:11px;border-color:#FECACA;background:#FEF2F2;color:var(--red);"><strong>${esc(x.symbol)}</strong> &mdash; ${esc(x.name)}</button>`).join("");
+        return `<div class="card-soft" style="background:#FFF;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+            <div style="flex:1;min-width:240px;">
+              <a href="${esc(it.link || "#")}" target="_blank" rel="noopener noreferrer" style="font-weight:700;font-size:13.5px;color:var(--text);text-decoration:none;">${esc(it.title)}</a>
+              <div class="muted" style="font-size:11px;margin-top:2px;">${esc(it.publisher)} &middot; ${esc(it.age_text)}</div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0;">
+              <span class="pill pill-gray" style="font-size:10px;">${esc(it.theme)}</span>
+              <span class="pill ${impCls}" style="font-size:10px;">${esc(it.market_impact)}</span>
+            </div>
+          </div>
+          <div style="font-size:12px;line-height:1.5;margin-bottom:8px;padding:7px 9px;background:#F8FAFC;border-left:3px solid var(--indigo);border-radius:4px;">
+            <strong style="color:var(--indigo);">In Kid Terms:</strong> ${esc(it.kid_why)}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${helpChips ? `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;"><span class="up" style="font-size:11px;font-weight:700;min-width:118px;">May Benefit:</span>${helpChips}</div>` : ""}
+            ${hurtChips ? `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;"><span class="dn" style="font-size:11px;font-weight:700;min-width:118px;">May Face Risk:</span>${hurtChips}</div>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    async function loadWorldAffairs(force = false) {
+      if (!waWired) {
+        waWired = true;
+        document.querySelectorAll("#wa-theme-seg button").forEach((b) => {
+          b.onclick = () => { waTheme = b.dataset.watheme || "ALL"; renderWorldAffairs(); };
+        });
+        const srch = document.getElementById("wa-search-in");
+        if (srch) srch.oninput = (e) => { waQuery = e.target.value || ""; renderWorldAffairs(); };
+        const pfBtn = document.getElementById("wa-pf-btn");
+        if (pfBtn) pfBtn.onclick = () => { waPortfolioOnly = !waPortfolioOnly; renderWorldAffairs(); };
+        const refBtn = document.getElementById("wa-refresh-btn");
+        if (refBtn) refBtn.onclick = () => loadWorldAffairs(true);
+      }
+      if (waData && !force) { renderWorldAffairs(); return; }
+      const boxEl = document.getElementById("wa-cards-box");
+      if (boxEl) boxEl.innerHTML = `<span class="skel" style="height:260px"></span>`;
+      try {
+        waData = await apiFetch(`/api/world-affairs${force ? "?fresh=1" : ""}`);
+        renderWorldAffairs();
+      } catch (e) {
+        if (boxEl) boxEl.innerHTML = errHtml(e.message, "worldaffairs");
+      }
     }
 
     async function loadMultibagger(customSym = "") {
