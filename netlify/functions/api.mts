@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import * as a from "../../src/backend.ts";
 
-const BUILD_TAG = "v42-realtime-pro-charts-netlify";
+const BUILD_TAG = "v43-wealth-timemachine-suite-netlify";
 
 function initNetlifyBlobsAdapter(context: any) {
   try {

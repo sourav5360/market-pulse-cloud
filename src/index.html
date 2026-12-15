@@ -1350,6 +1350,15 @@
       <!-- Snowball-Style Passive Dividend Income & 12-Month Payout Forecaster -->
       <div id="pf-div-forecast-card" class="card"></div>
 
+      <!-- Upcoming Earnings & Ex-Dividend Countdown + Portfolio Crash Stress-Test -->
+      <div class="grid-2">
+        <div id="pf-events-card" class="card"></div>
+        <div id="pf-stress-card" class="card"></div>
+      </div>
+
+      <!-- Canadian Wealth & FIRE Calculator (TFSA Tax-Free Compounding) -->
+      <div id="pf-fire-card" class="card"></div>
+
       <!-- CRA Contribution Room Tracker (TFSA / RRSP / FHSA) -->
       <div id="pf-cra-room-card" class="card">
         <div class="card-hd">
@@ -2013,6 +2022,10 @@
       snowball_div: { title: "Passive Dividend Income & Yield on Cost (YoC)", cat: "Dividends", analogy: "Shows how much cash your portfolio pays you every year and every month while you sleep—like rent checks from your stocks!", rule: "Yield on Cost (YoC) measures your annual dividends divided by what you originally paid—it grows every time companies raise dividends." },
       finviz_presets: { title: "1-Click Pro Screener Presets", cat: "Basics", analogy: "Smart instant filters that hide the noise and immediately surface Bargain Dips, High-Safety Leaders, or Steady Dividend Payers.", rule: "Click Export CSV anytime to save the filtered shortlist to Excel or Google Sheets." },
       tv_realtime: { title: "Real-Time Live Streaming & Candle Timer", cat: "Day Trading", analogy: "Keeps your live candlestick moving automatically like a live sports scoreboard—with a countdown clock showing exactly how many seconds until the current candle finishes!", rule: "Crypto (BTC-USD, ETH-USD) streams tick-by-tick via WebSocket automatically; US & Canadian stocks auto-refresh every 5s (or millisecond WebSocket with an optional free Finnhub key)." },
+      pf_events: { title: "Upcoming Earnings & Ex-Dividend Countdown", cat: "Dividends", analogy: "A heads-up calendar for stocks you own: Earnings = school report card day (big price swings!), Ex-Dividend = the cutoff date to own a stock so you get paid its cash dividend!", rule: "Never get surprised by earnings volatility—and always buy BEFORE the Ex-Dividend date if you want the upcoming payout." },
+      pf_stress: { title: "Portfolio Crash Stress-Test", cat: "Risk & Options", analogy: "A weather drill for your money! Uses each stock's real Beta (bounciness) to show how much your portfolio would drop in a -10%, -25%, or -34% market storm—before a storm hits.", rule: "If a -25% market drop feels too scary, adding steady dividend stocks or bonds lowers your Beta." },
+      qt_timemachine: { title: "Time Machine Backtest ($1,000 vs S&P 500)", cat: "Basics", analogy: "A real historical time machine using Yahoo Finance data: shows what $1,000 invested 1, 3, or 5 years ago would be worth today compared to simply buying the S&P 500 (SPY).", rule: "Past performance does not guarantee future results, but it instantly shows whether a stock has historically beaten the market." },
+      ca_fire: { title: "Canadian Wealth & FIRE Calculator (4% Rule)", cat: "Canadian Taxes", analogy: "Shows how your monthly piggy-bank savings snowball over time—and how much extra money you keep inside a tax-free Canadian TFSA compared to a taxable Margin account!", rule: "The 4% Rule estimates how much monthly passive income a portfolio can pay sustainably in retirement (Balance x 4% / 12)." },
     };
 
     // =========================================================================
@@ -5534,6 +5547,82 @@
       });
     }
 
+    const tmHistCache = new Map();
+    async function renderTimeMachineCard(d, nc) {
+      const box = document.getElementById("sum-timemachine-card");
+      if (!box || !d) return;
+      const sym = String(d.symbol || st.sym || "NVDA").toUpperCase();
+      box.innerHTML = `
+        <div class="card-hd" style="margin-bottom:8px;">
+          <div>
+            <h3 class="card-title" data-eli5="qt_timemachine">"Time Machine" Backtest (${esc(sym)} vs. S&amp;P 500 SPY)</h3>
+            <div class="muted" style="font-size:11.5px;"><strong>In Kid Terms:</strong> If you had hopped in a time machine and put money into <strong>${esc(sym)}</strong> vs. the whole S&amp;P 500 (<strong>SPY</strong>), how much would you have today? (100% real Yahoo Finance adjusted history)</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="muted" style="font-size:11px;font-weight:700;">INVESTED:</span>
+            <input id="tm-amt-in" class="search-input mono" style="width:92px;height:28px;padding:0 8px;background:#FFF;font-size:12px;" type="number" step="100" min="100" value="1000" />
+          </div>
+        </div>
+        <div id="tm-results-box"><span class="skel" style="height:88px"></span></div>`;
+
+      const fetchHist5y = async (s) => {
+        if (tmHistCache.has(s)) return tmHistCache.get(s);
+        const r = await apiFetch(`/api/history?symbol=${encodeURIComponent(s)}&period=5y`);
+        const bars = Array.isArray(r?.ohlcv) ? r.ohlcv : [];
+        tmHistCache.set(s, bars);
+        return bars;
+      };
+
+      try {
+        const [symBars, spyBars] = await Promise.all([fetchHist5y(sym), fetchHist5y("SPY")]);
+        const calcReturn = (bars, yrsAgo) => {
+          if (!bars.length) return null;
+          const latest = bars[0];
+          const latestPx = Number(latest?.adj_close || latest?.close);
+          if (!(latestPx > 0)) return null;
+          const targetDate = new Date();
+          targetDate.setFullYear(targetDate.getFullYear() - yrsAgo);
+          const targetIso = targetDate.toISOString().slice(0, 10);
+          // bars are descending by date; find closest bar <= targetIso (or oldest available if younger)
+          let past = bars.find((b) => b.date <= targetIso);
+          if (!past) return null;
+          const pastPx = Number(past.adj_close || past.close);
+          if (!(pastPx > 0)) return null;
+          return { mult: latestPx / pastPx, pct: ((latestPx / pastPx) - 1) * 100, startDate: past.date };
+        };
+
+        const horizons = [1, 3, 5].map((y) => ({ y, s: calcReturn(symBars, y), spy: calcReturn(spyBars, y) }));
+        const drawTm = () => {
+          const amt = Math.max(100, Number(document.getElementById("tm-amt-in")?.value || 1000));
+          const resBox = document.getElementById("tm-results-box");
+          if (!resBox) return;
+          resBox.innerHTML = `<div class="grid-3">${horizons.map(({ y, s, spy }) => {
+            if (!s) {
+              return `<div class="card-soft"><div class="muted" style="font-size:11px;">${y} Year${y > 1 ? "s" : ""} Ago</div><div class="muted" style="font-size:12px;margin-top:6px;">Not enough historical data for ${y}Y window.</div></div>`;
+            }
+            const valS = amt * s.mult;
+            const valSpy = spy ? amt * spy.mult : null;
+            const beat = valSpy != null && valS >= valSpy;
+            return `<div class="card-soft" style="border-color:${beat ? "#86EFAC" : "var(--border)"};background:${beat ? "#F0FDF4" : "#F8FAFC"};">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <strong style="font-size:12px;">${y} Year${y > 1 ? "s" : ""} Ago <span class="muted mono" style="font-size:10px;">(${s.startDate})</span></strong>
+                ${valSpy != null ? `<span class="pill ${beat ? "pill-green" : "pill-amber"}" style="font-size:9.5px;">${beat ? "Beat SPY" : "Trailed SPY"}</span>` : ""}
+              </div>
+              <div class="mono ${s.pct >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;">${formatCurrency(valS, nc)}</div>
+              <div class="mono ${s.pct >= 0 ? "up" : "dn"}" style="font-size:11.5px;font-weight:600;">${s.pct >= 0 ? "+" : ""}${s.pct.toFixed(1)}% total return</div>
+              ${valSpy != null ? `<div class="muted mono" style="font-size:11px;margin-top:4px;padding-top:4px;border-top:1px dashed var(--border);">Same $${amt.toLocaleString("en-US")} in SPY: <strong>${formatCurrency(valSpy, "USD")}</strong> (${spy.pct >= 0 ? "+" : ""}${spy.pct.toFixed(1)}%)</div>` : ""}
+            </div>`;
+          }).join("")}</div>`;
+        };
+        drawTm();
+        const inEl = document.getElementById("tm-amt-in");
+        if (inEl) inEl.oninput = drawTm;
+      } catch {
+        const resBox = document.getElementById("tm-results-box");
+        if (resBox) resBox.innerHTML = `<div class="muted" style="font-size:12px;">Historical Time Machine data unavailable right now.</div>`;
+      }
+    }
+
     function renderSubSummary() {
       const d = st.analyze;
       if (!d) return;
@@ -5623,6 +5712,9 @@
         <!-- Seeking Alpha Quant Report Card + Simply Wall St 5-Axis Snowflake + Head-to-Head Stock Battle -->
         <div id="sum-pro-suite-card" class="card"></div>
 
+        <!-- Time Machine Backtest ($1,000 Invested 1Y / 3Y / 5Y Ago vs S&P 500) -->
+        <div id="sum-timemachine-card" class="card"></div>
+
         <!-- Yahoo Key Stats + Interactive Price Chart -->
         <div class="card">
           <div class="card-hd">
@@ -5711,6 +5803,7 @@
 
       // Wire Summary interactions
       renderQuoteProSuite(d, nc);
+      renderTimeMachineCard(d, nc);
       document.querySelectorAll("#sum-tfs .tf-btn").forEach((b) => {
         b.onclick = () => loadQuote(st.sym, b.dataset.tf);
       });
@@ -6609,6 +6702,201 @@
               <strong class="muted">Top Payers:</strong>
               ${payers.slice(0, 5).map((p) => `<span class="pill pill-gray mono">${esc(p.sym)}: ${formatCurrency(p.annual, st.currency)}/yr (${p.dy.toFixed(2)}%)</span>`).join("")}
             </div>` : `<div class="muted" style="font-size:12px;">Add dividend-paying stocks or ETFs (like TD.TO, RY.TO, SCHD, VDY.TO) to see your 12-month passive cashflow calendar.</div>`}`;
+      }
+
+      // 1. Upcoming Earnings & Ex-Dividend Countdown (For Your Holdings & Watchlist)
+      const evCard = document.getElementById("pf-events-card");
+      if (evCard) {
+        const heldSet = new Set(st.holdings.map((h) => String(h.symbol || "").toUpperCase()));
+        const allSyms = Array.from(new Set([...heldSet, ...(st.watchlist || []).map((w) => String(w || "").toUpperCase())]));
+        const events = [];
+        allSyms.forEach((sym) => {
+          const q = st.quotes[sym];
+          if (!q) return;
+          const srcTag = heldSet.has(sym) ? "Holding" : "Watchlist";
+          if (q.earnings_info && q.earnings_info.days_away != null && q.earnings_info.days_away >= 0) {
+            events.push({
+              sym,
+              srcTag,
+              kind: "Earnings",
+              dateTxt: q.earnings_info.date_label || q.earnings_info.next_date || "",
+              days: Number(q.earnings_info.days_away),
+              kidNote: "Report card day — expect bigger price swings!",
+            });
+          }
+          if (q.ex_div_info && q.ex_div_info.days_away != null && q.ex_div_info.days_away >= 0) {
+            events.push({
+              sym,
+              srcTag,
+              kind: "Ex-Dividend",
+              dateTxt: q.ex_div_info.date_short || q.ex_div_info.iso_date || "",
+              days: Number(q.ex_div_info.days_away),
+              kidNote: "Buy BEFORE this date to receive the upcoming dividend!",
+            });
+          }
+        });
+        events.sort((a, b) => a.days - b.days);
+        evCard.innerHTML = `
+          <div class="card-hd">
+            <div>
+              <h3 class="card-title" data-eli5="pf_events">Upcoming Earnings &amp; Ex-Dividend Countdown</h3>
+              <div class="muted" style="font-size:11.5px;"><strong>In Kid Terms:</strong> Heads-up dates for stocks you own &amp; watch so you never get blindsided or miss a cash payout!</div>
+            </div>
+            <span class="pill ${events.length ? "pill-amber" : "pill-green"} mono">${events.length} Upcoming</span>
+          </div>
+          ${events.length ? `<div style="display:flex;flex-direction:column;gap:7px;">${events.slice(0, 8).map((ev) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:#F8FAFC;border:1px solid ${ev.days <= 7 ? "#F59E0B" : "var(--border)"};border-radius:8px;">
+              <div>
+                <a class="tk-link" data-open-sym="${esc(ev.sym)}">${esc(ev.sym)}</a>
+                <span class="pill ${ev.kind === "Earnings" ? "pill-indigo" : "pill-green"}" style="font-size:9.5px;">${ev.kind}</span>
+                <span class="muted" style="font-size:10.5px;">(${ev.srcTag})</span>
+                <div class="muted" style="font-size:11px;margin-top:2px;">${ev.kidNote}</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0;">
+                <div class="mono" style="font-weight:700;font-size:12px;">${esc(ev.dateTxt)}</div>
+                <span class="pill ${ev.days <= 5 ? "pill-amber" : "pill-gray"} mono" style="font-size:10px;">${ev.days === 0 ? "TODAY" : `in ${ev.days}d`}</span>
+              </div>
+            </div>`).join("")}</div>` : `<div class="card-soft" style="background:#F0FDF4;border-color:#86EFAC;font-size:12px;color:var(--green);"><strong>All Clear:</strong> None of your tracked holdings or watchlist tickers have an imminent earnings report or ex-dividend cutoff in the next 14 days (verified live via Nasdaq &amp; Yahoo Finance).</div>`}`;
+      }
+
+      // 2. Portfolio Crash Stress-Test ("What If the Market Drops -20%?")
+      const stCard = document.getElementById("pf-stress-card");
+      if (stCard) {
+        const effBeta = wBeta != null && wBeta > 0 ? wBeta : 1.0;
+        const curStressPct = Number(st.stressShockPct ?? -20);
+        stCard.innerHTML = `
+          <div class="card-hd">
+            <div>
+              <h3 class="card-title" data-eli5="pf_stress">Portfolio Crash Stress-Test</h3>
+              <div class="muted" style="font-size:11.5px;"><strong>In Kid Terms:</strong> Weather drill for your portfolio using each stock's real Beta (bounciness) to see how it holds up in a market storm!</div>
+            </div>
+            <span class="pill pill-indigo mono">Portfolio Beta: ${effBeta.toFixed(2)}</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+            ${[[-10, "Pullback -10%"], [-20, "Correction -20%"], [-25, "2022 Bear -25%"], [-34, "2020 Crash -34%"], [20, "Bull Rally +20%"]].map(([pct, lbl]) => `
+              <button type="button" class="btn btn-sm ${curStressPct === pct ? "btn-primary" : ""}" data-stress-pct="${pct}" style="height:26px;font-size:10.5px;">${lbl}</button>`).join("")}
+          </div>
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;">
+              <span class="muted">Custom S&amp;P 500 Market Move:</span>
+              <strong id="pf-stress-lbl" class="mono ${curStressPct >= 0 ? "up" : "dn"}">${curStressPct >= 0 ? "+" : ""}${curStressPct}%</strong>
+            </div>
+            <input id="pf-stress-slider" type="range" min="-50" max="40" step="1" value="${curStressPct}" style="width:100%;accent-color:var(--indigo);" />
+          </div>
+          <div id="pf-stress-out"></div>`;
+
+        const drawStress = (mktPct) => {
+          st.stressShockPct = mktPct;
+          const lblEl = document.getElementById("pf-stress-lbl");
+          if (lblEl) { lblEl.textContent = `${mktPct >= 0 ? "+" : ""}${mktPct}%`; lblEl.className = `mono ${mktPct >= 0 ? "up" : "dn"}`; }
+          stCard.querySelectorAll("[data-stress-pct]").forEach((b) => b.classList.toggle("btn-primary", Number(b.dataset.stressPct) === mktPct));
+          const rows = enriched.map((h) => {
+            const q = st.quotes[h.symbol] || {};
+            const b = isFin(q.beta) && Number(q.beta) > 0 ? Number(q.beta) : 1.0;
+            const estMovePct = Math.max(-95, mktPct * b);
+            const deltaVal = h.valDisp * (estMovePct / 100);
+            return { sym: h.symbol, beta: b, estMovePct, deltaVal, newVal: Math.max(0, h.valDisp + deltaVal) };
+          });
+          const totDelta = rows.reduce((s, r) => s + r.deltaVal, 0);
+          const newTotal = Math.max(0, totalVal + totDelta);
+          const portPct = totalVal > 0 ? (totDelta / totalVal) * 100 : 0;
+          const outEl = document.getElementById("pf-stress-out");
+          if (!outEl) return;
+          if (!enriched.length) { outEl.innerHTML = `<div class="muted" style="font-size:12px;">Add holdings below to run a stress-test.</div>`; return; }
+          const riskiest = rows.slice().sort((a, b) => b.beta - a.beta)[0];
+          const calmest = rows.slice().sort((a, b) => a.beta - b.beta)[0];
+          outEl.innerHTML = `
+            <div class="grid-3" style="margin-bottom:8px;">
+              <div class="card-soft"><div class="muted" style="font-size:10.5px;">Est. Dollar Impact</div><div class="mono ${totDelta >= 0 ? "up" : "dn"}" style="font-size:16px;font-weight:700;">${totDelta >= 0 ? "+" : "-"}${formatCurrency(Math.abs(totDelta), st.currency)}</div></div>
+              <div class="card-soft"><div class="muted" style="font-size:10.5px;">Projected Value</div><div class="mono" style="font-size:16px;font-weight:700;">${formatCurrency(newTotal, st.currency)}</div></div>
+              <div class="card-soft"><div class="muted" style="font-size:10.5px;">Portfolio % Move</div><div class="mono ${portPct >= 0 ? "up" : "dn"}" style="font-size:16px;font-weight:700;">${portPct >= 0 ? "+" : ""}${portPct.toFixed(1)}%</div></div>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);">
+              <strong>Bounciest Stock:</strong> <span class="mono" style="color:var(--text);font-weight:700;">${esc(riskiest.sym)}</span> (Beta ${riskiest.beta.toFixed(2)} &rarr; ${riskiest.estMovePct >= 0 ? "+" : ""}${riskiest.estMovePct.toFixed(1)}%) &middot;
+              <strong>Steadiest Cushion:</strong> <span class="mono" style="color:var(--text);font-weight:700;">${esc(calmest.sym)}</span> (Beta ${calmest.beta.toFixed(2)} &rarr; ${calmest.estMovePct >= 0 ? "+" : ""}${calmest.estMovePct.toFixed(1)}%)
+            </div>`;
+        };
+        drawStress(curStressPct);
+        stCard.querySelectorAll("[data-stress-pct]").forEach((b) => {
+          b.onclick = () => {
+            const v = Number(b.dataset.stressPct);
+            const sl = document.getElementById("pf-stress-slider");
+            if (sl) sl.value = String(v);
+            drawStress(v);
+          };
+        });
+        const sl = document.getElementById("pf-stress-slider");
+        if (sl) sl.oninput = () => drawStress(Number(sl.value));
+      }
+
+      // 3. Canadian Wealth & FIRE Calculator (TFSA / RRSP Tax-Free Compounding)
+      const fireCard = document.getElementById("pf-fire-card");
+      if (fireCard && !fireCard._wired) {
+        fireCard._wired = true;
+        const initStart = Math.max(0, Math.round(totalVal > 100 ? totalVal : 10000));
+        fireCard.innerHTML = `
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title" data-eli5="ca_fire">Canadian Wealth &amp; FIRE Calculator (TFSA / RRSP Snowball)</h2>
+              <div class="muted" style="font-size:12px;"><strong>In Kid Terms:</strong> See how your monthly savings snowball over time, how much tax you save in a Canadian TFSA vs. Margin, and when you hit $100K, $500K, and $1M!</div>
+            </div>
+            <span class="pill pill-green mono">4% Rule Freedom Tracker</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px;">
+            <div><label class="muted" style="font-size:11px;">Starting Portfolio ($)</label><input id="fire-start" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="500" min="0" value="${initStart}" /></div>
+            <div><label class="muted" style="font-size:11px;">Monthly Savings ($/mo)</label><input id="fire-mo" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="50" min="0" value="600" /></div>
+            <div><label class="muted" style="font-size:11px;">Years to Grow</label><input id="fire-yrs" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="1" min="1" max="50" value="20" /></div>
+            <div><label class="muted" style="font-size:11px;">Avg Annual Return (%)</label><input id="fire-ret" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.5" min="1" max="15" value="8" /></div>
+          </div>
+          <div id="fire-out"></div>`;
+
+        const calcFire = () => {
+          const P = Math.max(0, Number(document.getElementById("fire-start")?.value || 0));
+          const PMT = Math.max(0, Number(document.getElementById("fire-mo")?.value || 0));
+          const yrs = Math.max(1, Math.min(50, Number(document.getElementById("fire-yrs")?.value || 20)));
+          const rAnn = Math.max(0.5, Number(document.getElementById("fire-ret")?.value || 8)) / 100;
+          const rMo = rAnn / 12;
+          let bal = P, contrib = P;
+          let y100k = null, y500k = null, y1m = null;
+          if (bal >= 100000) y100k = 0;
+          if (bal >= 500000) y500k = 0;
+          if (bal >= 1000000) y1m = 0;
+          for (let m = 1; m <= 50 * 12; m++) {
+            const nextBal = bal * (1 + rMo) + PMT;
+            if (m <= yrs * 12) { bal = nextBal; contrib += PMT; }
+            if (y100k === null && nextBal >= 100000) y100k = (m / 12).toFixed(1);
+            if (y500k === null && nextBal >= 500000) y500k = (m / 12).toFixed(1);
+            if (y1m === null && nextBal >= 1000000) y1m = (m / 12).toFixed(1);
+            if (m > yrs * 12) bal = nextBal;
+          }
+          // Recompute exact balance at target `yrs`
+          let finalBal = P;
+          for (let m = 1; m <= yrs * 12; m++) finalBal = finalBal * (1 + rMo) + PMT;
+          const totalGrowth = Math.max(0, finalBal - contrib);
+          // Canadian taxable Margin cap-gains tax estimate: 50% inclusion * ~30% marginal tax = ~15% on growth
+          const tfsaTaxSaved = totalGrowth * 0.15;
+          const fireMonthly = (finalBal * 0.04) / 12;
+          const out = document.getElementById("fire-out");
+          if (!out) return;
+          out.innerHTML = `
+            <div class="grid-4" style="margin-bottom:10px;">
+              <div class="card-soft" style="border-color:#86EFAC;background:#F0FDF4;"><div class="muted" style="font-size:11px;">Projected Value (${yrs} Yrs)</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">${formatCurrency(finalBal, st.currency)}</div><div class="muted mono" style="font-size:10.5px;">Put in: ${formatCurrency(contrib, st.currency)}</div></div>
+              <div class="card-soft"><div class="muted" style="font-size:11px;">Free Compound Growth</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${formatCurrency(totalGrowth, st.currency)}</div><div class="muted mono" style="font-size:10.5px;">${finalBal > 0 ? ((totalGrowth / finalBal) * 100).toFixed(0) : 0}% is free growth!</div></div>
+              <div class="card-soft"><div class="muted" style="font-size:11px;">Est. Tax Saved in TFSA</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">+${formatCurrency(tfsaTaxSaved, st.currency)}</div><div class="muted" style="font-size:10.5px;">vs. Taxable Margin (~15%)</div></div>
+              <div class="card-soft"><div class="muted" style="font-size:11px;">4% Rule Monthly Income</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${formatCurrency(fireMonthly, st.currency)}/mo</div><div class="muted" style="font-size:10.5px;">Tax-free forever in TFSA</div></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;align-items:center;">
+              <strong class="muted">Snowball Milestones:</strong>
+              <span class="pill pill-gray mono">$100K: ${y100k !== null ? (y100k === 0 ? "Reached!" : `${y100k} yrs`) : ">50 yrs"}</span>
+              <span class="pill pill-indigo mono">$500K: ${y500k !== null ? (y500k === 0 ? "Reached!" : `${y500k} yrs`) : ">50 yrs"}</span>
+              <span class="pill pill-green mono">$1M: ${y1m !== null ? (y1m === 0 ? "Reached!" : `${y1m} yrs`) : ">50 yrs"}</span>
+            </div>`;
+        };
+        calcFire();
+        ["fire-start", "fire-mo", "fire-yrs", "fire-ret"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.oninput = calcFire;
+        });
       }
 
       const fxSummaryStrip = hasFxDecomp

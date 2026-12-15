@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v42-realtime-pro-charts
+        value: v43-wealth-timemachine-suite
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL
