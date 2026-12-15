@@ -6763,7 +6763,7 @@ async function handleMoneyFlow(bypass = false) {
   });
 }
 
-async function handleIntraday(symbolParam = "NVDA", intervalParam = "5m", bypass = false) {
+async function handleIntraday(symbolParam = "NVDA", intervalParam = "5m", bypass = false, live = false) {
   const sym = normSymInput(symbolParam || "NVDA") || "NVDA";
   const cfgMap: Record<string, { range: string; interval: string; ttl: number }> = {
     "1m": { range: "1d", interval: "1m", ttl: 45_000 },
@@ -6775,8 +6775,9 @@ async function handleIntraday(symbolParam = "NVDA", intervalParam = "5m", bypass
   };
   const ivKey = cfgMap[intervalParam] ? intervalParam : "5m";
   const cfg = cfgMap[ivKey];
-  const ck = `intraday_v1:${sym}:${ivKey}`;
-  return withSWR(ck, cfg.ttl, bypass, async () => {
+  const ttl = live ? 4_000 : cfg.ttl;
+  const ck = `intraday_v1:${sym}:${ivKey}${live ? ":live" : ""}`;
+  return withSWR(ck, ttl, bypass, async () => {
     const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${cfg.range}&interval=${cfg.interval}&includePrePost=false`;
     const res = await fetch(u, { headers: { "User-Agent": YF_UA }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return { ok: false, symbol: sym, interval: ivKey, bars: [] };
@@ -6804,6 +6805,13 @@ async function handleIntraday(symbolParam = "NVDA", intervalParam = "5m", bypass
     }
     const sliced = bars.slice(-180);
     const meta = r.meta || {};
+    const liveReg = Number(meta.regularMarketPrice);
+    if (sliced.length && Number.isFinite(liveReg) && liveReg > 0 && live) {
+      const lb = sliced[sliced.length - 1];
+      lb.c = Number(liveReg.toFixed(2));
+      if (lb.c > lb.h) lb.h = lb.c;
+      if (lb.c < lb.l) lb.l = lb.c;
+    }
     const lastPx = sliced.length ? sliced[sliced.length - 1].c : Number(meta.regularMarketPrice || 0);
     const prevClose = Number(meta.chartPreviousClose || meta.previousClose || (sliced.length ? sliced[0].o : lastPx));
     const chgPct = prevClose > 0 ? ((lastPx - prevClose) / prevClose) * 100 : 0;
@@ -6816,6 +6824,7 @@ async function handleIntraday(symbolParam = "NVDA", intervalParam = "5m", bypass
       prev_close: Number(prevClose.toFixed(2)),
       change_pct: Number(chgPct.toFixed(2)),
       updated_et: getMarketHoursET().updated_et,
+      server_ts: Date.now(),
       bars: sliced,
     };
   });

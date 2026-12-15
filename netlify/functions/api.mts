@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import * as a from "../../src/backend.ts";
 
-const BUILD_TAG = "v41-pro-suite-unlocked-netlify";
+const BUILD_TAG = "v42-realtime-pro-charts-netlify";
 
 function initNetlifyBlobsAdapter(context: any) {
   try {
@@ -165,7 +165,7 @@ export default async (req: Request, context: any) => {
       "/api/history": () => a.handleHistory(g("symbol", "NVDA"), g("period", "1y"), f),
       "/api/signal-log": () => a.handleSignalLog(f),
       "/api/money-flow": () => a.handleMoneyFlow(f),
-      "/api/intraday": () => a.handleIntraday(g("symbol", "NVDA"), g("interval", "5m"), f),
+      "/api/intraday": () => a.handleIntraday(g("symbol", "NVDA"), g("interval", "5m"), f, g("live") === "1"),
     };
 
     if (routes[p]) return j(await routes[p]());

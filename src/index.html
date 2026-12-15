@@ -1029,9 +1029,17 @@
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
                 <div>
                   <strong style="color:var(--indigo);">Pro Chart Desk (TradingView Paid Workstation &mdash; Unlocked Free):</strong>
-                  Multi-chart split layouts (1 / 2 / 4 charts), unlimited stacked indicators (VWAP + 9/20/50 EMA + <span data-eli5="tv_bollinger">Bollinger Bands</span> + <span data-eli5="tv_vpvr">VPVR Volume Profile &amp; POC</span> + RSI + MACD), interactive S/R &amp; Long/Short R:R drawing tools, <span data-eli5="tv_replay">Bar Replay</span> time-machine, and instant chart alerts.
+                  Multi-chart split layouts (1 / 2 / 4 charts), unlimited stacked indicators (VWAP + 9/20/50 EMA + <span data-eli5="tv_bollinger">Bollinger Bands</span> + <span data-eli5="tv_vpvr">VPVR Volume Profile &amp; POC</span> + RSI + MACD), interactive S/R &amp; Long/Short R:R drawing tools, <span data-eli5="tv_replay">Bar Replay</span> time-machine, and <span data-eli5="tv_realtime">Real-Time Live Streaming</span>.
                 </div>
-                <span class="pill pill-indigo mono">Real Live OHLCV</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span id="tv-live-badge" class="pill pill-green mono" style="font-size:10.5px;">LIVE 5s AUTO</span>
+                  <div class="seg" id="tv-live-seg" role="group" aria-label="Live Streaming Speed">
+                    <button type="button" class="active" data-tv-live="5">5s Live</button>
+                    <button type="button" data-tv-live="10">10s</button>
+                    <button type="button" data-tv-live="0">Paused</button>
+                  </div>
+                  <button id="tv-ws-key-btn" class="btn btn-sm" type="button" style="height:26px;font-size:10.5px;" title="Optional free Finnhub API key for millisecond US stock WebSocket ticks">US Tick WS</button>
+                </div>
               </div>
             </div>
 
@@ -2004,6 +2012,7 @@
       sws_snowflake: { title: "5-Axis Health Snowflake", cat: "Basics", analogy: "A visual star shape showing a company's 5 strengths at once. A big, full green snowflake means strong all-around; a tiny jagged red shape warns of weak spots.", rule: "Instantly spot if a stock is great at Profit/Growth but overpriced on Value." },
       snowball_div: { title: "Passive Dividend Income & Yield on Cost (YoC)", cat: "Dividends", analogy: "Shows how much cash your portfolio pays you every year and every month while you sleep—like rent checks from your stocks!", rule: "Yield on Cost (YoC) measures your annual dividends divided by what you originally paid—it grows every time companies raise dividends." },
       finviz_presets: { title: "1-Click Pro Screener Presets", cat: "Basics", analogy: "Smart instant filters that hide the noise and immediately surface Bargain Dips, High-Safety Leaders, or Steady Dividend Payers.", rule: "Click Export CSV anytime to save the filtered shortlist to Excel or Google Sheets." },
+      tv_realtime: { title: "Real-Time Live Streaming & Candle Timer", cat: "Day Trading", analogy: "Keeps your live candlestick moving automatically like a live sports scoreboard—with a countdown clock showing exactly how many seconds until the current candle finishes!", rule: "Crypto (BTC-USD, ETH-USD) streams tick-by-tick via WebSocket automatically; US & Canadian stocks auto-refresh every 5s (or millisecond WebSocket with an optional free Finnhub key)." },
     };
 
     // =========================================================================
@@ -3137,14 +3146,163 @@
       layout: 1,
       activePane: 0,
       tool: "cursor",
+      liveSec: 5,
+      pollTimer: null,
+      clockTimer: null,
+      cbWs: null,
+      cbSubs: "",
+      fhWs: null,
+      fhSubs: "",
+      fhKey: lsGet("mp_v42_finnhub_key", ""),
       inds: { vwap: true, ema9: true, ema20: true, ema50: false, bb: false, vpvr: true, rsi: true, macd: false },
       panes: [
-        { sym: "NVDA", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null },
-        { sym: "SPY", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null },
-        { sym: "QQQ", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null },
-        { sym: "AAPL", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null },
+        { sym: "NVDA", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null, lastTickDir: 0, wsActive: false },
+        { sym: "SPY", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null, lastTickDir: 0, wsActive: false },
+        { sym: "QQQ", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null, lastTickDir: 0, wsActive: false },
+        { sym: "AAPL", tf: "5m", bars: [], meta: null, loading: false, drawings: [], pendingTrend: null, hoverIdx: -1, replayOn: false, replayIdx: 0, replayTimer: null, lastTickDir: 0, wsActive: false },
       ],
     };
+
+    function tvCandleCountdown(tf) {
+      const secMap = { "1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600 };
+      const period = secMap[tf];
+      if (!period) return "";
+      const nowS = Math.floor(Date.now() / 1000);
+      const rem = period - (nowS % period);
+      const mm = String(Math.floor(rem / 60)).padStart(2, "0");
+      const ss = String(rem % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function tvApplyLiveTick(symMatch, px, volDelta = 0) {
+      if (!(px > 0)) return;
+      for (let i = 0; i < tvPro.layout; i++) {
+        const pane = tvPro.panes[i];
+        if (!pane || pane.sym !== symMatch || pane.replayOn || !pane.bars.length) continue;
+        const lb = pane.bars[pane.bars.length - 1];
+        const prev = lb.c;
+        const next = Number(px.toFixed(2));
+        if (next !== prev) pane.lastTickDir = next > prev ? 1 : -1;
+        lb.c = next;
+        if (next > lb.h) lb.h = next;
+        if (next < lb.l) lb.l = next;
+        if (volDelta > 0) lb.v = Math.round((lb.v || 0) + volDelta);
+        if (pane.meta) {
+          pane.meta.price = next;
+          if (pane.meta.prev_close > 0) pane.meta.change_pct = Number((((next - pane.meta.prev_close) / pane.meta.prev_close) * 100).toFixed(2));
+        }
+        pane.wsActive = true;
+        tvUpdatePaneHeader(i);
+        tvDrawPaneCanvas(i);
+      }
+      tvSyncLiveBadge();
+    }
+
+    function tvSyncLiveBadge() {
+      const badge = document.getElementById("tv-live-badge");
+      if (!badge) return;
+      const pane = tvPro.panes[tvPro.activePane] || tvPro.panes[0];
+      if (pane.replayOn) {
+        badge.textContent = "BAR REPLAY";
+        badge.className = "pill pill-amber mono";
+        return;
+      }
+      if (tvPro.liveSec === 0) {
+        badge.textContent = "LIVE PAUSED";
+        badge.className = "pill pill-gray mono";
+        return;
+      }
+      if (pane.wsActive) {
+        badge.textContent = "LIVE WS (SUB-SEC)";
+        badge.className = "pill pill-green mono";
+      } else {
+        badge.textContent = `LIVE ${tvPro.liveSec}s AUTO`;
+        badge.className = "pill pill-green mono";
+      }
+    }
+
+    function tvReconnectSockets() {
+      // 1. Coinbase Public Free WebSocket for Crypto panes (BTC-USD, ETH-USD, SOL-USD, etc.)
+      const visiblePanes = tvPro.panes.slice(0, tvPro.layout);
+      const cryptoSyms = [...new Set(visiblePanes.map((p) => p.sym).filter((s) => /-USD$/.test(s)))];
+      const cbKey = tvPro.liveSec > 0 && dtActiveTab === "tvpro" && st.ws === "ideas" ? cryptoSyms.sort().join(",") : "";
+      if (cbKey !== tvPro.cbSubs) {
+        tvPro.cbSubs = cbKey;
+        if (tvPro.cbWs) { try { tvPro.cbWs.close(); } catch {} tvPro.cbWs = null; }
+        if (cbKey && typeof WebSocket !== "undefined") {
+          try {
+            const ws = new WebSocket("wss://ws-feed.exchange.coinbase.com");
+            tvPro.cbWs = ws;
+            ws.onopen = () => {
+              try { ws.send(JSON.stringify({ type: "subscribe", product_ids: cryptoSyms, channels: ["ticker"] })); } catch {}
+            };
+            ws.onmessage = (ev) => {
+              try {
+                const msg = JSON.parse(ev.data);
+                if (msg && msg.type === "ticker" && msg.product_id && msg.price) {
+                  tvApplyLiveTick(msg.product_id, Number(msg.price), Number(msg.last_size || 0));
+                }
+              } catch {}
+            };
+          } catch {}
+        }
+      }
+
+      // 2. Optional Free Finnhub WebSocket for millisecond US stock ticks
+      const usSyms = [...new Set(visiblePanes.map((p) => p.sym).filter((s) => !s.includes(".") && !s.includes("-")))];
+      const fhKeyStr = (tvPro.fhKey && tvPro.liveSec > 0 && dtActiveTab === "tvpro" && st.ws === "ideas") ? `${tvPro.fhKey}:${usSyms.sort().join(",")}` : "";
+      if (fhKeyStr !== tvPro.fhSubs) {
+        tvPro.fhSubs = fhKeyStr;
+        if (tvPro.fhWs) { try { tvPro.fhWs.close(); } catch {} tvPro.fhWs = null; }
+        if (fhKeyStr && usSyms.length && typeof WebSocket !== "undefined") {
+          try {
+            const ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(tvPro.fhKey)}`);
+            tvPro.fhWs = ws;
+            ws.onopen = () => {
+              usSyms.forEach((s) => { try { ws.send(JSON.stringify({ type: "subscribe", symbol: s })); } catch {} });
+            };
+            ws.onmessage = (ev) => {
+              try {
+                const msg = JSON.parse(ev.data);
+                if (msg && msg.type === "trade" && Array.isArray(msg.data) && msg.data.length) {
+                  const last = msg.data[msg.data.length - 1];
+                  if (last && last.s && last.p) tvApplyLiveTick(last.s, Number(last.p), Number(last.v || 0));
+                }
+              } catch {}
+            };
+          } catch {}
+        }
+      }
+      tvSyncLiveBadge();
+    }
+
+    function tvStartLiveLoops() {
+      if (tvPro.pollTimer) { clearInterval(tvPro.pollTimer); tvPro.pollTimer = null; }
+      if (tvPro.clockTimer) { clearInterval(tvPro.clockTimer); tvPro.clockTimer = null; }
+      tvReconnectSockets();
+      if (tvPro.liveSec <= 0) { tvSyncLiveBadge(); return; }
+
+      // 1-second candle countdown timer redraw
+      tvPro.clockTimer = setInterval(() => {
+        if (st.ws !== "ideas" || st.ideaTab !== "daytrader" || dtActiveTab !== "tvpro" || tvPro.liveSec <= 0) return;
+        for (let i = 0; i < tvPro.layout; i++) {
+          const p = tvPro.panes[i];
+          if (p && p.bars.length && !p.replayOn && p.tf !== "1d") tvDrawPaneCanvas(i);
+        }
+      }, 1000);
+
+      // Fast live OHLCV auto-poll for visible non-WS panes
+      tvPro.pollTimer = setInterval(() => {
+        if (st.ws !== "ideas" || st.ideaTab !== "daytrader" || dtActiveTab !== "tvpro" || tvPro.liveSec <= 0) return;
+        for (let i = 0; i < tvPro.layout; i++) {
+          const p = tvPro.panes[i];
+          if (p && !p.loading && !p.replayOn && !p.wsActive) {
+            tvLoadPaneData(i, false, true);
+          }
+        }
+      }, tvPro.liveSec * 1000);
+      tvSyncLiveBadge();
+    }
 
     function tvCalcEMA(vals, period) {
       const out = new Array(vals.length).fill(null);
@@ -3260,26 +3418,37 @@
       }
     }
 
-    async function tvLoadPaneData(idx, force = false) {
+    async function tvLoadPaneData(idx, force = false, silentLive = false) {
       const pane = tvPro.panes[idx];
       if (!pane) return;
-      tvStopReplayTimer(pane);
-      pane.replayOn = false;
-      pane.loading = true;
-      tvDrawPaneCanvas(idx);
+      if (!silentLive) {
+        tvStopReplayTimer(pane);
+        pane.replayOn = false;
+        pane.wsActive = false;
+        pane.loading = true;
+        tvDrawPaneCanvas(idx);
+      }
       try {
-        const res = await apiFetch(`/api/intraday?symbol=${encodeURIComponent(pane.sym)}&interval=${encodeURIComponent(pane.tf)}${force ? "&fresh=1" : ""}`);
-        pane.bars = Array.isArray(res?.bars) ? res.bars : [];
-        pane.meta = res || null;
-        pane.replayIdx = pane.bars.length;
+        const prevCloseLast = pane.bars.length ? pane.bars[pane.bars.length - 1].c : null;
+        const res = await apiFetch(`/api/intraday?symbol=${encodeURIComponent(pane.sym)}&interval=${encodeURIComponent(pane.tf)}${silentLive ? "&live=1" : ""}${force ? "&fresh=1" : ""}`);
+        if (Array.isArray(res?.bars) && res.bars.length) {
+          pane.bars = res.bars;
+          const newLast = pane.bars[pane.bars.length - 1].c;
+          if (prevCloseLast != null && newLast !== prevCloseLast) pane.lastTickDir = newLast > prevCloseLast ? 1 : -1;
+          pane.meta = res || null;
+          if (!pane.replayOn) pane.replayIdx = pane.bars.length;
+        } else if (!silentLive) {
+          pane.bars = [];
+          pane.meta = null;
+        }
       } catch {
-        pane.bars = [];
-        pane.meta = null;
+        if (!silentLive) { pane.bars = []; pane.meta = null; }
       } finally {
         pane.loading = false;
         tvUpdatePaneHeader(idx);
         tvDrawPaneCanvas(idx);
         if (idx === tvPro.activePane) tvSyncToolbar();
+        if (!silentLive) tvReconnectSockets();
       }
     }
 
@@ -3292,13 +3461,14 @@
       const chg = pane.meta?.change_pct;
       const chgHtml = isFin(chg) ? `<span class="${chg >= 0 ? "up" : "dn"}" style="font-weight:700;">${chg >= 0 ? "+" : ""}${Number(chg).toFixed(2)}%</span>` : "";
       const ohlcHtml = b
-        ? `<span class="mono muted" style="font-size:10.5px;">O:${b.o.toFixed(2)} H:${b.h.toFixed(2)} L:${b.l.toFixed(2)} C:<strong>${b.c.toFixed(2)}</strong> V:${formatCompact(b.v, "")}</span>`
+        ? `<span class="mono muted" style="font-size:10.5px;">O:${b.o.toFixed(2)} H:${b.h.toFixed(2)} L:${b.l.toFixed(2)} C:<strong class="${pane.lastTickDir > 0 ? "up" : pane.lastTickDir < 0 ? "dn" : ""}">${b.c.toFixed(2)}</strong> V:${formatCompact(b.v, "")}</span>`
         : `<span class="muted" style="font-size:10.5px;">${pane.loading ? "Loading live candles..." : "No bars"}</span>`;
       hd.innerHTML = `
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <strong class="mono" style="font-size:12.5px;color:var(--indigo);">${esc(pane.sym)}</strong>
           <span class="pill pill-gray mono" style="font-size:10px;">${esc(pane.tf)}</span>
           ${chgHtml}
+          ${pane.wsActive && !pane.replayOn ? `<span class="pill pill-green mono" style="font-size:9px;">WS</span>` : ""}
           ${pane.replayOn ? `<span class="pill pill-amber mono" style="font-size:9.5px;">REPLAY</span>` : ""}
         </div>
         <div>${ohlcHtml}</div>`;
@@ -3533,14 +3703,20 @@
         ctx.fill();
       }
 
-      // Live Last Price Tag
+      // Live Last Price Tag + TradingView-Style Candle Countdown Timer
       const lastB = vis[vis.length - 1];
       const ly = yAt(lastB.c);
+      const cdTxt = (!pane.replayOn && tvPro.liveSec > 0) ? tvCandleCountdown(pane.tf) : "";
       ctx.fillStyle = lastB.c >= lastB.o ? "#00873C" : "#D60A22";
-      ctx.fillRect(W - padR + 1, ly - 8, padR - 2, 16);
+      ctx.fillRect(W - padR + 1, ly - 8, padR - 2, cdTxt ? 26 : 16);
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "bold 9.5px monospace";
       ctx.fillText(lastB.c.toFixed(2), W - padR + 4, ly + 3);
+      if (cdTxt) {
+        ctx.font = "8.5px monospace";
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.fillText(cdTxt, W - padR + 4, ly + 14);
+      }
 
       // Sub-Panes (RSI & MACD)
       let curTop = padT + mainH + 6;
@@ -3708,8 +3884,29 @@
       if (!tvPro.wired) {
         tvPro.wired = true;
         document.querySelectorAll("#tv-layout-seg button").forEach((b) => {
-          b.onclick = () => { tvPro.layout = Number(b.dataset.tvLayout); renderTvChartGrid(); };
+          b.onclick = () => { tvPro.layout = Number(b.dataset.tvLayout); renderTvChartGrid(); tvReconnectSockets(); };
         });
+        document.querySelectorAll("#tv-live-seg button").forEach((b) => {
+          b.onclick = () => {
+            tvPro.liveSec = Number(b.dataset.tvLive);
+            document.querySelectorAll("#tv-live-seg button").forEach((x) => x.classList.toggle("active", Number(x.dataset.tvLive) === tvPro.liveSec));
+            tvStartLiveLoops();
+          };
+        });
+        const wsKeyBtn = document.getElementById("tv-ws-key-btn");
+        if (wsKeyBtn) {
+          if (tvPro.fhKey) wsKeyBtn.classList.add("btn-primary");
+          wsKeyBtn.onclick = () => {
+            const cur = tvPro.fhKey || "";
+            const next = prompt("Optional: Paste a free Finnhub.io API key for millisecond US stock WebSocket ticks (saved only in your browser). Leave blank to use built-in 5s Live Auto-Stream:", cur);
+            if (next === null) return;
+            tvPro.fhKey = next.trim();
+            lsSet("mp_v42_finnhub_key", tvPro.fhKey);
+            wsKeyBtn.classList.toggle("btn-primary", Boolean(tvPro.fhKey));
+            tvPro.panes.forEach((p) => { if (!/-USD$/.test(p.sym)) p.wsActive = false; });
+            tvReconnectSockets();
+          };
+        }
         const loadActiveSym = () => {
           const sym = (document.getElementById("tv-sym-in")?.value || "").trim().toUpperCase();
           if (!sym) return;
@@ -3857,6 +4054,7 @@
         });
       }
       renderTvChartGrid();
+      tvStartLiveLoops();
     }
 
     function renderDayTrader() {
