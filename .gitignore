@@ -7,3 +7,5 @@ node_modules/
 .env.*
 !.env.example
 .DS_Store
+# Runtime state (Cloud Sync codes, alert rules, signal log) - never commit user data to a public repo
+data/mp_persist.json

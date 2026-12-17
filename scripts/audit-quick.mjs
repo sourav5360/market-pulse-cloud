@@ -64,6 +64,11 @@ if (backRandom > 0) issues.push(`Found ${backRandom} Math.random() call(s) in sr
 const secretLeak = /(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z_-]{30,})/.test(html + backend);
 if (secretLeak) issues.push("Potential hardcoded API secret detected");
 
+// 5b. Public-repo hygiene: no wildcard CORS, runtime persist file must be git-ignored
+if (/Access-Control-Allow-Origin"\s*:\s*"\*"/.test(server)) issues.push('Wildcard CORS ("*") found in src/server.ts');
+const gitignore = existsSync(resolve(root, ".gitignore")) ? read(".gitignore") : "";
+if (!/data\/mp_persist\.json/.test(gitignore)) issues.push("data/mp_persist.json is not in .gitignore (would leak Cloud Sync codes)");
+
 // 6. ELI5 dictionary count & Gov Signals JSON freshness
 const eli5Block = html.match(/const ELI5_DICTIONARY = \{([\s\S]*?)\n    \};/)?.[1] || "";
 const eli5Count = (eli5Block.match(/^\s+[a-z0-9_]+:\s*\{/gm) || []).length;

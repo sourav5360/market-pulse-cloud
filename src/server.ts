@@ -56,6 +56,10 @@ function getClientIp(req: Request, server?: any): string {
   return "unknown";
 }
 
+// CORS allowlist: the app is served same-origin, so cross-origin browsers only need access from our own deployments (or local dev).
+const ALLOWED_ORIGINS = new Set(["https://market-pulse-cloud.netlify.app", "https://market-pulse-cloud.onrender.com"]);
+const isAllowedOrigin = (o: string) => ALLOWED_ORIGINS.has(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+
 const srv = Bun.serve({
   hostname: "0.0.0.0",
   port: Number(Bun.env.PORT || 8000),
@@ -66,8 +70,12 @@ const srv = Bun.serve({
     const q = u.searchParams;
     const f = q.get("fresh") === "1";
     const g = (k: string, d = "") => q.get(k) || d;
+    const origin = req.headers.get("origin") || "";
+    const cors: Record<string, string> = isAllowedOrigin(origin)
+      ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" }
+      : { Vary: "Origin" };
     const h = {
-      "Access-Control-Allow-Origin": "*",
+      ...cors,
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
     };
@@ -95,7 +103,7 @@ const srv = Bun.serve({
           const jsonStr = readFileSync(join(import.meta.dir, "..", "data", fname), "utf8");
           return new Response(jsonStr, {
             headers: {
-              "Access-Control-Allow-Origin": "*",
+              ...cors,
               "Content-Type": "application/json; charset=utf-8",
               "Cache-Control": "public, max-age=300",
             },
