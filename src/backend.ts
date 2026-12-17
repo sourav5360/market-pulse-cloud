@@ -631,7 +631,7 @@ async function fetchFxRate(bypass = false) {
 
   const stale = getStaleCached(ck);
   if (stale?.data?.usd_cad) return { ...stale.data, stale_fallback: true, delay_notice: "Cached Fallback", cached_at: new Date(stale.ts).toISOString() };
-  return setCached(ck, { pair: "USD/CAD", usd_cad: 1.42, chg_pct: 0, updated_at: new Date().toISOString(), as_of: new Date().toISOString(), delay_notice: "Static Fallback (Upstream Unavailable)", source: "Fallback" });
+  return { pair: "USD/CAD", usd_cad: null, chg_pct: null, updated_at: new Date().toISOString(), as_of: null, delay_notice: "FX unavailable (upstream failed; no static rate shown)", source: "Unavailable", stale_fallback: true };
 }
 
 async function fetchYahooHistory(symbol: string, range = "2y", bypass = false): Promise<Bar[]> {
@@ -2039,14 +2039,14 @@ async function fetchMacroRegime(bypass = false) {
     fetchFxRate(bypass),
   ]);
   const pctMove = (t: any) => (t?.regChgPct != null ? t.regChgPct : (t?.prevClose ? Number((((t.livePrice - t.prevClose) / t.prevClose) * 100).toFixed(2)) : 0));
-  const esChg = pctMove(es), nqChg = pctMove(nq), vixVal = vix?.livePrice ?? 18;
+  const esChg = pctMove(es), nqChg = pctMove(nq), vixVal = vix?.livePrice ?? null;
   const goldChg = pctMove(gold), oilChg = pctMove(oil), btcChg = pctMove(btc);
 
   let riskTone = "Mixed Macro Tape", riskAdj = 0;
-  if (vixVal >= 25 || (esChg <= -0.75 && nqChg <= -0.9)) {
+  if ((vixVal != null && vixVal >= 25) || (esChg <= -0.75 && nqChg <= -0.9)) {
     riskTone = "Macro Risk-Off (Deploy Cash in Tranches)";
     riskAdj = -6;
-  } else if (esChg >= 0.2 && nqChg >= 0.15 && vixVal < 21) {
+  } else if (esChg >= 0.2 && nqChg >= 0.15 && (vixVal == null || vixVal < 21)) {
     riskTone = "Macro Risk-On (Futures & Risk Appetite Supportive)";
     riskAdj = 3;
   }
@@ -2517,7 +2517,7 @@ function buildTradePlan(
     },
     {
       name: "5. Live News, Options & Market Mood",
-      value: optionsSummary?.available ? `${optTone === "bullish" ? "MORE BETS UP" : optTone === "bearish" ? "MORE DROP PROTECTION" : "MIXED BETS"} • ${newsSummary?.overall_mood || "Active"}` : `${newsSummary?.overall_mood || "Active"} • Fear Meter ${macroRegime?.vix ?? 18}`,
+      value: optionsSummary?.available ? `${optTone === "bullish" ? "MORE BETS UP" : optTone === "bearish" ? "MORE DROP PROTECTION" : "MIXED BETS"} • ${newsSummary?.overall_mood || "Active"}` : `${newsSummary?.overall_mood || "Active"} • Fear Meter ${macroRegime?.vix ?? "unavailable"}`,
       verdict: hasShock ? "BIG NEWS WATCH" : optTone === "bullish" ? "TRADERS BETTING UP" : optTone === "bearish" ? "TRADERS BUYING SAFETY" : "BALANCED",
       simple_explanation: `Latest news (${topNews?.age || "today"}): "${topNews?.title || "Quiet normal news"}" • Options: ${optNote}. S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}%.`,
     },
@@ -2526,7 +2526,7 @@ function buildTradePlan(
   const vwapDiffPct = vwap ? ((price - vwap) / vwap) * 100 : 0;
   const nearCeiling = price >= Math.min(resistance_20d * 0.985, bbUpper * 0.995);
   let action = "ACCUMULATE", confidence = 80, headline = "", plain_summary = "", if_new_buyer = "", if_holder = "";
-  const liveCtx = `Options show ${optNote}; S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}% (Fear gauge VIX ${macroRegime?.vix ?? 18}).`;
+  const liveCtx = `Options show ${optNote}; S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}% (Fear gauge VIX ${macroRegime?.vix ?? "unavailable"}).`;
 
   if (hasShock) {
     action = newsSummary?.has_leadership_event || newsSummary?.has_downgrade ? "WATCH NEWS / SCALE SLOWLY" : "HOLD / MONITOR NEWS";
@@ -3185,13 +3185,13 @@ async function handleDailyBriefing(bypass = false) {
     const vix = mMap["^VIX"] || { price: 0, change_pct: 0 };
     const wti = mMap["CL=F"] || { price: 0, change_pct: 0 }, gold = mMap["GC=F"] || { price: 0, change_pct: 0 };
     const btc = mMap["BTC-USD"] || { price: 0, change_pct: 0 }, eth = mMap["ETH-USD"] || { price: 0, change_pct: 0 };
-    const fx = futures.fx || macro.fx || { pair: "USD/CAD", usd_cad: 1.42, chg_pct: 0 };
+    const fx = futures.fx?.usd_cad ? futures.fx : macro.fx?.usd_cad ? macro.fx : { pair: "USD/CAD", usd_cad: null, chg_pct: null };
 
     const sector_money_flow = [
       { sector: "US Market Futures (Early View)", tickers: "ES=F • NQ=F • YM=F", flow_status: futures.tone, day_change_pct: futures.equity_avg_pct, plain_english: `S&P Futures at ${es.price.toLocaleString()} (${es.change_pct >= 0 ? "+" : ""}${es.change_pct}%), Nasdaq Futures ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}%. Fear Meter (VIX) at ${vix.price} (under 20 is calm).` },
       { sector: "Crypto Market (24/7 Live)", tickers: "BTC-USD • ETH-USD • SOL-USD", flow_status: btc.change_pct >= 0 ? "BUYERS ACTIVE" : "PULLBACK / SWING", day_change_pct: Number(((btc.change_pct + eth.change_pct) / 2).toFixed(2)), plain_english: `Live Bitcoin $${btc.price.toLocaleString()} (${btc.change_pct >= 0 ? "+" : ""}${btc.change_pct}%), Ethereum $${eth.price.toLocaleString()}.` },
       { sector: "Gold (Inflation Safety)", tickers: "GC=F • SI=F • NEM • AEM", flow_status: gold.change_pct >= 0 ? "BUYERS WANT SAFETY" : "HOLDING STEADY", day_change_pct: Number((gold.change_pct || 0).toFixed(2)), plain_english: `Gold trading live at $${gold.price.toLocaleString()}/oz (${gold.change_pct >= 0 ? "+" : ""}${gold.change_pct}%). Gold tends to hold value during worries.` },
-      { sector: "US / Canadian Dollar & Oil", tickers: "CAD=X • CL=F • RY.TO • ENB.TO", flow_status: `USD/CAD ${fx.usd_cad}`, day_change_pct: Number((fx.chg_pct || 0).toFixed(2)), plain_english: `1 USD = ${fx.usd_cad} CAD (${fx.chg_pct >= 0 ? "+" : ""}${fx.chg_pct}%). WTI Oil at $${wti.price}/bbl.` },
+      { sector: "US / Canadian Dollar & Oil", tickers: "CAD=X • CL=F • RY.TO • ENB.TO", flow_status: fx.usd_cad ? `USD/CAD ${fx.usd_cad}` : "USD/CAD unavailable", day_change_pct: Number((fx.chg_pct || 0).toFixed(2)), plain_english: fx.usd_cad ? `1 USD = ${fx.usd_cad} CAD (${fx.chg_pct >= 0 ? "+" : ""}${fx.chg_pct}%). WTI Oil at $${wti.price}/bbl.` : `USD/CAD rate unavailable right now. WTI Oil at $${wti.price}/bbl.` },
     ];
 
     const liveEventCards = (wire.articles || []).slice(0, 6).map((a: any) => ({
@@ -3239,7 +3239,7 @@ async function handleDailyBriefing(bypass = false) {
       breaking_wire: wire.articles || [],
       what_is_happening: {
         headline: wire.top_headline?.title || "Live Market, Dividend, Futures & News Feed",
-        plain_english_overview: `Right now: S&P Futures ${es.change_pct >= 0 ? "+" : ""}${es.change_pct}% | Nasdaq ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}% | Gold $${gold.price.toLocaleString()} | Bitcoin $${btc.price.toLocaleString()} | 1 USD = ${fx.usd_cad} CAD`,
+        plain_english_overview: `Right now: S&P Futures ${es.change_pct >= 0 ? "+" : ""}${es.change_pct}% | Nasdaq ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}% | Gold $${gold.price.toLocaleString()} | Bitcoin $${btc.price.toLocaleString()} | ${fx.usd_cad ? `1 USD = ${fx.usd_cad} CAD` : "USD/CAD unavailable"}`,
       },
       upcoming_events: getUpcomingMacroEvents(),
       top_5_must_buys, top_5_canadian, top_5_dividends, top_5_crypto, wait_or_watch_list, sector_money_flow,
