@@ -2429,7 +2429,7 @@
         ms.className = `pill ${b.market_hours.code === "OPEN" ? "pill-green" : b.market_hours.code === "CLOSED" ? "pill-gray" : "pill-amber"}`;
         const asOf = (b.market_hours.updated_et || "").replace(/^Updated\s*/i, "As of ");
         document.getElementById("ov-updated").textContent = (asOf || `As of ${b.market_hours.time_et || ""}`) + (b.stale_fallback ? ` · cached fallback from ${b.cached_at ? new Date(b.cached_at).toLocaleString("en-CA") : "earlier"} (live fetch failed)` : b.stale_revalidating ? " · refreshing…" : "");
-        document.getElementById("rail-et").textContent = b.market_hours.time_et || "";
+        document.getElementById("rail-et").textContent = [b.market_hours.date_et, b.market_hours.time_et].filter(Boolean).join(" ") || "";
       }
       const smEl = document.getElementById("ov-source-meta");
       if (smEl && b.data_freshness) {
@@ -6735,19 +6735,20 @@
       const enriched = st.holdings.map((h, idx) => {
         const q = st.quotes[h.symbol] || {};
         const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(h.symbol, q.native_currency);
-        const pxNative = isFin(q.price) ? Number(q.price) : Number(h.avgCost);
-        const valDisp = convertAmt(pxNative * h.shares, nc) || 0;
+        const pxNative = isFin(q.price) ? Number(q.price) : null;
+        const quoteUnavailable = pxNative == null;
+        const valDisp = quoteUnavailable ? 0 : (convertAmt(pxNative * h.shares, nc) || 0);
         const entryFx = (nc === "USD" && isFin(h.fxRateAtPurchase) && Number(h.fxRateAtPurchase) > 0.5) ? Number(h.fxRateAtPurchase) : null;
         // When viewing in CAD and a USD holding has fxRateAtPurchase, compute true FX-adjusted CAD cost basis
         const costDisp = (st.currency === "CAD" && nc === "USD" && entryFx)
           ? (h.avgCost * h.shares * entryFx)
           : (convertAmt(h.avgCost * h.shares, nc) || 0);
-        const pnl = valDisp - costDisp;
-        const pnlPct = costDisp > 0 ? (pnl / costDisp) * 100 : 0;
+        const pnl = quoteUnavailable ? null : valDisp - costDisp;
+        const pnlPct = !quoteUnavailable && costDisp > 0 ? ((valDisp - costDisp) / costDisp) * 100 : null;
 
         // Exact CAD decomposition for USD-denominated holdings: Asset Return + FX Impact = Total CAD P&L
         let assetPnlCad = null, fxPnlCad = null, assetRetPct = null, fxRetPct = null;
-        if (nc === "USD" && entryFx && h.avgCost > 0) {
+        if (!quoteUnavailable && nc === "USD" && entryFx && h.avgCost > 0) {
           assetPnlCad = h.shares * (pxNative - h.avgCost) * entryFx;
           fxPnlCad = h.shares * pxNative * (fxNow - entryFx);
           assetRetPct = ((pxNative - h.avgCost) / h.avgCost) * 100;
@@ -6760,13 +6761,12 @@
         const beta = isFin(q.beta) ? Number(q.beta) : null;
         const sec = q.sector_bucket || (/\.(TO|V)$/.test(h.symbol) && /^(TD|RY|BMO|BNS|CM)\./.test(h.symbol) ? "Financials" : "Technology");
         const geo = q.geography || (nc === "CAD" ? "Canada" : "US");
-        totalVal += valDisp;
-        totalCost += costDisp;
+        if (!quoteUnavailable) { totalVal += valDisp; totalCost += costDisp; }
         wYieldNum += valDisp * dy;
         if (beta != null) { wBetaNum += valDisp * beta; wBetaDen += valDisp; }
         sectorTotals[sec] = (sectorTotals[sec] || 0) + valDisp;
         geoTotals[geo] = (geoTotals[geo] || 0) + valDisp;
-        return { ...h, idx, nc, pxNative, valDisp, costDisp, pnl, pnlPct, dy, sec, geo, entryFx, assetPnlCad, fxPnlCad, assetRetPct, fxRetPct };
+        return { ...h, idx, nc, pxNative, quoteUnavailable, valDisp, costDisp, pnl, pnlPct, dy, sec, geo, entryFx, assetPnlCad, fxPnlCad, assetRetPct, fxRetPct };
       });
 
       const secEntries = Object.entries(sectorTotals).map(([k, v]) => ({ label: k, pct: totalVal > 0 ? (v / totalVal) * 100 : 0 })).sort((a, b) => b.pct - a.pct);
@@ -7216,9 +7216,9 @@
             <td><span class="pill pill-gray" data-eli5="${h.account.toLowerCase() === "margin" ? "margin_acct" : h.account.toLowerCase()}">${esc(h.account)}</span></td>
             <td class="num mono">${h.shares}</td>
             <td class="num"><div class="mono">${h.nc === "CAD" ? "CA$" : "$"}${Number(h.avgCost).toFixed(2)}</div><div class="muted mono" style="font-size:10.5px;">${basisLine}</div></td>
-            <td class="num mono">${formatCurrency(h.pxNative, h.nc)}</td>
-            <td class="num mono" style="font-weight:700;">${formatCurrency(h.valDisp, st.currency)}</td>
-            <td class="num"><div>${formatChangeBadge(h.pnlPct)}</div>${decompLine}</td>
+            <td class="num mono">${h.quoteUnavailable ? '<span class="muted" title="Live quote unavailable from provider; cost basis is not shown as price">Unavailable</span>' : formatCurrency(h.pxNative, h.nc)}</td>
+            <td class="num mono" style="font-weight:700;">${h.quoteUnavailable ? '<span class="muted">--</span>' : formatCurrency(h.valDisp, st.currency)}</td>
+            <td class="num"><div>${h.quoteUnavailable ? '<span class="muted">Quote unavailable</span>' : formatChangeBadge(h.pnlPct)}</div>${decompLine}</td>
             <td class="num"><button class="btn btn-sm" data-del-h="${h.idx}" type="button">Remove</button></td>
           </tr>`;
         }).join("")}</tbody>
@@ -7602,7 +7602,7 @@
           const sym = String(h.symbol || "").toUpperCase();
           const q = st.quotes[sym] || {};
           const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(sym, q.native_currency);
-          const pxNative = isFin(q.price) ? Number(q.price) : Number(h.avgCost);
+          const pxNative = isFin(q.price) ? Number(q.price) : 0; // quote unavailable: excluded, never cost-as-price
           const valDep = convertToDepositCur(pxNative * h.shares, nc, depCur);
           const pxDep = convertToDepositCur(pxNative, nc, depCur);
           const cur = bySym.get(sym) || { key: sym, label: sym, sub: q.name || "", curVal: 0, priceDep: pxDep, nc };
@@ -7641,7 +7641,7 @@
           const sym = String(h.symbol || "").toUpperCase();
           const q = st.quotes[sym] || {};
           const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(sym, q.native_currency);
-          const pxNative = isFin(q.price) ? Number(q.price) : Number(h.avgCost);
+          const pxNative = isFin(q.price) ? Number(q.price) : 0; // quote unavailable: excluded, never cost-as-price
           const valDep = convertToDepositCur(pxNative * h.shares, nc, depCur);
           const bName = classifyHoldingBucket(h, q);
           const bObj = bucketMap.get(bName);
@@ -7811,7 +7811,7 @@
       const payloadHoldings = st.holdings.map((h) => {
         const q = st.quotes[h.symbol] || {};
         const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(h.symbol, q.native_currency);
-        const pxNative = isFin(q.price) ? Number(q.price) : Number(h.avgCost);
+        const pxNative = isFin(q.price) ? Number(q.price) : 0; // quote unavailable: excluded, never cost-as-price
         const valDisp = convertAmt(pxNative * h.shares, nc) || 0;
         return { symbol: h.symbol, value: Number(valDisp.toFixed(2)) };
       }).filter((x) => x.value > 0);

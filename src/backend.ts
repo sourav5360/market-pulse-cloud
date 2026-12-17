@@ -2453,7 +2453,8 @@ function buildTradePlan(
   optionsSummary?: any,
   macroRegime?: any,
   tick?: any,
-  nativeCurrency: string = "USD"
+  nativeCurrency: string = "USD",
+  realizedCagrPct: number | null = null
 ) {
   const dec = price < 2 ? 4 : 2;
   const pSym = nativeCurrency === "CAD" ? "CA$" : nativeCurrency === "PTS" ? "" : "$";
@@ -2573,11 +2574,11 @@ function buildTradePlan(
     buy_zone: `${pSym}${buyLow.toFixed(dec)} – ${pSym}${buyHigh.toFixed(dec)}`,
     buy_low: buyLow, buy_high: buyHigh,
     sma20: pxF(sma20), sma50: pxF(sma50), vwap: pxF(vwap),
-    take_profit_1: tp1, take_profit_1_pct: Number((((tp1 - price) / price) * 100).toFixed(1)),
-    take_profit_2: tp2, take_profit_2_pct: Number((((tp2 - price) / price) * 100).toFixed(1)),
+    take_profit_1: tp1, take_profit_1_pct: tp1 != null && price > 0 ? Number((((tp1 - price) / price) * 100).toFixed(1)) : null,
+    take_profit_2: tp2, take_profit_2_pct: tp2 != null && price > 0 ? Number((((tp2 - price) / price) * 100).toFixed(1)) : null,
     target_5y: tp5y,
     stop_loss: stopLoss, stop_loss_pct: Number((((stopLoss - price) / price) * 100).toFixed(1)),
-    risk_reward_ratio: `${cagr}% Est. Annual CAGR`,
+    risk_reward_ratio: realizedCagrPct != null ? `${realizedCagrPct}% realized yearly growth (chart history)` : "Growth data unavailable",
     indicators_explained,
   };
 }
@@ -2816,7 +2817,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     : score >= 75 && rsiVal <= 36
       ? "Strong Company Currently On Sale"
       : score >= 75 ? "Strong Business + Healthy Live Signals" : "Steady Watch — Check News, Options & Price Floor";
-  const trade_plan = buildTradePlan(symbol, price, latest, prev, support_20d, resistance_20d, score, effTarget, newsSummary, optionsSummary, macroRegime, tick, nativeCurrency);
+  const trade_plan = buildTradePlan(symbol, price, latest, prev, support_20d, resistance_20d, score, effTarget, newsSummary, optionsSummary, macroRegime, tick, nativeCurrency, realizedCagr);
   if (earningsInfo?.is_imminent) {
     const whenTxt = earningsInfo.days_away === 0 ? "TODAY" : `in ${earningsInfo.days_away} day${earningsInfo.days_away === 1 ? "" : "s"}`;
     trade_plan.plain_summary = `Earnings Report ${earningsInfo.date_label} (${whenTxt}${earningsInfo.eps_forecast != null ? `, Profit Est $${earningsInfo.eps_forecast}/sh` : ""}) — stocks often swing big around earnings day. ${trade_plan.plain_summary}`;
@@ -3294,7 +3295,16 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
           top_headline: nSum?.top_headline || null,
         };
       } catch (_) {
-        return null;
+        // Honest unavailable row: never drop the symbol silently and never
+        // let the UI fall back to cost basis as if it were a live price.
+        return {
+          symbol: sym, name: sym, native_currency: sym.endsWith(".TO") || sym.endsWith(".V") ? "CAD" : "USD",
+          price: null, change_pct: null, rsi: null, support_20d: null, target: null, stop_loss: null,
+          sector: null, sector_bucket: null, geography: null, beta: null, div_yield: null,
+          action: null, earnings_info: null, ex_div_info: null, exchange_name: null,
+          is_etf: false, options: null, live_news_mood: null, has_catalyst: false,
+          top_headline: null, quote_unavailable: true,
+        };
       }
     })),
   ]);
