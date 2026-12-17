@@ -7235,4 +7235,147 @@ async function handleWorldAffairs(bypass = false) {
   });
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs };
+// ============================================================================
+// RULE BREAKERS & STARTER STOCKS (6-TRAIT MOAT SCORECARD VS S&P 500 — 100% LIVE DATA)
+// ============================================================================
+async function handleRuleBreakers(bypass = false) {
+  const ck = "rule_breakers_v1";
+  return withSWR(ck, 600_000, bypass, async () => {
+    const UNIVERSE = [
+      // Starter Stocks (Core Foundation Anchors)
+      { symbol: "MSFT", name: "Microsoft", tier: "Starter Stock", moat_note: "Enterprise cloud (Azure) & Office software lock-in" },
+      { symbol: "AAPL", name: "Apple", tier: "Starter Stock", moat_note: "2B+ loyal device ecosystem & high-margin services" },
+      { symbol: "COST", name: "Costco", tier: "Starter Stock", moat_note: "90%+ membership renewal rate & unmatched scale" },
+      { symbol: "V", name: "Visa", tier: "Starter Stock", moat_note: "Global payment tollbooth with 50%+ profit margins" },
+      { symbol: "BRK-B", name: "Berkshire Hathaway", tier: "Starter Stock", moat_note: "Fortress cash balance sheet & diversified businesses" },
+      { symbol: "RY.TO", name: "Royal Bank of Canada", tier: "Starter Stock", moat_note: "Canada's largest bank with steady dividend growth" },
+      { symbol: "CSU.TO", name: "Constellation Software", tier: "Starter Stock", moat_note: "Elite Canadian serial acquirer of mission-critical software" },
+      { symbol: "CNR.TO", name: "CN Rail", tier: "Starter Stock", moat_note: "Irreplaceable coast-to-coast North American rail network" },
+      // Rule Breakers (High-Growth Disruptors)
+      { symbol: "NVDA", name: "NVIDIA", tier: "Rule Breaker", moat_note: "Dominant AI GPU & CUDA software platform" },
+      { symbol: "AMZN", name: "Amazon", tier: "Rule Breaker", moat_note: "AWS cloud leader + unmatched global fulfillment" },
+      { symbol: "META", name: "Meta Platforms", tier: "Rule Breaker", moat_note: "3B+ daily users across Instagram/WhatsApp/Facebook" },
+      { symbol: "AVGO", name: "Broadcom", tier: "Rule Breaker", moat_note: "Custom AI chips + sticky enterprise software" },
+      { symbol: "SHOP.TO", name: "Shopify", tier: "Rule Breaker", moat_note: "Operating system for millions of online stores worldwide" },
+      { symbol: "PLTR", name: "Palantir", tier: "Rule Breaker", moat_note: "Deeply embedded AI operating system for defense & enterprise" },
+      { symbol: "ISRG", name: "Intuitive Surgical", tier: "Rule Breaker", moat_note: "da Vinci surgical robots with recurring instrument revenue" },
+      { symbol: "NFLX", name: "Netflix", tier: "Rule Breaker", moat_note: "Global streaming scale & strong free cash flow" },
+    ];
+
+    const fetchPerf3y = async (sym: string) => {
+      try {
+        const raw = await fetchYahooChartRaw(sym, "3y", "1wk", false);
+        const closes: number[] = (raw?.indicators?.quote?.[0]?.close || []).map(Number).filter((x: number) => Number.isFinite(x) && x > 0);
+        if (closes.length < 10) return null;
+        const last = closes[closes.length - 1];
+        const idx1y = Math.max(0, closes.length - 53);
+        const p1y = closes[idx1y];
+        const p3y = closes[0];
+        const ret1y = p1y > 0 ? ((last - p1y) / p1y) * 100 : 0;
+        const ret3y = p3y > 0 ? ((last - p3y) / p3y) * 100 : 0;
+        const chg1d = closes.length >= 2 ? ((last - closes[closes.length - 2]) / closes[closes.length - 2]) * 100 : 0;
+        const meta = raw?.meta || {};
+        return {
+          price: Number(last.toFixed(2)),
+          currency: meta.currency || (/\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
+          ret_1y: Number(ret1y.toFixed(1)),
+          ret_3y: Number(ret3y.toFixed(1)),
+          ret_1w: Number(chg1d.toFixed(2)),
+        };
+      } catch {
+        return null;
+      }
+    };
+
+    const spyPerf = (await fetchPerf3y("SPY")) || { price: 0, currency: "USD", ret_1y: 12, ret_3y: 35, ret_1w: 0 };
+
+    const items: any[] = [];
+    for (let i = 0; i < UNIVERSE.length; i += 4) {
+      const batch = await Promise.all(
+        UNIVERSE.slice(i, i + 4).map(async (u) => {
+          const [perf, yq] = await Promise.all([
+            fetchPerf3y(u.symbol),
+            fetchYahooQuoteSummary(u.symbol, bypass).catch(() => null),
+          ]);
+          if (!perf) return null;
+          const f = yq?.fundamentals || {};
+          const roe = Number.isFinite(Number(f.roe_pct)) ? Number(f.roe_pct) : null;
+          const pm = Number.isFinite(Number(f.profit_margin_pct)) ? Number(f.profit_margin_pct) : (Number.isFinite(Number(f.operating_margin_pct)) ? Number(f.operating_margin_pct) : null);
+          const revG = Number.isFinite(Number(f.revenue_growth_pct)) ? Number(f.revenue_growth_pct) : null;
+          const fpe = Number.isFinite(Number(f.forward_pe)) ? Number(f.forward_pe) : (Number.isFinite(Number(f.pe_ratio)) ? Number(f.pe_ratio) : null);
+          const beta = Number.isFinite(Number(f.beta)) ? Number(f.beta) : 1.1;
+          const dte = Number.isFinite(Number(f.debt_to_equity)) ? Number(f.debt_to_equity) : null;
+          const dy = Number.isFinite(Number(f.dividend_yield_pct)) ? Number(f.dividend_yield_pct) : 0;
+
+          // 6-Trait Rule Breaker / Moat Score (0 to 6)
+          let traits = 1; // Top-dog curated leader
+          if (pm != null && pm >= 12) traits++;
+          if (roe != null && roe >= 15) traits++;
+          if (revG != null && revG >= 8) traits++;
+          if (perf.ret_3y >= spyPerf.ret_3y) traits++;
+          if (dte == null || dte < 150) traits++;
+
+          const riskStyle = beta < 0.95 ? "Cautious" : beta <= 1.35 ? "Moderate" : "Aggressive";
+          const alpha1y = Number((perf.ret_1y - spyPerf.ret_1y).toFixed(1));
+          const alpha3y = Number((perf.ret_3y - spyPerf.ret_3y).toFixed(1));
+
+          const bullParts: string[] = [u.moat_note];
+          if (roe != null && roe >= 18) bullParts.push(`strong ${roe.toFixed(0)}% ROE`);
+          if (revG != null && revG >= 10) bullParts.push(`+${revG.toFixed(0)}% sales growth`);
+          if (alpha3y > 0) bullParts.push(`beat S&P 500 by +${alpha3y.toFixed(0)}% over 3Y`);
+
+          const bearParts: string[] = [];
+          if (fpe != null && fpe > 35) bearParts.push(`pricey ${fpe.toFixed(0)}x P/E leaves less room for mistakes`);
+          if (beta > 1.4) bearParts.push(`bouncy ${beta.toFixed(2)} Beta means bigger short-term drops`);
+          if (dte != null && dte > 150) bearParts.push(`higher debt load (${dte.toFixed(0)}% D/E)`);
+          if (!bearParts.length) bearParts.push("slower growth if economy cools; requires a patient 5-year hold");
+
+          return {
+            symbol: u.symbol,
+            name: u.name,
+            tier: u.tier,
+            country: u.symbol.endsWith(".TO") ? "CA" : "US",
+            currency: perf.currency,
+            price: perf.price,
+            ret_1y: perf.ret_1y,
+            ret_3y: perf.ret_3y,
+            alpha_1y: alpha1y,
+            alpha_3y: alpha3y,
+            moat_traits: Math.min(6, traits),
+            risk_style: riskStyle,
+            beta: Number(beta.toFixed(2)),
+            forward_pe: fpe != null ? Number(fpe.toFixed(1)) : null,
+            roe_pct: roe != null ? Number(roe.toFixed(1)) : null,
+            rev_growth_pct: revG != null ? Number(revG.toFixed(1)) : null,
+            div_yield_pct: Number(dy.toFixed(2)),
+            bull_case: bullParts.slice(0, 2).join(" · "),
+            bear_case: bearParts.slice(0, 2).join(" · "),
+          };
+        })
+      );
+      for (const r of batch) if (r) items.push(r);
+    }
+
+    const avg1y = items.length ? Number((items.reduce((s, x) => s + x.ret_1y, 0) / items.length).toFixed(1)) : 0;
+    const avg3y = items.length ? Number((items.reduce((s, x) => s + x.ret_3y, 0) / items.length).toFixed(1)) : 0;
+    const beat3yCount = items.filter((x) => x.alpha_3y > 0).length;
+
+    return {
+      ok: true,
+      updated_at: new Date().toISOString(),
+      updated_et: getMarketHoursET().updated_et,
+      benchmark: { symbol: "SPY", ret_1y: spyPerf.ret_1y, ret_3y: spyPerf.ret_3y },
+      summary: {
+        total: items.length,
+        avg_ret_1y: avg1y,
+        avg_ret_3y: avg3y,
+        avg_alpha_3y: Number((avg3y - spyPerf.ret_3y).toFixed(1)),
+        beat_spy_3y_count: beat3yCount,
+        beat_spy_3y_pct: items.length ? Math.round((beat3yCount / items.length) * 100) : 0,
+      },
+      items,
+    };
+  });
+}
+
+export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers };

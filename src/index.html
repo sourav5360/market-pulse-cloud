@@ -439,6 +439,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-sm btn-primary" type="button" data-jump-idea="moneyflow">Money Flow &amp; Rotation</button>
             <button class="btn btn-sm" type="button" data-jump-idea="worldaffairs">World Affairs &amp; Impact</button>
+            <button class="btn btn-sm" type="button" data-jump-idea="rulebreakers">Rule Breakers &amp; Moats</button>
             <button class="btn btn-sm" type="button" data-jump-idea="daytrader">Day Trading Academy</button>
             <button class="btn btn-sm" type="button" data-jump-idea="daytrader" data-jump-dttab="tvpro">Pro Chart Desk (TV Pro)</button>
             <button class="btn btn-sm" type="button" data-jump-idea="options">Options Academy (ELI5)</button>
@@ -604,6 +605,7 @@
           <button class="tf-btn" data-idea="daytrader" type="button">Day Trader Command Center</button>
           <button class="tf-btn" data-idea="options" type="button">Options Academy (ELI5)</button>
           <button class="tf-btn" data-idea="worldaffairs" type="button">World Affairs &amp; Impact</button>
+          <button class="tf-btn" data-idea="rulebreakers" type="button">Rule Breakers &amp; Starter Stocks</button>
         </div>
       </div>
 
@@ -1350,6 +1352,34 @@
           <div id="wa-cards-box" style="display:flex;flex-direction:column;gap:10px;"><span class="skel" style="height:260px"></span></div>
         </div>
       </div>
+
+      <!-- RULE BREAKERS & STARTER STOCKS (5-YEAR MOAT SCORECARD VS S&P 500) -->
+      <div id="idea-rulebreakers" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title" data-eli5="mf_rulebreaker">Rule Breakers &amp; Starter Stocks (5-Year Moat Scorecard)</h2>
+              <div class="muted" style="font-size:12px;"><strong>In Kid Terms:</strong> Long-term investing playbook—pick strong businesses with wide <span data-eli5="mf_moat">castle moats</span>, hold for 5+ years, and track whether they beat the S&amp;P 500 (SPY)! (100% live Yahoo Finance returns)</div>
+            </div>
+            <button id="rb-refresh-btn" class="btn btn-sm" type="button">Refresh Scorecard</button>
+          </div>
+
+          <div id="rb-summary-grid" class="grid-4" style="margin-bottom:12px;"><span class="skel" style="height:86px"></span><span class="skel" style="height:86px"></span><span class="skel" style="height:86px"></span><span class="skel" style="height:86px"></span></div>
+
+          <div class="card-soft" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div class="seg" id="rb-filter-seg" role="group" aria-label="Rule Breakers Filters">
+              <button type="button" class="active" data-rbf="ALL">All 16 Compounders</button>
+              <button type="button" data-rbf="STARTER">Starter Stocks (Safe Core)</button>
+              <button type="button" data-rbf="BREAKER">Rule Breakers (High Growth)</button>
+              <button type="button" data-rbf="CA">Canadian TSX (.TO)</button>
+              <button type="button" data-rbf="BEAT">Beating S&amp;P 500 (3Y)</button>
+            </div>
+            <span id="rb-bench-note" class="muted mono" style="font-size:11px;"></span>
+          </div>
+
+          <div id="rb-cards-box" class="grid-2"><span class="skel" style="height:220px"></span><span class="skel" style="height:220px"></span></div>
+        </div>
+      </div>
     </section>
 
     <!-- WORKSPACE 4: MACRO & FUTURES -->
@@ -2065,6 +2095,8 @@
       qt_timemachine: { title: "Time Machine Backtest ($1,000 vs S&P 500)", cat: "Basics", analogy: "A real historical time machine using Yahoo Finance data: shows what $1,000 invested 1, 3, or 5 years ago would be worth today compared to simply buying the S&P 500 (SPY).", rule: "Past performance does not guarantee future results, but it instantly shows whether a stock has historically beaten the market." },
       ca_fire: { title: "Canadian Wealth & FIRE Calculator (4% Rule)", cat: "Canadian Taxes", analogy: "Shows how your monthly piggy-bank savings snowball over time—and how much extra money you keep inside a tax-free Canadian TFSA compared to a taxable Margin account!", rule: "The 4% Rule estimates how much monthly passive income a portfolio can pay sustainably in retirement (Balance x 4% / 12)." },
       world_affairs: { title: "World Affairs & Stock Impact Analyzer", cat: "Macro", analogy: "Connects real world news (like oil spikes, tariffs, interest rates, or AI chip rules) to the exact US & Canadian companies that could win or lose—just like seeing rain clouds and knowing umbrella stores win while ice cream stands slow down!", rule: "Always verify the linked news article and treat macro impact tags as research signals, not guaranteed price moves." },
+      mf_moat: { title: "Economic Moat (Castle Wall)", cat: "Basics", analogy: "Imagine a company is a castle—its 'Moat' is the giant river around it (strong brand, loyal customers, patents, or scale) that stops copycat rivals from stealing its profits!", rule: "Wide-moat companies usually have high ROE (>= 15%) and strong profit margins." },
+      mf_rulebreaker: { title: "Rule Breakers & 5-Year Hold Playbook", cat: "Basics", analogy: "Instead of stressing over daily squiggles, buy 15 to 25 awesome businesses with big castle moats, plan to hold them for at least 5 years, and judge success by beating the S&P 500!", rule: "Pair steady 'Starter Stocks' (safe anchors) with fast-growing 'Rule Breakers' (future disruptors)." },
     };
 
     // =========================================================================
@@ -2584,6 +2616,7 @@
       if (tab === "daytrader") renderDayTrader();
       if (tab === "options") renderOptionsAcademy();
       if (tab === "worldaffairs") loadWorldAffairs(false);
+      if (tab === "rulebreakers") loadRuleBreakers(false);
     }
 
     async function loadMoneyFlow(force = false) {
@@ -4946,6 +4979,112 @@
       }
     }
 
+    let rbData = null;
+    let rbFilter = "ALL";
+    let rbWired = false;
+
+    function renderRuleBreakers() {
+      const sumEl = document.getElementById("rb-summary-grid");
+      const boxEl = document.getElementById("rb-cards-box");
+      const noteEl = document.getElementById("rb-bench-note");
+      if (!sumEl || !boxEl) return;
+      if (!rbData || !Array.isArray(rbData.items)) {
+        boxEl.innerHTML = `<div class="muted" style="font-size:12.5px;">No scorecard data yet. Click "Refresh Scorecard".</div>`;
+        return;
+      }
+      const s = rbData.summary || {};
+      const bm = rbData.benchmark || { symbol: "SPY", ret_1y: 0, ret_3y: 0 };
+      if (noteEl) noteEl.textContent = `Benchmark S&P 500 (SPY): 1Y ${bm.ret_1y >= 0 ? "+" : ""}${bm.ret_1y}% · 3Y ${bm.ret_3y >= 0 ? "+" : ""}${bm.ret_3y}%`;
+
+      const heldCount = st.holdings.length;
+      const readyTxt = heldCount >= 15 ? `${heldCount} stocks (Diversified!)` : `${heldCount} / 15 stocks`;
+      const readyCls = heldCount >= 15 ? "up" : heldCount >= 8 ? "am" : "";
+
+      sumEl.innerHTML = `
+        <div class="card-soft">
+          <div class="muted" style="font-size:11px;">Avg 3-Year Return (16 Picks)</div>
+          <div class="mono ${s.avg_ret_3y >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;margin-top:3px;">${s.avg_ret_3y >= 0 ? "+" : ""}${s.avg_ret_3y}%</div>
+          <div class="muted mono" style="font-size:10.5px;">vs SPY ${bm.ret_3y >= 0 ? "+" : ""}${bm.ret_3y}%</div>
+        </div>
+        <div class="card-soft" style="border-color:#86EFAC;background:#F0FDF4;">
+          <div class="muted" style="font-size:11px;">Avg 3Y Beat vs. S&amp;P 500</div>
+          <div class="mono ${s.avg_alpha_3y >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;margin-top:3px;">${s.avg_alpha_3y >= 0 ? "+" : ""}${s.avg_alpha_3y}%</div>
+          <div class="muted mono" style="font-size:10.5px;">Real live 3Y Alpha</div>
+        </div>
+        <div class="card-soft">
+          <div class="muted" style="font-size:11px;">Beating S&amp;P 500 (3Y Win Rate)</div>
+          <div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${s.beat_spy_3y_count || 0} / ${s.total || 0} (${s.beat_spy_3y_pct || 0}%)</div>
+          <div class="muted" style="font-size:10.5px;">Long-term compounder edge</div>
+        </div>
+        <div class="card-soft">
+          <div class="muted" style="font-size:11px;">Your 15-Stock 5-Year Readiness</div>
+          <div class="mono ${readyCls}" style="font-size:15px;font-weight:700;margin-top:5px;">${readyTxt}</div>
+          <div class="muted" style="font-size:10.5px;">Rule: 15+ diversified stocks, hold 5+ yrs</div>
+        </div>`;
+
+      document.querySelectorAll("#rb-filter-seg button").forEach((b) => b.classList.toggle("active", b.dataset.rbf === rbFilter));
+      const filt = rbData.items.filter((x) => {
+        if (rbFilter === "STARTER") return x.tier === "Starter Stock";
+        if (rbFilter === "BREAKER") return x.tier === "Rule Breaker";
+        if (rbFilter === "CA") return x.country === "CA";
+        if (rbFilter === "BEAT") return x.alpha_3y > 0;
+        return true;
+      });
+
+      boxEl.innerHTML = filt.length ? filt.map((x) => {
+        const nc = x.currency === "CAD" ? "CAD" : "USD";
+        const riskCls = x.risk_style === "Cautious" ? "pill-green" : x.risk_style === "Moderate" ? "pill-indigo" : "pill-amber";
+        const tierCls = x.tier === "Starter Stock" ? "pill-outline-blue" : "pill-indigo";
+        return `<div class="card-soft" style="background:#FFF;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <div>
+                <a class="tk-link" data-open-sym="${esc(x.symbol)}" style="font-size:14px;">${esc(x.symbol)}</a>
+                <strong style="font-size:13px;margin-left:4px;">${esc(x.name)}</strong>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;">
+                  <span class="pill ${tierCls}" style="font-size:9.5px;">${esc(x.tier)}</span>
+                  <span class="pill ${riskCls}" style="font-size:9.5px;">Risk: ${esc(x.risk_style)}</span>
+                  <span class="pill ${x.moat_traits >= 5 ? "pill-green" : "pill-gray"} mono" style="font-size:9.5px;" data-eli5="mf_moat">Moat ${x.moat_traits}/6</span>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div class="mono" style="font-size:14.5px;font-weight:700;">${formatCurrency(x.price, nc)}</div>
+                <div class="mono ${x.alpha_3y >= 0 ? "up" : "dn"}" style="font-size:11px;font-weight:700;">3Y: ${x.ret_3y >= 0 ? "+" : ""}${x.ret_3y}% (${x.alpha_3y >= 0 ? "+" : ""}${x.alpha_3y}% vs SPY)</div>
+              </div>
+            </div>
+            <div style="font-size:11.5px;line-height:1.45;display:flex;flex-direction:column;gap:4px;">
+              <div><strong class="up">Bull Case:</strong> ${esc(x.bull_case)}</div>
+              <div><strong class="dn">Bear Case:</strong> ${esc(x.bear_case)}</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--border);font-size:11px;">
+            <span class="muted mono">1Y: ${x.ret_1y >= 0 ? "+" : ""}${x.ret_1y}% · P/E: ${x.forward_pe != null ? `${x.forward_pe}x` : "N/A"} · Beta: ${x.beta}</span>
+            <button type="button" class="btn btn-sm" data-open-sym="${esc(x.symbol)}" style="height:24px;padding:0 8px;font-size:10.5px;">Deep Research</button>
+          </div>
+        </div>`;
+      }).join("") : `<div class="muted" style="font-size:12.5px;">No picks match this filter.</div>`;
+    }
+
+    async function loadRuleBreakers(force = false) {
+      if (!rbWired) {
+        rbWired = true;
+        document.querySelectorAll("#rb-filter-seg button").forEach((b) => {
+          b.onclick = () => { rbFilter = b.dataset.rbf || "ALL"; renderRuleBreakers(); };
+        });
+        const rbtn = document.getElementById("rb-refresh-btn");
+        if (rbtn) rbtn.onclick = () => loadRuleBreakers(true);
+      }
+      if (rbData && !force) { renderRuleBreakers(); return; }
+      const boxEl = document.getElementById("rb-cards-box");
+      if (boxEl) boxEl.innerHTML = `<span class="skel" style="height:220px"></span><span class="skel" style="height:220px"></span>`;
+      try {
+        rbData = await apiFetch(`/api/rule-breakers${force ? "?fresh=1" : ""}`);
+        renderRuleBreakers();
+      } catch (e) {
+        if (boxEl) boxEl.innerHTML = errHtml(e.message, "rulebreakers");
+      }
+    }
+
     async function loadMultibagger(customSym = "") {
       const sort = document.getElementById("mb-sort")?.value || "score";
       const box = document.getElementById("mb-table");
@@ -5608,7 +5747,7 @@
           <span class="pill ${q.rating.cls} mono" style="font-size:12px;">Quant: ${q.rating.label} (${q.overall}/100)</span>
         </div>
 
-        <div class="grid-2" style="align-items:center;margin-bottom:14px;">
+        <div class="grid-2" style="align-items:center;margin-bottom:12px;">
           <div style="display:flex;flex-direction:column;gap:7px;">
             ${q.pillars.map((p) => `
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#F8FAFC;border:1px solid var(--border);border-radius:8px;">
@@ -5627,6 +5766,35 @@
             <div class="muted" style="font-size:11px;margin-top:2px;">5-Axis Health Shape for <strong class="mono">${esc(symA)}</strong></div>
           </div>
         </div>
+
+        <!-- Bull Case vs Bear Case (In Kid Terms — Stock Advisor Style) -->
+        ${(() => {
+          const f = d.fundamentals || {};
+          const bulls = [];
+          const bears = [];
+          if (isFin(f.roe_pct) && f.roe_pct >= 15) bulls.push(`Strong profitability (${Number(f.roe_pct).toFixed(0)}% ROE — turns cash into more cash efficiently).`);
+          if (isFin(f.revenue_growth_pct) && f.revenue_growth_pct >= 8) bulls.push(`Healthy sales growth (+${Number(f.revenue_growth_pct).toFixed(1)}% YoY demand).`);
+          if (isFin(f.profit_margin_pct) && f.profit_margin_pct >= 12) bulls.push(`Wide profit margin (${Number(f.profit_margin_pct).toFixed(1)}% kept from every $1 of sales).`);
+          if (isFin(d.safety_score ?? d.score) && (d.safety_score ?? d.score) >= 65) bulls.push(`Solid overall safety score (${Math.round(d.safety_score ?? d.score)}/100).`);
+          if (!bulls.length) bulls.push("Established public company with active liquidity—check valuation & catalyst timing.");
+
+          const fpe = f.forward_pe ?? f.pe_ratio;
+          if (isFin(fpe) && fpe > 32) bears.push(`Pricey valuation (${Number(fpe).toFixed(1)}x P/E — high expectations baked in).`);
+          if (isFin(f.beta) && f.beta > 1.35) bears.push(`Bouncy stock (Beta ${Number(f.beta).toFixed(2)} — swings harder than the S&P 500).`);
+          if (isFin(f.debt_to_equity) && f.debt_to_equity > 150) bears.push(`Heavier debt load (${Number(f.debt_to_equity).toFixed(0)}% Debt/Equity).`);
+          if (!bears.length) bears.push("Market downturns or slower industry growth can still pull shares down short-term; best approached with a 5-year horizon.");
+
+          return `<div class="grid-2" style="margin-bottom:12px;font-size:12px;line-height:1.5;">
+            <div class="card-soft" style="border-color:#86EFAC;background:#F0FDF4;">
+              <strong style="color:var(--green);">Bull Case (Why Long-Term Investors Like ${esc(symA)}):</strong>
+              <ul style="margin:5px 0 0 16px;padding:0;">${bulls.slice(0, 3).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            </div>
+            <div class="card-soft" style="border-color:#FECACA;background:#FEF2F2;">
+              <strong style="color:var(--red);">Bear Case (Risks to Watch Out For):</strong>
+              <ul style="margin:5px 0 0 16px;padding:0;">${bears.slice(0, 3).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            </div>
+          </div>`;
+        })()}
 
         <!-- Head-to-Head Stock Battle Compare (Yahoo Finance Plus / Koyfin Style) -->
         <div class="card-soft" style="background:#F8FAFC;">

@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import * as a from "../../src/backend.ts";
 
-const BUILD_TAG = "v44-world-affairs-impact-netlify";
+const BUILD_TAG = "v45-rule-breakers-moat-netlify";
 
 function initNetlifyBlobsAdapter(context: any) {
   try {
@@ -167,6 +167,7 @@ export default async (req: Request, context: any) => {
       "/api/money-flow": () => a.handleMoneyFlow(f),
       "/api/intraday": () => a.handleIntraday(g("symbol", "NVDA"), g("interval", "5m"), f, g("live") === "1"),
       "/api/world-affairs": () => a.handleWorldAffairs(f),
+      "/api/rule-breakers": () => a.handleRuleBreakers(f),
     };
 
     if (routes[p]) return j(await routes[p]());
