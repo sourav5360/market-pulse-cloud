@@ -65,6 +65,9 @@ function getMarketHoursET() {
     new Intl.DateTimeFormat("en-US", {
       timeZone: "America/New_York",
       weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
@@ -94,7 +97,8 @@ function getMarketHoursET() {
     }
   }
   const hhmm = `${String(hr).padStart(2, "0")}:${String(min).padStart(2, "0")} ET`;
-  return { status, code, updated_et: `Updated ${hhmm}`, time_et: hhmm, weekday: wk, is_open: code === "OPEN" };
+  const dateEt = parts.month && parts.day && parts.year ? `${parts.month} ${parts.day}, ${parts.year} ` : "";
+  return { status, code, updated_et: `Updated ${dateEt}${hhmm}`, time_et: hhmm, date_et: dateEt.trim(), weekday: wk, is_open: code === "OPEN" };
 }
 
 const cleanNum = (v: any, d = 2): number | null => {
@@ -627,7 +631,7 @@ async function fetchFxRate(bypass = false) {
 
   const stale = getStaleCached(ck);
   if (stale?.data?.usd_cad) return { ...stale.data, stale_fallback: true, delay_notice: "Cached Fallback", cached_at: new Date(stale.ts).toISOString() };
-  return setCached(ck, { pair: "USD/CAD", usd_cad: 1.42, chg_pct: 0, updated_at: new Date().toISOString(), as_of: new Date().toISOString(), delay_notice: "Static Fallback (Upstream Unavailable)", source: "Fallback" });
+  return { pair: "USD/CAD", usd_cad: null, chg_pct: null, updated_at: new Date().toISOString(), as_of: null, delay_notice: "FX unavailable (upstream failed; no static rate shown)", source: "Unavailable", stale_fallback: true };
 }
 
 async function fetchYahooHistory(symbol: string, range = "2y", bypass = false): Promise<Bar[]> {
@@ -745,8 +749,13 @@ const BEAR_WORDS = ["drop", "fall", "plunge", "miss", "downgrade", "underperform
 
 function classifyHeadline(text: string): { sentiment: "Bullish" | "Bearish" | "Neutral"; tag: string } {
   const low = text.toLowerCase();
-  const bull = BULL_WORDS.filter((w) => low.includes(w)).length;
-  const bear = BEAR_WORDS.filter((w) => low.includes(w)).length;
+  const hasWord = (w: string) => new RegExp(`\\b${w}(?:s|es|ed|ing)?\\b`).test(low);
+  let bull = BULL_WORDS.filter(hasWord).length;
+  let bear = BEAR_WORDS.filter(hasWord).length;
+  // Explicit analyst-rating language outranks generic keywords:
+  // "Buy Ahead ... (Rating Upgrade)" is bullish, not bearish.
+  if (/\\b(upgrad\\w*|initiates?\\s+(?:with\\s+)?buy|reiterates?\\s+buy|buy\\s+rating|overweight|outperform)\\b/.test(low)) bull += 3;
+  if (/\\b(downgrad\\w*|initiates?\\s+(?:with\\s+)?sell|sell\\s+rating|underweight|underperform)\\b/.test(low)) bear += 3;
   let tag = "Market Wire";
   if (/ceo|executive|depart|exit|resign|step\s*down|shakeup|successor|board|lawsuit|probe|recall/.test(low)) tag = "Breaking Leadership / Event";
   else if (/downgrad|cuts?\s+to|to\s+hold|to\s+sell|underperform|underweight|upgrad|initiates?|price\s*target/.test(low)) tag = "Wall St. Rating / Target";
@@ -1860,11 +1869,12 @@ async function fetchGoogleNewsRss(query: string, maxItems = 12) {
       const cleanTitle = parts.join(" - ").trim();
       const pubRaw = itemXml.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1] || "";
       const parsedMs = Date.parse(pubRaw);
+      if (!Number.isFinite(parsedMs)) continue; // undated story: never guess its age
       out.push({
         title: cleanTitle,
         publisher: source,
         url: (itemXml.match(/<link>([\s\S]*?)<\/link>/)?.[1] || "#").trim(),
-        tsMs: Number.isFinite(parsedMs) ? parsedMs : Date.now() - 86_400_000,
+        tsMs: parsedMs,
       });
     }
     return out;
@@ -1877,7 +1887,7 @@ function summarizeArticles(rawArticles: any[]) {
   const seen = new Set<string>();
   const now = Date.now();
   const sorted = rawArticles
-    .filter((a) => a.title)
+    .filter((a) => a.title && Number.isFinite(a.tsMs) && now - a.tsMs <= 48 * 3600_000 && a.tsMs <= now + 3600_000)
     .sort((a, b) => (b.tsMs || 0) - (a.tsMs || 0))
     .filter((a) => {
       const key = a.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 48);
@@ -1933,19 +1943,21 @@ function summarizeArticles(rawArticles: any[]) {
   });
 
   const tot = articles.length || 1;
-  const bullish_pct = articles.length ? Math.round((bull / tot) * 100) : 50;
-  const bearish_pct = articles.length ? Math.round((bear / tot) * 100) : 10;
-  const neutral_pct = Math.max(0, 100 - bullish_pct - bearish_pct);
-  const recent_bull_pct = rCount ? Math.round((rBull / rCount) * 100) : bullish_pct;
-  const recent_bear_pct = rCount ? Math.round((rBear / rCount) * 100) : bearish_pct;
+  const bullish_pct = articles.length ? Math.round((bull / tot) * 100) : null;
+  const bearish_pct = articles.length ? Math.round((bear / tot) * 100) : null;
+  const neutral_pct = articles.length ? Math.max(0, 100 - (bullish_pct || 0) - (bearish_pct || 0)) : null;
+  const recent_bull_pct = rCount ? Math.round((rBull / rCount) * 100) : null;
+  const recent_bear_pct = rCount ? Math.round((rBear / rCount) * 100) : null;
   const has_downgrade = downgradeCount > 0;
   const has_upgrade = upgradeCount > 0;
   const has_leadership_event = leadershipCount > 0;
 
-  let overall_mood = bullish_pct >= bearish_pct + 15 ? "Bullish" : bearish_pct > bullish_pct + 10 ? "Cautious / Bearish" : "Mixed / Active";
-  if (has_leadership_event || has_downgrade) {
-    overall_mood = recent_bear_pct >= 30 ? "High-Alert / Mixed-Bearish" : "Breaking Catalyst / Watch";
-  } else if (recent_bull_pct >= 55 && !has_downgrade) {
+  let overall_mood = !articles.length
+    ? "News unavailable (no stories in last 48h)"
+    : (bullish_pct || 0) >= (bearish_pct || 0) + 15 ? "Bullish" : (bearish_pct || 0) > (bullish_pct || 0) + 10 ? "Cautious / Bearish" : "Mixed / Active";
+  if (articles.length && (has_leadership_event || has_downgrade)) {
+    overall_mood = (recent_bear_pct || 0) >= 30 ? "High-Alert / Mixed-Bearish" : "Breaking Catalyst / Watch";
+  } else if (articles.length && (recent_bull_pct || 0) >= 55 && !has_downgrade) {
     overall_mood = "Bullish Momentum";
   }
 
@@ -1957,8 +1969,8 @@ function summarizeArticles(rawArticles: any[]) {
   if (has_leadership_event) catalystAdj -= 8;
   if (has_downgrade) catalystAdj -= 6;
   if (has_upgrade) catalystAdj += 5;
-  if (recent_bull_pct >= 55) catalystAdj += 4;
-  if (recent_bear_pct >= 45) catalystAdj -= 6;
+  if ((recent_bull_pct || 0) >= 55) catalystAdj += 4;
+  if ((recent_bear_pct || 0) >= 45) catalystAdj -= 6;
   catalystAdj = Math.max(-16, Math.min(10, catalystAdj));
 
   return {
@@ -1967,6 +1979,10 @@ function summarizeArticles(rawArticles: any[]) {
     has_downgrade, has_upgrade, has_leadership_event,
     latest_street_pt: latestStreetPt, latest_rating_note: latestRatingNote,
     catalyst_score_adj: catalystAdj,
+    article_count: articles.length,
+    newest_at: articles[0]?.published_at || null,
+    oldest_at: articles.length ? articles[articles.length - 1].published_at : null,
+    window: "last 48h",
     top_headline: articles[0] || null, articles,
   };
 }
@@ -2023,14 +2039,14 @@ async function fetchMacroRegime(bypass = false) {
     fetchFxRate(bypass),
   ]);
   const pctMove = (t: any) => (t?.regChgPct != null ? t.regChgPct : (t?.prevClose ? Number((((t.livePrice - t.prevClose) / t.prevClose) * 100).toFixed(2)) : 0));
-  const esChg = pctMove(es), nqChg = pctMove(nq), vixVal = vix?.livePrice ?? 18;
+  const esChg = pctMove(es), nqChg = pctMove(nq), vixVal = vix?.livePrice ?? null;
   const goldChg = pctMove(gold), oilChg = pctMove(oil), btcChg = pctMove(btc);
 
   let riskTone = "Mixed Macro Tape", riskAdj = 0;
-  if (vixVal >= 25 || (esChg <= -0.75 && nqChg <= -0.9)) {
+  if ((vixVal != null && vixVal >= 25) || (esChg <= -0.75 && nqChg <= -0.9)) {
     riskTone = "Macro Risk-Off (Deploy Cash in Tranches)";
     riskAdj = -6;
-  } else if (esChg >= 0.2 && nqChg >= 0.15 && vixVal < 21) {
+  } else if (esChg >= 0.2 && nqChg >= 0.15 && (vixVal == null || vixVal < 21)) {
     riskTone = "Macro Risk-On (Futures & Risk Appetite Supportive)";
     riskAdj = 3;
   }
@@ -2298,7 +2314,7 @@ async function handleOptions(symbol: string, bypass = false) {
       symbol: normSym,
       options_symbol: optSym,
       available: false,
-      message: `No listed US equity options data found for ${normSym}.`,
+      message: `Options data unavailable from provider right now for ${normSym}.`,
     });
   }
 
@@ -2464,7 +2480,7 @@ function buildTradePlan(
   const optIv = optionsSummary?.available ? optionsSummary.avg_atm_iv_pct : null;
   const optNote = optionsSummary?.available
     ? `${optionsSummary.vol_winner === "CALLS" ? "More UP Bets (Calls)" : "More Drop Protection (Puts)"} (${optionsSummary.call_vol_pct}% Calls / ${optionsSummary.put_vol_pct}% Puts${optIv ? `, Volatility ${optIv}%` : ""})`
-    : "No US options trading for this ticker";
+    : "Options data unavailable from provider right now";
 
   const indicators_explained = [
     {
@@ -2501,7 +2517,7 @@ function buildTradePlan(
     },
     {
       name: "5. Live News, Options & Market Mood",
-      value: optionsSummary?.available ? `${optTone === "bullish" ? "MORE BETS UP" : optTone === "bearish" ? "MORE DROP PROTECTION" : "MIXED BETS"} • ${newsSummary?.overall_mood || "Active"}` : `${newsSummary?.overall_mood || "Active"} • Fear Meter ${macroRegime?.vix ?? 18}`,
+      value: optionsSummary?.available ? `${optTone === "bullish" ? "MORE BETS UP" : optTone === "bearish" ? "MORE DROP PROTECTION" : "MIXED BETS"} • ${newsSummary?.overall_mood || "Active"}` : `${newsSummary?.overall_mood || "Active"} • Fear Meter ${macroRegime?.vix ?? "unavailable"}`,
       verdict: hasShock ? "BIG NEWS WATCH" : optTone === "bullish" ? "TRADERS BETTING UP" : optTone === "bearish" ? "TRADERS BUYING SAFETY" : "BALANCED",
       simple_explanation: `Latest news (${topNews?.age || "today"}): "${topNews?.title || "Quiet normal news"}" • Options: ${optNote}. S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}%.`,
     },
@@ -2510,7 +2526,7 @@ function buildTradePlan(
   const vwapDiffPct = vwap ? ((price - vwap) / vwap) * 100 : 0;
   const nearCeiling = price >= Math.min(resistance_20d * 0.985, bbUpper * 0.995);
   let action = "ACCUMULATE", confidence = 80, headline = "", plain_summary = "", if_new_buyer = "", if_holder = "";
-  const liveCtx = `Options show ${optNote}; S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}% (Fear gauge VIX ${macroRegime?.vix ?? 18}).`;
+  const liveCtx = `Options show ${optNote}; S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}% (Fear gauge VIX ${macroRegime?.vix ?? "unavailable"}).`;
 
   if (hasShock) {
     action = newsSummary?.has_leadership_event || newsSummary?.has_downgrade ? "WATCH NEWS / SCALE SLOWLY" : "HOLD / MONITOR NEWS";
@@ -2548,11 +2564,9 @@ function buildTradePlan(
   const buyHigh = pxF(price);
   if (buyLow > buyHigh) buyLow = pxF(price * 0.985);
   const stopLoss = pxF(Math.min(support_20d, price * 0.92));
-  const tp1 = targetMeanPrice ? pxF(targetMeanPrice) : pxF(price * 1.25);
-  const dbF = FUNDAMENTALS_DB[symbol] || {};
-  const cagr = dbF.cagr_5y || 16.0;
-  const tp2 = pxF(price * Math.pow(1 + cagr / 100, 3));
-  const tp5y = pxF(price * Math.pow(1 + cagr / 100, 5));
+  const tp1 = targetMeanPrice ? pxF(targetMeanPrice) : null;
+  const tp2 = null;
+  const tp5y = null;
 
   return {
     action, confidence, headline, plain_summary, if_new_buyer, if_holder,
@@ -2656,7 +2670,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   const latest = records[records.length - 1], prev = records.length > 1 ? records[records.length - 2] : latest, first = records[0];
   const price = tick?.livePrice ?? latest.close;
   const dec = price < 2 || symbol === "CAD=X" ? 4 : 2;
-  const basePrev = prev.close;
+  const basePrev = tick?.prevClose && tick.prevClose > 0 ? tick.prevClose : prev.close;
   const change = Number((price - basePrev).toFixed(dec));
   const change_pct = basePrev ? Number((((price - basePrev) / basePrev) * 100).toFixed(2)) : 0;
   const period_return_pct = first.close ? Number((((price - first.close) / first.close) * 100).toFixed(2)) : 0;
@@ -2704,20 +2718,14 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
           ? "Nasdaq 1Y Target Estimate"
           : newsSummary?.latest_street_pt
             ? "Live Analyst Wire"
-            : "52W / Historical Trend Estimate";
+            : "Analyst target unavailable";
 
-  const dynGrowthTarget = Number((price * (1 + Math.min(0.24, ((realizedCagr ?? dbF.cagr_5y ?? 14) / 100) + 0.03))).toFixed(dec));
-  let effTarget = dbF.is_preservation_bond
-    ? Number((price * (1 + (dbF.max_1y_upside_pct ?? 2.0) / 100)).toFixed(dec))
-    : dbF.is_preservation_asset
-      ? Math.max(Number((high_52w * 1.04).toFixed(dec)), Number((price * (1 + (dbF.max_1y_upside_pct ?? 10) / 100)).toFixed(dec)))
-      : liveStreetTarget
-        ? Number(liveStreetTarget.toFixed(dec))
-        : Math.max(Number((high_52w * 1.05).toFixed(dec)), dynGrowthTarget);
-  if (!dbF.is_preservation_bond && newsSummary?.latest_street_pt && newsSummary.latest_street_pt > price * 0.5 && newsSummary.latest_street_pt < price * 3.5) {
-    effTarget = liveStreetTarget
-      ? Number(((effTarget * 0.75) + (newsSummary.latest_street_pt * 0.25)).toFixed(dec))
-      : Number(newsSummary.latest_street_pt.toFixed(dec));
+  // Only a real analyst consensus / wire price target is shown. When none is
+  // available the target is null (displayed as N/A) - never a trend estimate
+  // dressed up as a 1-year target.
+  let effTarget: number | null = liveStreetTarget ? Number(liveStreetTarget.toFixed(dec)) : null;
+  if (!effTarget && newsSummary?.latest_street_pt && newsSummary.latest_street_pt > price * 0.5 && newsSummary.latest_street_pt < price * 3.5) {
+    effTarget = Number(newsSummary.latest_street_pt.toFixed(dec));
   }
 
   const divInfo = !isCrypto && !isFuture ? getCached(`div:${symbol}`, 180_000, false) : null;
@@ -2732,7 +2740,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     industry: yq?.industry || nqFin?.industry || dbF.industry || (nativeCurrency === "CAD" ? "TSX Blue-Chip" : "Global Markets"),
     trailing_pe: yq?.trailing_pe ?? nqFin?.trailing_pe ?? null,
     forward_pe: yq?.forward_pe ?? null,
-    beta: yq?.beta ?? dbF.beta ?? null,
+    beta: yq?.beta ?? null,
     market_cap: yq?.market_cap ?? nqFin?.market_cap ?? null,
     dividend_yield_pct: liveDivYield,
     dividend_annual: divInfo?.annual_div ?? null,
@@ -2741,7 +2749,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     dividend_last_amt: divInfo?.last_amt ?? null,
     dividend_growth_1y_pct: divInfo?.growth_1y_pct ?? null,
     dividend_streak: dbF.div_streak ?? null,
-    cagr_5y: realizedCagr ?? dbF.cagr_5y ?? 14.0,
+    cagr_5y: realizedCagr,
     moat_rating: dbF.moat_rating ?? ((yq?.industry || nqFin?.industry) ? `${yq?.sector || nqFin?.sector || "Sector"} • ${yq?.industry || nqFin?.industry}` : (isCrypto ? "Digital Network" : isFuture ? "Futures Contract" : "Public Equity")),
     when_to_sell_rule: dbF.when_to_sell_rule ?? "Hold 3–5+ years and buy slowly on dips when RSI drops under 35.",
     profit_margin_pct: yq?.profit_margin_pct ?? nqFin?.profit_margin_pct ?? null,
@@ -2802,7 +2810,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     }
   }
   let rawScore = Math.round((passed / Math.max(1, total)) * 100) + (newsSummary?.catalyst_score_adj || 0) + (macroRegime?.riskAdj || 0);
-  const score = Math.min(98, Math.max(35, rawScore));
+  const score = Math.min(100, Math.max(0, rawScore));
   const verdict = newsShock
     ? "Big News Moving Price — Wait for Calm & Watch Floor"
     : score >= 75 && rsiVal <= 36
@@ -2835,12 +2843,12 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       ? "Pricey"
       : "Fair Price";
   const saleMeterTone = saleMeterLabel === "On Sale" ? "up" : saleMeterLabel === "Pricey" ? "dn" : "bl";
-  const upsidePct = effTarget > 0 && price > 0 ? Number((((effTarget - price) / price) * 100).toFixed(1)) : 0;
+  const upsidePct = effTarget != null && effTarget > 0 && price > 0 ? Number((((effTarget - price) / price) * 100).toFixed(1)) : null;
   const bottomLine = saleMeterLabel === "On Sale"
-    ? `${displayName} (${symbol}) is currently On Sale near its 20-day low (${cSym}${support_20d.toFixed(dec)}) with a ${score}/100 Safety Score and ${upsidePct >= 0 ? "+" : ""}${upsidePct}% estimated 1-year upside.`
+    ? `${displayName} (${symbol}) is currently On Sale near its 20-day low (${cSym}${support_20d.toFixed(dec)}) with a ${score}/100 Safety Score${upsidePct != null ? ` and ${upsidePct >= 0 ? "+" : ""}${upsidePct}% to the analyst 1-year target` : " (no analyst target available)"}.`
     : saleMeterLabel === "Pricey"
       ? `${displayName} (${symbol}) has rallied rapidly near its recent high (${cSym}${resistance_20d.toFixed(dec)}) with a ${score}/100 Safety Score — hold existing shares and wait for a dip closer to ${cSym}${(latest.sma20 ?? price).toFixed(dec)}.`
-      : `${displayName} (${symbol}) is trading at a Fair Price with a ${score}/100 Safety Score, sitting between its ${cSym}${support_20d.toFixed(dec)} bargain floor and ${cSym}${effTarget.toFixed(dec)} 1-year target.`;
+      : `${displayName} (${symbol}) is trading at a Fair Price with a ${score}/100 Safety Score, sitting between its ${cSym}${support_20d.toFixed(dec)} bargain floor and ${cSym}${resistance_20d.toFixed(dec)} 20-day ceiling${effTarget != null ? ` (analyst 1-year target ${cSym}${effTarget.toFixed(dec)})` : " (no analyst target available)"}.`;
   const mh = getMarketHoursET();
 
   return {
@@ -3041,25 +3049,25 @@ async function scanSymbols(syms: string[], bypass = false) {
   const list = await Promise.all(syms.map(async (sym) => {
     try {
       const d = await handleAnalyze(sym, "6mo", bypass, false);
-      const f = FUNDAMENTALS_DB[sym] || {}, tp = d.trade_plan, rsi = d.latest_rsi ?? 50, vwap = d.latest_vwap ?? d.price, sma50 = d.latest_sma50 ?? d.price;
-      const score = d.checklist?.score ?? 75;
-      const effT = d.fundamentals.target_mean_price || Number((d.price * 1.25).toFixed(2));
-      const upPct = Number((((effT - d.price) / d.price) * 100).toFixed(1));
+      const f = FUNDAMENTALS_DB[sym] || {}, tp = d.trade_plan, rsi = d.latest_rsi ?? null, vwap = d.latest_vwap ?? d.price, sma50 = d.latest_sma50 ?? d.price;
+      const score = d.checklist?.score ?? null;
+      const effT = d.fundamentals.target_mean_price ?? null;
+      const upPct = effT != null && d.price > 0 ? Number((((effT - d.price) / d.price) * 100).toFixed(1)) : null;
       const nSum = d.live_news_summary;
       const topNews = nSum?.top_headline;
       const isBreakingShakeup = Boolean(nSum?.has_leadership_event || (nSum?.has_downgrade && (d.change_pct <= -1.5 || (nSum?.bearish_pct || 0) >= 20)));
       const optSum = d.live_options_summary;
 
-      let conv = score * 0.52, setup_tag = f.moat_rating || "Strong Business", why_buy_today = "";
+      let conv = score != null ? score * 0.52 : 0, setup_tag = f.moat_rating || "—", why_buy_today = "";
       const pSym = d.native_currency === "CAD" ? "CA$" : "$";
       if (isBreakingShakeup) {
         conv -= 14;
         setup_tag = nSum?.has_downgrade ? "Big Rating / News Move" : "Big News Today";
-        why_buy_today = `${topNews?.title || `${d.fundamentals.name} moving on fresh news`} (${topNews?.age || "live"} • RSI ${rsi}). Let price steady above ${pSym}${d.support_20d.toFixed(2)}.`;
+        why_buy_today = `${topNews?.title || `${d.fundamentals.name} moving on fresh news`} (${topNews?.age || "recent"}${rsi != null ? ` • RSI ${rsi}` : ""}). Let price steady above ${pSym}${d.support_20d.toFixed(2)}.`;
       } else if (rsi >= 68) {
         conv -= 16; setup_tag = "Hold Shares — Wait for Dip";
         why_buy_today = `Ran up fast to ${pSym}${d.price.toFixed(2)} near its recent high (${pSym}${d.resistance_20d.toFixed(2)}). Own it? Hold. Buying? Wait for ~${pSym}${vwap.toFixed(2)}.`;
-      } else if (rsi <= 36 && score >= 60) {
+      } else if (rsi != null && rsi <= 36 && score != null && score >= 60) {
         conv += 35;
         why_buy_today = `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 62)} — ` : ""}On sale right now (RSI ${rsi}) near its ${pSym}${d.support_20d.toFixed(2)} safety floor.`;
       } else if (d.price >= vwap && d.price >= sma50 && rsi >= 44 && rsi <= 65) {
@@ -3067,7 +3075,9 @@ async function scanSymbols(syms: string[], bypass = false) {
         why_buy_today = `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 62)} — ` : ""}Steady uptrend above its recent big-buyer avg (${pSym}${vwap.toFixed(2)}) & 50-day avg (${pSym}${sma50.toFixed(2)}).`;
       } else {
         conv += 24;
-        why_buy_today = `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 65)} — ` : ""}Roughly +${upPct}% below average 1-year target (${pSym}${effT.toFixed(2)}).`;
+        why_buy_today = effT != null && upPct != null
+          ? `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 65)} — ` : ""}${upPct >= 0 ? "+" : ""}${upPct}% to average analyst 1-year target (${pSym}${effT.toFixed(2)}).`
+          : `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 65)}` : "No analyst 1-year target available for this ticker."}`;
       }
 
       if (d.ext_diff_pct >= 0.8) conv += 3;
@@ -3076,10 +3086,10 @@ async function scanSymbols(syms: string[], bypass = false) {
       if ((sym === "XOM" || sym === "CVX") && macro.oilChg >= 0.8) conv += 4;
       if (optSum?.vol_winner === "CALLS" && optSum.put_call_vol_ratio <= 0.85) conv += 3;
       if (optSum?.vol_winner === "PUTS" && optSum.put_call_vol_ratio >= 1.2) conv -= 3;
-      if (upPct > 20 && rsi < 68 && !isBreakingShakeup) conv += 3;
+      if (upPct != null && upPct > 20 && (rsi == null || rsi < 68) && !isBreakingShakeup) conv += 3;
 
-      const conviction_score = Math.min(98, Math.max(42, Math.round(conv)));
-      const cagr = f.cagr_5y || 16.0;
+      const conviction_score = score != null ? Math.min(100, Math.max(0, Math.round(conv))) : null;
+      const cagr = d.fundamentals.cagr_5y ?? null;
       const action = isBreakingShakeup
         ? "WATCH NEWS / SCALE SLOWLY"
         : conviction_score >= 83 && rsi < 68
@@ -3091,28 +3101,28 @@ async function scanSymbols(syms: string[], bypass = false) {
         price: d.price, reg_price: d.reg_price, ext_price: d.ext_price, ext_diff_pct: d.ext_diff_pct,
         market_session: d.market_session, change: d.change, change_pct: d.change_pct,
         conviction_score, checklist_score: score,
-        rsi: d.latest_rsi ?? 50,
+        rsi: d.latest_rsi ?? null,
         sale_meter: d.sale_meter || { label: rsi <= 38 ? "On Sale" : rsi >= 68 ? "Pricey" : "Fair Price", tone: rsi <= 38 ? "up" : rsi >= 68 ? "dn" : "bl", rsi },
         bottom_line: d.bottom_line || why_buy_today,
-        setup_tag, moat_rating: f.moat_rating || "Strong Company",
+        setup_tag, moat_rating: f.moat_rating || null,
         div_yield: d.fundamentals.dividend_yield_pct || 0,
         div_annual: d.fundamentals.dividend_annual || null,
         div_freq: d.fundamentals.dividend_freq || null,
         div_streak: d.fundamentals.dividend_streak || f.div_streak || null,
         div_last_date: d.fundamentals.dividend_last_date || null,
         div_growth_1y: d.fundamentals.dividend_growth_1y_pct ?? null,
-        cagr_5y: d.fundamentals.cagr_5y || cagr,
+        cagr_5y: cagr,
         forward_pe: d.fundamentals.forward_pe ?? d.fundamentals.trailing_pe ?? "—",
         trailing_pe: d.fundamentals.trailing_pe ?? null,
-        beta: d.fundamentals.beta ?? f.beta ?? 1.0,
-        revenue_growth_pct: d.fundamentals.revenue_growth_pct ?? f.revenue_growth_pct ?? 10.0,
+        beta: d.fundamentals.beta ?? null,
+        revenue_growth_pct: d.fundamentals.revenue_growth_pct ?? null,
         profit_margin_pct: d.fundamentals.profit_margin_pct ?? null,
         roe_pct: d.fundamentals.roe_pct ?? null,
         ann_volatility_pct: d.ann_volatility_pct ?? null,
         max_drawdown_pct: d.max_drawdown_pct ?? null,
         when_to_sell_rule: f.when_to_sell_rule || "Hold 3–5+ years and buy dips.",
         action, why_buy_today,
-        live_news_mood: nSum?.overall_mood || "Active",
+        live_news_mood: nSum?.overall_mood || "News unavailable",
         live_catalyst: isBreakingShakeup ? (nSum?.latest_rating_note || topNews?.title || null) : null,
         live_options_tag: optSum ? `${optSum.vol_winner === "CALLS" ? "More Calls" : "More Puts"} (${optSum.call_vol_pct}%)` : null,
         live_options_summary: optSum || null,
@@ -3127,7 +3137,7 @@ async function scanSymbols(syms: string[], bypass = false) {
         support_20d: d.support_20d,
         analyst_target: effT, analyst_upside_pct: upPct,
         take_profit_1: effT, take_profit_1_pct: upPct,
-        stop_loss: d.support_20d, stop_loss_pct: tp.stop_loss_pct, risk_reward_ratio: `${cagr}% Est. Yearly Growth`,
+        stop_loss: d.support_20d, stop_loss_pct: tp.stop_loss_pct, risk_reward_ratio: cagr != null ? `${cagr}% realized yearly growth (chart history)` : "Growth data unavailable",
       };
     } catch (_) { return null; }
   }));
@@ -3175,13 +3185,13 @@ async function handleDailyBriefing(bypass = false) {
     const vix = mMap["^VIX"] || { price: 0, change_pct: 0 };
     const wti = mMap["CL=F"] || { price: 0, change_pct: 0 }, gold = mMap["GC=F"] || { price: 0, change_pct: 0 };
     const btc = mMap["BTC-USD"] || { price: 0, change_pct: 0 }, eth = mMap["ETH-USD"] || { price: 0, change_pct: 0 };
-    const fx = futures.fx || macro.fx || { pair: "USD/CAD", usd_cad: 1.42, chg_pct: 0 };
+    const fx = futures.fx?.usd_cad ? futures.fx : macro.fx?.usd_cad ? macro.fx : { pair: "USD/CAD", usd_cad: null, chg_pct: null };
 
     const sector_money_flow = [
       { sector: "US Market Futures (Early View)", tickers: "ES=F • NQ=F • YM=F", flow_status: futures.tone, day_change_pct: futures.equity_avg_pct, plain_english: `S&P Futures at ${es.price.toLocaleString()} (${es.change_pct >= 0 ? "+" : ""}${es.change_pct}%), Nasdaq Futures ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}%. Fear Meter (VIX) at ${vix.price} (under 20 is calm).` },
       { sector: "Crypto Market (24/7 Live)", tickers: "BTC-USD • ETH-USD • SOL-USD", flow_status: btc.change_pct >= 0 ? "BUYERS ACTIVE" : "PULLBACK / SWING", day_change_pct: Number(((btc.change_pct + eth.change_pct) / 2).toFixed(2)), plain_english: `Live Bitcoin $${btc.price.toLocaleString()} (${btc.change_pct >= 0 ? "+" : ""}${btc.change_pct}%), Ethereum $${eth.price.toLocaleString()}.` },
       { sector: "Gold (Inflation Safety)", tickers: "GC=F • SI=F • NEM • AEM", flow_status: gold.change_pct >= 0 ? "BUYERS WANT SAFETY" : "HOLDING STEADY", day_change_pct: Number((gold.change_pct || 0).toFixed(2)), plain_english: `Gold trading live at $${gold.price.toLocaleString()}/oz (${gold.change_pct >= 0 ? "+" : ""}${gold.change_pct}%). Gold tends to hold value during worries.` },
-      { sector: "US / Canadian Dollar & Oil", tickers: "CAD=X • CL=F • RY.TO • ENB.TO", flow_status: `USD/CAD ${fx.usd_cad}`, day_change_pct: Number((fx.chg_pct || 0).toFixed(2)), plain_english: `1 USD = ${fx.usd_cad} CAD (${fx.chg_pct >= 0 ? "+" : ""}${fx.chg_pct}%). WTI Oil at $${wti.price}/bbl.` },
+      { sector: "US / Canadian Dollar & Oil", tickers: "CAD=X • CL=F • RY.TO • ENB.TO", flow_status: fx.usd_cad ? `USD/CAD ${fx.usd_cad}` : "USD/CAD unavailable", day_change_pct: Number((fx.chg_pct || 0).toFixed(2)), plain_english: fx.usd_cad ? `1 USD = ${fx.usd_cad} CAD (${fx.chg_pct >= 0 ? "+" : ""}${fx.chg_pct}%). WTI Oil at $${wti.price}/bbl.` : `USD/CAD rate unavailable right now. WTI Oil at $${wti.price}/bbl.` },
     ];
 
     const liveEventCards = (wire.articles || []).slice(0, 6).map((a: any) => ({
@@ -3229,7 +3239,7 @@ async function handleDailyBriefing(bypass = false) {
       breaking_wire: wire.articles || [],
       what_is_happening: {
         headline: wire.top_headline?.title || "Live Market, Dividend, Futures & News Feed",
-        plain_english_overview: `Right now: S&P Futures ${es.change_pct >= 0 ? "+" : ""}${es.change_pct}% | Nasdaq ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}% | Gold $${gold.price.toLocaleString()} | Bitcoin $${btc.price.toLocaleString()} | 1 USD = ${fx.usd_cad} CAD`,
+        plain_english_overview: `Right now: S&P Futures ${es.change_pct >= 0 ? "+" : ""}${es.change_pct}% | Nasdaq ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}% | Gold $${gold.price.toLocaleString()} | Bitcoin $${btc.price.toLocaleString()} | ${fx.usd_cad ? `1 USD = ${fx.usd_cad} CAD` : "USD/CAD unavailable"}`,
       },
       upcoming_events: getUpcomingMacroEvents(),
       top_5_must_buys, top_5_canadian, top_5_dividends, top_5_crypto, wait_or_watch_list, sector_money_flow,
@@ -3314,7 +3324,7 @@ const SCORING_METHODOLOGIES = {
     id: "factor",
     title: "Quantitative Factor & Safety Score (0-100)",
     summary: "Rule-based composite screening score combining valuation, growth, profitability, capital efficiency, balance-sheet leverage, technical momentum, news sentiment, and options skew. Outputs are informational quantitative screens only.",
-    formula: "Score = clamp(35, 98, round((Passed Pillars / Evaluated Pillars) * 100) + News Catalyst Adj + Macro Risk Adj)",
+    formula: "Score = round((Passed Pillars / Evaluated Pillars) * 100) + News Catalyst Adj + Macro Risk Adj, bounded 0-100. Pillars with no data are excluded, not default-filled.",
     components: [
       { metric: "Valuation (Forward / Trailing P/E)", threshold: "<= 28x", weight: "1 Pillar (~11-14%)" },
       { metric: "YoY Revenue Growth", threshold: ">= 8%", weight: "1 Pillar (~11-14%)" },
@@ -3396,7 +3406,7 @@ async function handleSignalLog(bypass = false) {
     if (Array.isArray(kv) && kv.length) SIGNAL_LOG = kv;
   }
   const mh = getMarketHoursET();
-  const entries = SIGNAL_LOG.slice(0, 50);
+  const entries = SIGNAL_LOG.filter((e) => e.entry_price > 0).slice(0, 50);
   const syms = Array.from(new Set([...entries.map((e) => e.symbol), "SPY", "XIU.TO"]));
   const priceMap = new Map<string, number>();
   await Promise.all(syms.map(async (s) => {
@@ -3991,7 +4001,7 @@ const EM_REGIONS: Record<string, { label: string; badge: string; tip: string; ri
     ],
   },
   LATAM_SEA: {
-    label: "Mexico & Southeast Asia", badge: "Nearshoring & Young Demographics",
+    label: "Latin America & Southeast Asia", badge: "Nearshoring & Young Demographics",
     tip: "Supply-chain winners (Mexico) and fast-growing digital economies (SEA).",
     risk: "Smaller market liquidity; US trade policy sensitivity.",
     etfs: [
@@ -5998,11 +6008,16 @@ async function handlePeers(symbolParam = "NVDA", bypass = false) {
       const pm = yq?.profit_margin_pct ?? null;
       const dy = yq?.dividend_yield_pct ?? dbF.dividend_yield_pct ?? null;
       const dte = yq?.debt_to_equity ?? null;
-      let sc = 65;
-      if (pm != null && pm >= 15) sc += 12;
-      if (revG != null && revG >= 8) sc += 10;
-      if (dte != null && dte < 80) sc += 8;
-      if (pe != null && pe > 0 && pe <= 30) sc += 5;
+      const inputs = [pm, revG, dte, pe].filter((v) => v != null).length;
+      let sc: number | null = null;
+      if (inputs >= 2) {
+        sc = 50;
+        if (pm != null) sc += pm >= 15 ? 15 : pm >= 5 ? 6 : -8;
+        if (revG != null) sc += revG >= 8 ? 12 : revG >= 0 ? 4 : -8;
+        if (dte != null) sc += dte < 80 ? 10 : dte < 150 ? 2 : -8;
+        if (pe != null && pe > 0) sc += pe <= 30 ? 8 : pe <= 50 ? 0 : -8;
+        sc = Math.min(100, Math.max(0, sc));
+      }
       return {
         symbol: s,
         name: DISPLAY_NAMES[s] || tk?.longName || s,
@@ -6014,7 +6029,7 @@ async function handlePeers(symbolParam = "NVDA", bypass = false) {
         revenue_growth_pct: revG,
         profit_margin_pct: pm,
         dividend_yield_pct: dy,
-        safety_score: Math.min(96, Math.max(40, sc)),
+        safety_score: sc,
       };
     }));
     return { symbol: sym, sector: secBucket, peers: rows, as_of: new Date().toISOString() };
@@ -6072,7 +6087,7 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
       symbol: sym,
       range,
       currency: r.meta?.currency || (/\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
-      ohlcv: ohlcv.slice(0, 260),
+      ohlcv: ohlcv.slice(0, range === "5y" || range === "10y" ? 600 : 300),
       dividends,
       splits,
     };
@@ -7114,14 +7129,14 @@ function classifyWorldHeadline(title: string, fallbackTheme: string) {
 
 async function handleWorldAffairs(bypass = false) {
   const ck = "world_affairs_v1";
-  return withSWR(ck, 300_000, bypass, async () => {
+  return withSWR(ck, 60_000, bypass, async () => {
     const queries = [
-      { q: "geopolitics war defense sanctions oil stock market", theme: "Geopolitics & Conflicts" },
-      { q: "tariffs trade war US China Canada stock market", theme: "Tariffs & Trade Wars" },
-      { q: "Federal Reserve Bank of Canada interest rates inflation CPI", theme: "Central Banks & Inflation" },
-      { q: "OPEC crude oil gold copper commodities market", theme: "Oil, Gold & Energy" },
-      { q: "AI chips semiconductor export controls big tech antitrust", theme: "AI & Tech Regulation" },
-      { q: "Canada economy TSX banks housing oil loonie", theme: "Canada & Economy" },
+      { q: "geopolitics war defense sanctions oil stock market when:2d", theme: "Geopolitics & Conflicts" },
+      { q: "tariffs trade war US China Canada stock market when:2d", theme: "Tariffs & Trade Wars" },
+      { q: "Federal Reserve Bank of Canada interest rates inflation CPI when:2d", theme: "Central Banks & Inflation" },
+      { q: "OPEC crude oil gold copper commodities market when:2d", theme: "Oil, Gold & Energy" },
+      { q: "AI chips semiconductor export controls big tech antitrust when:2d", theme: "AI & Tech Regulation" },
+      { q: "Canada economy TSX banks housing oil loonie when:2d", theme: "Canada & Economy" },
     ];
 
     const batches = await Promise.all(
@@ -7143,7 +7158,8 @@ async function handleWorldAffairs(bypass = false) {
         const key = String(r.title || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 52);
         if (!key || seen.has(key)) continue;
         seen.add(key);
-        const tsMs = Number.isFinite(Number(r.tsMs)) ? Number(r.tsMs) : nowMs - 3600_000;
+        const tsMs = Number(r.tsMs);
+        if (!Number.isFinite(tsMs) || nowMs - tsMs > 48 * 3600_000 || tsMs > nowMs + 3600_000) continue;
         const hrs = Math.max(0, Math.round((nowMs - tsMs) / 3600_000));
         const ageText = hrs < 1 ? "Just now" : hrs < 24 ? `${hrs}h ago` : `${Math.round(hrs / 24)}d ago`;
         const analysis = classifyWorldHeadline(r.title, r.seedTheme);
@@ -7190,9 +7206,13 @@ async function handleWorldAffairs(bypass = false) {
       ok: true,
       updated_at: new Date().toISOString(),
       updated_et: getMarketHoursET().updated_et,
-      source: "Live Global News RSS (Reuters / CNBC / Bloomberg / Yahoo Finance)",
+      source: "Google News RSS (publisher shown per story; last 48h only)",
+      analysis_note: "Theme and helped/at-risk lists are a rule-based keyword mapping from each headline, not a forecast.",
       summary: {
         total_headlines: items.length,
+        window: "last 48h",
+        newest_at: items[0]?.published_at || null,
+        oldest_at: items.length ? items[items.length - 1].published_at : null,
         overall_mood: overallMood,
         bullish_count: bullN,
         cautious_count: bearN,
