@@ -2428,7 +2428,7 @@
         ms.textContent = b.market_hours.status;
         ms.className = `pill ${b.market_hours.code === "OPEN" ? "pill-green" : b.market_hours.code === "CLOSED" ? "pill-gray" : "pill-amber"}`;
         const asOf = (b.market_hours.updated_et || "").replace(/^Updated\s*/i, "As of ");
-        document.getElementById("ov-updated").textContent = asOf || `As of ${b.market_hours.time_et || ""}`;
+        document.getElementById("ov-updated").textContent = (asOf || `As of ${b.market_hours.time_et || ""}`) + (b.stale_fallback ? ` · cached fallback from ${b.cached_at ? new Date(b.cached_at).toLocaleString("en-CA") : "earlier"} (live fetch failed)` : b.stale_revalidating ? " · refreshing…" : "");
         document.getElementById("rail-et").textContent = b.market_hours.time_et || "";
       }
       const smEl = document.getElementById("ov-source-meta");
@@ -4922,7 +4922,7 @@
       }).join("");
     }
 
-    async function loadWorldAffairs(force = false) {
+    async function loadWorldAffairs(force = false, silent = false) {
       if (!waWired) {
         waWired = true;
         document.querySelectorAll("#wa-theme-seg button").forEach((b) => {
@@ -4937,7 +4937,7 @@
       }
       if (waData && !force) { renderWorldAffairs(); return; }
       const boxEl = document.getElementById("wa-cards-box");
-      if (boxEl) boxEl.innerHTML = `<span class="skel" style="height:260px"></span>`;
+      if (boxEl && !silent) boxEl.innerHTML = `<span class="skel" style="height:260px"></span>`;
       try {
         waData = await apiFetch(`/api/world-affairs${force ? "?fresh=1" : ""}`);
         renderWorldAffairs();
@@ -9606,6 +9606,7 @@
     };
 
     // Silent Realtime Auto-Refresh (every 45s when tab is visible) + Manual Live Refresh
+    let refreshCycle = 0;
     async function silentRefreshActive(forceFresh = false) {
       if (document.hidden && !forceFresh) return;
       const qf = forceFresh ? "&fresh=1" : "";
@@ -9624,6 +9625,23 @@
           renderMacroWorkspace();
         } else if (st.ws === "portfolio") {
           await refreshPortfolioQuotes();
+        } else if (st.ws === "ideas") {
+          // News-driven tabs refresh every cycle; heavier screens every ~3 min.
+          refreshCycle++;
+          if (st.ideaTab === "worldaffairs") await loadWorldAffairs(true, true);
+          else if (st.ideaTab === "insiders") await loadInsiderRadar();
+          else if (refreshCycle % 4 === 0) {
+            if (st.ideaTab === "penny") await loadPennyStocks();
+            else if (st.ideaTab === "emerging") await loadEmerging();
+            else if (st.ideaTab === "moneyflow") await loadMoneyFlow(false);
+            else if (st.ideaTab === "multibagger") await loadMultibagger();
+            else if (st.ideaTab === "signallog") await loadSignalLog(false);
+            else if (st.ideaTab === "gurus") await loadGurus();
+          }
+        } else if (st.ws === "govsignals") {
+          // Gov snapshots update daily via GitHub Actions; re-check every ~10 min.
+          refreshCycle++;
+          if (refreshCycle % 13 === 0) await loadGovSignals(true);
         }
       } catch {}
     }

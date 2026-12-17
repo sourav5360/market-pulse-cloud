@@ -7129,7 +7129,7 @@ function classifyWorldHeadline(title: string, fallbackTheme: string) {
 
 async function handleWorldAffairs(bypass = false) {
   const ck = "world_affairs_v1";
-  return withSWR(ck, 300_000, bypass, async () => {
+  return withSWR(ck, 60_000, bypass, async () => {
     const queries = [
       { q: "geopolitics war defense sanctions oil stock market when:2d", theme: "Geopolitics & Conflicts" },
       { q: "tariffs trade war US China Canada stock market when:2d", theme: "Tariffs & Trade Wars" },
