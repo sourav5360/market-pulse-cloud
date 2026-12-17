@@ -1,6 +1,6 @@
 # Antigravity Agent Instructions — MarketPulse Cloud
 
-This workspace contains the complete source code for the live **MarketPulse Cloud** application, hosted exclusively on **Render** (`https://market-pulse-cloud.onrender.com/`).
+This workspace contains the complete source code for the live **MarketPulse Cloud** application, hosted on **Render** (primary) and **Netlify** (mirror) (`https://market-pulse-cloud.onrender.com/`).
 
 ## Source Files
 - **Frontend:** `src/index.html` (vanilla HTML/CSS/JS, institutional dark-slate theme, Simple Mode vs. Pro Mode dual experience, responsive + PWA)
@@ -24,3 +24,8 @@ This workspace contains the complete source code for the live **MarketPulse Clou
    ```
 3. Render automatically detects the push to `main`, builds the Docker container from `Dockerfile`, and deploys it live to `https://market-pulse-cloud.onrender.com/`.
 4. Poll `https://market-pulse-cloud.onrender.com/health` until the new `build` tag is active, then verify in the browser.
+
+## Netlify Mirror
+- Netlify also deploys this repo via `netlify.toml`: build `node scripts/build-netlify.mjs`, publish `public/`, API in `netlify/functions/api.mts` (same `src/backend.ts`, Netlify Blobs persistence).
+- Keep the `api.mts` route table in sync with `src/server.ts` whenever endpoints change, and verify the function bundles (esbuild, Node target) before merging.
+- Merges to `main` auto-deploy to Netlify too if the site is Git-connected. `CRON_SECRET` must be set in Netlify env vars separately for the cron endpoint there.
