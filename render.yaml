@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v45-rule-breakers-moat
+        value: v46-heatmap-analyst-earnings
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

@@ -452,6 +452,28 @@
         <div id="ov-best-picks" class="grid-3"><span class="skel" style="height:140px"></span><span class="skel" style="height:140px"></span><span class="skel" style="height:140px"></span></div>
       </div>
 
+      <!-- Finviz-Style Visual Market Heat Map (US & Canada TSX) -->
+      <div id="ov-heatmap-card" class="card">
+        <div class="card-hd">
+          <div>
+            <h3 class="card-title" data-eli5="ov_heatmap">Visual Market Heat Map (US &amp; Canada TSX)</h3>
+            <div class="muted" style="font-size:11.5px;"><strong>In Kid Terms:</strong> See the whole stock market in 2 seconds! Green boxes = going up, Red boxes = going down, Bigger box = bigger trading volume. Click any box to research it!</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <div class="seg" id="ov-hm-reg" role="group" aria-label="Heat Map Region">
+              <button type="button" class="active" data-hmr="ALL">US + Canada</button>
+              <button type="button" data-hmr="US">US Only</button>
+              <button type="button" data-hmr="CA">Canada TSX</button>
+            </div>
+            <div class="seg" id="ov-hm-tf" role="group" aria-label="Heat Map Timeframe">
+              <button type="button" class="active" data-hmtf="1d">1D Move</button>
+              <button type="button" data-hmtf="1w">1W Move</button>
+            </div>
+          </div>
+        </div>
+        <div id="ov-hm-grid"><span class="skel" style="height:170px"></span></div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Top 5 US Stocks</h3><span class="pill pill-gray">US Equities</span></div>
@@ -2097,6 +2119,9 @@
       world_affairs: { title: "World Affairs & Stock Impact Analyzer", cat: "Macro", analogy: "Connects real world news (like oil spikes, tariffs, interest rates, or AI chip rules) to the exact US & Canadian companies that could win or lose—just like seeing rain clouds and knowing umbrella stores win while ice cream stands slow down!", rule: "Always verify the linked news article and treat macro impact tags as research signals, not guaranteed price moves." },
       mf_moat: { title: "Economic Moat (Castle Wall)", cat: "Basics", analogy: "Imagine a company is a castle—its 'Moat' is the giant river around it (strong brand, loyal customers, patents, or scale) that stops copycat rivals from stealing its profits!", rule: "Wide-moat companies usually have high ROE (>= 15%) and strong profit margins." },
       mf_rulebreaker: { title: "Rule Breakers & 5-Year Hold Playbook", cat: "Basics", analogy: "Instead of stressing over daily squiggles, buy 15 to 25 awesome businesses with big castle moats, plan to hold them for at least 5 years, and judge success by beating the S&P 500!", rule: "Pair steady 'Starter Stocks' (safe anchors) with fast-growing 'Rule Breakers' (future disruptors)." },
+      ov_heatmap: { title: "Visual Market Heat Map", cat: "Macro", analogy: "A weather radar map of the entire stock market! Green squares are sunny (stocks going up), red squares are stormy (going down), and bigger boxes are the giant companies that move the whole market.", rule: "Spot in 2 seconds whether only one sector (like Tech) is red or the entire market is selling off." },
+      qt_analyst_consensus: { title: "Wall Street Analyst Consensus & Target Range", cat: "Basics", analogy: "Like checking movie reviews from professional critics: shows how many Wall Street analysts vote Buy, Hold, or Sell—plus their lowest, average, and highest 1-year price guesses.", rule: "Targets are opinions, not guarantees—use them alongside real profits and safety scores." },
+      qt_earnings_track: { title: "4-Quarter Earnings Beat / Miss Track Record", cat: "Basics", analogy: "A company's last 4 school report cards! BEAT means it earned more profit than Wall Street expected; MISS means it fell short.", rule: "Companies that beat earnings 4 quarters in a row often show strong execution and business momentum." },
     };
 
     // =========================================================================
@@ -2563,6 +2588,101 @@
         renderOverview();
       } catch (e) {
         document.getElementById("ov-pulse-strip").innerHTML = errHtml(e.message, "briefing");
+      }
+    }
+
+    let ovHmReg = "ALL";
+    let ovHmTf = "1d";
+    let ovHmWired = false;
+
+    function renderOverviewHeatmap() {
+      const box = document.getElementById("ov-hm-grid");
+      if (!box) return;
+      const stocks = (st.mfData?.stock_flows || []).filter((x) => {
+        if (ovHmReg === "US") return x.country === "US";
+        if (ovHmReg === "CA") return x.country === "CA";
+        return true;
+      });
+      document.querySelectorAll("#ov-hm-reg button").forEach((b) => b.classList.toggle("active", b.dataset.hmr === ovHmReg));
+      document.querySelectorAll("#ov-hm-tf button").forEach((b) => b.classList.toggle("active", b.dataset.hmtf === ovHmTf));
+      if (!stocks.length) {
+        box.innerHTML = `<div class="muted" style="font-size:12px;">Live heat map data is loading...</div>`;
+        return;
+      }
+
+      // Group by Sector for Finviz-style visual blocks
+      const bySec = {};
+      stocks.forEach((x) => {
+        const s = x.sector || "Other";
+        if (!bySec[s]) bySec[s] = [];
+        bySec[s].push(x);
+      });
+      const colorFor = (pct) => {
+        if (pct >= 3) return { bg: "#065F46", fg: "#FFFFFF" };
+        if (pct >= 1) return { bg: "#15803D", fg: "#FFFFFF" };
+        if (pct > 0) return { bg: "#DCFCE7", fg: "#14532D" };
+        if (pct <= -3) return { bg: "#991B1B", fg: "#FFFFFF" };
+        if (pct <= -1) return { bg: "#DC2626", fg: "#FFFFFF" };
+        if (pct < 0) return { bg: "#FEE2E2", fg: "#7F1D1D" };
+        return { bg: "#E2E8F0", fg: "#1E293B" };
+      };
+      const maxDv = Math.max(1, ...stocks.map((x) => Number(x.dollar_vol || 1)));
+      const secHtml = Object.entries(bySec)
+        .sort((a, b) => b[1].length - a[1].length)
+        .map(([sec, list]) => {
+          const tiles = list
+            .slice()
+            .sort((a, b) => (b.dollar_vol || 0) - (a.dollar_vol || 0))
+            .map((x) => {
+              const pct = Number(ovHmTf === "1w" ? x.ret_1w : x.ret_1d) || 0;
+              const c = colorFor(pct);
+              const weight = Math.max(1, Math.min(2.4, 0.9 + Math.sqrt((Number(x.dollar_vol || 1) / maxDv)) * 1.5));
+              return `<button type="button" data-open-sym="${esc(x.symbol)}" title="${esc(x.name)} (${esc(x.symbol)}): ${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% · RVOL ${Number(x.rvol || 0).toFixed(2)}x" style="flex:${weight.toFixed(2)} 1 78px;min-height:54px;border:none;border-radius:6px;padding:6px 4px;cursor:pointer;background:${c.bg};color:${c.fg};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:transform .12s;">
+                <span class="mono" style="font-weight:700;font-size:11.5px;line-height:1.1;">${esc(x.symbol)}</span>
+                <span class="mono" style="font-size:10.5px;font-weight:600;margin-top:2px;">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</span>
+              </button>`;
+            }).join("");
+          return `<div style="background:#F8FAFC;border:1px solid var(--border);border-radius:8px;padding:7px;">
+            <div style="font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:5px;">${esc(sec)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">${tiles}</div>
+          </div>`;
+        }).join("");
+
+      box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">${secHtml}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:10.5px;color:var(--muted);">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span>Legend:</span>
+            <span style="padding:1px 6px;border-radius:4px;background:#991B1B;color:#FFF;" class="mono">&le; -3%</span>
+            <span style="padding:1px 6px;border-radius:4px;background:#DC2626;color:#FFF;" class="mono">-1% to -3%</span>
+            <span style="padding:1px 6px;border-radius:4px;background:#FEE2E2;color:#7F1D1D;" class="mono">0 to -1%</span>
+            <span style="padding:1px 6px;border-radius:4px;background:#DCFCE7;color:#14532D;" class="mono">0 to +1%</span>
+            <span style="padding:1px 6px;border-radius:4px;background:#15803D;color:#FFF;" class="mono">+1% to +3%</span>
+            <span style="padding:1px 6px;border-radius:4px;background:#065F46;color:#FFF;" class="mono">&ge; +3%</span>
+          </div>
+          <span class="mono">${stocks.length} live leaders (Yahoo Finance)</span>
+        </div>`;
+    }
+
+    async function loadOverviewHeatmap() {
+      if (!ovHmWired) {
+        ovHmWired = true;
+        document.querySelectorAll("#ov-hm-reg button").forEach((b) => {
+          b.onclick = () => { ovHmReg = b.dataset.hmr || "ALL"; renderOverviewHeatmap(); };
+        });
+        document.querySelectorAll("#ov-hm-tf button").forEach((b) => {
+          b.onclick = () => { ovHmTf = b.dataset.hmtf || "1d"; renderOverviewHeatmap(); };
+        });
+      }
+      if (st.mfData?.stock_flows?.length) {
+        renderOverviewHeatmap();
+        return;
+      }
+      try {
+        st.mfData = await apiFetch("/api/money-flow");
+        renderOverviewHeatmap();
+      } catch {
+        const box = document.getElementById("ov-hm-grid");
+        if (box) box.innerHTML = `<div class="muted" style="font-size:12px;">Heat map temporarily unavailable.</div>`;
       }
     }
 
@@ -5946,6 +6066,107 @@
       }
     }
 
+    function renderAnalystAndEarningsCard(d, nc) {
+      const box = document.getElementById("sum-analyst-earnings-card");
+      if (!box || !d) return;
+      const ap = d.yahoo_plus?.analyst_plus || d.analyst_plus || {};
+      const ep = d.yahoo_plus?.earnings_plus || d.earnings_plus || {};
+      const curPx = isFin(d.price) ? Number(d.price) : null;
+
+      // 1. TipRanks-Style Analyst Consensus & Target Range Bar
+      const t0 = Array.isArray(ap.trend) && ap.trend.length ? ap.trend[0] : null;
+      const buyN = t0 ? Number(t0.strongBuy || 0) + Number(t0.buy || 0) : 0;
+      const holdN = t0 ? Number(t0.hold || 0) : 0;
+      const sellN = t0 ? Number(t0.sell || 0) + Number(t0.strongSell || 0) : 0;
+      const totVotes = buyN + holdN + sellN;
+      const buyPct = totVotes > 0 ? (buyN / totVotes) * 100 : 0;
+      const holdPct = totVotes > 0 ? (holdN / totVotes) * 100 : 0;
+      const sellPct = totVotes > 0 ? (sellN / totVotes) * 100 : 0;
+
+      const tLow = isFin(ap.target_low) ? Number(ap.target_low) : null;
+      const tMean = isFin(ap.target_mean) ? Number(ap.target_mean) : (isFin(d.fundamentals?.target_mean_price) ? Number(d.fundamentals.target_mean_price) : null);
+      const tHigh = isFin(ap.target_high) ? Number(ap.target_high) : null;
+      const upMean = (curPx && tMean) ? ((tMean - curPx) / curPx) * 100 : null;
+      const recLbl = ap.recommendation_key || (buyPct >= 60 ? "BUY" : sellPct >= 40 ? "SELL" : totVotes ? "HOLD" : "N/A");
+      const recCls = /BUY/i.test(recLbl) ? "pill-green" : /SELL|UNDER/i.test(recLbl) ? "pill-red" : "pill-amber";
+
+      let rangeHtml = `<div class="muted" style="font-size:12px;">Analyst target range not published for this ticker.</div>`;
+      if (tLow != null && tHigh != null && tHigh > tLow) {
+        const minR = Math.min(tLow, curPx ?? tLow);
+        const maxR = Math.max(tHigh, curPx ?? tHigh);
+        const span = Math.max(0.01, maxR - minR);
+        const posCur = curPx != null ? Math.max(2, Math.min(98, ((curPx - minR) / span) * 100)) : 50;
+        const posMean = tMean != null ? Math.max(2, Math.min(98, ((tMean - minR) / span) * 100)) : 50;
+        rangeHtml = `
+          <div style="margin-top:10px;">
+            <div style="font-size:11px;font-weight:700;margin-bottom:6px;">12-Month Wall Street Price Target Range</div>
+            <div style="position:relative;height:12px;background:linear-gradient(90deg,#FEE2E2,#FEF3C7,#DCFCE7);border-radius:99px;border:1px solid var(--border);margin-bottom:8px;">
+              ${tMean != null ? `<div title="Avg Target ${formatCurrency(tMean, nc)}" style="position:absolute;top:-3px;left:${posMean.toFixed(1)}%;width:3px;height:16px;background:var(--green);transform:translateX(-50%);border-radius:2px;"></div>` : ""}
+              ${curPx != null ? `<div title="Current Price ${formatCurrency(curPx, nc)}" style="position:absolute;top:-3px;left:${posCur.toFixed(1)}%;width:14px;height:14px;background:var(--indigo);border:2px solid #FFF;border-radius:50%;transform:translateX(-50%);box-shadow:0 1px 4px rgba(0,0,0,.25);"></div>` : ""}
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;">
+              <div><div class="dn" style="font-weight:700;">Bear Low</div><div class="mono">${formatCurrency(tLow, nc)}</div></div>
+              <div style="text-align:center;"><div class="up" style="font-weight:700;">Avg Target ${upMean != null ? `(${upMean >= 0 ? "+" : ""}${upMean.toFixed(1)}%)` : ""}</div><div class="mono">${formatCurrency(tMean, nc)}</div></div>
+              <div style="text-align:right;"><div class="up" style="font-weight:700;">Bull High</div><div class="mono">${formatCurrency(tHigh, nc)}</div></div>
+            </div>
+            <div class="muted" style="font-size:10.5px;margin-top:4px;">Purple dot = Today's Live Price (${formatCurrency(curPx, nc)}) &middot; Green bar = Wall Street Average Target</div>
+          </div>`;
+      }
+
+      const analystCard = `
+        <div class="card">
+          <div class="card-hd" style="margin-bottom:8px;">
+            <div>
+              <h3 class="card-title" data-eli5="qt_analyst_consensus">Wall Street Analyst Consensus</h3>
+              <div class="muted" style="font-size:11px;"><strong>In Kid Terms:</strong> How many Wall Street pros vote Buy, Hold, or Sell—and their 1-year price guesses.</div>
+            </div>
+            <span class="pill ${recCls} mono">${esc(recLbl)}${ap.analyst_count ? ` (${ap.analyst_count})` : ""}</span>
+          </div>
+          ${totVotes > 0 ? `
+            <div style="height:10px;border-radius:99px;overflow:hidden;display:flex;margin-bottom:6px;border:1px solid var(--border);">
+              <div style="width:${buyPct.toFixed(1)}%;background:var(--green);" title="Buy: ${buyN}"></div>
+              <div style="width:${holdPct.toFixed(1)}%;background:var(--amber);" title="Hold: ${holdN}"></div>
+              <div style="width:${sellPct.toFixed(1)}%;background:var(--red);" title="Sell: ${sellN}"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:8px;" class="mono">
+              <span class="up"><strong>${buyN} Buy</strong> (${buyPct.toFixed(0)}%)</span>
+              <span class="am"><strong>${holdN} Hold</strong> (${holdPct.toFixed(0)}%)</span>
+              <span class="dn"><strong>${sellN} Sell</strong> (${sellPct.toFixed(0)}%)</span>
+            </div>` : `<div class="muted" style="font-size:12px;margin-bottom:6px;">No Buy/Hold/Sell analyst vote breakdown available for this ticker (common for ETFs &amp; crypto).</div>`}
+          ${rangeHtml}
+        </div>`;
+
+      // 2. 4-Quarter Earnings Beat / Miss Track Record
+      const hist = Array.isArray(ep.history) ? ep.history.filter((x) => isFin(x.eps_actual) || isFin(x.eps_est)) : [];
+      const beats = hist.filter((x) => isFin(x.eps_actual) && isFin(x.eps_est) && Number(x.eps_actual) >= Number(x.eps_est)).length;
+      const earningsCard = `
+        <div class="card">
+          <div class="card-hd" style="margin-bottom:8px;">
+            <div>
+              <h3 class="card-title" data-eli5="qt_earnings_track">Last 4 Quarters: Earnings Beat / Miss</h3>
+              <div class="muted" style="font-size:11px;"><strong>In Kid Terms:</strong> Did this company beat its quarterly profit report card 4 times in a row, or miss?</div>
+            </div>
+            ${hist.length ? `<span class="pill ${beats >= 3 ? "pill-green" : beats >= 2 ? "pill-amber" : "pill-red"} mono">${beats} / ${hist.length} Beats</span>` : `<span class="pill pill-gray mono">N/A</span>`}
+          </div>
+          ${hist.length ? `<div class="grid-2" style="gap:8px;">${hist.map((q) => {
+            const act = isFin(q.eps_actual) ? Number(q.eps_actual) : null;
+            const est = isFin(q.eps_est) ? Number(q.eps_est) : null;
+            const isBeat = act != null && est != null ? act >= est : (isFin(q.surprise_pct) ? Number(q.surprise_pct) >= 0 : true);
+            const sp = isFin(q.surprise_pct) ? Number(q.surprise_pct) : null;
+            return `<div class="card-soft" style="border-color:${isBeat ? "#86EFAC" : "#FECACA"};background:${isBeat ? "#F0FDF4" : "#FEF2F2"};padding:9px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <strong class="mono" style="font-size:11.5px;">${esc(q.quarter || q.period || "Quarter")}</strong>
+                <span class="pill ${isBeat ? "pill-green" : "pill-red"} mono" style="font-size:9.5px;">${isBeat ? "BEAT" : "MISS"}${sp != null ? ` ${sp >= 0 ? "+" : ""}${sp.toFixed(1)}%` : ""}</span>
+              </div>
+              <div class="mono" style="font-size:11px;color:var(--muted);">Expected: <strong>${est != null ? `$${est.toFixed(2)}` : "N/A"}</strong></div>
+              <div class="mono" style="font-size:11.5px;">Actual: <strong class="${isBeat ? "up" : "dn"}">${act != null ? `$${act.toFixed(2)}` : "N/A"}</strong></div>
+            </div>`;
+          }).join("")}</div>` : `<div class="muted" style="font-size:12px;">Quarterly EPS Beat/Miss history is not applicable for ETFs, indexes, or crypto.</div>`}
+        </div>`;
+
+      box.innerHTML = analystCard + earningsCard;
+    }
+
     function renderSubSummary() {
       const d = st.analyze;
       if (!d) return;
@@ -6038,6 +6259,9 @@
         <!-- Time Machine Backtest ($1,000 Invested 1Y / 3Y / 5Y Ago vs S&P 500) -->
         <div id="sum-timemachine-card" class="card"></div>
 
+        <!-- TipRanks-Style Analyst Consensus & Target Range + 4Q Earnings Beat/Miss Track Record -->
+        <div id="sum-analyst-earnings-card" class="grid-2"></div>
+
         <!-- Yahoo Key Stats + Interactive Price Chart -->
         <div class="card">
           <div class="card-hd">
@@ -6127,6 +6351,7 @@
       // Wire Summary interactions
       renderQuoteProSuite(d, nc);
       renderTimeMachineCard(d, nc);
+      renderAnalystAndEarningsCard(d, nc);
       document.querySelectorAll("#sum-tfs .tf-btn").forEach((b) => {
         b.onclick = () => loadQuote(st.sym, b.dataset.tf);
       });
@@ -9828,6 +10053,7 @@
     applyCurrency();
     loadBriefing();
     loadScreener();
+    loadOverviewHeatmap();
     refreshPortfolioQuotes();
   })();
   </script>

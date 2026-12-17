@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import * as a from "../../src/backend.ts";
 
-const BUILD_TAG = "v45-rule-breakers-moat-netlify";
+const BUILD_TAG = "v46-heatmap-analyst-earnings-netlify";
 
 function initNetlifyBlobsAdapter(context: any) {
   try {
