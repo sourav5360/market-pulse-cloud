@@ -1601,10 +1601,10 @@
           <div class="card-soft">
             <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Webhook Push &amp; Daily Digest (Discord / Telegram / ntfy)</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:8px;">
-              <input id="wh-code" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Sync Code (e.g. MP2026)" />
+              <input id="wh-code" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Your private sync code" />
               <input id="wh-url" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Discord / Slack Webhook URL" />
               <input id="wh-ntfy" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="ntfy.sh topic" />
-              <input id="wh-tg-tok" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Telegram Bot Token" />
+              <input id="wh-tg-tok" type="password" autocomplete="off" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Telegram Bot Token" />
               <input id="wh-tg-chat" class="search-input" style="height:30px;padding:0 8px;background:#FFF;" placeholder="Telegram Chat ID" />
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -2111,7 +2111,7 @@
       period: "6mo",
       compareSpy: false,
       finTab: "income",
-      finFreq: "annual",
+      finFreq: "quarterly",
       optFilter: "ALL",
       histPeriod: "1y",
       histFilter: "ohlcv",
@@ -4846,7 +4846,7 @@
         boxEl.innerHTML = `<div class="muted" style="font-size:12.5px;">No live world news loaded yet. Click "Refresh Live News".</div>`;
         return;
       }
-      if (updEl) updEl.textContent = `${waData.updated_et || "Live"} · ${waData.summary?.total_headlines || waData.items.length} live stories`;
+      if (updEl) updEl.textContent = `${waData.updated_et || ""} · ${waData.summary?.total_headlines ?? waData.items.length} stories from the last 48h`;
       const s = waData.summary || {};
       const moodCls = /Risk-On/i.test(s.overall_mood) ? "up" : /Risk-Off/i.test(s.overall_mood) ? "dn" : "am";
       const topHelpHtml = (s.top_beneficiaries || []).slice(0, 3).map((x) => `<a class="tk-link" data-open-sym="${esc(x.symbol)}" style="font-size:11.5px;">${esc(x.symbol)}</a> <span class="muted" style="font-size:10.5px;">(${esc(x.name)})</span>`).join("<br/>") || "--";
@@ -4861,7 +4861,7 @@
         <div class="card-soft">
           <div class="muted" style="font-size:11px;">Hottest World Theme</div>
           <div style="font-size:14.5px;font-weight:700;margin-top:4px;color:var(--indigo);">${esc(s.top_theme || "Global Macro")}</div>
-          <div class="muted" style="font-size:10.5px;margin-top:3px;">Live Google News / Reuters / CNBC</div>
+          <div class="muted" style="font-size:10.5px;margin-top:3px;">Google News RSS, last 48h · theme lists are keyword-mapped from headlines, not forecasts</div>
         </div>
         <div class="card-soft" style="border-color:#86EFAC;background:#F0FDF4;">
           <div class="muted" style="font-size:11px;">Most-Helped Companies Today</div>
@@ -5089,7 +5089,7 @@
       factor: {
         title: "Quantitative Factor & Safety Score (0-100)",
         summary: "Rule-based composite screening score combining valuation, growth, profitability, capital efficiency, balance-sheet leverage, technical momentum, news sentiment, and options skew. Outputs are informational quantitative screens only.",
-        formula: "Score = clamp(35, 98, round((Passed Pillars / Evaluated Pillars) * 100) + News Catalyst Adj + Macro Risk Adj)",
+        formula: "Score = round((Passed Pillars / Evaluated Pillars) * 100) + News Catalyst Adj + Macro Risk Adj, bounded 0-100. Pillars with no data are excluded, not default-filled.",
         components: [
           { metric: "Valuation (Forward / Trailing P/E)", threshold: "<= 28x", weight: "1 Pillar (~11-14%)" },
           { metric: "YoY Revenue Growth", threshold: ">= 8%", weight: "1 Pillar (~11-14%)" },
@@ -5177,7 +5177,7 @@
             <td class="mono">${esc(r.entry_date)}</td>
             <td><a class="tk-link" data-open-sym="${esc(r.symbol)}">${esc(r.symbol)}</a><div class="muted" style="font-size:11px;">${esc(r.screener)} &middot; ${esc(r.signal)}</div></td>
             <td class="num mono" style="font-weight:600;">${r.score}/100</td>
-            <td class="num mono">${formatCurrency(r.entry_price, nc)}</td>
+            <td class="num mono">${isFin(r.entry_price) && r.entry_price > 0 ? formatCurrency(r.entry_price, nc) : "Unavailable"}</td>
             <td class="num mono">${isFin(r.current_price) ? formatCurrency(r.current_price, nc) : "Unavailable"}</td>
             <td class="num">${isFin(r.asset_return_pct) ? formatChangeBadge(r.asset_return_pct) : `<span class="muted">N/A</span>`}</td>
             <td class="num">${isFin(r.spy_return_pct) ? formatChangeBadge(r.spy_return_pct) : `<span class="muted">N/A</span>`}</td>
@@ -5205,7 +5205,7 @@
     function renderEmerging() {
       const items = st.emData?.items || [];
       document.getElementById("em-table").innerHTML = items.length ? `<table class="mp-tbl">
-        <thead><tr><th>Ticker &amp; Exposure</th><th>Region</th><th class="num">Price</th><th class="num">1D Chg</th><th class="num"><span data-eli5="rsi">RSI</span></th><th class="num">Yield</th><th class="num">Score</th></tr></thead>
+        <thead><tr><th>Ticker &amp; Exposure</th><th>Region</th><th class="num">Price</th><th class="num">1D Chg</th><th class="num"><span data-eli5="rsi">RSI</span></th><th class="num" title="Cash distributions paid in the last 12 months divided by price. Includes special distributions; not a forward yield.">Trailing distributions (12m)</th><th class="num">Trend score</th></tr></thead>
         <tbody>${items.map((it) => {
           const nc = nativeCurFor(it.symbol, it.native_currency);
           return `<tr>
@@ -5256,7 +5256,7 @@
         <div class="grid-2">
           ${mgrs.slice(0, 8).map((m) => `<div class="card" style="margin-bottom:0;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
-              <div><strong style="font-size:14px;">${esc(m.name)}</strong><div class="muted" style="font-size:11.5px;">${esc(m.fund)} &middot; Filed ${esc(m.filed_date || "")}</div></div>
+              <div><strong style="font-size:14px;">${esc(m.name)}</strong><div class="muted" style="font-size:11.5px;">${esc(m.fund)} &middot; Holdings as of ${esc(m.period_date || "quarter-end")} &middot; Filed ${esc(m.filed_date || "")}</div></div>
               ${m.filing_url ? `<a href="${esc(m.filing_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:11.5px;">SEC 13F</a>` : ""}
             </div>
             ${(m.holdings || []).slice(0, 5).map((h) => `<div class="ks-row"><span>${h.ticker ? `<a class="tk-link" data-open-sym="${esc(h.ticker)}">${esc(h.ticker)}</a> ` : ""}<span class="muted">${esc(h.issuer_name)}</span></span><span class="mono">${formatPercent(h.weight_pct, 1)}</span></div>`).join("")}
@@ -5322,7 +5322,7 @@
         ${d.strategy_summary ? `<div class="card-soft" style="margin-bottom:12px;border-left:3px solid var(--indigo);font-size:13px;"><strong>${esc(d.style_label || "Custom Plan")}:</strong> ${esc(d.strategy_summary)}</div>` : ""}
         <div class="grid-3" style="margin-bottom:12px;">
           <div class="card-soft"><div class="muted" style="font-size:11.5px;">Total Allocated</div><div class="mono" style="font-size:20px;font-weight:700;">${formatCurrency(d.amount, d.currency || st.currency, 0)}</div></div>
-          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Est. 1-Year Value</div><div class="mono up" style="font-size:20px;font-weight:700;">${formatCurrency(t.projected_1y ?? t.projected_1y_value ?? t.est_1y_value, d.currency || st.currency, 0)}</div><div class="muted mono" style="font-size:11px;">5Y Est: ${formatCurrency(t.projected_5y, d.currency || st.currency, 0)}</div></div>
+          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Hypothetical 1-Year Value (assumes past growth/upside repeats; not a forecast)</div><div class="mono up" style="font-size:20px;font-weight:700;">${formatCurrency(t.projected_1y ?? t.projected_1y_value ?? t.est_1y_value, d.currency || st.currency, 0)}</div><div class="muted mono" style="font-size:11px;">5Y Est: ${formatCurrency(t.projected_5y, d.currency || st.currency, 0)}</div></div>
           <div class="card-soft"><div class="muted" style="font-size:11.5px;">Est. Annual Dividend</div><div class="mono" style="font-size:20px;font-weight:700;">${formatCurrency(t.annual_dividend ?? t.est_annual_div, d.currency || st.currency, 2)}/yr</div><div class="muted mono" style="font-size:11px;">Yield ${formatPercent(t.portfolio_yield_pct)} &middot; Beta ${formatNumber(t.portfolio_beta, 2)}</div></div>
         </div>
         <div class="tbl-wrap"><table class="mp-tbl">
@@ -6409,7 +6409,7 @@
               <td class="num mono">${formatPercent(p.revenue_growth_pct, 1, true)}</td>
               <td class="num mono">${formatPercent(p.profit_margin_pct, 1)}</td>
               <td class="num mono">${formatPercent(p.dividend_yield_pct, 2)}</td>
-              <td class="num mono" style="font-weight:700;">${p.safety_score}/100</td>
+              <td class="num mono" style="font-weight:700;">${isFin(p.safety_score) ? `${p.safety_score}/100` : "Insufficient data"}</td>
             </tr>`).join("")}</tbody>
           </table></div>` : `<span class="skel" style="height:140px"></span>`}
         </div>
@@ -6463,7 +6463,7 @@
         return;
       }
       if (!o) {
-        document.getElementById("sub-options").innerHTML = `<div class="card"><div class="muted">No listed US options chain available for ${esc(d?.symbol || "")}.</div></div>`;
+        document.getElementById("sub-options").innerHTML = `<div class="card"><div class="muted">Options data unavailable from provider right now for ${esc(d?.symbol || "")}. This does not mean the stock has no listed options — try Refresh in a few minutes.</div></div>`;
         return;
       }
       const chain = (o.chain || []).filter((c) => st.optFilter === "ALL" || c.cp === st.optFilter);
@@ -6664,14 +6664,14 @@
       const n = st.newsData && st.newsData.symbol === st.sym ? st.newsData : null;
       const arts = n?.articles || [];
       document.getElementById("sub-news").innerHTML = `<div class="card">
-        <div class="card-hd"><h3 class="card-title">Live Headlines &amp; Sentiment (${esc(st.sym)})</h3>${n?.overall_mood ? `<span class="pill pill-gray">${esc(n.overall_mood)}</span>` : ""}</div>
+        <div class="card-hd"><h3 class="card-title">Headlines — Last 48h (${esc(st.sym)})</h3>${n?.overall_mood ? `<span class="pill pill-gray">${esc(n.overall_mood)}${n.article_count != null ? ` · ${n.article_count} stories` : ""}</span>` : ""}</div>
         ${n ? (arts.length ? arts.map((a) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
           <div>
             <a href="${esc(a.url || "#")}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;text-decoration:none;font-size:13.5px;">${esc(a.title)}</a>
-            <div class="muted" style="font-size:11.5px;margin-top:3px;">${esc(a.source || "Wire")} &middot; ${esc(a.age || "")}</div>
+            <div class="muted" style="font-size:11.5px;margin-top:3px;">${esc(a.publisher || a.source || "Publisher not stated")} &middot; ${esc(a.age || "")}${a.published_at ? ` &middot; ${esc(new Date(a.published_at).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}` : ""}</div>
           </div>
-          <span class="pill ${a.sentiment === "Bullish" ? "pill-green" : a.sentiment === "Bearish" ? "pill-red" : "pill-gray"}">${esc(a.sentiment || "Neutral")}</span>
-        </div>`).join("") : `<div class="muted">No recent headlines found.</div>`) : `<span class="skel" style="height:180px"></span>`}
+          ${a.sentiment === "Bullish" || a.sentiment === "Bearish" ? `<span class="pill ${a.sentiment === "Bullish" ? "pill-green" : "pill-red"}" title="Keyword-based headline tone, not analyst opinion">${esc(a.sentiment)} tone</span>` : ""}
+        </div>`).join("") : `<div class="muted">No headlines from the last 48 hours found for ${esc(st.sym)}. Older stories are not shown as live.</div>`) : `<span class="skel" style="height:180px"></span>`}
       </div>`;
     }
 
@@ -6756,7 +6756,7 @@
           totalUsdCadFxPnl += fxPnlCad;
           hasFxDecomp = true;
         }
-        const dy = isFin(q.dividend_yield_pct) ? Number(q.dividend_yield_pct) : 0;
+        const dy = isFin(q.dividend_yield_pct) ? Number(q.dividend_yield_pct) : (isFin(q.div_yield) ? Number(q.div_yield) : 0);
         const beta = isFin(q.beta) ? Number(q.beta) : null;
         const sec = q.sector_bucket || (/\.(TO|V)$/.test(h.symbol) && /^(TD|RY|BMO|BNS|CM)\./.test(h.symbol) ? "Financials" : "Technology");
         const geo = q.geography || (nc === "CAD" ? "Canada" : "US");
@@ -8154,10 +8154,8 @@
       const cutoffMs = anchorMs - Number(days || 90) * 86_400_000;
       return st.govData.awards.filter((a) => {
         const ms = Date.parse(`${a.action_date || a.start_date}T12:00:00Z`);
-        if (!Number.isFinite(ms)) return true;
-        // For Canadian quarterly proactive disclosures in 90D view, include latest disclosed quarters so CA stays populated
-        if (Number(days) >= 90 && a.country === "CA") return ms >= anchorMs - 270 * 86_400_000;
-        return ms >= cutoffMs;
+        if (!Number.isFinite(ms)) return false;
+        return ms >= cutoffMs && ms <= anchorMs + 86_400_000;
       });
     }
 
@@ -8222,7 +8220,7 @@
         </div>
         <div class="grid-3" style="margin-bottom:12px;">
           <div class="card-soft" style="background:#FFF;">
-            <div class="muted" style="font-size:11px;">Total 90-Day Obligated Value</div>
+            <div class="muted" style="font-size:11px;">Total 90-Day Award Value (as reported; may be total contract value)</div>
             <div class="mono" style="font-size:17px;font-weight:700;margin-top:3px;">${totalLines.join(" + ") || "N/A"}</div>
           </div>
           <div class="card-soft" style="background:#FFF;">
@@ -8329,12 +8327,12 @@
 
       document.getElementById("gov-summary-strip").innerHTML = `
         <div class="card-soft">
-          <div class="muted" style="font-size:11px;">Tracked US Obligations (${st.govTf}D · USD)</div>
+          <div class="muted" style="font-size:11px;">Tracked US Award Value (${st.govTf}D · USD, as reported)</div>
           <div class="mono" style="font-size:19px;font-weight:700;margin-top:3px;">${fmtGovCompact(usSum, "USD")} <span class="muted" style="font-size:11px;">USD</span></div>
           <div class="muted mono" style="font-size:11px;margin-top:2px;">${usTf.length} awards &middot; ${usPubCnt} public ticker matches</div>
         </div>
         <div class="card-soft">
-          <div class="muted" style="font-size:11px;">Tracked Canadian Obligations (${st.govTf}D · CAD)</div>
+          <div class="muted" style="font-size:11px;">Tracked Canadian Award Value (${st.govTf}D · CAD, as reported)</div>
           <div class="mono" style="font-size:19px;font-weight:700;margin-top:3px;">${fmtGovCompact(caSum, "CAD")} <span class="muted" style="font-size:11px;">CAD</span></div>
           <div class="muted mono" style="font-size:11px;margin-top:2px;">${caTf.length} awards &middot; ${caPubCnt} public ticker matches</div>
         </div>
@@ -8908,7 +8906,7 @@
     apiFetch("/health").then((h) => {
       const pill = document.getElementById("sync-storage-pill");
       if (pill && h?.storage) {
-        pill.textContent = h.storage.durable ? `Durable: ${h.storage.provider}` : "Ephemeral Disk (Configure Upstash KV)";
+        pill.textContent = h.storage.durable ? "Sync storage: saved" : "Sync storage: temporary — saved data may not persist";
         pill.className = `pill ${h.storage.durable ? "pill-green" : "pill-amber"}`;
       }
     }).catch(() => {});
