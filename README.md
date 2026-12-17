@@ -4,7 +4,7 @@ Institutional-grade financial dashboard & PWA for tracking Stocks, Canadian TSX 
 
 - **Live Render URL:** https://market-pulse-cloud.onrender.com/
 - **GitHub Repository:** `https://github.com/sourav5360/market-pulse-cloud.git`
-- **Build Version:** `v24-institutional-dual-mode`
+- **Build Version:** `v44-world-affairs-impact`
 
 ## Project Structure
 

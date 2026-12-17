@@ -4,3 +4,6 @@ public/
 node_modules/
 .env
 *.log
+.env.*
+!.env.example
+.DS_Store
