@@ -15,7 +15,7 @@ const getStaleCached = (k: string) => {
 /** Stamp a cached payload as stale so it is never presented as live.
  * data_as_of/cached_at are when this payload was fetched, not now. */
 function flagStalePayload(d: any, ts: number, kind: "stale_fallback" | "stale_revalidating") {
-  if (d == null || typeof d !== "object" || Array.isArray(d)) return d;
+  if (d == null || typeof d !== "object" || Array.isArray(d) || d instanceof Map || d instanceof Set) return d;
   const cachedAt = new Date(ts).toISOString();
   return {
     ...d,
@@ -32,7 +32,7 @@ const setCached = (k: string, d: any) => {
   if (d != null && d !== false) {
     // fetched_at (assembly/fetch time) is kept distinct from updated_at,
     // which handlers set to the underlying data-as-of time where known.
-    const stored = (typeof d === "object" && !Array.isArray(d) && !d.fetched_at)
+    const stored = (typeof d === "object" && !Array.isArray(d) && !(d instanceof Map) && !(d instanceof Set) && !d.fetched_at)
       ? { ...d, fetched_at: new Date(now).toISOString() } : d;
     CACHE.set(k, { ts: now, data: stored });
     STALE_CACHE.set(k, { ts: now, data: stored });
@@ -658,6 +658,37 @@ function getUpcomingMacroEvents() {
     }));
 }
 
+const NAS_UA = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+  "Accept": "application/json",
+  "Origin": "https://www.nasdaq.com",
+  "Referer": "https://www.nasdaq.com/",
+};
+let _nqBlockedAt = 0;
+
+/** Shared Nasdaq JSON fetch with host-level timeout/403 backoff so bulk scans never stall on blocked datacenter IPs. */
+async function fetchNasdaqJson(url: string, timeoutMs = 4500, bypassBackoff = false): Promise<{ ok: boolean; status: number; timedOut: boolean; json: any }> {
+  const age = Date.now() - _nqBlockedAt;
+  if (_nqBlockedAt > 0 && age < (bypassBackoff ? 15_000 : 90_000)) {
+    return { ok: false, status: 0, timedOut: true, json: null };
+  }
+  try {
+    const res = await fetch(url, { headers: NAS_UA, signal: AbortSignal.timeout(timeoutMs) });
+    if (res.status === 403) {
+      _nqBlockedAt = Date.now();
+      return { ok: false, status: 403, timedOut: false, json: null };
+    }
+    if (!res.ok) return { ok: false, status: res.status, timedOut: false, json: null };
+    _nqBlockedAt = 0;
+    const json = await res.json().catch(() => null);
+    return { ok: Boolean(json), status: res.status, timedOut: false, json };
+  } catch (e: any) {
+    const isTimeout = e?.name === "TimeoutError" || e?.name === "AbortError";
+    if (isTimeout) _nqBlockedAt = Date.now();
+    return { ok: false, status: 0, timedOut: isTimeout, json: null };
+  }
+}
+
 async function fetchEarningsInfo(symbol: string, bypass = false) {
   if (!symbol || symbol.endsWith("=F") || symbol.endsWith("-USD") || symbol.startsWith("^") || symbol.endsWith("=X")) return null;
   const isCa = isCaListedSym(symbol);
@@ -667,12 +698,9 @@ async function fetchEarningsInfo(symbol: string, bypass = false) {
   return withSWR(ck, 12 * 3600_000, bypass, async () => {
     const baseSym = symbol.replace(/\.(TO|V|NE|CN)$/, "");
     try {
-      const res = await fetch(`https://api.nasdaq.com/api/analyst/${encodeURIComponent(baseSym)}/earnings-date`, {
-        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
-        signal: AbortSignal.timeout(3500),
-      });
-      if (!res.ok) return null;
-      const j: any = await res.json();
+      const r = await fetchNasdaqJson(`https://api.nasdaq.com/api/analyst/${encodeURIComponent(baseSym)}/earnings-date`, 3500, bypass);
+      if (!r.ok || !r.json) return null;
+      const j: any = r.json;
       const ann = String(j?.data?.announcement || "").trim();
       const txt = String(j?.data?.reportText || "").trim();
       const mDate = ann.match(/:\s*([A-Za-z]{3,9}\s+\d{1,2},\s+\d{4})/);
@@ -743,12 +771,9 @@ async function fetchExDividendCountdown(symbol: string, yqExDate?: string | null
     if (fromYq) return { ...fromYq, is_us_proxy: false, proxy_label: null, source: `Yahoo Finance ex-dividend date for ${symbol}`, as_of_toronto_date: todayStr };
     const baseSym = symbol.replace(/\.(TO|V|NE|CN)$/, "");
     try {
-      const res = await fetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(baseSym)}/dividends?assetclass=stocks`, {
-        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
-        signal: AbortSignal.timeout(3500),
-      });
-      if (!res.ok) return null;
-      const j: any = await res.json();
+      const nr = await fetchNasdaqJson(`https://api.nasdaq.com/api/quote/${encodeURIComponent(baseSym)}/dividends?assetclass=stocks`, 3500, bypass);
+      if (!nr.ok || !nr.json) return null;
+      const j: any = nr.json;
       // Nasdaq dividend dates are the US listing's: label the proxy for
       // Canadian names (TSX ex-dates can differ) instead of stripping
       // .TO silently (P1-19).
@@ -1416,12 +1441,6 @@ async function secFetch(url: string, timeoutMs = 7000, maxRetries = 2): Promise<
   }
   throw new Error("SEC fetch failed");
 }
-const NAS_UA = {
-  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-  "Accept": "application/json",
-  "Origin": "https://www.nasdaq.com",
-  "Referer": "https://www.nasdaq.com/",
-};
 const CUSIP_CACHE = new Map<string, { ticker: string | null; name: string; securityType: string }>();
 
 function xmlTag(block: string, tag: string): string {
@@ -1438,39 +1457,41 @@ function xmlAll(block: string, tag: string): string[] {
 }
 
 let _yfCrumbInflight: Promise<{ cookie: string; crumb: string } | null> | null = null;
+let _yfCrumbBlockedAt = 0;
 const YF_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-/** Obtain & cache a Yahoo Finance session cookie + crumb for verified quoteSummary modules (single-flight locked). */
+/** Obtain & cache a Yahoo Finance session cookie + crumb for verified quoteSummary modules (single-flight + negative-backoff locked). */
 async function getYahooCrumb(forceRefresh = false): Promise<{ cookie: string; crumb: string } | null> {
   const hit = getCached("yf_crumb_v1", 21_600_000, forceRefresh);
   if (hit) return hit;
+  const blockedAge = Date.now() - _yfCrumbBlockedAt;
+  if (_yfCrumbBlockedAt > 0 && blockedAge < (forceRefresh ? 15_000 : 90_000)) return null;
   if (_yfCrumbInflight) return _yfCrumbInflight;
   _yfCrumbInflight = (async () => {
     try {
-      // Retry with backoff: a single failed crumb fetch used to poison
-      // every concurrent QuoteSummary call in a briefing scan (all shared
-      // this single-flight promise and got null auth, no retry).
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const r1 = await fetch("https://fc.yahoo.com", { headers: { "User-Agent": YF_UA }, redirect: "manual", signal: AbortSignal.timeout(8000) });
+          const r1 = await fetch("https://fc.yahoo.com", { headers: { "User-Agent": YF_UA }, redirect: "manual", signal: AbortSignal.timeout(4500) });
           const rawSet = (r1.headers as any).getSetCookie ? (r1.headers as any).getSetCookie() : [r1.headers.get("set-cookie") || ""];
           const cookie = (rawSet as string[]).map((c) => String(c || "").split(";")[0]).filter(Boolean).join("; ");
           if (cookie) {
-            const hosts = attempt % 2 ? ["query2.finance.yahoo.com", "query1.finance.yahoo.com"] : ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
+            const hosts = attempt === 0 ? ["query1.finance.yahoo.com", "query2.finance.yahoo.com"] : ["query2.finance.yahoo.com", "query1.finance.yahoo.com"];
             for (const host of hosts) {
               const r2 = await fetch(`https://${host}/v1/test/getcrumb`, {
                 headers: { "User-Agent": YF_UA, Cookie: cookie },
-                signal: AbortSignal.timeout(8000),
+                signal: AbortSignal.timeout(4500),
               }).catch(() => null);
               const crumb = r2 && r2.ok ? (await r2.text()).trim() : "";
               if (crumb && !crumb.includes("<") && crumb.length < 40) {
+                _yfCrumbBlockedAt = 0;
                 return setCached("yf_crumb_v1", { cookie, crumb });
               }
             }
           }
-        } catch { /* retry below */ }
-        if (attempt < 2) await sleepMs(600 * (attempt + 1));
+        } catch { /* retry once below */ }
+        if (attempt === 0) await sleepMs(450);
       }
+      _yfCrumbBlockedAt = Date.now();
       return null;
     } finally {
       _yfCrumbInflight = null;
@@ -1486,22 +1507,21 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
   const ck = `yqs:${normSym}`;
   const hit = getCached(ck, 21_600_000, bypass);
   if (hit) return hit;
+  if (_yfCrumbBlockedAt > 0 && Date.now() - _yfCrumbBlockedAt < (bypass ? 15_000 : 90_000)) return null;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     const auth = await getYahooCrumb(attempt > 0);
-    if (!auth) { if (attempt < 2) { await sleepMs(700 * (attempt + 1)); continue; } break; }
+    if (!auth) break;
     try {
       const mods = "summaryDetail,defaultKeyStatistics,financialData,price,majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,netSharePurchaseActivity,insiderTransactions,assetProfile,recommendationTrend,earningsTrend,earningsHistory,upgradeDowngradeHistory,calendarEvents,secFilings,topHoldings,fundProfile";
-      const host = attempt % 2 === 0 ? "query1.finance.yahoo.com" : "query2.finance.yahoo.com";
+      const host = attempt === 0 ? "query1.finance.yahoo.com" : "query2.finance.yahoo.com";
       const u = `https://${host}/v10/finance/quoteSummary/${encodeURIComponent(normSym)}?modules=${mods}&crumb=${encodeURIComponent(auth.crumb)}`;
       const res = await fetch(u, {
         headers: { "User-Agent": YF_UA, Cookie: auth.cookie },
-        signal: AbortSignal.timeout(9000),
+        signal: AbortSignal.timeout(5500),
       });
-      if ((res.status === 401 || res.status === 403) && attempt < 2) { CACHE.delete("yf_crumb_v1"); continue; }
-      // 429/5xx under scan bursts: back off and retry on the other host
-      // instead of returning null fundamentals for the whole scan.
-      if ((res.status === 429 || res.status >= 500) && attempt < 2) { await sleepMs(800 * (attempt + 1)); continue; }
+      if ((res.status === 401 || res.status === 403) && attempt === 0) { CACHE.delete("yf_crumb_v1"); continue; }
+      if ((res.status === 429 || res.status >= 500) && attempt === 0) { await sleepMs(500); continue; }
       if (!res.ok) return null;
       const j: any = await res.json();
       const d = j?.quoteSummary?.result?.[0];
@@ -1802,36 +1822,40 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
       };
       return setCached(ck, out);
     } catch {
-      if (attempt < 2) { await sleepMs(700 * (attempt + 1)); continue; }
+      if (attempt === 0) { await sleepMs(400); continue; }
       return null;
     }
   }
   return null;
 }
 
-/** Fetch Annual & Quarterly Income Statement, Balance Sheet & Cash Flow from Yahoo Finance timeseries API. */
+/** Fetch Annual, Quarterly & TTM Income Statement, Balance Sheet, Share Count & Cash Flow from Yahoo Finance timeseries API (no crumb required). */
 async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
   const normSym = normSymInput(symbol);
   if (!normSym || normSym.endsWith("=F") || normSym.startsWith("^") || normSym.endsWith("=X") || normSym.endsWith("-USD")) return null;
-  const ck = `yfts_v2:${normSym}`;
+  const ck = `yfts_v3:${normSym}`;
   const hit = getCached(ck, 86_400_000, bypass);
   if (hit !== null) return hit;
   try {
     const now = Math.floor(Date.now() / 1000);
     const p1 = now - 86400 * 1650;
     const annualTypes = [
-      "annualTotalRevenue", "annualCostOfRevenue", "annualGrossProfit", "annualOperatingIncome", "annualNetIncome",
+      "annualTotalRevenue", "annualOperatingRevenue", "annualCostOfRevenue", "annualGrossProfit", "annualOperatingIncome", "annualNetIncome",
       "annualTotalAssets", "annualCurrentAssets", "annualCurrentLiabilities", "annualTotalLiabilitiesNetMinorityInterest",
       "annualCashAndCashEquivalents", "annualTotalDebt", "annualLongTermDebt", "annualStockholdersEquity",
-      "annualRetainedEarnings", "annualEBIT", "annualInterestExpense", "annualBasicAverageShares",
+      "annualRetainedEarnings", "annualEBIT", "annualInterestExpense", "annualBasicAverageShares", "annualDilutedAverageShares", "annualOrdinarySharesNumber",
       "annualOperatingCashFlow", "annualCapitalExpenditure", "annualFreeCashFlow", "annualCashDividendsPaid",
     ];
     const quarterlyTypes = [
-      "quarterlyTotalRevenue", "quarterlyGrossProfit", "quarterlyOperatingIncome", "quarterlyNetIncome",
+      "quarterlyTotalRevenue", "quarterlyOperatingRevenue", "quarterlyGrossProfit", "quarterlyOperatingIncome", "quarterlyNetIncome",
       "quarterlyTotalAssets", "quarterlyCashAndCashEquivalents", "quarterlyTotalDebt", "quarterlyStockholdersEquity",
+      "quarterlyBasicAverageShares", "quarterlyDilutedAverageShares", "quarterlyOrdinarySharesNumber",
       "quarterlyOperatingCashFlow", "quarterlyCapitalExpenditure", "quarterlyFreeCashFlow",
     ];
-    const types = [...annualTypes, ...quarterlyTypes].join(",");
+    const trailingTypes = [
+      "trailingTotalRevenue", "trailingOperatingRevenue", "trailingNetIncome", "trailingOperatingCashFlow", "trailingFreeCashFlow",
+    ];
+    const types = [...annualTypes, ...quarterlyTypes, ...trailingTypes].join(",");
     const res = await fetch(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(normSym)}?type=${types}&period1=${p1}&period2=${now}`, {
       headers: { "User-Agent": YF_UA },
       signal: AbortSignal.timeout(6000),
@@ -1841,6 +1865,19 @@ async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
     const list: any[] = j?.timeseries?.result || [];
     if (!list.length) return setCached(ck, null);
 
+    let reportingCurrency: string | null = null;
+    const latestTrailing = (name: string): number | null => {
+      const item = list.find((x) => x?.meta?.type?.[0] === `trailing${name}`);
+      const pts: any[] = item?.[`trailing${name}`] || [];
+      for (let idx = pts.length - 1; idx >= 0; idx--) {
+        const p = pts[idx];
+        if (!reportingCurrency && p?.currencyCode) reportingCurrency = String(p.currencyCode);
+        const v = p?.reportedValue?.raw;
+        if (v != null && Number.isFinite(Number(v))) return Number(v);
+      }
+      return null;
+    };
+
     const buildTable = (prefix: string, fields: string[]) => {
       const byDate = new Map<string, any>();
       for (const item of list) {
@@ -1849,6 +1886,7 @@ async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
         const pts: any[] = item[t] || [];
         const key = t.slice(prefix.length);
         for (const p of pts) {
+          if (!reportingCurrency && p?.currencyCode && !key.includes("Shares")) reportingCurrency = String(p.currencyCode);
           const dt = String(p?.asOfDate || "").slice(0, 10);
           if (!dt) continue;
           if (!byDate.has(dt)) byDate.set(dt, { date: dt });
@@ -1859,6 +1897,8 @@ async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
       return rows.map((r) => {
         const out: any = { date: r.date };
         for (const f of fields) out[f] = r[f] ?? null;
+        out.TotalRevenue = r.TotalRevenue ?? r.OperatingRevenue ?? null;
+        out.BasicAverageShares = r.BasicAverageShares ?? r.DilutedAverageShares ?? r.OrdinarySharesNumber ?? null;
         return out;
       });
     };
@@ -1870,13 +1910,110 @@ async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
       "RetainedEarnings", "EBIT", "InterestExpense", "BasicAverageShares",
       "OperatingCashFlow", "CapitalExpenditure", "FreeCashFlow", "CashDividendsPaid",
     ];
+    const annual = buildTable("annual", flds);
+    const quarterly = buildTable("quarterly", flds);
+    const trailing = {
+      TotalRevenue: latestTrailing("TotalRevenue") ?? latestTrailing("OperatingRevenue") ?? annual[0]?.TotalRevenue ?? null,
+      NetIncome: latestTrailing("NetIncome") ?? annual[0]?.NetIncome ?? null,
+      OperatingCashFlow: latestTrailing("OperatingCashFlow") ?? annual[0]?.OperatingCashFlow ?? null,
+      FreeCashFlow: latestTrailing("FreeCashFlow") ?? annual[0]?.FreeCashFlow ?? null,
+      Shares: quarterly[0]?.BasicAverageShares ?? annual[0]?.BasicAverageShares ?? null,
+    };
     return setCached(ck, {
-      annual: buildTable("annual", flds),
-      quarterly: buildTable("quarterly", flds),
+      reporting_currency: reportingCurrency,
+      trailing,
+      annual,
+      quarterly,
     });
   } catch {
     return setCached(ck, null);
   }
+}
+
+/** Derive currency-safe valuation & profitability metrics from verified Yahoo Fundamentals Timeseries when crumb/Nasdaq are unavailable. */
+function deriveFundamentalsFromTimeseries(yfts: any, price: number, nativeCurrency: string = "USD", fxUsdCad: number | null = null) {
+  if (!yfts) return null;
+  const ann0 = yfts.annual?.[0] || {};
+  const ann1 = yfts.annual?.[1] || {};
+  const t = yfts.trailing || {};
+  const stmtCur: string | null = yfts.reporting_currency || null;
+  const shares = t.Shares ?? yfts.quarterly?.[0]?.BasicAverageShares ?? ann0.BasicAverageShares ?? null;
+  const revCurr = ann0.TotalRevenue ?? null;
+  const revPrev = ann1.TotalRevenue ?? null;
+  const ttmRev = t.TotalRevenue ?? revCurr ?? null;
+  const ttmNet = t.NetIncome ?? ann0.NetIncome ?? null;
+  const eq0 = ann0.StockholdersEquity ?? null;
+  const debt0 = ann0.TotalDebt ?? ann0.LongTermDebt ?? null;
+  const cash0 = ann0.CashAndCashEquivalents ?? null;
+  const ocf = t.OperatingCashFlow ?? ann0.OperatingCashFlow ?? null;
+  const fcf = t.FreeCashFlow ?? ann0.FreeCashFlow ?? null;
+  const gross0 = ann0.GrossProfit ?? null;
+  const opInc0 = ann0.OperatingIncome ?? null;
+  const curA = ann0.CurrentAssets ?? null;
+  const curL = ann0.CurrentLiabilities ?? null;
+
+  const revenue_growth_pct = revCurr != null && revPrev != null && Math.abs(revPrev) >= 500_000
+    ? Number((((revCurr - revPrev) / Math.abs(revPrev)) * 100).toFixed(1)) : null;
+  const profit_margin_pct = ttmNet != null && ttmRev != null && ttmRev > 0
+    ? Number(((ttmNet / ttmRev) * 100).toFixed(2)) : null;
+  const gross_margin_pct = gross0 != null && revCurr != null && revCurr > 0
+    ? Number(((gross0 / revCurr) * 100).toFixed(2)) : null;
+  const operating_margin_pct = opInc0 != null && revCurr != null && revCurr > 0
+    ? Number(((opInc0 / revCurr) * 100).toFixed(2)) : null;
+  const roe_pct = ttmNet != null && eq0 != null && eq0 > 0
+    ? Number(((ttmNet / eq0) * 100).toFixed(2)) : null;
+  const debt_to_equity = debt0 != null && eq0 != null && eq0 > 0
+    ? Number(((debt0 / eq0) * 100).toFixed(2)) : null;
+  const current_ratio = curA != null && curL != null && curL > 0
+    ? Number((curA / curL).toFixed(2)) : null;
+  const cash_runway_yrs = ocf != null && ocf < 0 && cash0 != null && cash0 > 0
+    ? Number((cash0 / Math.abs(ocf)).toFixed(1)) : null;
+
+  const market_cap = Number.isFinite(price) && price > 0 && shares != null && shares > 0
+    ? Math.round(price * shares) : null;
+  const fxToNative: number | null = stmtCur == null ? null
+    : stmtCur === nativeCurrency ? 1
+    : stmtCur === "USD" && nativeCurrency === "CAD" && fxUsdCad && fxUsdCad > 0 ? fxUsdCad
+    : stmtCur === "CAD" && nativeCurrency === "USD" && fxUsdCad && fxUsdCad > 0 ? 1 / fxUsdCad
+    : null;
+  const toNative = (v: number | null) => (v != null && fxToNative != null ? v * fxToNative : null);
+
+  const netNative = toNative(ttmNet);
+  const revNative = toNative(ttmRev);
+  const eqNative = toNative(eq0);
+  const trailing_pe = market_cap != null && netNative != null && netNative > 0
+    ? Number((market_cap / netNative).toFixed(2)) : null;
+  const price_to_sales = market_cap != null && revNative != null && revNative > 0
+    ? Number((market_cap / revNative).toFixed(2)) : null;
+  const price_to_book = market_cap != null && eqNative != null && eqNative > 0
+    ? Number((market_cap / eqNative).toFixed(2)) : null;
+
+  return {
+    source: "Yahoo Finance Fundamentals Timeseries",
+    reporting_currency: stmtCur,
+    market_cap,
+    shares_outstanding: shares,
+    trailing_pe,
+    price_to_sales,
+    price_to_book,
+    revenue_growth_pct,
+    profit_margin_pct,
+    gross_margin_pct,
+    operating_margin_pct,
+    roe_pct,
+    debt_to_equity,
+    current_ratio,
+    cash_m: cash0 != null ? Number((cash0 / 1e6).toFixed(1)) : null,
+    debt_m: debt0 != null ? Number((debt0 / 1e6).toFixed(1)) : null,
+    operating_cf_m: ocf != null ? Number((ocf / 1e6).toFixed(1)) : null,
+    free_cash_flow_m: fcf != null ? Number((fcf / 1e6).toFixed(1)) : null,
+    cash_runway_yrs,
+    total_cash_native: toNative(cash0),
+    total_debt_native: toNative(debt0),
+    total_revenue_native: revNative,
+    free_cash_flow_native: toNative(fcf),
+    operating_cash_flow_native: toNative(ocf),
+  };
 }
 
 /** Paid-software-grade quantitative scores: 2-Stage DCF Fair Value, Piotroski F-Score (0-9), Altman Z-Score, Dividend Safety (0-100), ROIC, FCF Margin, Interest Coverage, Buyback Trend. Never fabricates numbers. */
@@ -1898,7 +2035,7 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
   const shares = sd.shares_outstanding ?? ann0?.BasicAverageShares ?? null;
   const totalCash = fh.total_cash ?? ann0?.CashAndCashEquivalents ?? null;
   const totalDebt = fh.total_debt ?? ann0?.TotalDebt ?? null;
-  const reportingCurrency: string | null = yq?.financial_currency || null;
+  const reportingCurrency: string | null = yq?.financial_currency || yfts?.reporting_currency || null;
   const currencyMismatch = reportingCurrency != null && nativeCurrency !== "PTS" && reportingCurrency !== nativeCurrency;
   const beta = fundamentals?.beta != null && Number.isFinite(Number(fundamentals.beta)) ? Number(fundamentals.beta) : null;
 
@@ -2139,12 +2276,9 @@ async function fetchNasdaqTargetConsensus(symbol: string, bypass = false) {
   if (hit !== null) return hit;
   try {
     const qSym = normSym.replace("-", ".");
-    const res = await fetch(`https://api.nasdaq.com/api/analyst/${encodeURIComponent(qSym)}/targetprice`, {
-      headers: NAS_UA,
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return setCached(ck, null);
-    const j: any = await res.json();
+    const nr = await fetchNasdaqJson(`https://api.nasdaq.com/api/analyst/${encodeURIComponent(qSym)}/targetprice`, 4000, bypass);
+    if (!nr.ok || !nr.json) return nr.timedOut ? null : setCached(ck, null);
+    const j: any = nr.json;
     const ov = j?.data?.consensusOverview;
     if (!ov || !ov.priceTarget) return setCached(ck, null);
     const tgtMean = Number(ov.priceTarget);
@@ -2190,11 +2324,11 @@ async function fetchNasdaqFundamentals(symbol: string, bypass = false) {
   try {
     const qSym = normSym.replace("-", ".");
     const [rSum, rFin] = await Promise.all([
-      fetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(qSym)}/summary?assetclass=stocks`, { headers: NAS_UA, signal: AbortSignal.timeout(7000) }).catch(() => null),
-      fetch(`https://api.nasdaq.com/api/company/${encodeURIComponent(qSym)}/financials?frequency=1`, { headers: NAS_UA, signal: AbortSignal.timeout(7000) }).catch(() => null),
+      fetchNasdaqJson(`https://api.nasdaq.com/api/quote/${encodeURIComponent(qSym)}/summary?assetclass=stocks`, 4500, bypass),
+      fetchNasdaqJson(`https://api.nasdaq.com/api/company/${encodeURIComponent(qSym)}/financials?frequency=1`, 4500, bypass),
     ]);
-    const jSum: any = rSum && rSum.ok ? await rSum.json().catch(() => null) : null;
-    const jFin: any = rFin && rFin.ok ? await rFin.json().catch(() => null) : null;
+    const jSum: any = rSum.ok ? rSum.json : null;
+    const jFin: any = rFin.ok ? rFin.json : null;
     const sd = jSum?.data?.summaryData || {};
     const fd = jFin?.data || {};
     const inc = fd.incomeStatementTable?.rows || [];
@@ -2293,12 +2427,9 @@ async function fetchNasdaqInsiderSummary(symbol: string, bypass = false) {
   if (hit !== null) return hit;
   try {
     const qSym = normSym.replace("-", ".");
-    const res = await fetch(`https://api.nasdaq.com/api/company/${encodeURIComponent(qSym)}/insider-trades`, {
-      headers: NAS_UA,
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) return setCached(ck, null);
-    const j: any = await res.json();
+    const nr = await fetchNasdaqJson(`https://api.nasdaq.com/api/company/${encodeURIComponent(qSym)}/insider-trades`, 4500, bypass);
+    if (!nr.ok || !nr.json) return nr.timedOut ? null : setCached(ck, null);
+    const j: any = nr.json;
     const data = j?.data;
     if (!data) return setCached(ck, null);
     const cntRows: any[] = data.numberOfTrades?.rows || [];
@@ -3126,15 +3257,15 @@ async function fetchCboeOptions(optSym: string): Promise<any> {
 
 async function fetchNasdaqOptions(optSym: string): Promise<any> {
   try {
-    const res = await fetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(optSym)}/option-chain?assetclass=stocks&limit=600&money=all`, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
-      signal: AbortSignal.timeout(7000),
-    });
-    if (!res.ok) {
-      return { __unavailable_reason: res.status === 429 ? "rate_limited" : res.status === 404 ? "no_chain" : "provider_error",
-        __unavailable_detail: res.status === 429 ? "Nasdaq rate-limited the request (HTTP 429)" : res.status === 404 ? "Nasdaq has no listed chain for this symbol (HTTP 404)" : `Nasdaq returned HTTP ${res.status}` };
+    const nr = await fetchNasdaqJson(`https://api.nasdaq.com/api/quote/${encodeURIComponent(optSym)}/option-chain?assetclass=stocks&limit=600&money=all`, 5000, false);
+    if (!nr.ok) {
+      if (nr.timedOut) {
+        return { __unavailable_reason: "provider_unavailable", __unavailable_detail: "Nasdaq request failed (timeout)" };
+      }
+      return { __unavailable_reason: nr.status === 429 ? "rate_limited" : nr.status === 404 ? "no_chain" : "provider_error",
+        __unavailable_detail: nr.status === 429 ? "Nasdaq rate-limited the request (HTTP 429)" : nr.status === 404 ? "Nasdaq has no listed chain for this symbol (HTTP 404)" : `Nasdaq returned HTTP ${nr.status}` };
     }
-    const j: any = await res.json();
+    const j: any = nr.json;
     const rows: any[] = j?.data?.table?.rows || [];
     if (!rows.length) return { __unavailable_reason: "no_chain", __unavailable_detail: "Nasdaq returned an empty options chain for this symbol" };
     let cOI = 0, pOI = 0, cVol = 0, pVol = 0, count = 0, expiredExcluded = 0;
@@ -3649,7 +3780,13 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     ]);
     const exDivInfo = await fetchExDividendCountdown(symbol, yq?.short_and_div?.ex_dividend_date, bypass).catch(() => null);
   const needNqFin = !yq || yq.market_cap == null || yq.trailing_pe == null || yq.revenue_growth_pct == null || yq.profit_margin_pct == null;
-  const nqFin = needNqFin ? await fetchNasdaqFundamentals(symbol, bypass).catch(() => null) : null;
+  const isEqOrEtf = !symbol.endsWith("-USD") && !symbol.endsWith("=F") && !symbol.startsWith("^") && symbol !== "CAD=X";
+  const needYfts = isEqOrEtf && !yfts && (!yq || yq.trailing_pe == null || yq.revenue_growth_pct == null || yq.profit_margin_pct == null);
+  const [nqFin, yftsFallback] = await Promise.all([
+    needNqFin ? fetchNasdaqFundamentals(symbol, bypass).catch(() => null) : Promise.resolve(null),
+    needYfts ? fetchYahooFinancialsTimeseries(symbol, bypass).catch(() => null) : Promise.resolve(null),
+  ]);
+  const yftsEff = yfts || yftsFallback;
 
   const all = computeTechnicals(raw);
   const records = all.slice(-(pMap[period] || 126));
@@ -3721,16 +3858,18 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     }
   }
 
+  const tsFin = yftsEff ? deriveFundamentalsFromTimeseries(yftsEff, price, nativeCurrency, macroRegime?.fx?.usd_cad ?? null) : null;
+
   const fundamentals = {
     name: displayName, symbol,
     quote_type: isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : symbol === "CAD=X" ? "FX" : "EQUITY",
     sector: yq?.sector || nqFin?.sector || dbF.sector || (isCrypto ? "Cryptocurrency" : isFuture ? "Global Futures / Index" : nativeCurrency === "CAD" ? "Canadian Stocks (TSX)" : "US Stocks"),
     industry: yq?.industry || nqFin?.industry || dbF.industry || (nativeCurrency === "CAD" ? "TSX Blue-Chip" : "Global Markets"),
-    trailing_pe: yq?.trailing_pe ?? nqFin?.trailing_pe ?? null,
+    trailing_pe: yq?.trailing_pe ?? nqFin?.trailing_pe ?? tsFin?.trailing_pe ?? null,
     forward_pe: yq?.forward_pe ?? null,
     beta: effBeta,
     beta_source: betaSource,
-    market_cap: yq?.market_cap ?? nqFin?.market_cap ?? null,
+    market_cap: yq?.market_cap ?? nqFin?.market_cap ?? tsFin?.market_cap ?? null,
     dividend_yield_pct: liveDivYield,
     dividend_annual: divInfo?.annual_div ?? null,
     dividend_currency: divInfo?.annual_div != null ? nativeCurrency : null,
@@ -3746,10 +3885,10 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     realized_cagr_label: realizedCagr != null ? `${realizedCagr}%/yr realized over ~${yrsSpan.toFixed(1)}y chart history` : "Growth data unavailable",
     moat_rating: dbF.moat_rating ?? ((yq?.industry || nqFin?.industry) ? `${yq?.sector || nqFin?.sector || "Sector"} • ${yq?.industry || nqFin?.industry}` : (isCrypto ? "Digital Network" : isFuture ? "Futures Contract" : "Public Equity")),
     when_to_sell_rule: dbF.when_to_sell_rule ?? "Hold 3–5+ years and buy slowly on dips when RSI drops under 35.",
-    profit_margin_pct: yq?.profit_margin_pct ?? nqFin?.profit_margin_pct ?? null,
-    revenue_growth_pct: yq?.revenue_growth_pct ?? nqFin?.revenue_growth_pct ?? null,
-    roe_pct: yq?.roe_pct ?? nqFin?.roe_pct ?? null,
-    debt_to_equity: yq?.debt_to_equity ?? nqFin?.debt_to_equity ?? null,
+    profit_margin_pct: yq?.profit_margin_pct ?? nqFin?.profit_margin_pct ?? tsFin?.profit_margin_pct ?? null,
+    revenue_growth_pct: yq?.revenue_growth_pct ?? nqFin?.revenue_growth_pct ?? tsFin?.revenue_growth_pct ?? null,
+    roe_pct: yq?.roe_pct ?? nqFin?.roe_pct ?? tsFin?.roe_pct ?? null,
+    debt_to_equity: yq?.debt_to_equity ?? nqFin?.debt_to_equity ?? tsFin?.debt_to_equity ?? null,
     target_mean_price: effTarget,
     target_median_price: analyst.target_median,
     target_low_price: analyst.target_low,
@@ -3758,7 +3897,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     analyst_count: analyst.analyst_count,
     analyst_consensus: analyst.consensus_label,
     target_source: targetSource,
-    fundamentals_source: yq ? `Yahoo Finance QuoteSummary (key stats as of ${yq.as_of || "unknown"}, cached up to 6h — not live)` : nqFin ? "Nasdaq SEC Financials & Summary" : "Chart Technicals & Dividend Events",
+    fundamentals_source: yq ? `Yahoo Finance QuoteSummary (key stats as of ${yq.as_of || "unknown"}, cached up to 6h — not live)` : nqFin ? "Nasdaq SEC Financials & Summary" : tsFin ? "Yahoo Finance Fundamentals Timeseries" : "Chart Technicals & Dividend Events",
     quote_summary_as_of: yq?.as_of || null,
     recommendation: yq?.recommendation_key ?? null,
   };
@@ -3827,6 +3966,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   ];
   if (yq) verified_sources.push({ name: "Yahoo Finance QuoteSummary", detail: `P/E, margins, ROE, Beta, analyst target & ownership as of ${yq.as_of || "unknown"} (cached up to 6h)` });
   if (nqFin) verified_sources.push({ name: "Nasdaq SEC Financials & Summary", detail: "Live Market Cap, P/E, Revenue YoY, Margins, ROE & Debt/Equity" });
+  if (tsFin && !yq && !nqFin) verified_sources.push({ name: "Yahoo Finance Fundamentals Timeseries", detail: `Reported financial statements (${tsFin.reporting_currency || nativeCurrency}) for P/E, Revenue Growth, Margins, ROE & Debt/Equity` });
   if (analyst.target_mean != null) verified_sources.push({ name: analyst.source, detail: `${analyst.currency} ${analyst.target_mean} avg target${analyst.analyst_count != null ? ` (${analyst.analyst_count} analysts)` : ""}` });
   if (earningsInfo) verified_sources.push({ name: earningsInfo.source || "Nasdaq Earnings Calendar", detail: `${earningsInfo.date_label}${earningsInfo.proxy_label ? ` — ${earningsInfo.proxy_label}` : ""}` });
   if (optionsSummary?.available) verified_sources.push({ name: optionsSummary.source || "Delayed Options Chain", detail: `${optionsSummary.contracts_count || 0} unexpired contracts${optionsSummary.is_proxy ? ` (${optionsSummary.options_symbol} US proxy, strikes in USD)` : ""} · ${optionsSummary.delay_notice || "delayed"}` });
@@ -3959,7 +4099,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         recent: txList,
       };
     })(),
-    paid_analytics: computePaidSoftwareAnalytics(symbol, price, yq, yfts, nqFin, fundamentals, nativeCurrency),
+    paid_analytics: computePaidSoftwareAnalytics(symbol, price, yq, yftsEff, nqFin, fundamentals, nativeCurrency),
     is_etf: Boolean(yq?.is_etf || ETF_LOOKTHROUGH_REF[symbol] || /^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol)),
     etf_xray: (() => {
       const ref = ETF_LOOKTHROUGH_REF[symbol];
@@ -3981,7 +4121,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       };
     })(),
     verified_sources,
-    yahoo_plus: (yq || yfts || nqFin || nqTgt || analyst.target_mean != null) ? {
+    yahoo_plus: (yq || yftsEff || nqFin || nqTgt || analyst.target_mean != null) ? {
       profile: yq?.profile || (fundamentals?.sector ? {
         summary: null, website: null, phone: null, address: null, hq: null,
         employees: null, sector: fundamentals.sector, industry: null, officers: [], governance: null,
@@ -4005,26 +4145,31 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       valuation: yq?.valuation || {
         trailing_pe: fundamentals?.trailing_pe ?? null,
         forward_pe: fundamentals?.forward_pe ?? null,
-        peg_ratio: null, price_to_sales: null, price_to_book: null,
+        peg_ratio: null,
+        price_to_sales: tsFin?.price_to_sales ?? null,
+        price_to_book: tsFin?.price_to_book ?? null,
         ev_to_revenue: null, ev_to_ebitda: null, enterprise_value: null,
         fifty_day_avg: Number((latest?.sma50 || price).toFixed(dec)),
-        two_hundred_day_avg: null,
+        two_hundred_day_avg: latest?.sma200 ?? null,
         fifty_two_week_low: Number(low_52w.toFixed(dec)),
         fifty_two_week_high: Number(high_52w.toFixed(dec)),
       },
       trading_stats: yq?.trading_stats || null,
-      financial_health: yq?.financial_health || (nqFin ? {
-        total_cash: nqFin.cash_and_st_inv ?? null,
+      financial_health: yq?.financial_health || ((nqFin || tsFin) ? {
+        total_cash: nqFin?.cash_and_st_inv ?? tsFin?.total_cash_native ?? null,
         total_cash_per_share: null,
-        total_debt: nqFin.total_debt ?? null,
-        total_revenue: nqFin.annual_revenue ?? null,
+        total_debt: nqFin?.total_debt ?? tsFin?.total_debt_native ?? null,
+        total_revenue: nqFin?.annual_revenue ?? tsFin?.total_revenue_native ?? null,
         revenue_per_share: null,
-        gross_margin_pct: null, operating_margin_pct: null, ebitda_margin_pct: null,
+        gross_margin_pct: nqFin?.gross_margin_pct ?? tsFin?.gross_margin_pct ?? null,
+        operating_margin_pct: tsFin?.operating_margin_pct ?? null,
+        ebitda_margin_pct: null,
         profit_margin_pct: fundamentals?.profit_margin_pct ?? null,
         roe_pct: fundamentals?.roe_pct ?? null, roa_pct: null,
-        free_cash_flow: nqFin.free_cash_flow ?? null,
-        operating_cash_flow: nqFin.operating_cash_flow ?? null,
-        current_ratio: nqFin.current_ratio ?? null, quick_ratio: null,
+        free_cash_flow: nqFin?.free_cash_flow ?? tsFin?.free_cash_flow_native ?? null,
+        operating_cash_flow: nqFin?.operating_cash_flow ?? tsFin?.operating_cash_flow_native ?? null,
+        current_ratio: nqFin?.current_ratio ?? tsFin?.current_ratio ?? null,
+        quick_ratio: null,
         revenue_growth_pct: fundamentals?.revenue_growth_pct ?? null,
         earnings_growth_pct: null,
       } : null),
@@ -4038,7 +4183,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         dividend_rate_currency: fundamentals?.dividend_currency ?? null,
         dividend_rate_source: fundamentals?.dividend_source ?? null,
       } : {
-        shares_outstanding: null, float_shares: null, shares_short: null,
+        shares_outstanding: tsFin?.shares_outstanding ?? null, float_shares: null, shares_short: null,
         short_ratio: null, short_pct_float: null,
         dividend_rate: fundamentals?.dividend_annual ?? null,
         payout_ratio_pct: null, five_yr_avg_yield_pct: null,
@@ -4062,7 +4207,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         currency: analyst.currency,
       } : null,
       earnings_plus: yq?.earnings_plus || null,
-      financial_statements: yfts || null,
+      financial_statements: yftsEff || null,
       sec_filings: yq?.sec_filings || [],
       fair_value: (() => {
         const tgt = effTarget;
@@ -4209,13 +4354,15 @@ async function handleDailyBriefing(bypass = false) {
       handleFutures(bypass),
       fetchMarketEventsNews(bypass),
     ]);
-    // Scans run one list at a time (each internally throttled): running
-    // all four lists in parallel burst ~35 full analyzes at Yahoo at
-    // once and rate-limited the fundamentals feed for every equity.
-    const stocksList = await scanSymbols(STOCKS_SCAN_SYMS, bypass);
-    const tsxList = await scanSymbols(TSX_SCAN_SYMS, bypass);
-    const divList = await scanSymbols(DIV_SCAN_SYMS, bypass);
-    const cryptoList = await scanSymbols(CRYPTO_SCAN_SYMS, bypass);
+    // Deduplicate symbols across all 4 briefing lists and scan once
+    // with bounded concurrency (<=5) to avoid duplicate upstream work.
+    const uniqueBriefingSyms = Array.from(new Set([...STOCKS_SCAN_SYMS, ...TSX_SCAN_SYMS, ...DIV_SCAN_SYMS, ...CRYPTO_SCAN_SYMS]));
+    const allScanned = await scanSymbols(uniqueBriefingSyms, bypass);
+    const bySym = new Map(allScanned.map((x) => [x.symbol, x]));
+    const stocksList = STOCKS_SCAN_SYMS.map((s) => bySym.get(normSymInput(s))).filter(Boolean) as any[];
+    const tsxList = TSX_SCAN_SYMS.map((s) => bySym.get(normSymInput(s))).filter(Boolean) as any[];
+    const divList = DIV_SCAN_SYMS.map((s) => bySym.get(normSymInput(s))).filter(Boolean) as any[];
+    const cryptoList = CRYPTO_SCAN_SYMS.map((s) => bySym.get(normSymInput(s))).filter(Boolean) as any[];
 
     const mMap: Record<string, any> = {};
     for (const a of macro.assets || []) mMap[a.symbol] = a;
@@ -4328,10 +4475,12 @@ async function handleDailyBriefing(bypass = false) {
       total_scanned: new Set([...STOCKS_SCAN_SYMS, ...TSX_SCAN_SYMS, ...DIV_SCAN_SYMS, ...CRYPTO_SCAN_SYMS]).size,
     };
   });
-  // An all-empty equity briefing is a feed failure, not data: do not let
-  // it sit in cache serving empty Top 5s; next request retries the scan.
+  // An all-empty equity briefing is a feed failure, not data: keep a brief
+  // 15s backoff in cache (so concurrent tabs do not stampede upstream)
+  // before retrying the scan cleanly.
   if (!result?.top_5_must_buys?.length && !result?.top_5_canadian?.length && !result?.top_5_dividends?.length) {
-    CACHE.delete("daily_briefing_rt_v7");
+    const ent = CACHE.get("daily_briefing_rt_v7");
+    if (ent) ent.ts = Date.now() - 30_000;
   }
   return result;
 }
@@ -5265,12 +5414,14 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
       fetchYahooChartRaw(sym, "2y", "1d", true),
       fetchYahooQuoteSummary(sym, bypass).catch(() => null),
     ]);
+    const yfts = (!yq && !sym.endsWith("-USD")) ? await fetchYahooFinancialsTimeseries(sym, bypass).catch(() => null) : null;
     const m = row?.meta, q = row?.indicators?.quote?.[0];
     const num = (a: any[]) => (a || []).filter((v) => typeof v === "number" && isFinite(v));
     const cl = num(q?.close), hi = num(q?.high), lo = num(q?.low);
     if (!m || cl.length < 20) return null;
 
     const px = typeof m.regularMarketPrice === "number" && m.regularMarketPrice > 0 ? m.regularMarketPrice : cl[cl.length - 1];
+    const tsFin = yfts ? deriveFundamentalsFromTimeseries(yfts, px, sym.endsWith(".TO") || m.currency === "CAD" ? "CAD" : "USD", null) : null;
     const prev = typeof m.previousClose === "number" && m.previousClose > 0 ? m.previousClose : (cl.length >= 2 ? cl[cl.length - 2] : px);
     const chg = typeof m.regularMarketChangePercent === "number" && isFinite(m.regularMarketChangePercent)
       ? m.regularMarketChangePercent
@@ -5299,7 +5450,7 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
     const dSum = Object.values(row?.events?.dividends || {}).filter((d: any) => d?.amount > 0 && d.date >= Date.now() / 1000 - 365 * 86400).reduce((s: number, d: any) => s + Number(d.amount || 0), 0);
     const liveDivY: number | null = px > 0 && hasDivEvents ? r2((dSum / px) * 100) : (yq?.dividend_yield_pct ?? null);
 
-    const liveRevG = yq?.revenue_growth_pct != null ? yq.revenue_growth_pct : null; // signed, unclamped
+    const liveRevG = yq?.revenue_growth_pct ?? tsFin?.revenue_growth_pct ?? null; // signed, unclamped
     // No seed/hardcoded CAGR, no tier floors. Projected CAGR is not invented:
     // scenario years below use only realized chart CAGR, labelled as such.
     const blendedCagr: number | null = null;
@@ -5371,9 +5522,9 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
       risk_level: riskLevel,
       div_yield: liveDivY,
       div_yield_basis: hasDivEvents ? "Dividends with ex-dates in the trailing 365 days / current price" : (yq?.dividend_yield_pct != null ? "Yahoo QuoteSummary dividend yield (trailing)" : "Unavailable — no dividend events/Yahoo yield"),
-      revenue_growth_pct: yq?.revenue_growth_pct ?? null,
+      revenue_growth_pct: liveRevG,
       analyst_target: resolveAnalystConsensus({ symbol: sym, nativeCurrency: sym.endsWith(".TO") || m.currency === "CAD" ? "CAD" : "USD", yq, price: px }).target_mean,
-      verified_source: yq ? "Yahoo Finance Chart & QuoteSummary" : "Yahoo Finance 2Y Chart",
+      verified_source: yq ? "Yahoo Finance Chart & QuoteSummary" : tsFin ? "Yahoo Finance 2Y Chart & Timeseries" : "Yahoo Finance 2Y Chart",
       scenario_note: "Years shown only if realized chart CAGR repeated — hypothetical, not a forecast. No projected CAGR is invented.",
       targets: {
         price_2x: fmtTarget(2),
@@ -5544,12 +5695,14 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
       isCa ? fetchYahooQuoteSummary(sym, bypass).catch(() => null) : Promise.resolve(null),
     ]);
     const yq = yqInitial || (!nqFin ? await fetchYahooQuoteSummary(sym, bypass).catch(() => null) : null);
+    const yfts = (!nqFin && !yq) ? await fetchYahooFinancialsTimeseries(sym, bypass).catch(() => null) : null;
     const m = row?.meta, q = row?.indicators?.quote?.[0];
     const num = (a: any[]) => (a || []).filter((v) => typeof v === "number" && isFinite(v));
     const cl = num(q?.close), hi = num(q?.high), lo = num(q?.low), vol = num(q?.volume);
     if (!m || cl.length < 15) return null;
 
     const px = typeof m.regularMarketPrice === "number" && m.regularMarketPrice > 0 ? m.regularMarketPrice : cl[cl.length - 1];
+    const tsFin = yfts ? deriveFundamentalsFromTimeseries(yfts, px, isCa || m.currency === "CAD" ? "CAD" : "USD", null) : null;
     const prev = typeof m.previousClose === "number" && m.previousClose > 0 ? m.previousClose : (cl.length >= 2 ? cl[cl.length - 2] : px);
     const chg = typeof m.regularMarketChangePercent === "number" && isFinite(m.regularMarketChangePercent)
       ? m.regularMarketChangePercent
@@ -5571,12 +5724,12 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
     const avgDollarVolM = r2((avgVol20 * px) / 1e6);
     const liquidityLabel = !hasVolumeData ? "Volume unavailable / zero — no liquidity points" : avgDollarVolM >= 5 ? "High Liquidity" : avgDollarVolM >= 1 ? "Moderate Vol" : "Thin Volume (<$1M/d)";
 
-    const mcap = nqFin?.market_cap ?? yq?.market_cap ?? null;
+    const mcap = nqFin?.market_cap ?? yq?.market_cap ?? tsFin?.market_cap ?? null;
     const mcapM = mcap != null ? Math.round(mcap / 1e6) : null;
-    const cashM = nqFin?.cash_m ?? null;
-    const ocfM = nqFin?.operating_cf_m ?? null;
-    const runwayYrs = nqFin?.cash_runway_yrs ?? null;
-    const revG = nqFin?.revenue_growth_pct ?? yq?.revenue_growth_pct ?? null;
+    const cashM = nqFin?.cash_m ?? tsFin?.cash_m ?? null;
+    const ocfM = nqFin?.operating_cf_m ?? tsFin?.operating_cf_m ?? null;
+    const runwayYrs = nqFin?.cash_runway_yrs ?? tsFin?.cash_runway_yrs ?? null;
+    const revG = nqFin?.revenue_growth_pct ?? yq?.revenue_growth_pct ?? tsFin?.revenue_growth_pct ?? null;
     const analystRes = resolveAnalystConsensus({
       symbol: sym, nativeCurrency: isCa || m.currency === "CAD" ? "CAD" : "USD",
       yq, nqTgt, nqFin, price: px,
@@ -5729,7 +5882,8 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
     };
     pennyCache.set(ck, { ts: Date.now(), data: out });
     return out;
-  } catch {
+  } catch (e: any) {
+    console.error("scanPennySym error:", sym, e?.message || e);
     return null;
   }
 }

@@ -2687,6 +2687,17 @@
         </div>`;
     }
 
+    let mfInflight = null;
+    async function ensureMoneyFlow(force = false) {
+      if (st.mfData && !force) return st.mfData;
+      if (mfInflight && !force) return mfInflight;
+      mfInflight = Promise.race([
+        apiFetch(`/api/money-flow${force ? "?fresh=1" : ""}`),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("timed out after 45s")), 45000)),
+      ]).then((d) => { st.mfData = d; return d; }).finally(() => { mfInflight = null; });
+      return mfInflight;
+    }
+
     async function loadOverviewHeatmap() {
       if (!ovHmWired) {
         ovHmWired = true;
@@ -2702,7 +2713,7 @@
         return;
       }
       try {
-        st.mfData = await apiFetch("/api/money-flow");
+        await ensureMoneyFlow(false);
         renderOverviewHeatmap();
       } catch {
         const box = document.getElementById("ov-hm-grid");
@@ -2753,7 +2764,10 @@
       document.querySelectorAll("#ideas-sub-nav .tf-btn").forEach((b) => b.classList.toggle("active", b.dataset.idea === tab));
       document.querySelectorAll(".idea-panel").forEach((p) => { p.style.display = p.id === `idea-${tab}` ? "block" : "none"; });
       if (tab === "multibagger" && !st.mbData) loadMultibagger();
-      if (tab === "moneyflow" && !st.mfData) loadMoneyFlow();
+      if (tab === "moneyflow") {
+        if (st.mfData && (st.mfData.us_sectors?.length || st.mfData.stock_flows?.length)) renderMoneyFlow();
+        else loadMoneyFlow();
+      }
       if (tab === "penny" && !st.psData) loadPennyStocks();
       if (tab === "signallog") loadSignalLog();
       if (tab === "emerging" && !st.emData) loadEmerging();
@@ -2770,16 +2784,16 @@
       const hm = document.getElementById("mf-heatmap");
       if (hm) hm.innerHTML = `<span class="skel" style="height:96px"></span><span class="skel" style="height:96px"></span><span class="skel" style="height:96px"></span><span class="skel" style="height:96px"></span>`;
       try {
-        // Bounded wait: without a timeout a slow scan left the skeleton up forever.
-        st.mfData = await Promise.race([
-          apiFetch(`/api/money-flow${force ? "?fresh=1" : ""}`),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("timed out after 45s")), 45000)),
-        ]);
+        await ensureMoneyFlow(force);
         renderMoneyFlow();
       } catch (e) {
         if (hm) hm.innerHTML = errHtml(e.message, "moneyflow");
+        const sum = document.getElementById("mf-summary");
+        if (sum) sum.innerHTML = "";
         const tbl = document.getElementById("mf-sector-table");
         if (tbl) tbl.innerHTML = `<div class="muted">Sector data unavailable right now. Use Retry above.</div>`;
+        const stbl = document.getElementById("mf-stock-table");
+        if (stbl) stbl.innerHTML = "";
       }
     }
 
@@ -4513,7 +4527,7 @@
       if (st.mfData?.stock_flows?.length) {
         renderInPlay(st.mfData);
       } else {
-        apiFetch("/api/money-flow").then((mf) => { st.mfData = mf; renderInPlay(mf); }).catch(() => {
+        ensureMoneyFlow(false).then((mf) => { renderInPlay(mf); }).catch(() => {
           const ipEl = document.getElementById("dt-inplay-list");
           if (ipEl) ipEl.innerHTML = `<div class="muted" style="font-size:12px;">Live RVOL scanner unavailable right now.</div>`;
         });
@@ -6879,7 +6893,10 @@
       try {
         st.peers = await apiFetch(`/api/peers?symbol=${encodeURIComponent(sym)}`);
         if (st.sub === "analysis") renderSubAnalysis();
-      } catch {}
+      } catch (e) {
+        st.peers = { symbol: sym, error: e?.message || "Peers unavailable" };
+        if (st.sub === "analysis") renderSubAnalysis();
+      }
     }
 
     function renderSubAnalysis() {
@@ -6892,7 +6909,8 @@
       const totRec = (t0.strongBuy || 0) + (t0.buy || 0) + (t0.hold || 0) + (t0.sell || 0) + (t0.strongSell || 0);
       const low = ap.target_low, mean = ap.target_mean ?? d.fundamentals?.target_mean_price, high = ap.target_high, median = ap.target_median;
 
-      const peers = st.peers?.symbol === d.symbol ? (st.peers.peers || []) : null;
+      const peersErr = st.peers?.symbol === d.symbol && st.peers?.error ? st.peers.error : null;
+      const peers = st.peers?.symbol === d.symbol && !peersErr ? (st.peers.peers || []) : null;
 
       document.getElementById("sub-analysis").innerHTML = `
         <div class="grid-2">
@@ -6936,7 +6954,7 @@
 
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Automated Sector Peer Comparison</h3><span class="pill pill-gray">${esc(d.sector_bucket || "Peers")}</span></div>
-          ${peers ? `<div class="tbl-wrap"><table class="mp-tbl">
+          ${peersErr ? errHtml(peersErr, "peers") : peers ? `<div class="tbl-wrap"><table class="mp-tbl">
             <thead><tr><th>Company</th><th class="num">Price</th><th class="num"><span data-eli5="pe_ratio">P/E</span></th><th class="num">Rev Growth</th><th class="num"><span data-eli5="net_margin">Profit Margin</span></th><th class="num"><span data-eli5="dividend_yield">Div Yield</span></th><th class="num"><span data-eli5="safety_score">Safety</span></th></tr></thead>
             <tbody>${peers.map((p) => `<tr style="${p.is_target ? "background:var(--indigo-soft);" : ""}">
               <td><a class="tk-link" data-open-sym="${esc(p.symbol)}">${esc(p.symbol)}</a> <span class="muted" style="font-size:12px;">${esc(p.name)}</span></td>
@@ -7114,14 +7132,19 @@
       try {
         st.historyData = await apiFetch(`/api/history?symbol=${encodeURIComponent(sym)}&period=${encodeURIComponent(period)}`);
         if (st.sub === "historical") renderSubHistorical();
-      } catch {}
+      } catch (e) {
+        st.historyData = { symbol: sym, range: period, error: e?.message || "History unavailable" };
+        if (st.sub === "historical") renderSubHistorical();
+      }
     }
 
     function renderSubHistorical() {
       const hd = st.historyData && st.historyData.symbol === st.sym ? st.historyData : null;
       const nc = nativeCurFor(st.sym, hd?.currency || st.analyze?.native_currency);
       let tableHtml = `<span class="skel" style="height:200px"></span>`;
-      if (hd) {
+      if (hd?.error) {
+        tableHtml = errHtml(hd.error, "historical");
+      } else if (hd) {
         if (st.histFilter === "dividends") {
           tableHtml = hd.dividends?.length
             ? `<table class="mp-tbl"><thead><tr><th>Ex-Dividend Date</th><th class="num">Dividend Payout</th></tr></thead><tbody>${hd.dividends.map((x) => `<tr><td class="mono">${esc(x.date)}</td><td class="num mono up">${formatCurrency(x.amount, nc, 4)}</td></tr>`).join("")}</tbody></table>`
@@ -7202,7 +7225,10 @@
       try {
         st.newsData = await apiFetch(`/api/news?symbol=${encodeURIComponent(sym)}`);
         if (st.sub === "news") renderSubNews();
-      } catch {}
+      } catch (e) {
+        st.newsData = { symbol: sym, error: e?.message || "News unavailable" };
+        if (st.sub === "news") renderSubNews();
+      }
     }
 
     function renderSubNews() {
@@ -7210,7 +7236,7 @@
       const arts = n?.articles || [];
       document.getElementById("sub-news").innerHTML = `<div class="card">
         <div class="card-hd"><h3 class="card-title">Headlines — Last 48h (${esc(st.sym)})</h3>${n?.overall_mood ? `<span class="pill pill-gray" title="${esc(n.sentiment_method || "Keyword-only headline sentiment")}">${esc(n.overall_mood)}${n.article_count != null ? ` · ${n.article_count} stories` : ""} · keyword sentiment</span>` : ""}</div>
-        ${n ? (arts.length ? arts.map((a) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+        ${n?.error ? errHtml(n.error, "news") : n ? (arts.length ? arts.map((a) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
           <div>
             <a href="${esc(a.url || "#")}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;text-decoration:none;font-size:13.5px;">${esc(a.title)}</a>
             <div class="muted" style="font-size:11.5px;margin-top:3px;">${esc(a.publisher || a.source || "Publisher not stated")} &middot; ${esc(a.age || "")}${a.published_at ? ` &middot; ${esc(new Date(a.published_at).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}` : ""}</div>
@@ -10426,6 +10452,9 @@
       if (which === "briefing") loadBriefing();
       else if (which === "screener") loadScreener();
       else if (which === "quote") loadQuote(st.sym, st.period);
+      else if (which === "peers") { st.peers = null; renderSubAnalysis(); loadPeers(st.sym); }
+      else if (which === "historical") { st.historyData = null; renderSubHistorical(); loadHistorical(st.sym, st.histPeriod); }
+      else if (which === "news") { st.newsData = null; renderSubNews(); loadNewsTab(st.sym); }
       else if (which === "macro") loadMacro();
       else if (which === "govsignals") loadGovSignals(true);
       else if (which === "moneyflow") loadMoneyFlow(true);
@@ -10436,6 +10465,8 @@
       else if (which === "gurus") loadGurus();
       else if (which === "insiders") loadInsiderRadar();
       else if (which === "allocator") loadAllocator();
+      else if (which === "worldaffairs") loadWorldAffairs(true);
+      else if (which === "rulebreakers") loadRuleBreakers(true);
     };
 
     // Silent Realtime Auto-Refresh (every 45s when tab is visible) + Manual Live Refresh
