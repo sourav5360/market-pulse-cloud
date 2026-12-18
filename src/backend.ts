@@ -1290,7 +1290,7 @@ function computeRealizedBetaVsSpy(bars: Bar[], spyBars: Bar[]): number | null {
 const BULL_WORDS = ["surge", "soar", "rally", "beat", "record", "upgrade", "buy", "growth", "inflow", "boom", "gain", "rise", "jump", "strong", "high", "climb", "boost", "rebound", "defend", "outperform", "overweight", "easing", "steadies", "hyperscaler", "approval", "buyback", "contract", "raise", "rose", "grew"];
 const BEAR_WORDS = ["drop", "fall", "plunge", "miss", "downgrade", "underperform", "underweight", "sell", "slump", "crash", "risk", "fear", "warning", "cut", "lower", "lawsuit", "probe", "recall", "decline", "tumble", "tumult", "upheaval", "departure", "exit", "resign", "roil", "liquidation", "crater", "shock", "blockade", "hike", "crisis", "outflow", "selloff", "disappoint", "sink", "slide", "slip", "dip", "weaken", "retreat", "pullback", "down", "fell", "sank", "sunk", "slid"];
 
-function classifyHeadline(text: string): { sentiment: "Bullish" | "Bearish" | "Neutral"; tag: string } {
+function classifyHeadline(text: string, contextTerms?: string[]): { sentiment: "Bullish" | "Bearish" | "Neutral"; tag: string } {
   const low = text.toLowerCase();
   // Keyword-only sentiment with negation handling (P1-22): a bull/bear
   // keyword preceded within 3 words by a negator ("not", "no", "never",
@@ -1319,10 +1319,35 @@ function classifyHeadline(text: string): { sentiment: "Bullish" | "Bearish" | "N
     if (BULL_WORDS.some((w) => stemHit(tok, w))) { const wt = BULL_MOVE.some((w) => stemHit(tok, w)) ? 2 : 1; if (negated) bear += wt; else bull += wt; }
     if (BEAR_WORDS.some((w) => stemHit(tok, w))) { const wt = BEAR_MOVE.some((w) => stemHit(tok, w)) ? 2 : 1; if (negated) bull += wt; else bear += wt; }
   });
+  // Ticker-context dominance: in a composite headline ("Index Jumps
+  // Nearly 300 Points as Mining Stocks Rally and Shopify Slides") the
+  // index/sector words must not outweigh the named company's own move.
+  // If a context term (ticker or company name) appears in a clause with
+  // a price-move verb, score that clause alone for this ticker.
+  let contextDecided = false;
+  const terms = (contextTerms || []).map((t) => t.toLowerCase().replace(/[^a-z0-9'\- ]/g, " ").split(/\s+/).filter(Boolean)).filter((t) => t.length);
+  if (terms.length) {
+    const clauses = low.split(/[,;:|]|\b(?:as|and|but|while|amid|despite|even as)\b/).map((c) => c.trim()).filter(Boolean);
+    for (const clause of clauses) {
+      const ctoks = clause.replace(/[^a-z0-9'\- ]/g, " ").split(/\s+/).filter(Boolean);
+      const mentionAt = ctoks.findIndex((_, i) => terms.some((term) => term.every((w, j) => ctoks[i + j] === w)));
+      if (mentionAt < 0) continue;
+      // Move verb within 4 tokens after the mention (or 2 before, e.g.
+      // "slides hit Shopify"), respecting negation.
+      let cBull = 0, cBear = 0;
+      ctoks.forEach((tok, i) => {
+        if (i < mentionAt - 2 || i > mentionAt + 5) return;
+        const negated = ctoks.slice(Math.max(0, i - 3), i).some((t) => NEGATORS.has(t));
+        if (BULL_MOVE.some((w) => stemHit(tok, w))) { if (negated) cBear += 2; else cBull += 2; }
+        if (BEAR_MOVE.some((w) => stemHit(tok, w))) { if (negated) cBull += 2; else cBear += 2; }
+      });
+      if (cBull !== cBear) { bull = cBull; bear = cBear; contextDecided = true; break; }
+    }
+  }
   // Explicit analyst-rating language outranks generic keywords:
   // "Buy Ahead ... (Rating Upgrade)" is bullish, not bearish.
-  if (/\b(upgrad\w*|initiates?\s+(?:with\s+)?buy|reiterates?\s+buy|buy\s+rating|overweight|outperform)\b/.test(low)) bull += 3;
-  if (/\b(downgrad\w*|initiates?\s+(?:with\s+)?sell|sell\s+rating|underweight|underperform)\b/.test(low)) bear += 3;
+  if (!contextDecided && /\b(upgrad\w*|initiates?\s+(?:with\s+)?buy|reiterates?\s+buy|buy\s+rating|overweight|outperform)\b/.test(low)) bull += 3;
+  if (!contextDecided && /\b(downgrad\w*|initiates?\s+(?:with\s+)?sell|sell\s+rating|underweight|underperform)\b/.test(low)) bear += 3;
   // Tag regexes use word boundaries (P1-22): "rate" inside "strategy" /
   // "separate" is not Fed, "sec" inside "second"/"sector" is not crypto.
   let tag = "Market Wire";
@@ -2633,7 +2658,7 @@ async function fetchGoogleNewsRss(query: string, maxItems = 12) {
   }
 }
 
-function summarizeArticles(rawArticles: any[], opts?: { symbol?: string; nativeCurrency?: string }) {
+function summarizeArticles(rawArticles: any[], opts?: { symbol?: string; nativeCurrency?: string; name?: string }) {
   const seen = new Set<string>();
   const now = Date.now();
   const sorted = rawArticles
@@ -2654,7 +2679,14 @@ function summarizeArticles(rawArticles: any[], opts?: { symbol?: string; nativeC
   let latestRatingNote: string | null = null;
 
   const articles = sorted.map((a) => {
-    const { sentiment, tag } = classifyHeadline(a.title);
+    const ctxTerms: string[] = [];
+    if (opts?.symbol) {
+      const base = opts.symbol.replace(/\.(TO|V|NE|CN)$/, "").replace(/-USD$/, "").replace(/[^A-Za-z0-9]/g, "");
+      if (base.length >= 2) ctxTerms.push(base);
+      const nm = String(opts.name || DISPLAY_NAMES[opts.symbol] || "").replace(/\s*\([^)]*\)/g, "").replace(/\b(inc|corp|corporation|company|co|ltd|limited|plc|trust|etf)\.?\b/gi, "").trim();
+      if (nm) { ctxTerms.push(nm); const first = nm.split(/\s+/)[0]; if (first && first.length >= 3) ctxTerms.push(first); }
+    }
+    const { sentiment, tag } = classifyHeadline(a.title, ctxTerms);
     const tsMs = a.tsMs || now;
     const isRecent = now - tsMs <= 24 * 3600_000;
     if (sentiment === "Bullish") { bull++; if (isRecent) rBull++; }
@@ -2783,7 +2815,7 @@ async function handleNews(symbol: string, bypass = false) {
   // Same 48h window for every symbol incl. TSX (P1-22): queries use
   // when:2d and summarizeArticles keeps only the last 48h — no 7d fetch
   // silently discarded down to 48h.
-  const summary = summarizeArticles([...yList, ...gList], { symbol, nativeCurrency: isCaListedSym(symbol) ? "CAD" : "USD" });
+  const summary = summarizeArticles([...yList, ...gList], { symbol, name: cleanName, nativeCurrency: isCaListedSym(symbol) ? "CAD" : "USD" });
   return setCached(ck, { symbol, updated_at: new Date().toISOString(), ...summary });
 }
 
