@@ -880,9 +880,17 @@ function normalizeSectorBucket(rawSector: string, symbol: string): string {
 
 function inferGeography(symbol: string, nativeCurrency: string): string {
   const sym = String(symbol || "").toUpperCase();
-  if (sym.endsWith(".TO") || sym.endsWith(".V") || sym.endsWith(".NE") || sym.endsWith(".CN") || nativeCurrency === "CAD") return "Canada";
-  if (sym.endsWith("-USD") || ["VWO", "EEM", "INDA", "EWZ", "MCHI", "BABA", "TSM", "ASML", "NVO", "TM", "MELI", "SE", "NU"].includes(sym)) return "International/Global";
-  return "US";
+  // Listing currency/domicile is NOT economic exposure (P1-24): XEQT/VEQT and
+  // other all-in-one global funds are global, CA-listed US-equity wrappers
+  // are US exposure, and crypto has no domicile. Unknown names fall back to
+  // a listing-based label, which callers must present as inferred.
+  if (sym.endsWith("-USD")) return "Crypto / Global (no domicile)";
+  if (/^(XEQT|VEQT|XGRO|VGRO|XBAL|VBAL|XCON|VCON|XEQT\.TO|VEQT\.TO|XGRO\.TO|VGRO\.TO|XBAL\.TO|VBAL\.TO)$/.test(sym)) return "Global (incl. Canada & US)";
+  if (/^(VFV|ZSP|XUS|VUN|XUU|ZQQ|HXQ|QQC|VSP|XSP|ZUE)\.TO$/.test(sym)) return "US (via CA-listed ETF)";
+  if (/^(XEF|VIU|XEC|VEE)\.TO$/.test(sym)) return "International / Emerging (via CA-listed ETF)";
+  if (sym.endsWith(".TO") || sym.endsWith(".V") || sym.endsWith(".NE") || sym.endsWith(".CN") || nativeCurrency === "CAD") return "Canada (listing-inferred)";
+  if (["VWO", "EEM", "INDA", "EWZ", "MCHI", "BABA", "TSM", "ASML", "NVO", "TM", "MELI", "SE", "NU"].includes(sym)) return "International/Global";
+  return "US (listing-inferred)";
 }
 
 interface Bar {
@@ -1240,9 +1248,12 @@ function computeTechnicals(bars: Bar[]): Bar[] {
     out[i].bb_upper = sma20 != null && std20 != null ? cleanNum(sma20 + 2 * std20, dec) : null;
     out[i].bb_lower = sma20 != null && std20 != null ? cleanNum(sma20 - 2 * std20, dec) : null;
     out[i].rsi = rsi != null ? cleanNum(rsi, 2) : null;
-    out[i].macd = cleanNum(macd, 3);
-    out[i].macd_signal = cleanNum(macdSig, 3);
-    out[i].macd_hist = cleanNum(macd - macdSig, 3);
+    // MACD is a price difference: fixed 3dp rounds penny-stock MACD to
+    // 0.000 (P1-17 sweep). Scale decimals to the price magnitude.
+    const macdDec = c < 2 ? 6 : c < 20 ? 4 : 3;
+    out[i].macd = cleanNum(macd, macdDec);
+    out[i].macd_signal = cleanNum(macdSig, macdDec);
+    out[i].macd_hist = cleanNum(macd - macdSig, macdDec);
   }
   return out;
 }
@@ -3348,7 +3359,7 @@ function buildTradePlan(
     },
     {
       name: "4. Buying Energy (MACD Momentum)",
-      value: macdHist != null ? `Strength ${macdHist >= 0 ? "+" : ""}${macdHist.toFixed(2)}` : "MACD unavailable",
+      value: macdHist != null ? `Strength ${macdHist >= 0 ? "+" : ""}${macdHist.toFixed(Math.abs(macdHist) < 0.01 ? 4 : 2)}` : "MACD unavailable",
       verdict: macdHist == null ? "NO DATA" : macdHist > 0 && prevMacdHist != null && prevMacdHist <= 0 ? "TURNING UP" : macdHist > 0 ? "POSITIVE ENERGY" : "COOLING DOWN",
       simple_explanation: macdHist == null ? "MACD unavailable for this history." : macdHist > 0 ? "Upward buying energy is positive (+), meaning buyers are pushing price higher." : "Short-term buying momentum is cooling (-), often giving patient buyers better prices.",
     },
@@ -4095,21 +4106,23 @@ async function handleDailyBriefing(bypass = false) {
       Number(a.action.includes("WAIT") || a.action.includes("WATCH")) - Number(b.action.includes("WAIT") || b.action.includes("WATCH")) ||
       (b.conviction_score ?? -1) - (a.conviction_score ?? -1);
 
-    const top_5_must_buys = stocksList.filter((x) => x.conviction_score != null).sort(rankByAction).slice(0, 5).map((x, i) => ({ ...x, rank: i + 1 }));
-    const top_5_canadian = tsxList.filter((x) => x.conviction_score != null).sort(rankByAction).slice(0, 5).map((x, i) => ({ ...x, rank: i + 1 }));
+    // Rank score is exposed and is the score the UI displays, so rank and
+    // displayed score can never disagree (P1-14 sweep): conviction lists
+    // rank/display conviction; dividends rank/display the dividend rank
+    // score. Null yield/checklist/conviction never counts as 0.
+    const divRankScore = (x: any) => x.div_yield != null && x.conviction_score != null
+      ? Number((x.div_yield * 9 + x.conviction_score * 0.55 - (x.action.includes("WAIT") ? 12 : 0)).toFixed(1)) : null;
+    const top_5_must_buys = stocksList.filter((x) => x.conviction_score != null).sort(rankByAction).slice(0, 5).map((x, i) => ({ ...x, rank: i + 1, rank_score: x.conviction_score, rank_basis: "Conviction score (checklist + timing adjustment); WAIT/WATCH demoted below non-WAIT at equal conviction" }));
+    const top_5_canadian = tsxList.filter((x) => x.conviction_score != null).sort(rankByAction).slice(0, 5).map((x, i) => ({ ...x, rank: i + 1, rank_score: x.conviction_score, rank_basis: "Conviction score (checklist + timing adjustment); WAIT/WATCH demoted below non-WAIT at equal conviction" }));
     const top_5_dividends = [...divList]
-      .filter((x) => (x.div_yield || 0) >= 2.5 && (x.checklist_score || 0) >= 55)
-      .sort((a, b) => {
-        const aScore = (a.div_yield || 0) * 9 + (a.conviction_score ?? 0) * 0.55 - (a.action.includes("WAIT") ? 12 : 0);
-        const bScore = (b.div_yield || 0) * 9 + (b.conviction_score ?? 0) * 0.55 - (b.action.includes("WAIT") ? 12 : 0);
-        return bScore - aScore;
-      })
+      .filter((x) => x.div_yield != null && x.div_yield >= 2.5 && x.checklist_score != null && x.checklist_score >= 55 && divRankScore(x) != null)
+      .sort((a, b) => (divRankScore(b) ?? -Infinity) - (divRankScore(a) ?? -Infinity))
       .slice(0, 5)
-      .map((x, i) => ({ ...x, rank: i + 1 }));
+      .map((x, i) => ({ ...x, rank: i + 1, rank_score: divRankScore(x), rank_basis: "Dividend rank score = yield x9 + conviction x0.55 - 12 if WAIT (not the checklist/conviction score)" }));
     const top_5_crypto = cryptoList.filter((x) => x.conviction_score != null)
       .sort((a, b) => Number(a.action.includes("WAIT")) - Number(b.action.includes("WAIT")) || (b.conviction_score ?? -1) - (a.conviction_score ?? -1))
       .slice(0, 5)
-      .map((x, i) => ({ ...x, rank: i + 1 }));
+      .map((x, i) => ({ ...x, rank: i + 1, rank_score: x.conviction_score, rank_basis: "Conviction score (checklist + timing adjustment); WAIT demoted" }));
     const topStockSet = new Set(top_5_must_buys.map((x) => x.symbol));
     const wait_or_watch_list = stocksList.filter((x) => !topStockSet.has(x.symbol)).slice(0, 6);
 
@@ -4216,16 +4229,24 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
           sector: d.fundamentals?.sector || f.sector || "Global Markets",
           sector_bucket: d.sector_bucket || normalizeSectorBucket(d.fundamentals?.sector || f.sector || "", sym),
           geography: d.geography || inferGeography(sym, d.native_currency),
-          beta: d.fundamentals?.beta ?? null,
-          div_yield: d.fundamentals?.dividend_yield_pct ?? null,
+          beta: d.fundamentals?.beta ?? null, // unknown beta is null, never 1.0
+          div_yield: d.fundamentals?.dividend_yield_pct ?? null, // unknown yield is null, never 0
+          dividend_freq: d.fundamentals?.dividend_freq ?? null,
+          dividend_annual: d.fundamentals?.dividend_annual ?? null,
+          dividend_last_date: d.fundamentals?.dividend_last_date ?? null,
           action: d.trade_plan?.action,
           earnings_info: d.earnings_info || null,
           ex_div_info: d.ex_div_info || null,
           exchange_name: d.exchange_name || (d.native_currency === "CAD" ? "TSX" : "US"),
           is_etf: Boolean(d.is_etf || ETF_LOOKTHROUGH_REF[sym]),
-          etf_domicile: ETF_LOOKTHROUGH_REF[sym]?.domicile || (d.native_currency === "CAD" ? "CA" : "US"),
-          holds_us_equities: Boolean(ETF_LOOKTHROUGH_REF[sym]?.holds_us_equities),
-          us_weight_pct: ETF_LOOKTHROUGH_REF[sym]?.countries?.US ?? (d.native_currency === "USD" ? 100 : 0),
+          // Domicile/US weight are only known for ETFs in the static
+          // reference table; listing currency does not imply 100/0
+          // geographic exposure, so unknown stays null (P1-29).
+          etf_domicile: ETF_LOOKTHROUGH_REF[sym]?.domicile ?? null,
+          etf_domicile_basis: ETF_LOOKTHROUGH_REF[sym] ? "Static ETF reference table (undated — verify with issuer)" : "Unknown — not in static ETF reference table; listing currency is not domicile/exposure",
+          holds_us_equities: ETF_LOOKTHROUGH_REF[sym] ? Boolean(ETF_LOOKTHROUGH_REF[sym].holds_us_equities) : null,
+          us_weight_pct: ETF_LOOKTHROUGH_REF[sym]?.countries?.US ?? null,
+          geography_basis: "Inferred from listing/known fund mandate, not verified holdings exposure",
           options: opt || null,
           live_news_mood: nSum?.overall_mood || null,
           has_catalyst: hasCatalyst,
@@ -4238,6 +4259,8 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
           symbol: sym, name: sym, native_currency: sym.endsWith(".TO") || sym.endsWith(".V") ? "CAD" : "USD",
           price: null, change_pct: null, rsi: null, support_20d: null, target: null, stop_loss: null,
           sector: null, sector_bucket: null, geography: null, beta: null, div_yield: null,
+          dividend_freq: null, dividend_annual: null, dividend_last_date: null,
+          etf_domicile: null, holds_us_equities: null, us_weight_pct: null,
           action: null, earnings_info: null, ex_div_info: null, exchange_name: null,
           is_etf: false, options: null, live_news_mood: null, has_catalyst: false,
           top_headline: null, quote_unavailable: true,
@@ -4779,13 +4802,16 @@ async function scanSectorSym(sym: string, ex: string, sec: string, bypass = fals
     const rsi = wilderRsi(cl); // same Wilder RSI as analyze; cl>=20 so non-null
     const sup = Math.min(...(lo.length >= 20 ? lo : cl).slice(-20));
     const dSum = Object.values(row?.events?.dividends || {}).filter((d: any) => d?.amount > 0 && d.date >= Date.now() / 1000 - 31536000).reduce((s: number, d: any) => s + Number(d.amount || 0), 0);
-    const dy = px > 0 && dSum > 0 ? Math.min(25, r2((dSum / px) * 100)) : 0;
+    // No dividend events in the fetched window = yield unknown (null),
+    // not a verified 0% (P1-29). It earns no yield points in the sector
+    // score, and that is disclosed in the methodology text.
+    const dy: number | null = px > 0 && dSum > 0 ? Math.min(25, r2((dSum / px) * 100)) : null;
     const risky = /^(TQQQ|SQQQ|SOXL|SOXS|UVXY|TSLL|NVDL|SPXL|SPXS|UPRO)$/.test(sym);
     // No free base: trend 50 + RSI timing 30 + dividend 10 + support 10 = 100.
     const sc = Math.round(
       (px > sma50 ? 30 : 0) + (px > sma20 ? 20 : 0) +
       (rsi != null && rsi < 33 ? 30 : rsi != null && rsi <= 54 ? 22 : rsi != null && rsi <= 72 ? 12 : 0) +
-      (dy >= 3.5 ? 10 : dy >= 1.5 ? 5 : 0) +
+      (dy != null && dy >= 3.5 ? 10 : dy != null && dy >= 1.5 ? 5 : 0) +
       (sup > 0 && (px - sup) / sup < 0.045 ? 10 : 0)
     );
     const sig = risky ? "HIGH RISK" : rsi != null && rsi > 72 ? "WAIT FOR DIP" : sc >= 70 ? "BUY NOW" : sc >= 50 ? "BUY SLOWLY" : "HOLD";
@@ -4796,9 +4822,9 @@ async function scanSectorSym(sym: string, ex: string, sec: string, bypass = fals
       price: r2(px), change_pct: r2(chg), rsi: rsi != null ? Math.round(rsi) : null, support_20d: r2(sup), buy_low: bLo,
       buy_high: Math.max(bLo, r2(Math.min(px, Math.max(bLo * 1.02, sma20 * 0.995)))),
       div_yield: dy, conviction_score: sc, sector_score: sc,
-      sector_score_methodology: "Sector score (not the checklist Safety Score): trend 50 (price>50D SMA 30 + price>20D SMA 20) + RSI timing 30 (<33:30, <=54:22, <=72:12) + dividend yield 10 (>=3.5%:10, >=1.5%:5) + near 20D support 10 (within 4.5%).",
+      sector_score_methodology: "Sector score (not the checklist Safety Score): trend 50 (price>50D SMA 30 + price>20D SMA 20) + RSI timing 30 (<33:30, <=54:22, <=72:12) + dividend yield 10 (>=3.5%:10, >=1.5%:5; unknown yield is null and earns 0) + near 20D support 10 (within 4.5%).",
       signal: sig,
-      reason_plain: risky ? "Leveraged fund. Very risky, not for beginners." : `${secObj.short}: ${px > sma50 ? "uptrend" : "below 50D avg"}, ${rsi != null && rsi < 35 ? "on sale (low RSI)" : rsi != null && rsi > 70 ? "running hot" : "steady"}${dy >= 2 ? ` + ${dy}%/yr` : ""}.`,
+      reason_plain: risky ? "Leveraged fund. Very risky, not for beginners." : `${secObj.short}: ${px > sma50 ? "uptrend" : "below 50D avg"}, ${rsi != null && rsi < 35 ? "on sale (low RSI)" : rsi != null && rsi > 70 ? "running hot" : "steady"}${dy != null && dy >= 2 ? ` + ${dy}%/yr` : ""}.`,
     };
     secCache.set(ck, { ts: Date.now(), data: out });
     return out;
@@ -4828,7 +4854,7 @@ async function handleSectorTop(exchange = "NASDAQ", sector = "TECH", sort = "sco
   const maxOut = Math.max(1, Math.min(30, Number(limit) || (exKeys.length === 1 && secKeys.length === 1 ? 10 : 24)));
   return {
     updated_at: new Date().toISOString(), fx, exchange: exP, sector: secP, sort: sortP,
-    score_methodology: "Sector score (not the checklist Safety Score): trend 50 (price>50D SMA 30 + price>20D SMA 20) + Wilder RSI timing 30 (<33:30, <=54:22, <=72:12) + dividend yield 10 (>=3.5%:10, >=1.5%:5) + near 20D support 10 (within 4.5%).",
+    score_methodology: "Sector score (not the checklist Safety Score): trend 50 (price>50D SMA 30 + price>20D SMA 20) + Wilder RSI timing 30 (<33:30, <=54:22, <=72:12) + dividend yield 10 (>=3.5%:10, >=1.5%:5; unknown yield is null and earns 0) + near 20D support 10 (within 4.5%).",
     categories: SECTOR_DEFS.map((s) => ({ ...s, count: exKeys.reduce((sum, ek) => sum + (EXCH_UNIVERSE[ek].sectors[s.key]?.split(",").filter(Boolean).length || 0), 0) })),
     items: filtered.slice(0, maxOut),
   };
@@ -5029,7 +5055,7 @@ async function handleEmergingMarkets(region = "ALL", assetType = "ALL", sort = "
     for (const r of res) if (r) scanned.push(r);
   }
   const filtered = ql ? scanned.filter((it) => `${it.symbol} ${it.name} ${it.em_region_label} ${it.exposure_note} ${it.asset_kind}`.toLowerCase().includes(ql)) : scanned;
-  filtered.sort((a, b) => sortP === "dividend" ? (b.div_yield - a.div_yield) || (b.conviction_score - a.conviction_score) : sortP === "dip" ? (a.rsi - b.rsi) || (b.conviction_score - a.conviction_score) : sortP === "gainers" ? (b.change_pct - a.change_pct) || (b.conviction_score - a.conviction_score) : (b.conviction_score - a.conviction_score) || (b.change_pct - a.change_pct));
+  filtered.sort((a, b) => sortP === "dividend" ? ((b.div_yield ?? -999) - (a.div_yield ?? -999)) || ((b.conviction_score ?? -1) - (a.conviction_score ?? -1)) : sortP === "dip" ? ((a.rsi ?? 999) - (b.rsi ?? 999)) || ((b.conviction_score ?? -1) - (a.conviction_score ?? -1)) : sortP === "gainers" ? ((b.change_pct ?? -999) - (a.change_pct ?? -999)) || ((b.conviction_score ?? -1) - (a.conviction_score ?? -1)) : ((b.conviction_score ?? -1) - (a.conviction_score ?? -1)) || ((b.change_pct ?? -999) - (a.change_pct ?? -999)));
   return {
     updated_at: new Date().toISOString(), fx, region: regP, assetType: typeP,
     methodology_note: "EM rows reuse the sector scanner score (trend/RSI/yield/support — not the Safety/checklist score). Exposure notes are static descriptions; no static fee/MER claims are shown — verify current fees with the issuer.",
@@ -5864,65 +5890,120 @@ function pearsonCorr(xs: number[], ys: number[]) {
 }
 
 async function handlePortfolioBench(symbolsParam: string, weightsParam = "", period = "3mo", bypass = false) {
-  const rawSyms = String(symbolsParam || "NVDA,AAPL,MSFT,VOO")
-    .split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
-  const syms = [...new Set(rawSyms)].slice(0, 8);
-  const rawW = String(weightsParam || "").split(",").map((n) => Math.max(0, Number(n) || 0));
-  const totalW = syms.reduce((s, _, i) => s + (rawW[i] || 1), 0) || 1;
-  const weights = syms.map((_, i) => (rawW[i] || 1) / totalW);
+  // P1-24: duplicates are aggregated with their weights aligned (the old
+  // code deduped symbols but kept positional weights, misaligning them);
+  // weights are market values supplied by the caller (not shares x avg
+  // cost); >8 holdings are handled (cap 25, truncation disclosed);
+  // CAD holdings are converted to USD with daily USD/CAD history when
+  // available, otherwise excluded with a note — never mixed at par and
+  // never converted at a seed rate. Returns are price-only.
+  const rawSyms = String(symbolsParam || "").split(",").map((x) => normSymInput(x)).filter(Boolean);
+  const rawW = String(weightsParam || "").split(",").map((n) => Number(n));
+  const hasWeights = String(weightsParam || "").trim().length > 0;
+  const agg = new Map<string, number>();
+  const invalidWeightSyms: string[] = [];
+  rawSyms.forEach((sym, i) => {
+    if (!hasWeights) { agg.set(sym, (agg.get(sym) || 0) + 1); return; }
+    const w = rawW[i];
+    if (!Number.isFinite(w) || w <= 0) { if (!invalidWeightSyms.includes(sym)) invalidWeightSyms.push(sym); return; }
+    agg.set(sym, (agg.get(sym) || 0) + w);
+  });
+  const MAX_BENCH_HOLDINGS = 25;
+  const allAggSyms = Array.from(agg.keys());
+  const syms = allAggSyms.slice(0, MAX_BENCH_HOLDINGS);
+  const truncatedSyms = allAggSyms.slice(MAX_BENCH_HOLDINGS);
+  if (!syms.length) return { ok: false, error: "No holdings with a usable market-value weight", excluded: invalidWeightSyms };
+  const inputWeightTotal = syms.reduce((a, sym) => a + (agg.get(sym) || 0), 0) || 1;
+  const weights = new Map(syms.map((sym) => [sym, (agg.get(sym) || 0) / inputWeightTotal]));
+  const isCad = (sym: string) => /\.(TO|V|NE|CN)$/.test(sym);
+  const hasCad = syms.some(isCad);
 
   const range = period === "6mo" ? "6mo" : period === "1y" ? "1y" : "3mo";
-  const allSyms = [...new Set([...syms, "SPY", "QQQ"])];
+  const allSyms = [...new Set([...syms, "SPY", "QQQ", ...(hasCad ? ["CAD=X"] : [])])];
   const histMap = new Map<string, Bar[]>();
-  await Promise.all(allSyms.map(async (s) => {
+  await Promise.all(allSyms.map(async (sym) => {
     try {
-      const bars = await fetchYahooHistory(s, range, bypass);
-      if (bars && bars.length > 5) histMap.set(s, bars);
+      const bars = await fetchYahooHistory(sym, range, bypass);
+      if (bars && bars.length > 5) histMap.set(sym, bars);
     } catch {}
   }));
 
   const spyBars = histMap.get("SPY") || [];
   const qqqBars = histMap.get("QQQ") || [];
-  if (spyBars.length < 5) return { ok: false, error: "Benchmark history unavailable" };
+  if (spyBars.length < 5) return { ok: false, error: "Benchmark (SPY) history unavailable" };
+  const fxBars = histMap.get("CAD=X") || [];
+  const fxByDate = new Map(fxBars.map((b) => [b.date, b.close]));
+  const fxAvailable = !hasCad || fxBars.length > 5;
 
   const dates = spyBars.map((b) => b.date);
-  const buildSeries = (bars: Bar[]) => {
+  // Convert a CAD close series to USD with the same-day USD/CAD close
+  // (forward-filled across FX holidays). Null when conversion impossible.
+  const convertedCloses = (sym: string, bars: Bar[]): Map<string, number> | null => {
     const byDate = new Map(bars.map((b) => [b.date, b.close]));
-    let last = bars[0]?.close || 1;
-    const base = byDate.get(dates[0]) || last;
+    if (!isCad(sym)) return byDate;
+    if (!fxAvailable) return null;
+    const out = new Map<string, number>();
+    let lastFx: number | null = null;
+    for (const d of dates) {
+      const fx = fxByDate.get(d);
+      if (fx && fx > 0) lastFx = fx;
+      const c = byDate.get(d);
+      if (c != null && lastFx) out.set(d, c / lastFx);
+    }
+    return out.size > 5 ? out : null;
+  };
+  const buildSeries = (byDate: Map<string, number>) => {
+    let last: number | null = null;
+    for (const d of dates) { const v = byDate.get(d); if (v && v > 0) { last = v; break; } }
+    if (last == null) return dates.map(() => null as number | null);
+    const base = last;
+    let cur = base;
     return dates.map((d) => {
       const v = byDate.get(d);
-      if (v && v > 0) last = v;
-      return Math.round((((last - base) / base) * 100) * 100) / 100;
+      if (v && v > 0) cur = v;
+      return Math.round((((cur - base) / base) * 100) * 100) / 100;
     });
   };
 
-  const spySeries = buildSeries(spyBars);
-  const qqqSeries = qqqBars.length ? buildSeries(qqqBars) : spySeries.map(() => 0);
-  const activeSyms = syms.filter((s) => histMap.has(s));
-  const symSeries = new Map<string, number[]>();
-  const symRets = new Map<string, number[]>();
-  for (const s of activeSyms) {
-    const bars = histMap.get(s)!;
-    const ser = buildSeries(bars);
-    symSeries.set(s, ser);
-    const byDate = new Map(bars.map((b) => [b.date, b.close]));
-    let prev = byDate.get(dates[0]) || bars[0].close || 1;
-    const rets: number[] = [];
-    for (let i = 1; i < dates.length; i++) {
-      const c = byDate.get(dates[i]) || prev;
-      rets.push(prev > 0 ? (c - prev) / prev : 0);
-      prev = c;
-    }
-    symRets.set(s, rets);
-  }
+  const spySeries = buildSeries(new Map(spyBars.map((b) => [b.date, b.close])));
+  // Missing QQQ is unavailable (null), never a flat 0% series.
+  const qqqAvailable = qqqBars.length > 5;
+  const qqqSeries = qqqAvailable ? buildSeries(new Map(qqqBars.map((b) => [b.date, b.close]))) : null;
 
-  const activeWTotal = activeSyms.reduce((s, sym) => s + (weights[syms.indexOf(sym)] || 0), 0) || 1;
+  const excluded: { symbol: string; reason: string }[] = [
+    ...invalidWeightSyms.map((symbol) => ({ symbol, reason: "missing/invalid market-value weight" })),
+    ...truncatedSyms.map((symbol) => ({ symbol, reason: `beyond ${MAX_BENCH_HOLDINGS}-holding benchmark cap` })),
+  ];
+  const activeSyms: string[] = [];
+  const symSeries = new Map<string, (number | null)[]>();
+  const symRets = new Map<string, number[]>();
+  for (const sym of syms) {
+    const bars = histMap.get(sym);
+    if (!bars) { excluded.push({ symbol: sym, reason: "price history unavailable" }); continue; }
+    const closes = convertedCloses(sym, bars);
+    if (!closes) { excluded.push({ symbol: sym, reason: "CAD holding excluded — daily USD/CAD history unavailable for currency conversion (not mixed at par)" }); continue; }
+    activeSyms.push(sym);
+    symSeries.set(sym, buildSeries(closes));
+    let prev: number | null = null;
+    const rets: number[] = [];
+    for (const d of dates) {
+      const c = closes.get(d);
+      if (c != null && c > 0) {
+        if (prev != null && prev > 0) rets.push((c - prev) / prev);
+        prev = c;
+      }
+    }
+    symRets.set(sym, rets);
+  }
+  if (!activeSyms.length) return { ok: false, error: "No holdings could be benchmarked (history/FX unavailable)", excluded };
+
+  const activeWTotal = activeSyms.reduce((a, sym) => a + (weights.get(sym) || 0), 0) || 1;
+  const weightCoveragePct = Number(((activeWTotal) * 100).toFixed(1));
   const portSeries = dates.map((_, idx) => {
     let val = 0;
     for (const sym of activeSyms) {
-      const w = (weights[syms.indexOf(sym)] || 0) / activeWTotal;
-      val += (symSeries.get(sym)?.[idx] || 0) * w;
+      const w = (weights.get(sym) || 0) / activeWTotal;
+      val += (symSeries.get(sym)?.[idx] ?? 0) * w;
     }
     return Math.round(val * 100) / 100;
   });
@@ -5933,17 +6014,15 @@ async function handlePortfolioBench(symbolsParam: string, weightsParam = "", per
   }));
   let corrSum = 0, corrCnt = 0;
   for (let i = 0; i < activeSyms.length; i++) {
-    for (let j = i + 1; j < activeSyms.length; j++) {
-      corrSum += corrRows[i].values[j]; corrCnt++;
-    }
+    for (let j = i + 1; j < activeSyms.length; j++) { corrSum += corrRows[i].values[j]; corrCnt++; }
   }
-  const avgCorr = corrCnt > 0 ? Math.round((corrSum / corrCnt) * 100) / 100 : 0;
-  const portReturn = portSeries[portSeries.length - 1] || 0;
-  const spyReturn = spySeries[spySeries.length - 1] || 0;
-  const qqqReturn = qqqSeries[qqqSeries.length - 1] || 0;
-  const alphaVsSpy = Math.round((portReturn - spyReturn) * 100) / 100;
-  const diversificationVerdict = activeSyms.length < 2
-    ? "Add 2+ stocks to measure correlation"
+  const avgCorr = corrCnt > 0 ? Math.round((corrSum / corrCnt) * 100) / 100 : null;
+  const portReturn = portSeries[portSeries.length - 1] ?? null;
+  const spyReturn = spySeries[spySeries.length - 1] ?? null;
+  const qqqReturn = qqqSeries ? (qqqSeries[qqqSeries.length - 1] ?? null) : null;
+  const alphaVsSpy = portReturn != null && spyReturn != null ? Math.round((portReturn - spyReturn) * 100) / 100 : null;
+  const diversificationVerdict = activeSyms.length < 2 || avgCorr == null
+    ? "Add 2+ benchmarked stocks to measure correlation"
     : avgCorr >= 0.68 ? "High Overlap (Stocks move together)"
     : avgCorr >= 0.42 ? "Moderate Diversification"
     : "Well Diversified (Low Overlap)";
@@ -5955,6 +6034,7 @@ async function handlePortfolioBench(symbolsParam: string, weightsParam = "", per
     portfolio: portSeries,
     spy: spySeries,
     qqq: qqqSeries,
+    qqq_available: qqqAvailable,
     portReturn,
     spyReturn,
     qqqReturn,
@@ -5962,6 +6042,17 @@ async function handlePortfolioBench(symbolsParam: string, weightsParam = "", per
     avgCorr,
     diversificationVerdict,
     corrMatrix: { labels: activeSyms, rows: corrRows },
+    holdings_input: rawSyms.length,
+    holdings_benchmarked: activeSyms,
+    excluded,
+    weight_coverage_pct: weightCoveragePct,
+    weights_basis: hasWeights
+      ? "Caller-supplied market values (price x shares, converted to one currency), duplicates aggregated; renormalized over benchmarked holdings only"
+      : "Equal weight (no market-value weights supplied), duplicates aggregated",
+    return_basis: hasCad && fxAvailable
+      ? "Price-only return (dividends excluded), CAD holdings converted to USD at daily USD/CAD closes; SPY/QQQ in USD. Fixed start-of-period weights, no rebalancing/fees/taxes."
+      : "Price-only return (dividends excluded) in USD; SPY/QQQ in USD. Fixed start-of-period weights, no rebalancing/fees/taxes.",
+    currency: "USD",
   };
 }
 
@@ -6645,7 +6736,7 @@ async function handleGurus(bypass = false) {
               const t = await fetchRealtimeTick(sym, bypass);
               quotesMap[sym] = {
                 symbol: sym, name: DISPLAY_NAMES[sym] || t.longName || sym, native_currency: t.currency || "USD",
-                price: t.livePrice, change_pct: t.regChgPct ?? 0, rsi: null, support_20d: null, div_yield: 0,
+                price: t.livePrice, change_pct: t.regChgPct ?? null, rsi: null, support_20d: null, div_yield: null,
               };
             }
           } catch {}
@@ -7098,8 +7189,10 @@ async function handlePeers(symbolParam = "NVDA", bypass = false) {
         { w: 25, v: pe != null ? (pe > 0 && pe <= 30 ? 100 : pe > 30 && pe <= 50 ? 55 : 0) : null },
       ];
       const availW = comps.filter((c) => c.v != null).reduce((a, c) => a + c.w, 0);
+      // Renormalize over AVAILABLE weight only (coverage gate >=70):
+      // dividing by 100 penalized missing data as if it scored 0 (P1-29).
       const sc: number | null = availW >= 70
-        ? Math.round(comps.reduce((a, c) => a + (c.v != null ? c.w * c.v : 0), 0) / 100)
+        ? Math.round(comps.reduce((a, c) => a + (c.v != null ? c.w * c.v : 0), 0) / availW)
         : null;
       return {
         symbol: s,
@@ -7118,6 +7211,9 @@ async function handlePeers(symbolParam = "NVDA", bypass = false) {
         dividend_yield_pct: dy,
         safety_score: sc,
         score_coverage_pct: availW,
+        safety_basis: sc != null
+          ? `Weighted margin/growth/leverage/P-E components renormalized over available inputs (${availW}% coverage; >=70% required) — missing inputs are excluded, not scored 0`
+          : `Insufficient data (${availW}% coverage; >=70% required) — no safety score`,
       };
     }));
     return { symbol: sym, sector: secBucket, peers: rows, as_of: new Date().toISOString() };
@@ -7202,7 +7298,17 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
   });
 }
 
-/** Published ETF fact-sheet reference fallback for major US & Canadian ETFs when Yahoo Finance omits topHoldings or MER. */
+/**
+ * Static ETF reference fallback for major US & Canadian ETFs when Yahoo
+ * Finance omits top holdings or fees (P1-24). This table is UNDATED and
+ * compiled in code (approximate published fact-sheet figures at time of
+ * writing, no as-of date recorded) — every consumer must label it as a
+ * static, undated reference to verify with the issuer, never as live data.
+ * `mer_pct` here is the fund fee figure from that table (MER for Canadian
+ * funds / expense ratio for US funds as published); Yahoo's figure is an
+ * expense ratio and must not be relabelled MER.
+ */
+const ETF_REF_SOURCE_LABEL = "Static in-code ETF reference table (undated, approximate — verify current holdings/fees with the issuer)";
 interface EtfRefData {
   mer_pct: number;
   category: string;
@@ -7464,13 +7570,19 @@ async function getEtfLookthrough(symbol: string, bypass = false) {
   const yq = await fetchYahooQuoteSummary(sym, bypass).catch(() => null);
   const isEtf = Boolean(yq?.is_etf || ref);
   if (!isEtf) {
+    const isCrypto = sym.endsWith("-USD");
     return {
       symbol: sym,
       is_etf: false,
-      mer_pct: 0,
-      sector: normalizeSectorBucket(yq?.sector || TICKER_PROFILE_DB[sym]?.sector || "", sym),
-      country: inferGeography(sym, /\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
+      mer_pct: 0, // direct holding: no fund fee (not an unknown MER)
+      fee_pct: 0,
+      fee_label: "No fund fee (direct holding)",
+      sector: isCrypto ? "Crypto" : normalizeSectorBucket(yq?.sector || TICKER_PROFILE_DB[sym]?.sector || "", sym),
+      // Country is listing-inferred unless known; crypto has no domicile.
+      country: isCrypto ? "Crypto / Global (no domicile)" : inferGeography(sym, /\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
+      country_basis: isCrypto ? "Crypto asset — no domicile; quoted in USD" : "Listing-inferred domicile, not verified revenue/holdings exposure",
       currency: /\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD",
+      currency_basis: isCrypto ? "Quote currency only" : "Listing currency",
       source: yq ? "Yahoo Finance QuoteSummary" : "Direct Equity",
     };
   }
@@ -7486,21 +7598,31 @@ async function getEtfLookthrough(symbol: string, bypass = false) {
     Object.assign(sectorMap, ref.sectors);
   }
   const merPct = yMer != null && Number.isFinite(Number(yMer)) ? Number(yMer) : (ref ? ref.mer_pct : null);
-  const countries = ref ? ref.countries : { [/\.(TO|V|NE|CN)$/.test(sym) ? "Canada" : "US"]: 100 };
-  const currencies = ref ? ref.currencies : { [/\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"]: 100 };
+  // Yahoo's figure is an expense ratio, not MER; the static table figure
+  // is labelled as such. Never call an expense ratio "MER" (P1-24).
+  const feeLabel = yMer != null && Number.isFinite(Number(yMer))
+    ? "Expense ratio (Yahoo Finance)"
+    : ref ? "Fund fee from static reference table (undated — MER/expense ratio as published; verify with issuer)" : "Fee unavailable";
+  // No domicile=100% fallback: unknown country/currency exposure stays
+  // empty and becomes an explicit Unknown bucket downstream.
+  const countries = ref ? ref.countries : {};
+  const currencies = ref ? ref.currencies : {};
   const source = yHoldings.length
-    ? "Yahoo Finance FundProfile"
+    ? "Yahoo Finance FundProfile (top holdings/sectors); country/currency from static reference table when available"
     : ref
-      ? "Published Fact-Sheet Reference"
+      ? ETF_REF_SOURCE_LABEL
       : "Look-through holdings unavailable";
 
   return {
     symbol: sym,
     is_etf: true,
     mer_pct: merPct,
+    fee_pct: merPct,
+    fee_label: feeLabel,
     category: yq?.etf_xray?.category || ref?.category || "Exchange-Traded Fund",
-    domicile: ref?.domicile || (/\.(TO|V|NE|CN)$/.test(sym) ? "CA" : "US"),
-    holds_us_equities: ref ? ref.holds_us_equities : !/\.(TO|V|NE|CN)$/.test(sym),
+    domicile: ref?.domicile ?? null,
+    domicile_basis: ref ? "Static reference table (undated)" : "Unknown — listing exchange is not domicile",
+    holds_us_equities: ref ? ref.holds_us_equities : null,
     top_holdings: topHoldings,
     sectors: sectorMap,
     countries,
@@ -7513,20 +7635,26 @@ async function getEtfLookthrough(symbol: string, bypass = false) {
 async function handlePortfolioXray(bodyText?: string, bypass = false) {
   let parsed: any = {};
   try { parsed = bodyText ? JSON.parse(bodyText) : {}; } catch { throw new Error("Invalid portfolio X-Ray payload"); }
-  const rawHoldings: any[] = Array.isArray(parsed?.holdings) ? parsed.holdings.slice(0, 80) : [];
-  if (!rawHoldings.length) {
-    return {
-      ok: true,
-      total_value: 0,
-      top_underlying: [],
-      overlaps: [],
-      sectors: [],
-      countries: [],
-      currencies: [],
-      fee_drag: { weighted_mer_pct: 0, est_annual_fee: 0, etf_breakdown: [] },
-      etfs_analyzed: 0,
-    };
-  }
+  const inputHoldings: any[] = Array.isArray(parsed?.holdings) ? parsed.holdings : [];
+  const rawHoldings: any[] = inputHoldings.slice(0, 80);
+  const truncatedCount = Math.max(0, inputHoldings.length - rawHoldings.length);
+  const payloadCurrency = parsed?.currency === "CAD" || parsed?.currency === "USD" ? parsed.currency : null;
+  const emptyXray = {
+    ok: true,
+    total_value: 0,
+    currency: payloadCurrency,
+    top_underlying: [],
+    overlaps: [],
+    sectors: [],
+    countries: [],
+    currencies: [],
+    fee_drag: { weighted_fee_pct: null, weighted_mer_pct: null, est_annual_fee: null, fee_coverage_pct: null, unknown_fee_value: null, etf_breakdown: [], fee_basis: "No holdings — fee unavailable, not 0%" },
+    etfs_analyzed: 0,
+    holdings_input: inputHoldings.length,
+    holdings_truncated: truncatedCount,
+    note: "Values must be market values already converted to a single currency by the caller; this endpoint does not convert currencies.",
+  };
+  if (!rawHoldings.length) return emptyXray;
 
   const normalized = rawHoldings
     .map((h) => ({
@@ -7539,9 +7667,7 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
   const byTicker = new Map<string, number>();
   for (const h of normalized) byTicker.set(h.symbol, (byTicker.get(h.symbol) || 0) + h.value);
   const totalValue = Array.from(byTicker.values()).reduce((a, b) => a + b, 0);
-  if (totalValue <= 0) {
-    return { ok: true, total_value: 0, top_underlying: [], overlaps: [], sectors: [], countries: [], currencies: [], fee_drag: { weighted_mer_pct: 0, est_annual_fee: 0, etf_breakdown: [] }, etfs_analyzed: 0 };
-  }
+  if (totalValue <= 0) return emptyXray;
 
   const syms = Array.from(byTicker.keys());
   const metaList = await Promise.all(syms.map((s) => getEtfLookthrough(s, bypass)));
@@ -7579,9 +7705,9 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
     if (!m.is_etf) {
       merKnownValue += sleeveVal; // 0.00% MER for direct equities
       addUnderlying(m.symbol, DISPLAY_NAMES[m.symbol] || m.symbol, sleeveVal, "Direct");
-      addBucket(sectorTotals, (m as any).sector || "Other", sleeveVal);
-      addBucket(countryTotals, (m as any).country || "US", sleeveVal);
-      addBucket(currencyTotals, (m as any).currency || "USD", sleeveVal);
+      addBucket(sectorTotals, (m as any).sector || "Unknown", sleeveVal);
+      addBucket(countryTotals, (m as any).country || "Unknown", sleeveVal);
+      addBucket(currencyTotals, (m as any).currency || "Unknown", sleeveVal);
     } else {
       const em = m as any;
       if (em.mer_pct != null && Number.isFinite(em.mer_pct)) {
@@ -7593,6 +7719,8 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
         category: em.category,
         weight_pct: Number(((sleeveVal / totalValue) * 100).toFixed(2)),
         mer_pct: em.mer_pct,
+        fee_pct: em.fee_pct ?? em.mer_pct,
+        fee_label: em.fee_label || "Fee unavailable",
         est_annual_fee: em.mer_pct != null ? Number(((sleeveVal * em.mer_pct) / 100).toFixed(2)) : null,
         source: em.source,
         holdings_count: (em.top_holdings || []).length,
@@ -7606,26 +7734,37 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
         addUnderlying(h.symbol, h.name || h.symbol, sleeveVal * (w / 100), em.symbol);
       }
       if (unpackedPct === 0) {
-        addUnderlying(em.symbol, `${em.symbol} (Unpacked holdings unavailable)`, sleeveVal, em.symbol);
+        addUnderlying(em.symbol, `${em.symbol} (look-through holdings unavailable)`, sleeveVal, em.symbol);
+      } else if (unpackedPct < 100) {
+        // Residual/unknown is shown explicitly so underlying weights sum
+        // to 100% instead of silently dropping the unlisted remainder
+        // (top-10 lists often cover only ~35% of a fund).
+        addUnderlying("UNKNOWN-RESIDUAL", "Other / residual (holdings beyond the published top list, or unknown)", sleeveVal * ((100 - unpackedPct) / 100), em.symbol);
       }
 
-      // Normalize sector/country/currency sums to 100% of sleeveVal
-      const distribute = (target: Record<string, number>, srcMap: Record<string, number>, fallbackKey: string) => {
+      // Distribute the ACTUAL published percentages; any remainder (or a
+      // missing breakdown) goes to an explicit Unknown bucket so each
+      // allocation sums to 100% without renormalizing partial data into
+      // a false complete picture. Sums over 100 are scaled down.
+      const distribute = (target: Record<string, number>, srcMap: Record<string, number>) => {
         const entries = Object.entries(srcMap || {}).filter(([, v]) => Number(v) > 0);
         const sum = entries.reduce((a, [, v]) => a + Number(v), 0);
-        if (sum <= 0) { addBucket(target, fallbackKey, sleeveVal); return; }
-        for (const [k, v] of entries) addBucket(target, k, sleeveVal * (Number(v) / sum));
+        if (sum <= 0) { addBucket(target, "Unknown", sleeveVal); return; }
+        const scale = sum > 100 ? 100 / sum : 1;
+        let placed = 0;
+        for (const [k, v] of entries) { const val = sleeveVal * (Number(v) * scale) / 100; placed += val; addBucket(target, k, val); }
+        if (sleeveVal - placed > 0.005) addBucket(target, "Unknown", sleeveVal - placed);
       };
-      distribute(sectorTotals, em.sectors, "Diversified ETF");
-      distribute(countryTotals, em.countries, "Global");
-      distribute(currencyTotals, em.currencies, "USD");
+      distribute(sectorTotals, em.sectors);
+      distribute(countryTotals, em.countries);
+      distribute(currencyTotals, em.currencies);
     }
   }
 
   const toPctArray = (rec: Record<string, number>) =>
     Object.entries(rec)
       .map(([label, value]) => ({ label, value: Number(value.toFixed(2)), pct: Number(((value / totalValue) * 100).toFixed(2)) }))
-      .filter((x) => x.pct >= 0.1)
+      .filter((x) => x.pct > 0)
       .sort((a, b) => b.pct - a.pct);
 
   const allUnderlying = Array.from(underlyingMap.values())
@@ -7657,8 +7796,16 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
     .sort((a, b) => b.combined_value - a.combined_value)
     .slice(0, 15);
 
-  const weightedMerPct = merKnownValue > 0 ? Number((weightedMerNum / merKnownValue).toFixed(3)) : 0;
-  const estAnnualFee = Number(((totalValue * weightedMerPct) / 100).toFixed(2));
+  // Fee math over KNOWN-fee value only: the weighted fee is not applied
+  // to the whole portfolio when some ETF fees are unknown, and the
+  // estimated annual fee is the sum over known-fee sleeves. Coverage is
+  // disclosed; unknown-fee value is shown, never assumed 0% or average.
+  const weightedFeePct = merKnownValue > 0 ? Number((weightedMerNum / merKnownValue).toFixed(3)) : null;
+  const estAnnualFee = merKnownValue > 0 ? Number((weightedMerNum / 100).toFixed(2)) : null;
+  const feeCoveragePct = Number(((merKnownValue / totalValue) * 100).toFixed(1));
+  const unknownFeeValue = Number((totalValue - merKnownValue).toFixed(2));
+  const underlyingTotalPct = Number((allUnderlying.reduce((a, u) => a + u.pct, 0)).toFixed(2));
+  const residualPct = Number((allUnderlying.find((u) => u.symbol === "UNKNOWN-RESIDUAL")?.pct || 0).toFixed(2));
 
   return {
     ok: true,
@@ -7670,9 +7817,21 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
     sectors: toPctArray(sectorTotals),
     countries: toPctArray(countryTotals),
     currencies: toPctArray(currencyTotals),
+    currency: payloadCurrency,
+    holdings_input: inputHoldings.length,
+    holdings_truncated: truncatedCount,
+    underlying_total_pct: underlyingTotalPct,
+    residual_unknown_pct: residualPct,
+    allocation_basis: "Sector/country/currency buckets include an explicit Unknown remainder and sum to ~100% (rounding). Country for direct holdings is listing-inferred; ETF breakdowns come from Yahoo top holdings/sectors or the static undated reference table — see per-ETF source.",
     fee_drag: {
-      weighted_mer_pct: weightedMerPct,
+      weighted_fee_pct: weightedFeePct,
+      weighted_mer_pct: weightedFeePct, // legacy alias; see fee_label per ETF — Yahoo figure is an expense ratio, not MER
       est_annual_fee: estAnnualFee,
+      fee_coverage_pct: feeCoveragePct,
+      unknown_fee_value: unknownFeeValue,
+      fee_basis: feeCoveragePct >= 100
+        ? "Weighted fund fee over all holdings (direct holdings = no fund fee); estimated annual fee = sum of sleeve value x fee"
+        : `Weighted fund fee over the ${feeCoveragePct}% of value with a known fee only; estimated annual fee covers known-fee sleeves only and excludes ${unknownFeeValue} of unknown-fee value (not assumed 0% or average)`,
       etf_breakdown: etfBreakdown,
     },
   };
@@ -7750,13 +7909,24 @@ function computeBarMetrics(bars: Bar[]) {
   const prev5 = bars[Math.max(0, n - 6)];
   const prev21 = bars[Math.max(0, n - 22)];
   const first = bars[0];
-  const pct = (a: number, b: number) => (b > 0 ? Number((((a - b) / b) * 100).toFixed(2)) : 0);
+  const pct = (a: number, b: number) => (b > 0 ? Number((((a - b) / b) * 100).toFixed(2)) : null);
   const volSlice = bars.slice(Math.max(0, n - 21), n - 1).map((b) => b.volume).filter((v) => v > 0);
   const avgVol20 = volSlice.length ? volSlice.reduce((s, v) => s + v, 0) / volSlice.length : 0;
   const latestVol = last.volume > 0 ? last.volume : (prev1.volume || 0);
-  const rvol = avgVol20 > 0 ? Number((latestVol / avgVol20).toFixed(2)) : 1.0;
+  // Unknown RVOL is null, never a neutral-looking 1.0.
+  const rvol = avgVol20 > 0 && latestVol > 0 ? Number((latestVol / avgVol20).toFixed(2)) : null;
+  // Partial-bar labelling: today's bar during market hours is incomplete,
+  // so its volume/RVOL (vs full-day averages) understates the full day
+  // and 1D/1W returns are intraday-to-date, not closed-bar returns.
+  const mh = getMarketHoursET();
+  const partialBar = Boolean(mh.is_open && last.date === etDateYmd());
   return {
-    price: Number(last.close.toFixed(2)),
+    bar_date: last.date,
+    partial_bar: partialBar,
+    bar_basis: partialBar
+      ? "Latest bar is today's PARTIAL (incomplete) bar: returns are intraday-to-date and RVOL compares partial-day volume to full-day 20D average volume, so RVOL is understated until the close"
+      : "Latest bar is a completed daily bar",
+    price: Number(last.close.toFixed(priceDecimals(last.close))),
     ret_1d: pct(last.close, prev1.close),
     ret_1w: pct(last.close, prev5.close),
     ret_1m: pct(last.close, prev21.close),
@@ -7790,7 +7960,7 @@ async function handleMoneyFlow(bypass = false) {
     const scoreSector = (item: any, bench: any, cur: "USD" | "CAD") => {
       const m = item.m;
       if (!m) return null;
-      if (!bench) return { symbol: item.symbol, sector: item.sector, style: item.style, native_currency: cur, price: m.price, ret_1d: m.ret_1d, ret_1w: m.ret_1w, ret_1m: m.ret_1m, ret_3m: m.ret_3m, rs_1w: null, rs_1m: null, rvol: m.rvol, dollar_vol: m.dollar_vol, quadrant: "Insufficient data", flow_score: null, raw_flow_score: null };
+      if (!bench || m.ret_1w == null || m.ret_1m == null || bench.ret_1w == null || bench.ret_1m == null) return { symbol: item.symbol, sector: item.sector, style: item.style, native_currency: cur, price: m.price, ret_1d: m.ret_1d, ret_1w: m.ret_1w, ret_1m: m.ret_1m, ret_3m: m.ret_3m, rs_1w: null, rs_1m: null, rvol: m.rvol, dollar_vol: m.dollar_vol, quadrant: "Insufficient data", flow_score: null, raw_flow_score: null, bar_date: m.bar_date, partial_bar: m.partial_bar, bar_basis: m.bar_basis };
       const rs1w = Number((m.ret_1w - bench.ret_1w).toFixed(2));
       const rs1m = Number((m.ret_1m - bench.ret_1m).toFixed(2));
       const quadrant = rs1m >= 0 && rs1w >= 0
@@ -7800,8 +7970,8 @@ async function handleMoneyFlow(bypass = false) {
           : rs1m >= 0 && rs1w < 0
             ? "Weakening"
             : "Lagging";
-      const rawFlow = rs1m * 3.2 + rs1w * 4.5 + (m.rvol - 1) * 12;
-      const flowScore = Math.round(50 + 50 * Math.tanh(rawFlow / 50)); // smooth squash, no 99 pile-up
+      const rawFlow = m.rvol != null ? rs1m * 3.2 + rs1w * 4.5 + (m.rvol - 1) * 12 : null;
+      const flowScore = rawFlow != null ? Math.round(50 + 50 * Math.tanh(rawFlow / 50)) : null; // smooth squash, no 99 pile-up; null RVOL = no score
       return {
         symbol: item.symbol,
         sector: item.sector,
@@ -7818,7 +7988,10 @@ async function handleMoneyFlow(bypass = false) {
         dollar_vol: m.dollar_vol,
         quadrant,
         flow_score: flowScore,
-        raw_flow_score: Number(rawFlow.toFixed(1)),
+        raw_flow_score: rawFlow != null ? Number(rawFlow.toFixed(1)) : null,
+        bar_date: m.bar_date,
+        partial_bar: m.partial_bar,
+        bar_basis: m.bar_basis,
       };
     };
 
@@ -7835,13 +8008,14 @@ async function handleMoneyFlow(bypass = false) {
         const m = r.m;
         const cur = r.country === "CA" ? "CAD" : "USD";
         let flowSignal = "Neutral";
-        if ((m.rvol >= 1.3 && m.ret_1d > 0.4) || (m.ret_1w >= 3.0 && m.rvol >= 1.1)) flowSignal = "Strong Accumulation";
+        if (m.rvol == null || m.ret_1d == null || m.ret_1w == null) flowSignal = "Insufficient data";
+        else if ((m.rvol >= 1.3 && m.ret_1d > 0.4) || (m.ret_1w >= 3.0 && m.rvol >= 1.1)) flowSignal = "Strong Accumulation";
         else if (m.ret_1d > 0.2 && m.rvol >= 1.0) flowSignal = "Accumulation";
         else if ((m.rvol >= 1.3 && m.ret_1d < -0.4) || (m.ret_1w <= -3.5 && m.rvol >= 1.1)) flowSignal = "Distribution";
         else if (m.ret_1d < -0.5 && m.rvol >= 1.0) flowSignal = "Mild Outflow";
 
-        const rawFlow = m.ret_1d * 4 + m.ret_1w * 1.8 + (m.rvol - 1) * (m.ret_1d >= 0 ? 18 : -18);
-        const flowScore = Math.round(50 + 50 * Math.tanh(rawFlow / 50));
+        const rawFlow = m.rvol != null && m.ret_1d != null && m.ret_1w != null ? m.ret_1d * 4 + m.ret_1w * 1.8 + (m.rvol - 1) * (m.ret_1d >= 0 ? 18 : -18) : null;
+        const flowScore = rawFlow != null ? Math.round(50 + 50 * Math.tanh(rawFlow / 50)) : null;
         stockFlows.push({
           symbol: r.symbol,
           name: r.name,
@@ -7858,16 +8032,24 @@ async function handleMoneyFlow(bypass = false) {
           dollar_vol: m.dollar_vol,
           flow_signal: flowSignal,
           flow_score: flowScore,
-          raw_flow_score: Number(rawFlow.toFixed(1)),
+          raw_flow_score: rawFlow != null ? Number(rawFlow.toFixed(1)) : null,
+          bar_date: m.bar_date,
+          partial_bar: m.partial_bar,
+          bar_basis: m.bar_basis,
         });
       }
     }
-    stockFlows.sort((a, b) => b.rvol - a.rvol || b.flow_score - a.flow_score);
+    stockFlows.sort((a, b) => (b.rvol ?? -1) - (a.rvol ?? -1) || (b.flow_score ?? -1) - (a.flow_score ?? -1));
 
-    const riskOnAvg = usSectors.filter((s: any) => s.style === "Risk-On").reduce((acc: number, s: any, _: number, arr: any[]) => acc + s.ret_1m / arr.length, 0);
-    const defAvg = usSectors.filter((s: any) => s.style === "Defensive").reduce((acc: number, s: any, _: number, arr: any[]) => acc + s.ret_1m / arr.length, 0);
-    const spread = Number((riskOnAvg - defAvg).toFixed(2));
-    const regime = spread >= 1.0 ? "Risk-On Growth Rotation" : spread <= -1.0 ? "Defensive / Safe-Haven Rotation" : "Balanced / Selective Rotation";
+    const avgRet1m = (rows: any[]) => {
+      const vals = rows.map((x) => x.ret_1m).filter((v: any) => v != null);
+      return vals.length ? vals.reduce((a: number, v: number) => a + v, 0) / vals.length : null;
+    };
+    const riskOnAvg = avgRet1m(usSectors.filter((s: any) => s.style === "Risk-On"));
+    const defAvg = avgRet1m(usSectors.filter((s: any) => s.style === "Defensive"));
+    const spread = riskOnAvg != null && defAvg != null ? Number((riskOnAvg - defAvg).toFixed(2)) : null;
+    const regime = spread == null ? "Insufficient data" : spread >= 1.0 ? "Risk-On Growth Rotation" : spread <= -1.0 ? "Defensive / Safe-Haven Rotation" : "Balanced / Selective Rotation";
+    const anyPartial = [...usSectors, ...caSectors, ...stockFlows].some((x: any) => x.partial_bar);
 
     return {
       ok: true,
@@ -7878,10 +8060,14 @@ async function handleMoneyFlow(bypass = false) {
         spy: spyM,
         xiu: xiuM,
       },
+      partial_bar: anyPartial,
+      bar_basis: anyPartial
+        ? "Latest daily bar is today's PARTIAL bar (market open): 1D/1W returns are intraday-to-date and RVOL compares partial-day volume with full-day 20D average volume (understated until the close)"
+        : "Latest daily bars are completed bars",
       regime: {
         label: regime,
-        risk_on_1m_pct: Number(riskOnAvg.toFixed(2)),
-        defensive_1m_pct: Number(defAvg.toFixed(2)),
+        risk_on_1m_pct: riskOnAvg != null ? Number(riskOnAvg.toFixed(2)) : null,
+        defensive_1m_pct: defAvg != null ? Number(defAvg.toFixed(2)) : null,
         spread_pct: spread,
       },
       us_sectors: usSectors,

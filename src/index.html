@@ -2193,7 +2193,7 @@
         currency: "CAD",
         account: "ALL",
         tickerWeights: {},
-        bucketWeights: { US: 45, Canada: 30, International: 15, "Emerging Markets": 10 },
+        bucketWeights: { US: 45, Canada: 30, International: 15, "Emerging Markets": 10, "Global / Multi-Region": 0, "Crypto / Global": 0 },
         customTickers: [],
       }),
       craRoom: lsGet("mp_v35_cra_room", {
@@ -2305,7 +2305,8 @@
       if (isTsx) {
         return { short: "TFSA / FHSA Great", tipKey: "tfsa", cls: "pill-outline-green", label: "Tax Tip: Great for TFSA / FHSA" };
       }
-      const dy = isFin(divYield) ? Number(divYield) : 0;
+      if (!isFin(divYield)) return null; // unknown yield: no tax-location claim
+      const dy = Number(divYield);
       if (dy >= 1.0) {
         return { short: "RRSP Optimal", tipKey: "rrsp", cls: "pill-outline-blue", label: "Tax Tip: Best in RRSP" };
       }
@@ -2432,7 +2433,7 @@
       const rows = items.slice();
       if (sortKey) {
         rows.sort((a, b) => {
-          const getV = (x) => sortKey === "score" ? Number(x.checklist_score ?? x.conviction_score ?? x.score ?? -Infinity) : Number(x[sortKey] ?? -Infinity);
+          const getV = (x) => sortKey === "score" ? Number(x.rank_score ?? x.conviction_score ?? x.checklist_score ?? x.score ?? -Infinity) : Number(x[sortKey] ?? -Infinity);
           return sortDir === "asc" ? getV(a) - getV(b) : getV(b) - getV(a);
         });
       }
@@ -2443,13 +2444,13 @@
           <th class="num" data-skey="price">Price</th>
           <th class="num" data-skey="change_pct">1D Chg</th>
           <th class="num" data-skey="rsi"><span data-eli5="rsi">RSI</span></th>
-          <th class="num" data-skey="score">${containerId === "tbl-screener" ? `<span title="Sector score: trend 50 + RSI timing 30 + yield 10 + near 20D support 10. Not the checklist Safety Score.">Sector Score</span>` : `<span data-eli5="safety_score">Score</span>`}</th>
+          <th class="num" data-skey="score">${containerId === "tbl-screener" ? `<span title="Sector score: trend 50 + RSI timing 30 + yield 10 (unknown yield is null, earns 0) + near 20D support 10. Not the checklist Safety Score.">Sector Score</span>` : `<span title="The score this list is ranked by (conviction, or dividend rank score for the dividend list) — hover a score for its basis">Rank Score</span>`}</th>
           <th><span data-eli5="sparkline">Signal</span></th>
         </tr></thead>
         <tbody>${rows.map((it) => {
           const nc = nativeCurFor(it.symbol, it.native_currency);
           const dy = it.dividend_yield_pct ?? it.div_yield ?? null;
-          const sc = it.checklist_score ?? it.conviction_score ?? it.score ?? null;
+          const sc = it.rank_score ?? it.conviction_score ?? it.checklist_score ?? it.score ?? null;
           st.quotes[it.symbol] = { ...st.quotes[it.symbol], ...it, dividend_yield_pct: dy, native_currency: nc };
           const tax = !isCryptoTbl ? getCanadianTaxTag(it.symbol, nc, dy) : null;
           const badges = renderCountdownBadges(it);
@@ -2470,7 +2471,7 @@
             <td class="num mono" style="font-weight:600;">${formatCurrency(it.price, nc)}</td>
             <td class="num">${formatChangeBadge(it.change_pct)}</td>
             <td class="num"><span class="pill ${rsiCls} mono" data-eli5="rsi" data-value="${rsiVal}">${rsiVal}</span></td>
-            <td class="num mono" style="font-weight:600;">${isFin(sc) ? `${sc}/100` : "N/A"}</td>
+            <td class="num mono" style="font-weight:600;" title="${esc(it.rank_basis || "")}">${it.rank ? `<span class="muted">#${it.rank}</span> ` : ""}${isFin(sc) ? (containerId === "tbl-div" ? `${sc}` : `${sc}/100`) : "N/A"}</td>
             <td>${(it.spark || it.sparkline) ? miniSparkSvg(it.spark || it.sparkline, (it.change_pct ?? 0) >= 0) : `<span class="pill ${smCls}">${esc(smLbl)}</span>`}</td>
           </tr>`;
         }).join("")}</tbody>
@@ -2789,14 +2790,14 @@
       if (fr) {
         const bSpy = d.benchmarks?.spy;
         const bXiu = d.benchmarks?.xiu;
-        fr.textContent = `${d.updated_et || "Live"} · Benchmarks: SPY 1M ${formatPercent(bSpy?.ret_1m, 2, true)} | XIU.TO 1M ${formatPercent(bXiu?.ret_1m, 2, true)}`;
+        fr.textContent = `${d.updated_et || "Live"} · Benchmarks: SPY 1M ${formatPercent(bSpy?.ret_1m, 2, true)} | XIU.TO 1M ${formatPercent(bXiu?.ret_1m, 2, true)}${d.partial_bar ? " · Latest bar is PARTIAL (today, market open): 1D/1W are intraday-to-date and RVOL understates full-day volume" : ""}`;
       }
 
       const sectors = st.mfRegion === "CA" ? (d.ca_sectors || []) : (d.us_sectors || []);
       const benchLbl = st.mfRegion === "CA" ? "XIU.TO" : "SPY";
       const topLead = sectors.slice().sort((a, b) => b.ret_1m - a.ret_1m)[0];
       const topImp = sectors.filter((s) => s.quadrant === "Improving").sort((a, b) => b.rs_1w - a.rs_1w)[0] || sectors.slice().sort((a, b) => b.rs_1w - a.rs_1w)[0];
-      const topAccum = (d.stock_flows || []).filter((x) => x.flow_signal.includes("Accumulation")).sort((a, b) => b.rvol - a.rvol)[0] || (d.stock_flows || [])[0];
+      const topAccum = (d.stock_flows || []).filter((x) => x.flow_signal.includes("Accumulation")).sort((a, b) => (b.rvol ?? -1) - (a.rvol ?? -1))[0] || (d.stock_flows || [])[0];
       const reg = d.regime || { label: "Balanced", spread_pct: 0 };
       const regCls = reg.spread_pct >= 1 ? "up" : reg.spread_pct <= -1 ? "am" : "";
 
@@ -2820,7 +2821,7 @@
           <div class="muted" style="font-size:11px;" data-eli5="rvol">Top High-RVOL Accumulation</div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
             <strong class="mono" style="font-size:16px;color:var(--blue);">${esc(topAccum?.symbol || "N/A")}</strong>
-            <span class="pill pill-green mono">${topAccum ? `${Number(topAccum.rvol).toFixed(2)}x Vol` : "--"}</span>
+            <span class="pill pill-green mono">${topAccum && isFin(topAccum.rvol) ? `${Number(topAccum.rvol).toFixed(2)}x Vol${topAccum.partial_bar ? " (partial bar)" : ""}` : "RVOL N/A"}</span>
           </div>
           <div class="muted mono" style="font-size:11px;margin-top:2px;">${topAccum ? `${esc(topAccum.name)} · 1D ${formatPercent(topAccum.ret_1d, 2, true)}` : "--"}</div>
         </div>`;
@@ -2888,9 +2889,9 @@
         if (fMode === "CA") return x.country === "CA";
         return true;
       });
-      if (fSort === "flow") stocks.sort((a, b) => b.flow_score - a.flow_score);
-      else if (fSort === "dvol") stocks.sort((a, b) => b.dollar_vol - a.dollar_vol);
-      else stocks.sort((a, b) => b.rvol - a.rvol || b.flow_score - a.flow_score);
+      if (fSort === "flow") stocks.sort((a, b) => (b.flow_score ?? -1) - (a.flow_score ?? -1));
+      else if (fSort === "dvol") stocks.sort((a, b) => (b.dollar_vol ?? -1) - (a.dollar_vol ?? -1));
+      else stocks.sort((a, b) => (b.rvol ?? -1) - (a.rvol ?? -1) || (b.flow_score ?? -1) - (a.flow_score ?? -1));
 
       document.getElementById("mf-stock-table").innerHTML = stocks.length ? `<table class="mp-tbl">
         <thead><tr>
@@ -2917,7 +2918,7 @@
             <td class="num mono" style="font-weight:600;">${formatCurrency(x.price, nc)}</td>
             <td class="num">${formatChangeBadge(x.ret_1d)}</td>
             <td class="num">${formatChangeBadge(x.ret_1w)}</td>
-            <td class="num mono" style="font-weight:700;${x.rvol >= 1.3 ? "color:var(--indigo);" : ""}">${Number(x.rvol).toFixed(2)}x</td>
+            <td class="num mono" style="font-weight:700;${x.rvol >= 1.3 ? "color:var(--indigo);" : ""}" title="${esc(x.bar_basis || "")}">${isFin(x.rvol) ? `${Number(x.rvol).toFixed(2)}x${x.partial_bar ? " (partial)" : ""}` : "N/A"}</td>
             <td class="num mono">${formatCompact(x.dollar_vol, nc)}</td>
             <td><span class="pill ${fCls}">${esc(x.flow_signal)}</span></td>
           </tr>`;
@@ -6016,19 +6017,22 @@
           const fA = d.fundamentals || {}, fB = b.fundamentals || {};
           const upA = isFin(d.price) && isFin(fA.target_mean_price) ? ((fA.target_mean_price - d.price) / d.price) * 100 : null;
           const upB = isFin(b.price) && isFin(fB.target_mean_price) ? ((fB.target_mean_price - b.price) / b.price) * 100 : null;
+          // No double-counting: the Quant overall already aggregates
+          // P/E, margin, ROE, analyst upside and the checklist Safety
+          // score, so it is shown as context only and is NOT a battle
+          // round alongside its own components.
           const rows = [
-            { lbl: "Quant Score (0-100)", a: q.overall, b: qB.overall, fmt: (v) => isFin(v) ? `${v}/100` : "N/A", hi: true },
             { lbl: "Forward P/E (Lower = Cheaper)", a: fA.forward_pe ?? fA.trailing_pe, b: fB.forward_pe ?? fB.trailing_pe, fmt: (v) => isFin(v) ? `${Number(v).toFixed(1)}x` : "N/A", hi: false },
             { lbl: "Profit Margin %", a: fA.profit_margin_pct, b: fB.profit_margin_pct, fmt: (v) => isFin(v) ? `${Number(v).toFixed(1)}%` : "N/A", hi: true },
             { lbl: "Return on Equity (ROE)", a: fA.roe_pct, b: fB.roe_pct, fmt: (v) => isFin(v) ? `${Number(v).toFixed(1)}%` : "N/A", hi: true },
-            { lbl: "Dividend Yield %", a: fA.dividend_yield_pct, b: fB.dividend_yield_pct, fmt: (v) => isFin(v) ? `${Number(v).toFixed(2)}%` : "0.00%", hi: true },
-            { lbl: "Safety Score", a: d.checklist?.score, b: b.checklist?.score, fmt: (v) => isFin(v) ? `${Math.round(v)}/100` : "N/A", hi: true },
+            { lbl: "Dividend Yield %", a: fA.dividend_yield_pct, b: fB.dividend_yield_pct, fmt: (v) => isFin(v) ? `${Number(v).toFixed(2)}%` : "N/A", hi: true },
+            { lbl: "Safety Score (checklist)", a: d.checklist?.score, b: b.checklist?.score, fmt: (v) => isFin(v) ? `${Math.round(v)}/100` : "N/A", hi: true },
             { lbl: "1-Year Analyst Upside", a: upA, b: upB, fmt: (v) => isFin(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(1)}%` : "N/A", hi: true },
           ];
           let winsA = 0, winsB = 0;
           const bodyHtml = rows.map((r) => {
-            const valid = isFin(r.a) && isFin(r.b) && Number(r.a) !== Number(r.b);
-            const aWin = valid && (r.hi ? Number(r.a) > Number(r.b) : Number(r.a) < Number(r.b) && Number(r.a) > 0);
+            const valid = isFin(r.a) && isFin(r.b) && Number(r.a) !== Number(r.b) && (r.hi || (Number(r.a) > 0 && Number(r.b) > 0));
+            const aWin = valid && (r.hi ? Number(r.a) > Number(r.b) : Number(r.a) < Number(r.b));
             const bWin = valid && !aWin;
             if (aWin) winsA++; else if (bWin) winsB++;
             return `<tr>
@@ -6043,6 +6047,7 @@
               <span class="mono" style="font-size:12px;"><strong>${esc(symA)}</strong> (${formatCurrency(d.price, nc)}) vs <strong>${esc(symB)}</strong> (${formatCurrency(b.price, ncB)})</span>
               <span class="pill pill-green mono">Battle Winner: ${esc(champ)}</span>
             </div>
+            <div class="muted" style="font-size:11px;margin-bottom:6px;">Quant overall (context only, not a round — it already aggregates the metrics below): ${esc(symA)} ${isFin(q.overall) ? `${q.overall}/100` : "N/A"} vs ${esc(symB)} ${isFin(qB.overall) ? `${qB.overall}/100` : "N/A"}. Rounds with missing data on either side are not counted.</div>
             <div class="tbl-wrap"><table class="mp-tbl" style="font-size:12px;">
               <thead><tr><th>Round / Metric</th><th class="num">${esc(symA)}</th><th class="num">${esc(symB)}</th></tr></thead>
               <tbody>${bodyHtml}</tbody>
@@ -7226,7 +7231,8 @@
       const xrayEl = document.getElementById("pf-xray-card");
       const holdEl = document.getElementById("pf-holdings-box");
 
-      let totalVal = 0, totalCost = 0, wYieldNum = 0, wBetaNum = 0, wBetaDen = 0;
+      let totalVal = 0, totalCost = 0, wYieldNum = 0, wYieldDen = 0, wBetaNum = 0, wBetaDen = 0;
+      let excludedFromTotals = 0; // quote/FX/cost unavailable: totals are partial, labelled as such
       let totalUsdCadAssetPnl = 0, totalUsdCadFxPnl = 0, hasFxDecomp = false;
       const fxNow = fxRate();
       const sectorTotals = {}, geoTotals = {};
@@ -7258,16 +7264,19 @@
           totalUsdCadFxPnl += fxPnlCad;
           hasFxDecomp = true;
         }
-        const dy = isFin(q.dividend_yield_pct) ? Number(q.dividend_yield_pct) : (isFin(q.div_yield) ? Number(q.div_yield) : 0);
+        // Unknown yield/beta stay null (never 0 / 1.0); unknown sector or
+        // geography is "Unknown", not Technology / listing country.
+        const dy = isFin(q.dividend_yield_pct) ? Number(q.dividend_yield_pct) : (isFin(q.div_yield) ? Number(q.div_yield) : null);
         const beta = isFin(q.beta) ? Number(q.beta) : null;
-        const sec = q.sector_bucket || (/\.(TO|V)$/.test(h.symbol) && /^(TD|RY|BMO|BNS|CM)\./.test(h.symbol) ? "Financials" : "Technology");
-        const geo = q.geography || (nc === "CAD" ? "Canada" : "US");
-        if (!quoteUnavailable) { totalVal += valDisp; totalCost += costDisp; }
-        wYieldNum += valDisp * dy;
+        const sec = q.sector_bucket || (String(h.symbol).toUpperCase().endsWith("-USD") ? "Crypto" : "Unknown");
+        const geo = q.geography || "Unknown";
+        if (!quoteUnavailable && !fxUnavailable && costConv != null) { totalVal += valDisp; totalCost += costDisp; }
+        else excludedFromTotals++;
+        if (dy != null && !quoteUnavailable && !fxUnavailable) { wYieldNum += valDisp * dy; wYieldDen += valDisp; }
         if (beta != null) { wBetaNum += valDisp * beta; wBetaDen += valDisp; }
         sectorTotals[sec] = (sectorTotals[sec] || 0) + valDisp;
         geoTotals[geo] = (geoTotals[geo] || 0) + valDisp;
-        return { ...h, idx, nc, pxNative, quoteUnavailable, fxUnavailable, valDisp, costDisp, pnl, pnlPct, dy, sec, geo, entryFx, assetPnlCad, fxPnlCad, assetRetPct, fxRetPct };
+        return { ...h, idx, nc, pxNative, quoteUnavailable, fxUnavailable, valDisp, costDisp, pnl, pnlPct, dy, beta, sec, geo, entryFx, assetPnlCad, fxPnlCad, assetRetPct, fxRetPct };
       });
 
       const secEntries = Object.entries(sectorTotals).map(([k, v]) => ({ label: k, pct: totalVal > 0 ? (v / totalVal) * 100 : 0 })).sort((a, b) => b.pct - a.pct);
@@ -7282,18 +7291,21 @@
         alerts.push(`Single-Stock Alert: ${maxHold.symbol} makes up ${((maxHold.valDisp / totalVal) * 100).toFixed(0)}% of your portfolio (over 20% threshold).`);
       }
 
-      const wYield = totalVal > 0 ? wYieldNum / totalVal : 0;
+      const wYield = wYieldDen > 0 ? wYieldNum / wYieldDen : null;
+      const wYieldCoverage = totalVal > 0 ? (wYieldDen / totalVal) * 100 : 0;
       const wBeta = wBetaDen > 0 ? wBetaNum / wBetaDen : null;
+      const wBetaCoverage = totalVal > 0 ? (wBetaDen / totalVal) * 100 : 0;
+      const partialNote = excludedFromTotals ? ` (partial — excludes ${excludedFromTotals} holding(s) with unavailable quote/FX/cost)` : "";
 
       xrayEl.innerHTML = `
         <div class="card-hd">
           <h2 class="card-title" data-eli5="sector_concentration">Portfolio Concentration &amp; Overlap X-Ray</h2>
-          <span class="mono" style="font-size:15px;font-weight:700;">Total Value: ${formatCurrency(totalVal, st.currency)}</span>
+          <span class="mono" style="font-size:15px;font-weight:700;">Total Value: ${formatCurrency(totalVal, st.currency)}${partialNote}</span>
         </div>
         <div class="pro-only grid-3" style="margin-bottom:12px;">
-          <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="dividend_yield">Weighted Avg Dividend Yield</div><div class="mono" style="font-size:18px;font-weight:700;">${formatPercent(wYield)}</div></div>
-          <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="beta">Weighted Portfolio Beta</div><div class="mono" style="font-size:18px;font-weight:700;">${formatNumber(wBeta, 2)}</div></div>
-          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Total Unrealized P&amp;L</div><div class="mono ${totalVal - totalCost >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;">${formatCurrency(totalVal - totalCost, st.currency)}</div></div>
+          <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="dividend_yield">Weighted Avg Dividend Yield (known-yield holdings, ${wYieldCoverage.toFixed(0)}% of value)</div><div class="mono" style="font-size:18px;font-weight:700;">${wYield != null ? formatPercent(wYield) : "N/A"}</div></div>
+          <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="beta">Weighted Portfolio Beta (known-beta holdings, ${wBetaCoverage.toFixed(0)}% of value)</div><div class="mono" style="font-size:18px;font-weight:700;">${formatNumber(wBeta, 2)}</div></div>
+          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Total Unrealized P&amp;L${partialNote}</div><div class="mono ${totalVal - totalCost >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;">${formatCurrency(totalVal - totalCost, st.currency)}</div></div>
         </div>
         ${alerts.length ? `<div class="card-soft" style="margin-bottom:12px;border-color:#F59E0B;background:#FFFBEB;font-size:12.5px;color:var(--amber);font-weight:600;">${esc(alerts[0])}</div>` : ""}
         ${enriched.length ? `
@@ -7313,20 +7325,37 @@
       // Snowball-Style Passive Dividend Income & 12-Month Payout Forecaster
       const divCardEl = document.getElementById("pf-div-forecast-card");
       if (divCardEl) {
-        const annualDivTotal = enriched.reduce((sum, h) => sum + (h.valDisp * (h.dy / 100)), 0);
+        // Only known yields count; unknown-yield holdings make the total
+        // incomplete (labelled), never 0-yield. The calendar uses each
+        // payer's ACTUAL reported frequency anchored on its last/next
+        // ex-div month — quarterly timing is never invented. Payers with
+        // unknown frequency or anchor are shown as timing-unknown.
+        const knownPayers = enriched.filter((h) => h.dy != null && !h.quoteUnavailable && !h.fxUnavailable);
+        const unknownYieldCount = enriched.length - knownPayers.length;
+        const annualDivTotal = knownPayers.reduce((sum, h) => sum + (h.valDisp * (h.dy / 100)), 0);
         const monthlyAvg = annualDivTotal / 12;
-        const yoc = totalCost > 0 ? (annualDivTotal / totalCost) * 100 : 0;
+        const knownCost = knownPayers.reduce((sum, h) => sum + h.costDisp, 0);
+        const yoc = knownCost > 0 ? (annualDivTotal / knownCost) * 100 : null;
         const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         const monthTotals = new Array(12).fill(0);
-        const payers = enriched
-          .map((h) => ({ sym: h.symbol, annual: h.valDisp * (h.dy / 100), dy: h.dy }))
+        let timingUnknownAnnual = 0;
+        const payers = knownPayers
+          .map((h) => {
+            const q = st.quotes[h.symbol] || {};
+            const freqTxt = String(q.dividend_freq || q.div_freq || "").toLowerCase();
+            const perYear = freqTxt.includes("month") ? 12 : freqTxt.includes("3 mos") || freqTxt.includes("quarter") ? 4 : freqTxt.includes("twice") || freqTxt.includes("semi") ? 2 : freqTxt.includes("year") || freqTxt.includes("annual") ? 1 : null;
+            const anchorIso = q.ex_div_info?.iso_date || q.dividend_last_date || q.div_last_date || null;
+            const anchorMonth = anchorIso && /^\d{4}-\d{2}/.test(String(anchorIso)) ? Number(String(anchorIso).slice(5, 7)) - 1 : null;
+            return { sym: h.symbol, annual: h.valDisp * (h.dy / 100), dy: h.dy, perYear, anchorMonth, freqTxt: q.dividend_freq || q.div_freq || null };
+          })
           .filter((x) => x.annual > 0.01)
           .sort((a, b) => b.annual - a.annual);
-        payers.forEach((p, idx) => {
-          // Distribute quarterly payers across staggered payment cycles (Jan/Apr/Jul/Oct, Feb/May/Aug/Nov, Mar/Jun/Sep/Dec)
-          const cycle = idx % 3;
-          for (let m = cycle; m < 12; m += 3) monthTotals[m] += p.annual / 4;
+        payers.forEach((p) => {
+          if (p.perYear == null || p.anchorMonth == null) { timingUnknownAnnual += p.annual; return; }
+          const step = 12 / p.perYear;
+          for (let k = 0; k < p.perYear; k++) monthTotals[(p.anchorMonth + k * step) % 12] += p.annual / p.perYear;
         });
+        const divPartialNote = unknownYieldCount ? ` (incomplete — ${unknownYieldCount} holding(s) with unknown yield/quote/FX excluded)` : "";
         const maxM = Math.max(1, ...monthTotals);
         divCardEl.innerHTML = `
           <div class="card-hd">
@@ -7334,17 +7363,17 @@
               <h2 class="card-title" data-eli5="snowball_div">Passive Dividend Income &amp; 12-Month Payout Forecaster</h2>
               <div class="muted" style="font-size:12px;"><strong>In Kid Terms:</strong> Shows how much free cash "allowance" your stocks pay you every year &amp; every month while you sleep!</div>
             </div>
-            <span class="pill pill-green mono">${formatCurrency(annualDivTotal, st.currency)} / yr</span>
+            <span class="pill pill-green mono">${formatCurrency(annualDivTotal, st.currency)} / yr${divPartialNote}</span>
           </div>
           <div class="grid-4" style="margin-bottom:12px;">
             <div class="card-soft"><div class="muted" style="font-size:11px;">Est. Annual Passive Income</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">${formatCurrency(annualDivTotal, st.currency)}</div></div>
             <div class="card-soft"><div class="muted" style="font-size:11px;">Monthly Average ("Allowance")</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${formatCurrency(monthlyAvg, st.currency)}/mo</div></div>
-            <div class="card-soft"><div class="muted" style="font-size:11px;" data-eli5="dividend_yield">Portfolio Dividend Yield</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;">${wYield.toFixed(2)}%</div></div>
-            <div class="card-soft"><div class="muted" style="font-size:11px;" data-eli5="snowball_div">Yield on Cost (YoC)</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">${yoc.toFixed(2)}%</div></div>
+            <div class="card-soft"><div class="muted" style="font-size:11px;">Portfolio Dividend Yield (known-yield holdings)</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;">${wYield != null ? `${wYield.toFixed(2)}%` : "N/A"}</div></div>
+            <div class="card-soft"><div class="muted" style="font-size:11px;" data-eli5="snowball_div">Yield on Cost (YoC, known-yield holdings)</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">${yoc != null ? `${yoc.toFixed(2)}%` : "N/A"}</div></div>
           </div>
           ${payers.length ? `
             <div class="card-soft" style="margin-bottom:8px;">
-              <div style="font-size:11.5px;font-weight:700;margin-bottom:8px;">Projected 12-Month Cash Payout Calendar (${st.currency})</div>
+              <div style="font-size:11.5px;font-weight:700;margin-bottom:8px;">Projected 12-Month Cash Payout Calendar (${st.currency}) — actual reported frequency anchored on ex-div month; amounts are yield-based estimates, not declared dividends${timingUnknownAnnual > 0.01 ? `; ${formatCurrency(timingUnknownAnnual, st.currency)}/yr has unknown frequency/timing and is not placed in any month` : ""}</div>
               <div style="display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:86px;">
                 ${months.map((m, i) => {
                   const pctH = Math.max(8, Math.round((monthTotals[i] / maxM) * 62));
@@ -7358,7 +7387,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;align-items:center;">
               <strong class="muted">Top Payers:</strong>
-              ${payers.slice(0, 5).map((p) => `<span class="pill pill-gray mono">${esc(p.sym)}: ${formatCurrency(p.annual, st.currency)}/yr (${p.dy.toFixed(2)}%)</span>`).join("")}
+              ${payers.slice(0, 5).map((p) => `<span class="pill pill-gray mono">${esc(p.sym)}: ${formatCurrency(p.annual, st.currency)}/yr (${p.dy.toFixed(2)}%${p.freqTxt ? `, ${esc(p.freqTxt)}` : ", frequency unknown"})</span>`).join("")}
             </div>` : `<div class="muted" style="font-size:12px;">Add dividend-paying stocks or ETFs (like TD.TO, RY.TO, SCHD, VDY.TO) to see your 12-month passive cashflow calendar.</div>`}`;
       }
 
@@ -7420,7 +7449,7 @@
       // 2. Portfolio Crash Stress-Test ("What If the Market Drops -20%?")
       const stCard = document.getElementById("pf-stress-card");
       if (stCard) {
-        const effBeta = wBeta != null && wBeta > 0 ? wBeta : 1.0;
+        const effBeta = wBeta; // unknown beta is null, never assumed 1.0
         const curStressPct = Number(st.stressShockPct ?? -20);
         stCard.innerHTML = `
           <div class="card-hd">
@@ -7428,7 +7457,7 @@
               <h3 class="card-title" data-eli5="pf_stress">Portfolio Crash Stress-Test</h3>
               <div class="muted" style="font-size:11.5px;"><strong>In Kid Terms:</strong> Weather drill for your portfolio using each stock's real Beta (bounciness) to see how it holds up in a market storm!</div>
             </div>
-            <span class="pill pill-indigo mono">Portfolio Beta: ${effBeta.toFixed(2)}</span>
+            <span class="pill pill-indigo mono">Portfolio Beta: ${effBeta != null ? `${effBeta.toFixed(2)} (${wBetaCoverage.toFixed(0)}% of value)` : "N/A (no known betas)"}</span>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
             ${[[-10, "Pullback -10%"], [-20, "Correction -20%"], [-25, "2022 Bear -25%"], [-34, "2020 Crash -34%"], [20, "Bull Rally +20%"]].map(([pct, lbl]) => `
@@ -7448,26 +7477,33 @@
           const lblEl = document.getElementById("pf-stress-lbl");
           if (lblEl) { lblEl.textContent = `${mktPct >= 0 ? "+" : ""}${mktPct}%`; lblEl.className = `mono ${mktPct >= 0 ? "up" : "dn"}`; }
           stCard.querySelectorAll("[data-stress-pct]").forEach((b) => b.classList.toggle("btn-primary", Number(b.dataset.stressPct) === mktPct));
-          const rows = enriched.map((h) => {
+          // Holdings with unknown beta (or unavailable quote/FX) are
+          // excluded and listed — beta is never assumed to be 1.0.
+          const rows = [];
+          const stressExcluded = [];
+          for (const h of enriched) {
             const q = st.quotes[h.symbol] || {};
-            const b = isFin(q.beta) && Number(q.beta) > 0 ? Number(q.beta) : 1.0;
+            const b = isFin(q.beta) ? Number(q.beta) : (isFin(h.beta) ? Number(h.beta) : null);
+            if (b == null || h.quoteUnavailable || h.fxUnavailable) { stressExcluded.push(h.symbol); continue; }
             const estMovePct = Math.max(-95, mktPct * b);
             const deltaVal = h.valDisp * (estMovePct / 100);
-            return { sym: h.symbol, beta: b, estMovePct, deltaVal, newVal: Math.max(0, h.valDisp + deltaVal) };
-          });
+            rows.push({ sym: h.symbol, beta: b, estMovePct, deltaVal, newVal: Math.max(0, h.valDisp + deltaVal), valDisp: h.valDisp });
+          }
+          const coveredVal = rows.reduce((s, r) => s + r.valDisp, 0);
           const totDelta = rows.reduce((s, r) => s + r.deltaVal, 0);
-          const newTotal = Math.max(0, totalVal + totDelta);
-          const portPct = totalVal > 0 ? (totDelta / totalVal) * 100 : 0;
+          const newTotal = Math.max(0, coveredVal + totDelta);
+          const portPct = coveredVal > 0 ? (totDelta / coveredVal) * 100 : null;
           const outEl = document.getElementById("pf-stress-out");
           if (!outEl) return;
           if (!enriched.length) { outEl.innerHTML = `<div class="muted" style="font-size:12px;">Add holdings below to run a stress-test.</div>`; return; }
+          if (!rows.length) { outEl.innerHTML = `<div class="muted" style="font-size:12px;">Stress-test unavailable: no holding has a known beta (beta is never assumed to be 1.0). Excluded: ${esc(stressExcluded.join(", "))}.</div>`; return; }
           const riskiest = rows.slice().sort((a, b) => b.beta - a.beta)[0];
           const calmest = rows.slice().sort((a, b) => a.beta - b.beta)[0];
           outEl.innerHTML = `
             <div class="grid-3" style="margin-bottom:8px;">
-              <div class="card-soft"><div class="muted" style="font-size:10.5px;">Est. Dollar Impact</div><div class="mono ${totDelta >= 0 ? "up" : "dn"}" style="font-size:16px;font-weight:700;">${totDelta >= 0 ? "+" : "-"}${formatCurrency(Math.abs(totDelta), st.currency)}</div></div>
-              <div class="card-soft"><div class="muted" style="font-size:10.5px;">Projected Value</div><div class="mono" style="font-size:16px;font-weight:700;">${formatCurrency(newTotal, st.currency)}</div></div>
-              <div class="card-soft"><div class="muted" style="font-size:10.5px;">Portfolio % Move</div><div class="mono ${portPct >= 0 ? "up" : "dn"}" style="font-size:16px;font-weight:700;">${portPct >= 0 ? "+" : ""}${portPct.toFixed(1)}%</div></div>
+              <div class="card-soft"><div class="muted" style="font-size:10.5px;">Est. Dollar Impact (known-beta holdings${stressExcluded.length ? `; excludes ${esc(stressExcluded.join(", "))}` : ""})</div><div class="mono ${totDelta >= 0 ? "up" : "dn"}" style="font-size:16px;font-weight:700;">${totDelta >= 0 ? "+" : "-"}${formatCurrency(Math.abs(totDelta), st.currency)}</div></div>
+              <div class="card-soft"><div class="muted" style="font-size:10.5px;">Projected Value (covered holdings)</div><div class="mono" style="font-size:16px;font-weight:700;">${formatCurrency(newTotal, st.currency)}</div></div>
+              <div class="card-soft"><div class="muted" style="font-size:10.5px;">Portfolio % Move (covered holdings)</div><div class="mono ${portPct >= 0 ? "up" : "dn"}" style="font-size:16px;font-weight:700;">${portPct != null ? `${portPct >= 0 ? "+" : ""}${portPct.toFixed(1)}%` : "N/A"}</div></div>
             </div>
             <div style="font-size:11.5px;color:var(--muted);">
               <strong>Bounciest Stock:</strong> <span class="mono" style="color:var(--text);font-weight:700;">${esc(riskiest.sym)}</span> (Beta ${riskiest.beta.toFixed(2)} &rarr; ${riskiest.estMovePct >= 0 ? "+" : ""}${riskiest.estMovePct.toFixed(1)}%) &middot;
@@ -7504,7 +7540,9 @@
             <div><label class="muted" style="font-size:11px;">Starting Portfolio ($)</label><input id="fire-start" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="500" min="0" value="${initStart}" /></div>
             <div><label class="muted" style="font-size:11px;">Monthly Savings ($/mo)</label><input id="fire-mo" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="50" min="0" value="600" /></div>
             <div><label class="muted" style="font-size:11px;">Years to Grow</label><input id="fire-yrs" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="1" min="1" max="50" value="20" /></div>
-            <div><label class="muted" style="font-size:11px;">Avg Annual Return (%)</label><input id="fire-ret" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.5" min="1" max="15" value="8" /></div>
+            <div><label class="muted" style="font-size:11px;">Avg Annual Return (%) — your assumption</label><input id="fire-ret" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.5" min="1" max="15" value="8" /></div>
+            <div><label class="muted" style="font-size:11px;">Your Marginal Tax Rate (%)</label><input id="fire-tax-rate" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="1" min="0" max="60" placeholder="Enter yours" /></div>
+            <div><label class="muted" style="font-size:11px;">Capital Gains Inclusion (%)</label><input id="fire-inclusion" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="5" min="0" max="100" placeholder="Enter yours" /></div>
           </div>
           <div id="fire-out"></div>`;
 
@@ -7531,8 +7569,16 @@
           let finalBal = P;
           for (let m = 1; m <= yrs * 12; m++) finalBal = finalBal * (1 + rMo) + PMT;
           const totalGrowth = Math.max(0, finalBal - contrib);
-          // Canadian taxable Margin cap-gains tax estimate: 50% inclusion * ~30% marginal tax = ~15% on growth
-          const tfsaTaxSaved = totalGrowth * 0.15;
+          // Tax saved is computed ONLY from user-entered marginal rate x
+          // inclusion rate — no flat invented 15% assumption. Blank inputs
+          // mean the figure is N/A. (Ignores dividends/interest taxed
+          // annually, ACB timing, and bracket changes.)
+          const taxRateRaw = document.getElementById("fire-tax-rate")?.value;
+          const inclRaw = document.getElementById("fire-inclusion")?.value;
+          const taxRate = taxRateRaw !== "" && taxRateRaw != null && isFin(Number(taxRateRaw)) ? Math.min(60, Math.max(0, Number(taxRateRaw))) : null;
+          const inclRate = inclRaw !== "" && inclRaw != null && isFin(Number(inclRaw)) ? Math.min(100, Math.max(0, Number(inclRaw))) : null;
+          const effTaxPct = taxRate != null && inclRate != null ? (taxRate * inclRate) / 100 : null;
+          const tfsaTaxSaved = effTaxPct != null ? totalGrowth * (effTaxPct / 100) : null;
           const fireMonthly = (finalBal * 0.04) / 12;
           const out = document.getElementById("fire-out");
           if (!out) return;
@@ -7540,7 +7586,7 @@
             <div class="grid-4" style="margin-bottom:10px;">
               <div class="card-soft" style="border-color:#86EFAC;background:#F0FDF4;"><div class="muted" style="font-size:11px;">Projected Value (${yrs} Yrs)</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">${formatCurrency(finalBal, st.currency)}</div><div class="muted mono" style="font-size:10.5px;">Put in: ${formatCurrency(contrib, st.currency)}</div></div>
               <div class="card-soft"><div class="muted" style="font-size:11px;">Free Compound Growth</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${formatCurrency(totalGrowth, st.currency)}</div><div class="muted mono" style="font-size:10.5px;">${finalBal > 0 ? ((totalGrowth / finalBal) * 100).toFixed(0) : 0}% is free growth!</div></div>
-              <div class="card-soft"><div class="muted" style="font-size:11px;">Est. Tax Saved in TFSA</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">+${formatCurrency(tfsaTaxSaved, st.currency)}</div><div class="muted" style="font-size:10.5px;">vs. Taxable Margin (~15%)</div></div>
+              <div class="card-soft"><div class="muted" style="font-size:11px;">Est. Tax Saved in TFSA</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">${tfsaTaxSaved != null ? `+${formatCurrency(tfsaTaxSaved, st.currency)}` : "N/A"}</div><div class="muted" style="font-size:10.5px;">${effTaxPct != null ? `vs. Taxable Margin at your ${taxRate}% marginal rate x ${inclRate}% inclusion = ${effTaxPct.toFixed(1)}% of growth (capital gains only)` : "Enter your marginal tax rate and inclusion rate — no assumed tax rate is used"}</div></div>
               <div class="card-soft"><div class="muted" style="font-size:11px;">4% Rule Monthly Income</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${formatCurrency(fireMonthly, st.currency)}/mo</div><div class="muted" style="font-size:10.5px;">Tax-free forever in TFSA</div></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;align-items:center;">
@@ -7551,7 +7597,7 @@
             </div>`;
         };
         calcFire();
-        ["fire-start", "fire-mo", "fire-yrs", "fire-ret"].forEach((id) => {
+        ["fire-start", "fire-mo", "fire-yrs", "fire-ret", "fire-tax-rate", "fire-inclusion"].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.oninput = calcFire;
         });
@@ -7583,13 +7629,15 @@
         if (isCrypto) return null;
         const isCaListed = /\.(TO|V|NE|CN)$/.test(symU);
         const isDirectUs = !isCaListed && (h.nc === "USD" || symU.endsWith(".US"));
-        const caWrapperUsPct = CA_WRAPPER_US_WEIGHTS[symU] || (isCaListed && q.is_etf && q.holds_us_equities ? (q.us_weight_pct || 50) : 0);
-        const dy = isFin(h.dy) && h.dy > 0 ? Number(h.dy) : (isFin(q.div_yield) ? Number(q.div_yield) : 0);
+        // Static wrapper US weights are approximate/undated; unknown US
+        // weight or yield stays null — never 50% / 1.35% invented inputs.
+        const caWrapperUsPct = CA_WRAPPER_US_WEIGHTS[symU] ?? (isCaListed && q.is_etf && q.holds_us_equities && isFin(q.us_weight_pct) ? Number(q.us_weight_pct) : null);
+        const dy = isFin(h.dy) ? Number(h.dy) : (isFin(q.div_yield) ? Number(q.div_yield) : null);
         const nameAndSec = `${q.name || ""} ${h.sec || ""}`.toLowerCase();
         const isInterestOrBond = INTEREST_BOND_ETFS.has(symU) || /bond|treasury|high interest|cash etf|money market|fixed income|t-bill|aggregate/i.test(nameAndSec);
 
         // 1. US-Listed Dividend Assets in TFSA or FHSA
-        if (isDirectUs && dy > 0 && (h.account === "TFSA" || h.account === "FHSA")) {
+        if (isDirectUs && dy != null && dy > 0 && (h.account === "TFSA" || h.account === "FHSA")) {
           const drag = h.valDisp * (dy / 100) * 0.15;
           totalAnnualWithholdingDrag += drag;
           taxAlertCount++;
@@ -7598,7 +7646,7 @@
             symbol: symU,
             account: h.account,
             title: `${symU} (${h.account}) — 15% US Dividend Withholding (~${formatCurrency(drag, st.currency)}/yr)`,
-            detail: "15% US dividend withholding tax applies here and is non-recoverable. Holding US-listed dividend payers in an RRSP avoids this tax.",
+            detail: "15% Canada-US treaty withholding on US dividends applies in a TFSA/FHSA and is non-recoverable there. Holding US-listed dividend payers directly in an RRSP avoids it (treaty-exempt). Estimate uses the current yield, which changes.",
           });
           return {
             cls: "pill-outline-amber",
@@ -7607,7 +7655,7 @@
           };
         }
         // 2. Direct US Dividend Assets in RRSP (Optimal)
-        if (isDirectUs && dy > 0 && h.account === "RRSP") {
+        if (isDirectUs && dy != null && dy > 0 && h.account === "RRSP") {
           rrspExemptCount++;
           return {
             cls: "pill-outline-green",
@@ -7616,9 +7664,18 @@
           };
         }
         // 3. Canadian-Listed ETFs Holding US Stocks in RRSP
-        if (caWrapperUsPct > 0 && h.account === "RRSP") {
-          const estYield = dy > 0 ? dy : 1.35;
-          const drag = h.valDisp * (caWrapperUsPct / 100) * (estYield / 100) * 0.15;
+        if (caWrapperUsPct != null && caWrapperUsPct > 0 && h.account === "RRSP") {
+          if (dy == null || dy <= 0) {
+            auditFindings.push({
+              severity: "info",
+              symbol: symU,
+              account: h.account,
+              title: `${symU} (${h.account}) — Fund-Level US Withholding (amount unknown)`,
+              detail: `Canadian-listed ETF holds ~${caWrapperUsPct}% US equities (static approximate weight, undated). 15% US withholding is deducted at the fund level even in an RRSP, but the dividend yield is unknown, so no dollar drag is estimated.`,
+            });
+            return { cls: "pill-outline-blue", key: "us_withholding", text: `RRSP Fund-Level US Withholding: amount N/A (yield unknown; ~${caWrapperUsPct}% US equity, static approx.)` };
+          }
+          const drag = h.valDisp * (caWrapperUsPct / 100) * (dy / 100) * 0.15;
           totalAnnualWithholdingDrag += drag;
           taxAlertCount++;
           auditFindings.push({
@@ -7626,7 +7683,7 @@
             symbol: symU,
             account: h.account,
             title: `${symU} (${h.account}) — Fund-Level US Withholding (~${formatCurrency(drag, st.currency)}/yr)`,
-            detail: `Canadian-listed ETF holds ~${caWrapperUsPct}% US equities inside your RRSP. The 15% US withholding tax is still deducted at the fund level (unlike holding a US-listed ETF directly in an RRSP).`,
+            detail: `Canadian-listed ETF holds ~${caWrapperUsPct}% US equities (static approximate weight, undated — verify with the issuer) inside your RRSP. The 15% treaty withholding is still deducted at the fund level (unlike holding a US-listed ETF directly in an RRSP). Estimate uses current yield and the static weight, so treat it as approximate.`,
           });
           return {
             cls: "pill-outline-blue",
@@ -7635,7 +7692,7 @@
           };
         }
         // 4. Interest / Bond ETFs or Foreign Dividend Stocks in Margin
-        if (h.account === "Margin" && (isInterestOrBond || (isDirectUs && dy > 0))) {
+        if (h.account === "Margin" && (isInterestOrBond || (isDirectUs && dy != null && dy > 0))) {
           taxAlertCount++;
           const kind = isInterestOrBond ? "Interest / Bond ETF" : `Foreign Dividend (${dy.toFixed(2)}% yield)`;
           auditFindings.push({
@@ -7968,22 +8025,34 @@
     // =========================================================================
     // 7A-2. "WHERE DOES MY NEXT $X GO?" BUY-ONLY REBALANCER
     // =========================================================================
-    const REB_BUCKETS = ["US", "Canada", "International", "Emerging Markets"];
+    const REB_BUCKETS = ["US", "Canada", "International", "Emerging Markets", "Global / Multi-Region", "Crypto / Global"];
     const REB_BUCKET_DEFAULT_TICKERS = {
       US: "VFV.TO / VOO",
       Canada: "XIC.TO / XIU.TO",
       International: "XEF.TO / VIU.TO",
       "Emerging Markets": "XEC.TO / VWO",
+      "Global / Multi-Region": "XEQT.TO / VEQT.TO",
+      "Crypto / Global": "BTC-USD / ETH-USD",
     };
 
     function classifyHoldingBucket(h, q) {
       const s = String(h.symbol || "").toUpperCase();
+      // XEQT/VEQT and other all-in-one funds are GLOBAL (US+Canada+intl),
+      // not Canada just because they list on TSX; crypto is not US.
+      if (s.endsWith("-USD")) return "Crypto / Global";
+      if (/^(XEQT|VEQT|XGRO|VGRO|XBAL|VBAL|XCON|VCON)(\.TO)?$/.test(s)) return "Global / Multi-Region";
       if (/^(XEC|VEE|VWO|IEMG|EEM|INDA|MCHI|BABA|TSM|HDB)/.test(s)) return "Emerging Markets";
       if (/^(XEF|VIU|VEA|VXUS|IEFA|EFA|EWJ|EZU|EWU|ASML|NVO|TM)/.test(s)) return "International";
+      if (/^(VFV|ZSP|XUS|VUN|XUU|ZQQ|HXQ|QQC|VSP|XSP|ZUE)\.TO$/.test(s)) return "US";
       const geo = String(q?.geography || "").toLowerCase();
+      if (geo.includes("crypto")) return "Crypto / Global";
+      if (geo.includes("global") && geo.includes("canada")) return "Global / Multi-Region";
       if (geo.includes("emerg")) return "Emerging Markets";
-      if (geo.includes("intl") || geo.includes("internat") || geo.includes("europe") || geo.includes("asia") || geo.includes("global")) return "International";
-      if (/\.(TO|V|NE|CN)$/.test(s) && !/^(VFV|ZSP|XUS|VUN|XUU|ZQQ|HXQ|QQC|VSP|XSP|ZUE)\.TO$/.test(s)) return "Canada";
+      if (geo.includes("intl") || geo.includes("internat") || geo.includes("europe") || geo.includes("asia")) return "International";
+      if (geo.startsWith("us")) return "US";
+      if (geo.startsWith("canada")) return "Canada";
+      // Last resort is listing-based and labelled as such in the UI note.
+      if (/\.(TO|V|NE|CN)$/.test(s)) return "Canada";
       return "US";
     }
 
@@ -7991,7 +8060,7 @@
       if (!st.rebalanceTargets || typeof st.rebalanceTargets !== "object") {
         st.rebalanceTargets = {
           basis: "ticker", mode: "fractional", amount: 1000, currency: "CAD", account: "ALL",
-          tickerWeights: {}, bucketWeights: { US: 45, Canada: 30, International: 15, "Emerging Markets": 10 }, customTickers: [],
+          tickerWeights: {}, bucketWeights: { US: 45, Canada: 30, International: 15, "Emerging Markets": 10, "Global / Multi-Region": 0, "Crypto / Global": 0 }, customTickers: [],
         };
       }
       const r = st.rebalanceTargets;
@@ -8111,6 +8180,7 @@
       // Filter holdings by selected account
       const scopedHoldings = (st.holdings || []).filter((h) => reb.account === "ALL" || h.account === reb.account);
       let items = [];
+      const rebExcluded = []; // quote/FX unavailable: excluded, never 0-value underweight
 
       if (reb.basis === "ticker") {
         const bySym = new Map();
@@ -8118,11 +8188,13 @@
           const sym = String(h.symbol || "").toUpperCase();
           const q = st.quotes[sym] || {};
           const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(sym, q.native_currency);
-          const pxNative = isFin(q.price) ? Number(q.price) : 0; // quote unavailable: excluded, never cost-as-price
+          if (!isFin(q.price)) { if (!rebExcluded.includes(sym)) rebExcluded.push(sym); continue; }
+          const pxNative = Number(q.price);
           const valDep = convertToDepositCur(pxNative * h.shares, nc, depCur);
           const pxDep = convertToDepositCur(pxNative, nc, depCur);
+          if (valDep == null || pxDep == null) { if (!rebExcluded.includes(sym)) rebExcluded.push(sym); continue; }
           const cur = bySym.get(sym) || { key: sym, label: sym, sub: q.name || "", curVal: 0, priceDep: pxDep, nc };
-          cur.curVal += valDep || 0;
+          cur.curVal += valDep;
           if (pxDep > 0) cur.priceDep = pxDep;
           bySym.set(sym, cur);
         }
@@ -8132,8 +8204,12 @@
           if (!sym || bySym.has(sym)) continue;
           const q = st.quotes[sym] || {};
           const nc = nativeCurFor(sym, q.native_currency);
-          const pxDep = isFin(q.price) ? convertToDepositCur(Number(q.price), nc, depCur) : 0;
-          bySym.set(sym, { key: sym, label: sym, sub: q.name || "New Target", curVal: 0, priceDep: pxDep, nc, isCustom: true });
+          const pxDep = isFin(q.price) ? convertToDepositCur(Number(q.price), nc, depCur) : null;
+          // Quote-missing target: kept in the target editor but excluded
+          // from buy allocation (price unknown), not treated as 0-value
+          // most-underweight.
+          bySym.set(sym, { key: sym, label: sym, sub: q.name || "New Target", curVal: 0, priceDep: pxDep, nc, isCustom: true, quoteMissing: pxDep == null });
+          if (pxDep == null && !rebExcluded.includes(sym)) rebExcluded.push(sym);
         }
 
         items = Array.from(bySym.values());
@@ -8157,12 +8233,14 @@
           const sym = String(h.symbol || "").toUpperCase();
           const q = st.quotes[sym] || {};
           const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(sym, q.native_currency);
-          const pxNative = isFin(q.price) ? Number(q.price) : 0; // quote unavailable: excluded, never cost-as-price
+          if (!isFin(q.price)) { if (!rebExcluded.includes(sym)) rebExcluded.push(sym); continue; }
+          const pxNative = Number(q.price);
           const valDep = convertToDepositCur(pxNative * h.shares, nc, depCur);
+          if (valDep == null) { if (!rebExcluded.includes(sym)) rebExcluded.push(sym); continue; }
           const bName = classifyHoldingBucket(h, q);
           const bObj = bucketMap.get(bName);
           if (bObj) {
-            bObj.curVal += valDep || 0;
+            bObj.curVal += valDep;
             if (!bObj.tickers.includes(sym)) bObj.tickers.push(sym);
             const pxDep = convertToDepositCur(pxNative, nc, depCur);
             if (!(bObj.priceDep > 0) && pxDep > 0) bObj.priceDep = pxDep;
@@ -8255,28 +8333,34 @@
 
       const deposit = Math.max(0, Number(reb.amount) || 0);
       const curTotal = items.reduce((s, x) => s + x.curVal, 0);
-      let buys = [];
-      let estShares = [];
-      let leftover = 0;
-
-      if (reb.mode === "whole" && reb.basis === "ticker") {
-        const out = allocateWholeSharesBuyOnly(items, deposit);
-        buys = out.buys;
-        estShares = out.shares;
-        leftover = out.leftover;
-      } else {
-        buys = allocateFractionalBuyOnly(items, deposit);
-        estShares = buys.map((b, i) => (items[i].priceDep > 0 ? b / items[i].priceDep : null));
-        leftover = Math.max(0, deposit - buys.reduce((s, v) => s + v, 0));
+      // Quote-missing items are excluded from allocation; eligible target
+      // weights are renormalized and that is disclosed in the summary.
+      const eligibleIdx = items.map((it, i) => i).filter((i) => !items[i].quoteMissing);
+      const eligibleTargetSum = eligibleIdx.reduce((s, i) => s + items[i].targetPct, 0);
+      const allocItems = eligibleIdx.map((i) => ({ ...items[i], targetPct: eligibleTargetSum > 0 ? (items[i].targetPct / eligibleTargetSum) * 100 : 0 }));
+      let buys = items.map(() => null);
+      let estShares = items.map(() => null);
+      let leftover = deposit;
+      if (allocItems.length && eligibleTargetSum > 0) {
+        let allocBuys = [], allocShares = [];
+        if (reb.mode === "whole" && reb.basis === "ticker") {
+          const out = allocateWholeSharesBuyOnly(allocItems, deposit);
+          allocBuys = out.buys; allocShares = out.shares; leftover = out.leftover;
+        } else {
+          allocBuys = allocateFractionalBuyOnly(allocItems, deposit);
+          allocShares = allocBuys.map((b, j) => (allocItems[j].priceDep > 0 ? b / allocItems[j].priceDep : null));
+          leftover = Math.max(0, deposit - allocBuys.reduce((s, v) => s + v, 0));
+        }
+        eligibleIdx.forEach((itemIdx, j) => { buys[itemIdx] = allocBuys[j]; estShares[itemIdx] = allocShares[j]; });
       }
 
-      const deployed = buys.reduce((s, v) => s + v, 0);
+      const deployed = buys.reduce((s, v) => s + (v || 0), 0);
       const postTotal = curTotal + deployed;
       const fxUsed = fxRate();
 
       sumEl.innerHTML = `<div class="card-soft" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
         <span><strong>Buy-Only Plan (${esc(reb.account === "ALL" ? "All Accounts" : reb.account)}):</strong> Deploy <strong class="mono up">${fmtDep(deployed)}</strong> of <strong class="mono">${fmtDep(deposit)}</strong> (${reb.mode === "whole" && reb.basis === "ticker" ? "Whole Shares" : "Fractional Shares"})${leftover >= 0.01 ? ` &middot; Unallocated Cash: <strong class="mono">${fmtDep(leftover)}</strong>` : ""}</span>
-        <span class="muted mono" style="font-size:11px;">Portfolio Before: ${fmtDep(curTotal)} &rarr; After: ${fmtDep(postTotal)} (${fxUsed != null ? `FX USD/CAD ${fxUsed.toFixed(4)}` : "USD/CAD unavailable — cross-currency holdings excluded from totals"})</span>
+        <span class="muted mono" style="font-size:11px;">Portfolio Before: ${fmtDep(curTotal)} &rarr; After: ${fmtDep(postTotal)} (${fxUsed != null ? `FX USD/CAD ${fxUsed.toFixed(4)}` : "USD/CAD unavailable — cross-currency holdings excluded from totals"})${rebExcluded.length ? ` · Excluded (quote/FX unavailable, not treated as underweight): ${esc(rebExcluded.join(", "))}${eligibleTargetSum < 99.95 ? ` · Eligible targets renormalized from ${eligibleTargetSum.toFixed(1)}% to 100%` : ""}` : ""}${reb.basis === "bucket" ? " · Bucket classification: XEQT/VEQT-type funds = Global, crypto = Crypto/Global; other names by known mandate, else listing-inferred" : ""}</span>
       </div>`;
 
       resEl.innerHTML = `<table class="mp-tbl">
@@ -8292,9 +8376,9 @@
         <tbody>${items.map((it, i) => {
           const curPct = curTotal > 0 ? (it.curVal / curTotal) * 100 : 0;
           const drift = curPct - it.targetPct;
-          const buyAmt = buys[i] || 0;
+          const buyAmt = buys[i];
           const sh = estShares[i];
-          const newPct = postTotal > 0 ? ((it.curVal + buyAmt) / postTotal) * 100 : 0;
+          const newPct = postTotal > 0 && buyAmt != null ? ((it.curVal + buyAmt) / postTotal) * 100 : null;
           const shTxt = sh == null || !(buyAmt > 0.005)
             ? "--"
             : (reb.mode === "whole" && reb.basis === "ticker" ? String(Math.round(sh)) : Number(sh).toFixed(4));
@@ -8306,9 +8390,9 @@
             <td class="num mono">${curPct.toFixed(1)}%</td>
             <td class="num mono" style="font-weight:700;">${it.targetPct.toFixed(1)}%</td>
             <td class="num mono ${drift < -0.5 ? "dn" : drift > 0.5 ? "am" : "up"}">${drift >= 0 ? "+" : ""}${drift.toFixed(1)}%</td>
-            <td class="num mono" style="font-weight:700;${buyAmt > 0.005 ? "color:var(--green);" : "color:var(--muted);"}">${buyAmt > 0.005 ? fmtDep(buyAmt) : fmtDep(0)}</td>
+            <td class="num mono" style="font-weight:700;${buyAmt > 0.005 ? "color:var(--green);" : "color:var(--muted);"}">${buyAmt == null ? "N/A (quote unavailable)" : buyAmt > 0.005 ? fmtDep(buyAmt) : fmtDep(0)}</td>
             <td class="num mono">${shTxt}</td>
-            <td class="num mono" style="font-weight:600;">${newPct.toFixed(1)}%</td>
+            <td class="num mono" style="font-weight:600;">${newPct != null ? `${newPct.toFixed(1)}%` : "N/A"}</td>
           </tr>`;
         }).join("")}</tbody>
       </table>`;
@@ -8324,13 +8408,24 @@
         lastXraySig = "";
         return;
       }
-      const payloadHoldings = st.holdings.map((h) => {
+      // Market values (price x shares) converted to the display currency
+      // at live FX. Quote/FX-unavailable holdings are excluded and named
+      // in the result — never valued at cost or a seed FX rate.
+      const xrayExcluded = [];
+      const payloadHoldings = [];
+      for (const h of st.holdings) {
         const q = st.quotes[h.symbol] || {};
         const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(h.symbol, q.native_currency);
-        const pxNative = isFin(q.price) ? Number(q.price) : 0; // quote unavailable: excluded, never cost-as-price
-        const valDisp = convertAmt(pxNative * h.shares, nc) || 0;
-        return { symbol: h.symbol, value: Number(valDisp.toFixed(2)) };
-      }).filter((x) => x.value > 0);
+        if (!isFin(q.price)) { if (!xrayExcluded.includes(h.symbol)) xrayExcluded.push(h.symbol); continue; }
+        const valDisp = convertAmt(Number(q.price) * h.shares, nc);
+        if (valDisp == null || !(valDisp > 0)) { if (!xrayExcluded.includes(h.symbol)) xrayExcluded.push(h.symbol); continue; }
+        payloadHoldings.push({ symbol: h.symbol, value: Number(valDisp.toFixed(2)) });
+      }
+      st.xrayExcluded = xrayExcluded;
+      if (!payloadHoldings.length) {
+        bodyEl.innerHTML = `<div class="muted" style="font-size:12.5px;">Look-through unavailable: no holding has a live quote${fxRate() == null ? " and USD/CAD FX is unavailable" : ""} (excluded: ${esc(xrayExcluded.join(", ") || "none")}). Holdings are never valued at cost basis.</div>`;
+        return;
+      }
       const sig = `${st.currency}|${payloadHoldings.map((x) => `${x.symbol}:${x.value}`).join(",")}`;
       if (!force && sig === lastXraySig && st.portfolioXray) {
         renderPortfolioLookthrough();
@@ -8342,7 +8437,7 @@
         const r = await fetch(`/api/portfolio-xray${force ? "?fresh=1" : ""}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ holdings: payloadHoldings }),
+          body: JSON.stringify({ holdings: payloadHoldings, currency: st.currency }),
         });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         st.portfolioXray = await r.json();
@@ -8636,7 +8731,7 @@
       const d = st.portfolioXray;
       const bodyEl = document.getElementById("pf-lookthrough-body");
       if (!d || !bodyEl) return;
-      const fd = d.fee_drag || { weighted_mer_pct: 0, est_annual_fee: 0, etf_breakdown: [] };
+      const fd = d.fee_drag || { weighted_fee_pct: null, est_annual_fee: null, etf_breakdown: [] };
       const barBlock = (title, items, offset = 0) => `
         <div>
           <div style="font-size:12px;font-weight:700;margin-bottom:5px;">${title}</div>
@@ -8645,8 +8740,8 @@
         </div>`;
 
       const etfFeeLine = fd.etf_breakdown?.length
-        ? `<div style="margin-top:6px;font-size:11.5px;" class="muted">${fd.etf_breakdown.map((e) => `<strong class="mono">${esc(e.symbol)}</strong>: MER ${isFin(e.mer_pct) ? `${e.mer_pct.toFixed(2)}%` : "N/A"} (${isFin(e.est_annual_fee) ? `${formatCurrency(e.est_annual_fee, st.currency)}/yr` : "N/A"}, ${esc(e.source)})`).join(" &middot; ")}</div>`
-        : `<div class="muted" style="font-size:11.5px;margin-top:4px;">No ETFs held yet (0.00% MER on direct equities). Add an ETF like XEQT.TO, VFV.TO, SPY, or QQQ to see ETF unpacking and overlap detection.</div>`;
+        ? `<div style="margin-top:6px;font-size:11.5px;" class="muted">${fd.etf_breakdown.map((e) => `<strong class="mono">${esc(e.symbol)}</strong>: ${esc(e.fee_label || "Fund fee")} ${isFin(e.fee_pct ?? e.mer_pct) ? `${Number(e.fee_pct ?? e.mer_pct).toFixed(2)}%` : "N/A"} (${isFin(e.est_annual_fee) ? `${formatCurrency(e.est_annual_fee, st.currency)}/yr` : "N/A"}, source: ${esc(e.source)})`).join(" &middot; ")}</div>`
+        : `<div class="muted" style="font-size:11.5px;margin-top:4px;">No ETFs held yet (no fund fee on direct holdings). Add an ETF like XEQT.TO, VFV.TO, SPY, or QQQ to see ETF unpacking and overlap detection.</div>`;
 
       const overlapHtml = d.overlaps?.length
         ? `<div class="tbl-wrap"><table class="mp-tbl">
@@ -8678,12 +8773,12 @@
         <!-- Fee Drag Summary -->
         <div class="grid-3" style="margin-bottom:12px;">
           <div class="card-soft">
-            <div class="muted" style="font-size:11.5px;" data-eli5="mer">Weighted-Average MER</div>
-            <div class="mono" style="font-size:20px;font-weight:700;margin-top:3px;">${Number(fd.weighted_mer_pct || 0).toFixed(2)}%</div>
+            <div class="muted" style="font-size:11.5px;" data-eli5="mer">Weighted-Average Fund Fee${isFin(fd.fee_coverage_pct) && fd.fee_coverage_pct < 100 ? ` (known-fee ${fd.fee_coverage_pct}% of value)` : ""}</div>
+            <div class="mono" style="font-size:20px;font-weight:700;margin-top:3px;">${isFin(fd.weighted_fee_pct ?? fd.weighted_mer_pct) ? `${Number(fd.weighted_fee_pct ?? fd.weighted_mer_pct).toFixed(2)}%` : "N/A"}</div>
           </div>
           <div class="card-soft">
-            <div class="muted" style="font-size:11.5px;" data-eli5="mer">Est. Annual Fee Drag</div>
-            <div class="mono" style="font-size:20px;font-weight:700;margin-top:3px;">${formatCurrency(fd.est_annual_fee, st.currency)}/yr</div>
+            <div class="muted" style="font-size:11.5px;" data-eli5="mer">Est. Annual Fee Drag${isFin(fd.fee_coverage_pct) && fd.fee_coverage_pct < 100 ? " (known-fee sleeves only)" : ""}</div>
+            <div class="mono" style="font-size:20px;font-weight:700;margin-top:3px;">${isFin(fd.est_annual_fee) ? `${formatCurrency(fd.est_annual_fee, st.currency)}/yr` : "N/A"}</div>
           </div>
           <div class="card-soft">
             <div class="muted" style="font-size:11.5px;" data-eli5="etf_overlap">Overlapping Positions</div>
@@ -8691,6 +8786,7 @@
           </div>
         </div>
         ${etfFeeLine}
+        <div class="muted" style="font-size:11px;margin-top:4px;">${esc(fd.fee_basis || "")}${st.xrayExcluded?.length ? ` Excluded from look-through (quote/FX unavailable): ${esc(st.xrayExcluded.join(", "))}.` : ""}${isFin(d.residual_unknown_pct) && d.residual_unknown_pct > 0 ? ` Residual/unknown underlying: ${d.residual_unknown_pct}% (holdings beyond published top lists) — underlying weights sum to ${d.underlying_total_pct ?? 100}%.` : ""} ${esc(d.allocation_basis || "")}</div>
 
         <!-- Aggregate Look-Through Exposure Bars -->
         <div class="grid-3" style="margin:14px 0;">
@@ -9490,18 +9586,34 @@
 
     // Portfolio Benchmark vs SPY/QQQ + Correlation Matrix
     document.getElementById("bench-run-btn").onclick = async () => {
-      const syms = st.holdings.map((h) => h.symbol);
       const sumEl = document.getElementById("bench-summary");
       const corrEl = document.getElementById("bench-corr");
-      if (!syms.length) { sumEl.textContent = "Add at least 1 holding to run the benchmark."; return; }
-      const weights = st.holdings.map((h) => Math.max(1, h.shares * h.avgCost));
+      if (!st.holdings.length) { sumEl.textContent = "Add at least 1 holding to run the benchmark."; return; }
+      // Weights are current MARKET values (price x shares) converted to
+      // the display currency at live FX, duplicates aggregated — never
+      // shares x avg cost in mixed currencies. Quote/FX-unavailable
+      // holdings are excluded and named, not weighted at cost.
+      const benchAgg = new Map();
+      const benchExcluded = [];
+      for (const h of st.holdings) {
+        const q = st.quotes[h.symbol] || {};
+        const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(h.symbol, q.native_currency);
+        if (!isFin(q.price)) { if (!benchExcluded.includes(h.symbol)) benchExcluded.push(h.symbol); continue; }
+        const mv = convertAmt(Number(q.price) * h.shares, nc);
+        if (mv == null || !(mv > 0)) { if (!benchExcluded.includes(h.symbol)) benchExcluded.push(h.symbol); continue; }
+        benchAgg.set(h.symbol, (benchAgg.get(h.symbol) || 0) + mv);
+      }
+      const syms = Array.from(benchAgg.keys());
+      if (!syms.length) { sumEl.textContent = `Benchmark unavailable: no holding has a live quote${fxRate() == null ? " / USD/CAD FX" : ""} (excluded: ${benchExcluded.join(", ")}).`; return; }
+      const weights = syms.map((sym) => Number(benchAgg.get(sym).toFixed(2)));
       const period = document.getElementById("bench-period").value || "3mo";
       sumEl.textContent = "Computing live portfolio vs. SPY / QQQ benchmark...";
       destroyChart("benchChart");
       try {
         const res = await apiFetch(`/api/portfolio-bench?symbols=${encodeURIComponent(syms.join(","))}&weights=${encodeURIComponent(weights.join(","))}&period=${encodeURIComponent(period)}`);
         if (!res.ok) throw new Error(res.error || "Unavailable");
-        sumEl.innerHTML = `Portfolio: <strong class="mono ${res.portReturn >= 0 ? "up" : "dn"}">${formatPercent(res.portReturn, 1, true)}</strong> &middot; SPY: <strong class="mono">${formatPercent(res.spyReturn, 1, true)}</strong> &middot; QQQ: <strong class="mono">${formatPercent(res.qqqReturn, 1, true)}</strong> &middot; <span class="pill pill-indigo">${esc(res.diversificationVerdict)}</span>`;
+        const allExcluded = [...benchExcluded, ...((res.excluded || []).map((x) => `${x.symbol} (${x.reason})`))];
+        sumEl.innerHTML = `Portfolio: <strong class="mono ${res.portReturn >= 0 ? "up" : "dn"}">${formatPercent(res.portReturn, 1, true)}</strong> &middot; SPY: <strong class="mono">${formatPercent(res.spyReturn, 1, true)}</strong> &middot; QQQ: <strong class="mono">${res.qqq_available && isFin(res.qqqReturn) ? formatPercent(res.qqqReturn, 1, true) : "unavailable"}</strong> &middot; <span class="pill pill-indigo">${esc(res.diversificationVerdict)}</span><div class="muted" style="font-size:11px;margin-top:3px;">${esc(res.return_basis || "Price-only return.")} Weights: ${esc(res.weights_basis || "market value")} (coverage ${res.weight_coverage_pct ?? "?"}% of supplied weight; ${res.holdings_benchmarked?.length ?? syms.length} holdings benchmarked).${allExcluded.length ? ` Excluded: ${esc(allExcluded.join(", "))}.` : ""}</div>`;
         if (window.Chart && Array.isArray(res.dates) && res.dates.length >= 2) {
           st.charts.benchChart = new Chart(document.getElementById("bench-canvas").getContext("2d"), {
             type: "line",
@@ -9510,7 +9622,7 @@
               datasets: [
                 { label: "My Portfolio (%)", data: res.portfolio, borderColor: "#6001D2", borderWidth: 2.2, pointRadius: 0 },
                 { label: "SPY (%)", data: res.spy, borderColor: "#0F69FF", borderDash: [4, 4], borderWidth: 1.6, pointRadius: 0 },
-                { label: "QQQ (%)", data: res.qqq, borderColor: "#00873C", borderDash: [2, 3], borderWidth: 1.5, pointRadius: 0 },
+                ...(Array.isArray(res.qqq) ? [{ label: "QQQ (%)", data: res.qqq, borderColor: "#00873C", borderDash: [2, 3], borderWidth: 1.5, pointRadius: 0 }] : []),
               ],
             },
             options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { color: "#F1F5F9" }, ticks: { maxTicksLimit: 6, font: { family: "JetBrains Mono", size: 10 } } }, y: { grid: { color: "#E5E7EB" }, ticks: { callback: (v) => `${v >= 0 ? "+" : ""}${v}%`, font: { family: "JetBrains Mono", size: 10 } } } } },
@@ -9518,7 +9630,7 @@
         }
         const cm = res.corrMatrix;
         if (cm?.labels?.length >= 2) {
-          corrEl.innerHTML = `<div style="font-size:11.5px;font-weight:700;margin-bottom:4px;">Asset Correlation Matrix (Avg ${formatNumber(res.avgCorr, 2)})</div><table class="mp-tbl"><thead><tr><th></th>${cm.labels.map((l) => `<th class="num mono">${esc(l)}</th>`).join("")}</tr></thead><tbody>${cm.rows.map((r) => `<tr><td class="mono" style="font-weight:700;">${esc(r.symbol)}</td>${r.values.map((v) => `<td class="num mono" style="${v >= 0.75 && v < 0.99 ? "background:var(--amber-bg);color:var(--amber);" : ""}">${Number(v).toFixed(2)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+          corrEl.innerHTML = `<div style="font-size:11.5px;font-weight:700;margin-bottom:4px;">Asset Correlation Matrix (Avg ${isFin(res.avgCorr) ? formatNumber(res.avgCorr, 2) : "N/A"})</div><table class="mp-tbl"><thead><tr><th></th>${cm.labels.map((l) => `<th class="num mono">${esc(l)}</th>`).join("")}</tr></thead><tbody>${cm.rows.map((r) => `<tr><td class="mono" style="font-weight:700;">${esc(r.symbol)}</td>${r.values.map((v) => `<td class="num mono" style="${v >= 0.75 && v < 0.99 ? "background:var(--amber-bg);color:var(--amber);" : ""}">${Number(v).toFixed(2)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
         }
       } catch (e) {
         sumEl.textContent = `Benchmark unavailable: ${e.message}`;
