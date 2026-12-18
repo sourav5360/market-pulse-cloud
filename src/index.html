@@ -1381,7 +1381,7 @@
           <div class="card-hd">
             <div>
               <h2 class="card-title" data-eli5="mf_rulebreaker">Rule Breakers &amp; Starter Stocks (5-Year Moat Scorecard)</h2>
-              <div class="muted" style="font-size:12px;"><strong>In Kid Terms:</strong> Long-term investing playbook—pick strong businesses with wide <span data-eli5="mf_moat">castle moats</span>, hold for 5+ years, and track whether they beat the S&amp;P 500 (SPY)! (100% live Yahoo Finance returns)</div>
+              <div class="muted" style="font-size:12px;"><strong>In Kid Terms:</strong> Long-term investing playbook—pick strong businesses with wide <span data-eli5="mf_moat">castle moats</span>, hold for 5+ years, and track whether they beat the S&amp;P 500 (SPY)! (Yahoo Finance weekly returns; missing inputs shown as N/A)</div>
             </div>
             <button id="rb-refresh-btn" class="btn btn-sm" type="button">Refresh Scorecard</button>
           </div>
@@ -1408,7 +1408,7 @@
     <section id="ws-macro" class="ws-panel">
       <div class="card">
         <div class="card-hd">
-          <h2 class="card-title" data-eli5="futures">24/7 Global Futures Board</h2>
+          <h2 class="card-title" data-eli5="futures">Global Futures Board (session-labelled)</h2>
           <span id="macro-updated" class="muted mono" style="font-size:11.5px;"></span>
         </div>
         <div id="macro-futures-box" class="tbl-wrap"><span class="skel" style="height:220px"></span></div>
@@ -2169,7 +2169,7 @@
       allocData: null,
       mode: lsGet("mp_v27_mode", "simple") === "pro" ? "pro" : "simple",
       currency: lsGet("mp_v27_cur", "USD") === "CAD" ? "CAD" : "USD",
-      fx: 1.39,
+      fx: null, // USD/CAD from live feed only; null = unavailable, never a seed rate
       sym: "NVDA",
       period: "6mo",
       compareSpy: false,
@@ -2237,11 +2237,13 @@
       if (hint === "CAD" || /\.(TO|V|NE|CN)$/i.test(String(sym || "")) || sym === "CAD=X") return "CAD";
       return "USD";
     }
+    function fxRate() { return isFin(st.fx) && Number(st.fx) > 0.5 ? Number(st.fx) : null; }
     function convertAmt(val, fromCur) {
       if (!isFin(val)) return null;
       const n = Number(val);
       if (fromCur === "PTS" || fromCur === st.currency) return n;
-      const fx = isFin(st.fx) && st.fx > 0.5 ? st.fx : 1.39;
+      const fx = fxRate();
+      if (fx == null) return null; // conversion unavailable; callers show native/N/A
       if (fromCur === "USD" && st.currency === "CAD") return n * fx;
       if (fromCur === "CAD" && st.currency === "USD") return n / fx;
       return n;
@@ -2251,17 +2253,25 @@
       return st.currency === "CAD" ? "CA$" : "$";
     }
     function formatCurrency(val, fromCur = "USD", dec = null) {
-      const c = convertAmt(val, fromCur);
-      if (!isFin(c)) return "N/A";
+      if (!isFin(val)) return "N/A";
+      let c = convertAmt(val, fromCur);
+      let pre = curPrefix(fromCur);
+      if (!isFin(c)) {
+        // FX unavailable: show the real native-currency amount, labelled by
+        // its own prefix, instead of converting at an invented rate.
+        c = Number(val);
+        pre = fromCur === "CAD" ? "CA$" : fromCur === "PTS" ? "" : "$";
+      }
       const d = dec != null ? dec : (Math.abs(c) < 2 ? 4 : 2);
       const sign = c < 0 ? "-" : "";
-      return `${sign}${curPrefix(fromCur)}${Math.abs(c).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+      return `${sign}${pre}${Math.abs(c).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
     }
     function formatCompact(val, fromCur = null) {
       if (!isFin(val)) return "N/A";
-      const n = fromCur ? convertAmt(val, fromCur) : Number(val);
+      let n = fromCur ? convertAmt(val, fromCur) : Number(val);
+      let pre = fromCur ? curPrefix(fromCur) : "";
+      if (!isFin(n) && fromCur) { n = Number(val); pre = fromCur === "CAD" ? "CA$" : fromCur === "PTS" ? "" : "$"; }
       if (!isFin(n)) return "N/A";
-      const pre = fromCur ? curPrefix(fromCur) : "";
       const sign = n < 0 ? "-" : "";
       const a = Math.abs(n);
       if (a >= 1e12) return `${sign}${pre}${(a / 1e12).toFixed(2)}T`;
@@ -2485,6 +2495,10 @@
         fxb.textContent = `USD/CAD ${st.fx.toFixed(4)} (${fxSrc.replace("Yahoo Finance ", "")})`;
         fxb.title = `Source: ${fxSrc} (${b.fx.delay_notice || "Market Indicative"})`;
         fxb.setAttribute("data-value", st.fx.toFixed(4));
+      } else {
+        st.fx = null;
+        const fxb = document.getElementById("fx-badge");
+        if (fxb) { fxb.textContent = "USD/CAD unavailable"; fxb.removeAttribute("data-value"); }
       }
       if (b.market_hours) {
         const ms = document.getElementById("mkt-status-badge");
@@ -2503,7 +2517,7 @@
         { label: "S&P 500 Futures (ES)", key: "es_sp500", sym: "ES=F", data: fs.es || b.futures_strip?.find((x) => x.symbol === "ES=F") },
         { label: "NASDAQ 100 (NQ)", key: "nq_nasdaq", sym: "NQ=F", data: fs.nq || b.futures_strip?.find((x) => x.symbol === "NQ=F") },
         { label: "VIX Fear Gauge", key: "vix", sym: "^VIX", data: fs.vix || b.futures_strip?.find((x) => x.symbol === "^VIX") },
-        { label: "USD / CAD FX", key: "fx_impact", sym: "CAD=X", data: { price: st.fx, change_pct: b.fx?.change_pct ?? 0, native_currency: "PTS" } },
+        { label: "USD / CAD FX", key: "fx_impact", sym: "CAD=X", data: { price: st.fx, change_pct: b.fx?.change_pct ?? null, native_currency: "PTS" } },
       ];
       document.getElementById("ov-pulse-strip").innerHTML = pulseItems.map((p) => {
         const d = p.data || {};
@@ -2514,6 +2528,7 @@
             <span class="mono" style="font-size:18px;font-weight:700;">${px}</span>
             ${formatChangeBadge(d.change_pct)}
           </div>
+          ${d.session ? `<div class="muted" style="font-size:10.5px;margin-top:2px;" title="${esc(d.change_basis || "")}">${esc(d.session)}</div>` : ""}
         </div>`;
       }).join("");
 
@@ -2559,7 +2574,7 @@
             </div>
             <div style="border-top:1px solid var(--border);padding-top:6px;display:flex;justify-content:space-between;font-size:11.5px;" class="mono">
               <span class="muted">1Y Target: <strong style="color:var(--text);">${formatCurrency(p.analyst_target, nc)}</strong></span>
-              <span class="up" style="font-weight:700;">${isFin(p.analyst_upside_pct) ? `+${Number(p.analyst_upside_pct).toFixed(1)}%` : ""}</span>
+              <span class="${isFin(p.analyst_upside_pct) && Number(p.analyst_upside_pct) < 0 ? "dn" : "up"}" style="font-weight:700;">${isFin(p.analyst_upside_pct) ? `${Number(p.analyst_upside_pct) >= 0 ? "+" : ""}${Number(p.analyst_upside_pct).toFixed(1)}%` : "N/A"}</span>
             </div>
           </div>`;
         }).join("") : `<div class="muted">Quantitative factor screen candidates will appear shortly.</div>`;
@@ -5125,8 +5140,11 @@
         return;
       }
       const s = rbData.summary || {};
-      const bm = rbData.benchmark || { symbol: "SPY", ret_1y: 0, ret_3y: 0 };
-      if (noteEl) noteEl.textContent = `Benchmark S&P 500 (SPY): 1Y ${bm.ret_1y >= 0 ? "+" : ""}${bm.ret_1y}% · 3Y ${bm.ret_3y >= 0 ? "+" : ""}${bm.ret_3y}%`;
+      const bm = rbData.benchmark || { symbol: "SPY", ret_1y: null, ret_3y: null, available: false };
+      const pctOrNa = (v) => isFin(v) ? `${Number(v) >= 0 ? "+" : ""}${v}%` : "N/A";
+      if (noteEl) noteEl.textContent = bm.available === false
+        ? "Benchmark S&P 500 (SPY) unavailable — alpha/beat rates N/A. CAD (.TO) returns vs USD SPY are not FX-adjusted."
+        : `Benchmark S&P 500 (SPY, USD): 1Y ${pctOrNa(bm.ret_1y)} · 3Y ${pctOrNa(bm.ret_3y)} · CAD (.TO) returns not FX-adjusted`;
 
       const heldCount = st.holdings.length;
       const readyTxt = heldCount >= 15 ? `${heldCount} stocks (Diversified!)` : `${heldCount} / 15 stocks`;
@@ -5135,17 +5153,17 @@
       sumEl.innerHTML = `
         <div class="card-soft">
           <div class="muted" style="font-size:11px;">Avg 3-Year Return (16 Picks)</div>
-          <div class="mono ${s.avg_ret_3y >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;margin-top:3px;">${s.avg_ret_3y >= 0 ? "+" : ""}${s.avg_ret_3y}%</div>
-          <div class="muted mono" style="font-size:10.5px;">vs SPY ${bm.ret_3y >= 0 ? "+" : ""}${bm.ret_3y}%</div>
+          <div class="mono ${isFin(s.avg_ret_3y) && s.avg_ret_3y >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;margin-top:3px;">${pctOrNa(s.avg_ret_3y)}</div>
+          <div class="muted mono" style="font-size:10.5px;">vs SPY ${pctOrNa(bm.ret_3y)} (mixed CAD/USD)</div>
         </div>
         <div class="card-soft" style="border-color:#86EFAC;background:#F0FDF4;">
           <div class="muted" style="font-size:11px;">Avg 3Y Beat vs. S&amp;P 500</div>
-          <div class="mono ${s.avg_alpha_3y >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;margin-top:3px;">${s.avg_alpha_3y >= 0 ? "+" : ""}${s.avg_alpha_3y}%</div>
-          <div class="muted mono" style="font-size:10.5px;">Real live 3Y Alpha</div>
+          <div class="mono ${isFin(s.avg_alpha_3y) && s.avg_alpha_3y >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;margin-top:3px;">${pctOrNa(s.avg_alpha_3y)}</div>
+          <div class="muted mono" style="font-size:10.5px;">3Y alpha vs SPY (not FX-adjusted)</div>
         </div>
         <div class="card-soft">
           <div class="muted" style="font-size:11px;">Beating S&amp;P 500 (3Y Win Rate)</div>
-          <div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${s.beat_spy_3y_count || 0} / ${s.total || 0} (${s.beat_spy_3y_pct || 0}%)</div>
+          <div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${isFin(s.beat_spy_3y_count) ? `${s.beat_spy_3y_count} / ${s.beat_spy_3y_tested ?? s.total ?? 0} (${s.beat_spy_3y_pct}%)` : "N/A"}</div>
           <div class="muted" style="font-size:10.5px;">Long-term compounder edge</div>
         </div>
         <div class="card-soft">
@@ -5159,13 +5177,13 @@
         if (rbFilter === "STARTER") return x.tier === "Starter Stock";
         if (rbFilter === "BREAKER") return x.tier === "Rule Breaker";
         if (rbFilter === "CA") return x.country === "CA";
-        if (rbFilter === "BEAT") return x.alpha_3y > 0;
+        if (rbFilter === "BEAT") return isFin(x.alpha_3y) && x.alpha_3y > 0;
         return true;
       });
 
       boxEl.innerHTML = filt.length ? filt.map((x) => {
         const nc = x.currency === "CAD" ? "CAD" : "USD";
-        const riskCls = x.risk_style === "Cautious" ? "pill-green" : x.risk_style === "Moderate" ? "pill-indigo" : "pill-amber";
+        const riskCls = x.risk_style === "Cautious" ? "pill-green" : x.risk_style === "Moderate" ? "pill-indigo" : x.risk_style === "Aggressive" ? "pill-amber" : "pill-gray";
         const tierCls = x.tier === "Starter Stock" ? "pill-outline-blue" : "pill-indigo";
         return `<div class="card-soft" style="background:#FFF;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
           <div>
@@ -5176,12 +5194,12 @@
                 <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;">
                   <span class="pill ${tierCls}" style="font-size:9.5px;">${esc(x.tier)}</span>
                   <span class="pill ${riskCls}" style="font-size:9.5px;">Risk: ${esc(x.risk_style)}</span>
-                  <span class="pill ${x.moat_traits >= 5 ? "pill-green" : "pill-gray"} mono" style="font-size:9.5px;" data-eli5="mf_moat">Moat ${x.moat_traits}/6</span>
+                  <span class="pill ${x.moat_traits >= 5 ? "pill-green" : "pill-gray"} mono" style="font-size:9.5px;" data-eli5="mf_moat">Moat ${x.moat_traits}/${x.moat_traits_tested ?? 6} tested</span>
                 </div>
               </div>
               <div style="text-align:right;">
                 <div class="mono" style="font-size:14.5px;font-weight:700;">${formatCurrency(x.price, nc)}</div>
-                <div class="mono ${x.alpha_3y >= 0 ? "up" : "dn"}" style="font-size:11px;font-weight:700;">3Y: ${x.ret_3y >= 0 ? "+" : ""}${x.ret_3y}% (${x.alpha_3y >= 0 ? "+" : ""}${x.alpha_3y}% vs SPY)</div>
+                <div class="mono ${isFin(x.alpha_3y) && x.alpha_3y >= 0 ? "up" : "dn"}" style="font-size:11px;font-weight:700;">3Y: ${pctOrNa(x.ret_3y)} (${isFin(x.alpha_3y) ? `${pctOrNa(x.alpha_3y)} vs SPY` : "vs SPY N/A"})</div>
               </div>
             </div>
             <div style="font-size:11.5px;line-height:1.45;display:flex;flex-direction:column;gap:4px;">
@@ -5190,7 +5208,7 @@
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--border);font-size:11px;">
-            <span class="muted mono">1Y: ${x.ret_1y >= 0 ? "+" : ""}${x.ret_1y}% · P/E: ${x.forward_pe != null ? `${x.forward_pe}x` : "N/A"} · Beta: ${x.beta}</span>
+            <span class="muted mono">1Y: ${pctOrNa(x.ret_1y)} · Fwd P/E: ${x.forward_pe != null ? `${x.forward_pe}x` : "N/A"} · Beta: ${x.beta != null ? x.beta : "N/A"} · Yield: ${x.div_yield_pct != null ? `${x.div_yield_pct}%` : "N/A"}</span>
             <button type="button" class="btn btn-sm" data-open-sym="${esc(x.symbol)}" style="height:24px;padding:0 8px;font-size:10.5px;">Deep Research</button>
           </div>
         </div>`;
@@ -5357,7 +5375,7 @@
             <td class="num"><div class="mono" style="font-weight:600;">${formatCurrency(it.price, nc)}</div><div>${formatChangeBadge(it.change_pct)}</div></td>
             <td class="num"><div style="font-size:12px;font-weight:600;">${esc(it.cash_status || "N/A")}</div><div class="muted mono" style="font-size:11px;">${isFin(it.cash_m) ? `$${Number(it.cash_m).toFixed(0)}M cash` : ""}</div></td>
             <td class="num mono"><div>${formatCurrency(it.analyst_target, nc)}</div><div class="${(it.analyst_upside_pct || 0) >= 0 ? "up" : "dn"}" style="font-size:11px;">${isFin(it.analyst_upside_pct) ? formatPercent(it.analyst_upside_pct, 0, true) : "N/A"}</div></td>
-            <td class="num mono"><span class="${(it.insiders_buys_3m || 0) > 0 ? "up" : "muted"}">${it.insiders_buys_3m || 0}B / ${it.insiders_sells_3m || 0}S</span></td>
+            <td class="num mono"><span class="${(it.insiders_buys_3m || 0) > 0 ? "up" : "muted"}" title="Nasdaq published trailing 3M open-market counts">${isFin(it.insiders_buys_3m) || isFin(it.insiders_sells_3m) ? `${it.insiders_buys_3m ?? "N/A"}B / ${it.insiders_sells_3m ?? "N/A"}S` : "N/A"}</span></td>
             <td class="num mono" style="font-weight:700;">${it.penny_score ?? "--"}/100</td>
           </tr>`;
         }).join("")}</tbody>
@@ -5564,8 +5582,10 @@
       document.getElementById("ins-radar-content").innerHTML = `
         <div class="card-soft" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div><a class="tk-link" data-open-sym="${esc(d.symbol)}">${esc(d.symbol)}</a> &mdash; <strong>${esc(s.signal || "Active Disclosures")}</strong> <span class="muted" style="font-size:12px;">(${esc(s.signal_detail || d.data_source || "")})</span></div>
-          <div class="mono" style="font-size:12.5px;"><span class="up">Buys: ${s.buys_3m ?? 0}</span> &middot; <span class="dn">Sells: ${s.sells_3m ?? 0}</span></div>
+          <div class="mono" style="font-size:12.5px;" title="${esc(s.counts_note || "")}">${isFin(s.buys_3m) || isFin(s.sells_3m) ? `<span class="up">Buys (3M): ${s.buys_3m ?? "N/A"}</span> &middot; <span class="dn">Sells (3M): ${s.sells_3m ?? "N/A"}</span>` : isFin(s.buys_6m) || isFin(s.sells_6m) ? `<span class="up">Buys (6M, Yahoo): ${s.buys_6m ?? "N/A"}</span> &middot; <span class="dn">Sells (6M): ${s.sells_6m ?? "N/A"}</span>` : `<span class="muted">Insider period counts N/A</span>`}${isFin(s.buys_12m) || isFin(s.sells_12m) ? ` &middot; <span class="muted">12M: ${s.buys_12m ?? "N/A"}B/${s.sells_12m ?? "N/A"}S</span>` : ""}</div>
         </div>
+        ${s.counts_source ? `<div class="muted" style="font-size:11px;margin:-6px 0 10px;">Counts: ${esc(s.counts_source)}. ${esc(s.counts_note || "")}</div>` : ""}
+        ${d.market_radar?.sample_note ? `<div class="muted" style="font-size:11px;margin-bottom:10px;">Market radar: ${esc(d.market_radar.sample_note)}</div>` : ""}
         ${txns.length ? `<div class="tbl-wrap"><table class="mp-tbl">
           <thead><tr><th>Date</th><th>Insider</th><th>Action</th><th class="num">Shares</th><th class="num">Value</th><th>Filing</th></tr></thead>
           <tbody>${txns.slice(0, 20).map((t) => `<tr>
@@ -5574,7 +5594,7 @@
             <td><span class="pill ${t.code === "P" ? "pill-green" : t.is_10b5_1 ? "pill-gray" : "pill-amber"}">${t.is_10b5_1 ? "Scheduled 10b5-1" : esc(t.tx_label || t.code)}</span></td>
             <td class="num mono">${isFin(t.shares) ? Number(t.shares).toLocaleString() : "N/A"}</td>
             <td class="num mono">${isFin(t.value_usd) && t.value_usd > 0 ? formatCurrency(t.value_usd, "USD", 0) : "N/A"}</td>
-            <td>${t.sec_url ? `<a href="${esc(t.sec_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:12px;">Form 4</a>` : `<span class="muted">Disclosure</span>`}</td>
+            <td>${t.sec_url ? `<a href="${esc(t.sec_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:12px;">${esc(t.form_type === "4/A" ? "Form 4/A" : "Form 4")}</a>` : `<span class="muted">Disclosure</span>`}</td>
           </tr>`).join("")}</tbody>
         </table></div>` : `<div class="muted">No recent Form 4 insider filings found for ${esc(d.symbol)}.</div>`}`;
     }
@@ -5631,10 +5651,11 @@
       if (f && Array.isArray(f.contracts)) {
         document.getElementById("macro-updated").textContent = (f.data_as_of ? `Quotes as of ${new Date(f.data_as_of).toLocaleString("en-CA")}` : f.updated_et || "") + (f.stale ? ` · STALE cached copy from ${f.cached_at ? new Date(f.cached_at).toLocaleString("en-CA") : "earlier"}` : "") + (f.market_hours?.holiday ? ` · NYSE holiday: ${f.market_hours.holiday.name} (TSX may differ)` : "");
         document.getElementById("macro-futures-box").innerHTML = `<table class="mp-tbl">
-          <thead><tr><th>Contract</th><th>Group</th><th class="num">Price</th><th class="num">1D Chg</th><th class="num"><span data-eli5="rsi">RSI</span></th></tr></thead>
+          <thead><tr><th>Contract</th><th>Group</th><th>Session</th><th class="num">Price</th><th class="num">Chg (vs prev close)</th><th class="num"><span data-eli5="rsi">RSI</span></th></tr></thead>
           <tbody>${f.contracts.map((c) => `<tr>
             <td><a class="tk-link" data-open-sym="${esc(c.symbol)}">${esc(c.symbol)}</a> <span class="muted" style="font-size:12px;">${esc(c.name)}</span></td>
             <td><span class="pill pill-gray">${esc(c.group || "")}</span></td>
+            <td class="muted" style="font-size:11.5px;" title="${esc(c.change_basis || "")}">${esc(c.session || "Session unavailable")}${c.quote_date_et ? `<div class="mono" style="font-size:10.5px;">Quote ${esc(c.quote_date_et)}</div>` : ""}</td>
             <td class="num mono" style="font-weight:600;">${formatNumber(c.price, 2)} <span class="muted" style="font-size:11px;">${esc(c.unit || "")}</span></td>
             <td class="num">${formatChangeBadge(c.change_pct)}</td>
             <td class="num mono">${isFin(c.rsi) ? Number(c.rsi).toFixed(0) : "N/A"}</td>
@@ -5647,7 +5668,9 @@
           ? events.map((ev) => `<div class="ks-row"><span><strong>${esc(ev.event || ev.title)}</strong> <span class="muted">(${esc(ev.region || ev.agency || "")})</span></span><span class="mono">${esc(ev.date || "")}</span></div>`).join("")
           : `<div class="muted">Central bank calendar refreshed daily.</div>`;
         const ratios = m.ratios || [];
-        document.getElementById("macro-ratios-box").innerHTML = (m.money_flow_summary ? `<div class="card-soft" style="margin-bottom:10px;font-size:13px;">${esc(m.money_flow_summary)}</div>` : "") +
+        const macroAssets = (m.assets || []).filter((a) => ["^GSPC", "ES=F", "NQ=F", "^VIX", "CAD=X"].includes(a.symbol));
+        const macroAssetsHtml = macroAssets.length ? `<div style="margin-bottom:12px;">${macroAssets.map((a) => `<div class="ks-row"><span><a class="tk-link" data-open-sym="${esc(a.symbol)}">${esc(a.symbol)}</a> <span class="muted" style="font-size:11px;">${esc(a.name || "")} &middot; ${esc(a.session || "")}</span></span><span class="mono" title="${esc(a.change_basis || "")}">${formatNumber(a.price, a.symbol === "CAD=X" ? 4 : 2)} ${formatChangeBadge(a.change_pct)}</span></div>`).join("")}<div class="muted" style="font-size:10.5px;margin-top:4px;">Index change is vs its previous close; outside market hours it is the last completed session's move, labelled with its quote date — not a pre-market move.</div></div>` : "";
+        document.getElementById("macro-ratios-box").innerHTML = macroAssetsHtml + (m.money_flow_summary ? `<div class="card-soft" style="margin-bottom:10px;font-size:13px;">${esc(m.money_flow_summary)}</div>` : "") +
           (ratios.length ? ratios.map((r) => `<div class="ks-row"><span>${esc(r.label || r.name)}</span><span class="mono">${formatNumber(r.value, 2)} <span class="muted" style="font-size:11px;">${esc(r.signal || "")}</span></span></div>`).join("") : `<div class="muted">No macro ratio alerts right now.</div>`);
       }
     }
@@ -5726,7 +5749,7 @@
               <span class="pill pill-gray" style="font-size:11px;">${esc(d.market_session || "Quote")}${d.data_as_of || d.quote_time ? ` &middot; Quote as of ${esc(new Date(d.data_as_of || d.quote_time).toLocaleString("en-CA"))}` : ""}${d.stale ? ` &middot; STALE cached copy from ${esc(d.cached_at ? new Date(d.cached_at).toLocaleString("en-CA") : "earlier")}` : ""}</span>
               ${extLine}
             </div>
-            <div class="muted mono" style="font-size:11px;margin-top:4px;">${esc(d.data_freshness?.delay_notice || "Quotes may be delayed 15 min")} &middot; Source: ${esc(d.data_freshness?.source || "Yahoo Finance")}${d.data_freshness?.quote_summary_as_of ? ` &middot; Key stats snapshot as of ${esc(new Date(d.data_freshness.quote_summary_as_of).toLocaleString("en-CA"))} (cached up to 6h)` : ""}</div>
+            <div class="muted mono" style="font-size:11px;margin-top:4px;">${esc(d.data_freshness?.delay_notice || "Quotes may be delayed 15 min")} &middot; Source: ${esc(d.data_freshness?.source || "Yahoo Finance")}${d.data_freshness?.quote_summary_as_of ? ` &middot; Key stats snapshot as of ${esc(new Date(d.data_freshness.quote_summary_as_of).toLocaleString("en-CA"))} (cached up to 6h)` : ""}${d.change_basis ? ` &middot; Change ${esc(d.change_basis)}` : ""}</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="btn-open-cmp" class="btn btn-primary" type="button">Compare (A vs. B)</button>
@@ -6113,10 +6136,12 @@
       const tMean = isFin(ap.target_mean) ? Number(ap.target_mean) : (isFin(d.fundamentals?.target_mean_price) ? Number(d.fundamentals.target_mean_price) : null);
       const tHigh = isFin(ap.target_high) ? Number(ap.target_high) : null;
       const upMean = (curPx && tMean) ? ((tMean - curPx) / curPx) * 100 : null;
-      const recLbl = ap.recommendation_key || (buyPct >= 60 ? "BUY" : sellPct >= 40 ? "SELL" : totVotes ? "HOLD" : "N/A");
+      const recLbl = ap.recommendation_key || "N/A"; // no derived BUY/HOLD/SELL label; vote counts below are the data
       const recCls = /BUY/i.test(recLbl) ? "pill-green" : /SELL|UNDER/i.test(recLbl) ? "pill-red" : "pill-amber";
 
-      let rangeHtml = `<div class="muted" style="font-size:12px;">Analyst target range not published for this ticker.</div>`;
+      const tMedian = isFin(ap.target_median) ? Number(ap.target_median) : null;
+      const analystSrcLine = `<div class="muted" style="font-size:10.5px;margin-top:6px;">Source: ${esc(ap.source || d.fundamentals?.target_source || "Analyst target unavailable")} &middot; Target currency: ${esc(ap.currency || d.fundamentals?.target_currency || nc)}${tMedian != null ? ` &middot; Median target ${formatCurrency(tMedian, nc)}` : " &middot; Median target not published (not assumed = average)"}</div>`;
+      let rangeHtml = `<div class="muted" style="font-size:12px;">Analyst target range not published for this ticker.${tMean != null ? ` Average target ${formatCurrency(tMean, nc)}.` : ""}</div>` + analystSrcLine;
       if (tLow != null && tHigh != null && tHigh > tLow) {
         const minR = Math.min(tLow, curPx ?? tLow);
         const maxR = Math.max(tHigh, curPx ?? tHigh);
@@ -6132,11 +6157,11 @@
             </div>
             <div style="display:flex;justify-content:space-between;font-size:11px;">
               <div><div class="dn" style="font-weight:700;">Bear Low</div><div class="mono">${formatCurrency(tLow, nc)}</div></div>
-              <div style="text-align:center;"><div class="up" style="font-weight:700;">Avg Target ${upMean != null ? `(${upMean >= 0 ? "+" : ""}${upMean.toFixed(1)}%)` : ""}</div><div class="mono">${formatCurrency(tMean, nc)}</div></div>
+              <div style="text-align:center;"><div class="${upMean != null && upMean < 0 ? "dn" : "up"}" style="font-weight:700;">Avg Target ${upMean != null ? `(${upMean >= 0 ? "+" : ""}${upMean.toFixed(1)}%)` : ""}</div><div class="mono">${formatCurrency(tMean, nc)}</div></div>
               <div style="text-align:right;"><div class="up" style="font-weight:700;">Bull High</div><div class="mono">${formatCurrency(tHigh, nc)}</div></div>
             </div>
             <div class="muted" style="font-size:10.5px;margin-top:4px;">Purple dot = Today's Live Price (${formatCurrency(curPx, nc)}) &middot; Green bar = Wall Street Average Target</div>
-          </div>`;
+          </div>` + analystSrcLine;
       }
 
       const analystCard = `
@@ -6200,7 +6225,7 @@
       const sm = d.sale_meter || { label: "Fair Price", tone: "bl", rsi: d.latest_rsi };
       const smCls = sm.label === "On Sale" ? "pill-green" : sm.label === "Pricey" ? "pill-red" : "pill-gray";
       const dcf = d.paid_analytics?.dcf;
-      const fvTag = dcf?.available ? dcf.verdict : (d.yahoo_plus?.fair_value?.status || "Fair Value");
+      const fvTag = dcf?.available ? dcf.verdict : (d.yahoo_plus?.fair_value?.status || "N/A");
       const fvCls = /undervalued/i.test(fvTag) ? "pill-green" : /overvalued|pricey/i.test(fvTag) ? "pill-red" : "pill-gray";
       const score = d.checklist?.score;
 
@@ -6225,10 +6250,12 @@
         ["Safety Score", isFin(score) ? `${score} / 100` : "N/A", "safety_score"],
       ];
 
-      // Price Thermometer position
-      const lowP = isFin(d.support_20d) ? Number(d.support_20d) : d.price * 0.92;
-      const highP = Math.max(lowP + 0.01, isFin(d.fundamentals?.target_mean_price) ? Number(d.fundamentals.target_mean_price) : d.price * 1.15);
-      const pctPos = Math.max(4, Math.min(96, ((d.price - lowP) / (highP - lowP)) * 100));
+      // Price Thermometer: only from a real 20-day low and a real analyst
+      // target. No price*0.92 / price*1.15 invented endpoints.
+      const lowP = isFin(d.support_20d) ? Number(d.support_20d) : null;
+      const highP = isFin(d.fundamentals?.target_mean_price) ? Number(d.fundamentals.target_mean_price) : null;
+      const thermoOk = lowP != null && highP != null && highP > lowP && isFin(d.price);
+      const pctPos = thermoOk ? Math.max(4, Math.min(96, ((d.price - lowP) / (highP - lowP)) * 100)) : null;
 
       // Worst-Case Drop (5Y Max Drawdown)
       const dd5 = d.drawdown_5y || { available: false };
@@ -6311,7 +6338,7 @@
         <div class="grid-2">
           <div class="card">
             <div class="card-hd"><h3 class="card-title">Price Thermometer Gauge</h3></div>
-            <div class="thermo-track"><div class="thermo-dot" style="left:${pctPos.toFixed(1)}%;"></div></div>
+            ${thermoOk ? `<div class="thermo-track"><div class="thermo-dot" style="left:${pctPos.toFixed(1)}%;"></div></div>` : `<div class="muted" style="font-size:12px;margin-bottom:8px;">Thermometer unavailable: ${lowP == null ? "no 20-day low" : "no analyst 1-year target published"} for this ticker.</div>`}
             <div style="display:flex;justify-content:space-between;font-size:12px;">
               <div><div class="up" style="font-weight:700;" data-eli5="safety_floor">20-Day Low</div><div class="mono">${formatCurrency(lowP, nc)}</div></div>
               <div style="text-align:center;"><div style="font-weight:700;color:var(--indigo);">Current</div><div class="mono">${formatCurrency(d.price, nc)}</div></div>
@@ -6774,7 +6801,7 @@
       const ep = d.yahoo_plus?.earnings_plus || {};
       const t0 = ap.trend?.[0] || {};
       const totRec = (t0.strongBuy || 0) + (t0.buy || 0) + (t0.hold || 0) + (t0.sell || 0) + (t0.strongSell || 0);
-      const low = ap.target_low, mean = ap.target_mean ?? d.fundamentals?.target_mean_price, high = ap.target_high;
+      const low = ap.target_low, mean = ap.target_mean ?? d.fundamentals?.target_mean_price, high = ap.target_high, median = ap.target_median;
 
       const peers = st.peers?.symbol === d.symbol ? (st.peers.peers || []) : null;
 
@@ -6783,7 +6810,7 @@
           <div class="card">
             <h3 class="card-title" style="margin-bottom:10px;">Analyst Consensus</h3>
             ${totRec > 0 ? `
-              <div style="margin-bottom:8px;font-size:13px;">Rating: <span class="pill pill-indigo">${esc(ap.recommendation_key || "HOLD")}</span> <span class="muted">(${totRec} analysts)</span></div>
+              <div style="margin-bottom:8px;font-size:13px;">Rating: <span class="pill pill-indigo">${esc(ap.recommendation_key || "N/A")}</span> <span class="muted">(${totRec} analysts)</span></div>
               <div class="stack-bar" style="height:14px;margin-bottom:8px;">
                 <div style="width:${((t0.strongBuy||0)/totRec)*100}%;background:#00873C;" title="Strong Buy"></div>
                 <div style="width:${((t0.buy||0)/totRec)*100}%;background:#4ADE80;" title="Buy"></div>
@@ -6792,7 +6819,7 @@
                 <div style="width:${((t0.strongSell||0)/totRec)*100}%;background:#D60A22;" title="Strong Sell"></div>
               </div>
               <div class="mono muted" style="font-size:11.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-                <span>Strong Buy: ${t0.strongBuy||0}</span><span>Buy: ${t0.buy||0}</span><span>Hold: ${t0.hold||0}</span><span>Sell: ${(t0.sell||0)+(t0.strongSell||0)}</span>
+                <span>Strong Buy: ${isFin(t0.strongBuy) ? t0.strongBuy : "N/A"}</span><span>Buy: ${t0.buy||0}</span><span>Hold: ${t0.hold||0}</span><span>Sell: ${(t0.sell||0)+(t0.strongSell||0)}</span><span>Strong Sell: ${isFin(t0.strongSell) ? t0.strongSell : "N/A"}</span>
               </div>` : `<div class="muted">Analyst breakdown unavailable for this instrument.</div>`}
           </div>
 
@@ -6803,6 +6830,7 @@
               <div class="card-soft"><div class="muted" style="font-size:11px;">Average</div><div class="mono" style="font-weight:700;color:var(--indigo);">${formatCurrency(mean, nc)}</div></div>
               <div class="card-soft"><div class="muted" style="font-size:11px;">High</div><div class="mono up" style="font-weight:700;">${formatCurrency(high, nc)}</div></div>
             </div>
+            <div class="muted" style="font-size:11px;margin-top:8px;">Median: ${isFin(median) ? formatCurrency(median, nc) : "not published (not assumed = average)"} &middot; Source: ${esc(ap.source || d.fundamentals?.target_source || "Analyst target unavailable")} &middot; Currency: ${esc(ap.currency || d.fundamentals?.target_currency || nc)}</div>
           </div>
         </div>
 
@@ -6824,7 +6852,7 @@
             <tbody>${peers.map((p) => `<tr style="${p.is_target ? "background:var(--indigo-soft);" : ""}">
               <td><a class="tk-link" data-open-sym="${esc(p.symbol)}">${esc(p.symbol)}</a> <span class="muted" style="font-size:12px;">${esc(p.name)}</span></td>
               <td class="num mono">${formatCurrency(p.price, nativeCurFor(p.symbol, p.currency))}</td>
-              <td class="num mono">${formatNumber(p.pe, 1, "x")}</td>
+              <td class="num mono" title="${esc(p.pe_type ? p.pe_type + " P/E" : "P/E type unavailable")}">${formatNumber(p.pe, 1, "x")}${p.pe_type ? `<div class="muted" style="font-size:10px;">${esc(p.pe_type)}</div>` : ""}</td>
               <td class="num mono">${formatPercent(p.revenue_growth_pct, 1, true)}</td>
               <td class="num mono">${formatPercent(p.profit_margin_pct, 1)}</td>
               <td class="num mono">${formatPercent(p.dividend_yield_pct, 2)}</td>
@@ -6891,15 +6919,18 @@
           <div class="card-hd">
             <div>
               <h3 class="card-title" data-eli5="call_option">Options Flow &amp; Max Pain</h3>
-              <div class="muted mono" style="font-size:11px;margin-top:2px;">Source: ${esc(o.source || "CBOE Delayed Options Chain")} &middot; ${esc(o.delay_notice || "15-min delayed")}</div>
+              <div class="muted mono" style="font-size:11px;margin-top:2px;">Source: ${esc(o.source || "Delayed Options Chain")} &middot; ${esc(o.delay_notice || "Delayed options chain")} &middot; Strikes/premiums in ${esc(o.currency || "USD")} (US$)</div>
             </div>
             <span class="pill pill-gray mono">${esc(o.nearest_expiry || "Nearest Expiry")}</span>
           </div>
+          ${o.warning ? `<div class="card-soft" style="margin-bottom:12px;font-size:12.5px;"><strong>Proxy / currency warning:</strong> ${esc(o.warning)}</div>` : ""}
+          ${o.expected_move ? `<div class="muted" style="font-size:12px;margin-bottom:12px;">Expected move by ${esc(o.expected_move.date)} (${esc(o.expected_move.dte)}d): <strong class="mono">±US$${Number(o.expected_move.move_usd).toFixed(2)} (${Number(o.expected_move.move_pct).toFixed(1)}%)</strong> &middot; Method: ${esc(o.expected_move.method || "not stated")}</div>` : ""}
+          ${o.totals_note ? `<div class="muted" style="font-size:11px;margin-bottom:12px;">${esc(o.totals_note)}${isFin(o.expired_contracts_excluded) && o.expired_contracts_excluded > 0 ? ` ${o.expired_contracts_excluded} expired contracts excluded.` : ""}</div>` : ""}
           <div class="grid-4" style="margin-bottom:14px;">
             <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="put_call_ratio">Put / Call Vol Ratio</div><div class="mono" style="font-size:19px;font-weight:700;margin-top:4px;">${formatNumber(o.put_call_vol_ratio, 2)}</div></div>
             <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="put_call_ratio">Put / Call OI Ratio</div><div class="mono" style="font-size:19px;font-weight:700;margin-top:4px;">${formatNumber(o.put_call_oi_ratio, 2)}</div></div>
-            <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="iv">Implied Volatility (IV)</div><div class="mono" style="font-size:19px;font-weight:700;margin-top:4px;">${formatPercent(o.avg_atm_iv_pct, 1)}</div></div>
-            <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="max_pain">Max Pain Strike</div><div class="mono" style="font-size:19px;font-weight:700;color:var(--indigo);margin-top:4px;">${isFin(o.max_pain_strike) ? `$${Number(o.max_pain_strike).toFixed(2)}` : "N/A"}</div></div>
+            <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="iv" title="${esc(o.atm_iv_method || "")}">ATM IV (nearest expiry${o.atm_iv_expiry ? ` ${esc(o.atm_iv_expiry)}` : ""})</div><div class="mono" style="font-size:19px;font-weight:700;margin-top:4px;">${formatPercent(o.atm_iv_pct ?? o.avg_atm_iv_pct, 1)}</div></div>
+            <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="max_pain">Max Pain Strike (US$)</div><div class="mono" style="font-size:19px;font-weight:700;color:var(--indigo);margin-top:4px;">${isFin(o.max_pain_strike) ? `US$${Number(o.max_pain_strike).toFixed(2)}` : "N/A"}</div></div>
           </div>
           <div style="margin-bottom:14px;">
             <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
@@ -6909,7 +6940,7 @@
             <div class="stack-bar"><div style="width:${o.call_vol_pct || 50}%;background:var(--green);"></div><div style="width:${o.put_vol_pct || 50}%;background:var(--red);"></div></div>
           </div>
           <div class="card-hd">
-            <span style="font-weight:700;font-size:13.5px;">Filterable Options Chain</span>
+            <span style="font-weight:700;font-size:13.5px;">Filterable Options Chain (strikes US$)</span>
             <div class="seg">
               <button class="${st.optFilter === "ALL" ? "active" : ""}" data-optf="ALL" type="button">All</button>
               <button class="${st.optFilter === "CALL" ? "active" : ""}" data-optf="CALL" type="button">Calls</button>
@@ -6917,11 +6948,11 @@
             </div>
           </div>
           <div class="tbl-wrap"><table class="mp-tbl">
-            <thead><tr><th>Type</th><th>Expiry</th><th class="num">Strike</th><th class="num">Bid</th><th class="num">Ask</th><th class="num">Volume</th><th class="num">Open Int</th><th class="num">IV %</th></tr></thead>
+            <thead><tr><th>Type</th><th>Expiry</th><th class="num">Strike (US$)</th><th class="num">Bid (US$)</th><th class="num">Ask (US$)</th><th class="num">Volume</th><th class="num">Open Int</th><th class="num">IV %</th></tr></thead>
             <tbody>${chain.length ? chain.map((c) => `<tr>
               <td><span class="pill ${c.cp === "CALL" ? "pill-green" : "pill-red"}">${c.cp}</span></td>
               <td class="mono">${esc(c.exp)}</td>
-              <td class="num mono" style="font-weight:700;">$${Number(c.strike).toFixed(2)}</td>
+              <td class="num mono" style="font-weight:700;">US$${Number(c.strike).toFixed(2)}</td>
               <td class="num mono">${formatNumber(c.bid, 2)}</td>
               <td class="num mono">${formatNumber(c.ask, 2)}</td>
               <td class="num mono">${Number(c.vol).toLocaleString()}</td>
@@ -6929,6 +6960,7 @@
               <td class="num mono">${formatPercent(c.iv_pct, 1)}</td>
             </tr>`).join("") : `<tr><td colspan="8" class="muted">No contracts match filter.</td></tr>`}</tbody>
           </table></div>
+          ${o.chain_note ? `<div class="muted" style="font-size:11px;margin-top:8px;">${esc(o.chain_note)}</div>` : ""}
         </div>`;
       document.querySelectorAll("[data-optf]").forEach((b) => { b.onclick = () => { st.optFilter = b.dataset.optf; renderSubOptions(); }; });
     }
@@ -6965,18 +6997,19 @@
             <h3 class="card-title" data-eli5="form4">SEC EDGAR Form 4 Insider Activity</h3>
             ${ins?.cluster_buy ? `<span class="pill pill-green" data-eli5="cluster_buy">Insider Cluster Buy (${ins.cluster_buy_count} Insiders in 30d)</span>` : ""}
           </div>
+          ${ins ? `<div class="muted mono" style="font-size:11.5px;margin-bottom:10px;" title="${esc(ins.counts_note || "")}">${isFin(ins.buys_3m) || isFin(ins.sells_3m) ? `Open-market buys/sells — 3M: ${ins.buys_3m ?? "N/A"}/${ins.sells_3m ?? "N/A"} &middot; 12M: ${ins.buys_12m ?? "N/A"}/${ins.sells_12m ?? "N/A"}` : isFin(ins.buys_6m) || isFin(ins.sells_6m) ? `Yahoo 6M net insider activity — buys/sells (6M): ${ins.buys_6m ?? "N/A"}/${ins.sells_6m ?? "N/A"} (shown as 6M, not 3M/12M)` : "Insider period counts N/A"}${ins.counts_source ? ` &middot; ${esc(ins.counts_source)}` : ""}</div>` : ""}
           ${ins?.recent?.length ? `<div class="tbl-wrap"><table class="mp-tbl">
             <thead><tr><th>Date</th><th>Insider &amp; Role</th><th>Action</th><th class="num">Shares</th><th class="num">Value</th><th>Filing Type</th></tr></thead>
             <tbody>${ins.recent.map((t) => {
               const isBuy = t.code === "P";
-              const tag = isBuy ? `<span class="pill pill-green">Open-Market Buy</span>` : t.is_10b5_1 ? `<span class="pill pill-gray">Scheduled 10b5-1 Sale</span>` : `<span class="pill pill-amber">${esc(t.tx_label || t.code)}</span>`;
+              const tag = t.is_derivative ? `<span class="pill pill-gray">${esc(t.tx_label || t.code)}</span>` : isBuy ? `<span class="pill pill-green">Open-Market Buy</span>` : t.is_10b5_1 ? `<span class="pill pill-gray">Scheduled 10b5-1 Sale</span>` : `<span class="pill pill-amber">${esc(t.tx_label || t.code)}</span>`;
               return `<tr>
                 <td class="mono">${esc(t.tx_date || t.file_date)}</td>
                 <td><div style="font-weight:600;">${esc(t.insider)}</div><div class="muted" style="font-size:11px;">${esc(t.role)}</div></td>
                 <td>${tag}</td>
                 <td class="num mono">${isFin(t.shares) ? Number(t.shares).toLocaleString() : "N/A"}</td>
                 <td class="num mono">${isFin(t.value_usd) && t.value_usd > 0 ? formatCurrency(t.value_usd, "USD", 0) : "N/A"}</td>
-                <td>${t.sec_url ? `<a href="${esc(t.sec_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:12px;">SEC Filing</a>` : `<span class="muted" style="font-size:11.5px;">${esc(t.source || "Disclosure")}</span>`}</td>
+                <td>${t.sec_url ? `<a href="${esc(t.sec_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:12px;">${esc(t.form_type === "4/A" ? "Form 4/A" : "SEC Filing")}</a>` : `<span class="muted" style="font-size:11.5px;">${esc(t.source || "Disclosure")}</span>`}</td>
               </tr>`;
             }).join("")}</tbody>
           </table></div>` : `<div class="muted">No recent Form 4 insider disclosures found for this ticker.</div>`}
@@ -7149,25 +7182,28 @@
 
       let totalVal = 0, totalCost = 0, wYieldNum = 0, wBetaNum = 0, wBetaDen = 0;
       let totalUsdCadAssetPnl = 0, totalUsdCadFxPnl = 0, hasFxDecomp = false;
-      const fxNow = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+      const fxNow = fxRate();
       const sectorTotals = {}, geoTotals = {};
       const enriched = st.holdings.map((h, idx) => {
         const q = st.quotes[h.symbol] || {};
         const nc = h.currency === "CAD" || h.currency === "USD" ? h.currency : nativeCurFor(h.symbol, q.native_currency);
         const pxNative = isFin(q.price) ? Number(q.price) : null;
         const quoteUnavailable = pxNative == null;
-        const valDisp = quoteUnavailable ? 0 : (convertAmt(pxNative * h.shares, nc) || 0);
+        const valConv = quoteUnavailable ? null : convertAmt(pxNative * h.shares, nc);
+        const fxUnavailable = !quoteUnavailable && valConv == null;
+        const valDisp = valConv || 0;
         const entryFx = (nc === "USD" && isFin(h.fxRateAtPurchase) && Number(h.fxRateAtPurchase) > 0.5) ? Number(h.fxRateAtPurchase) : null;
         // When viewing in CAD and a USD holding has fxRateAtPurchase, compute true FX-adjusted CAD cost basis
-        const costDisp = (st.currency === "CAD" && nc === "USD" && entryFx)
+        const costConv = (st.currency === "CAD" && nc === "USD" && entryFx)
           ? (h.avgCost * h.shares * entryFx)
-          : (convertAmt(h.avgCost * h.shares, nc) || 0);
-        const pnl = quoteUnavailable ? null : valDisp - costDisp;
-        const pnlPct = !quoteUnavailable && costDisp > 0 ? ((valDisp - costDisp) / costDisp) * 100 : null;
+          : convertAmt(h.avgCost * h.shares, nc);
+        const costDisp = costConv || 0;
+        const pnl = (quoteUnavailable || fxUnavailable || costConv == null) ? null : valDisp - costDisp;
+        const pnlPct = pnl != null && costDisp > 0 ? ((valDisp - costDisp) / costDisp) * 100 : null;
 
         // Exact CAD decomposition for USD-denominated holdings: Asset Return + FX Impact = Total CAD P&L
         let assetPnlCad = null, fxPnlCad = null, assetRetPct = null, fxRetPct = null;
-        if (!quoteUnavailable && nc === "USD" && entryFx && h.avgCost > 0) {
+        if (!quoteUnavailable && nc === "USD" && entryFx && fxNow != null && h.avgCost > 0) {
           assetPnlCad = h.shares * (pxNative - h.avgCost) * entryFx;
           fxPnlCad = h.shares * pxNative * (fxNow - entryFx);
           assetRetPct = ((pxNative - h.avgCost) / h.avgCost) * 100;
@@ -7185,13 +7221,15 @@
         if (beta != null) { wBetaNum += valDisp * beta; wBetaDen += valDisp; }
         sectorTotals[sec] = (sectorTotals[sec] || 0) + valDisp;
         geoTotals[geo] = (geoTotals[geo] || 0) + valDisp;
-        return { ...h, idx, nc, pxNative, quoteUnavailable, valDisp, costDisp, pnl, pnlPct, dy, sec, geo, entryFx, assetPnlCad, fxPnlCad, assetRetPct, fxRetPct };
+        return { ...h, idx, nc, pxNative, quoteUnavailable, fxUnavailable, valDisp, costDisp, pnl, pnlPct, dy, sec, geo, entryFx, assetPnlCad, fxPnlCad, assetRetPct, fxRetPct };
       });
 
       const secEntries = Object.entries(sectorTotals).map(([k, v]) => ({ label: k, pct: totalVal > 0 ? (v / totalVal) * 100 : 0 })).sort((a, b) => b.pct - a.pct);
       const geoEntries = Object.entries(geoTotals).map(([k, v]) => ({ label: k, pct: totalVal > 0 ? (v / totalVal) * 100 : 0 })).sort((a, b) => b.pct - a.pct);
 
       const alerts = [];
+      const fxExcluded = enriched.filter((h) => h.fxUnavailable).length;
+      if (fxExcluded) alerts.push(`USD/CAD unavailable: converted totals exclude ${fxExcluded} holding(s) until the live FX rate loads.`);
       if (secEntries[0] && secEntries[0].pct > 35) alerts.push(`Concentration Alert: ${secEntries[0].pct.toFixed(0)}% of your portfolio is in ${secEntries[0].label} (over 35% threshold).`);
       const maxHold = enriched.slice().sort((a, b) => b.valDisp - a.valDisp)[0];
       if (maxHold && totalVal > 0 && (maxHold.valDisp / totalVal) * 100 > 20) {
@@ -7926,7 +7964,8 @@
       if (!isFin(val)) return 0;
       const n = Number(val);
       if (fromCur === depCur) return n;
-      const fx = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+      const fx = fxRate();
+      if (fx == null) return null;
       if (fromCur === "USD" && depCur === "CAD") return n * fx;
       if (fromCur === "CAD" && depCur === "USD") return n / fx;
       return n;
@@ -8037,7 +8076,7 @@
           const valDep = convertToDepositCur(pxNative * h.shares, nc, depCur);
           const pxDep = convertToDepositCur(pxNative, nc, depCur);
           const cur = bySym.get(sym) || { key: sym, label: sym, sub: q.name || "", curVal: 0, priceDep: pxDep, nc };
-          cur.curVal += valDep;
+          cur.curVal += valDep || 0;
           if (pxDep > 0) cur.priceDep = pxDep;
           bySym.set(sym, cur);
         }
@@ -8077,7 +8116,7 @@
           const bName = classifyHoldingBucket(h, q);
           const bObj = bucketMap.get(bName);
           if (bObj) {
-            bObj.curVal += valDep;
+            bObj.curVal += valDep || 0;
             if (!bObj.tickers.includes(sym)) bObj.tickers.push(sym);
             const pxDep = convertToDepositCur(pxNative, nc, depCur);
             if (!(bObj.priceDep > 0) && pxDep > 0) bObj.priceDep = pxDep;
@@ -8187,11 +8226,11 @@
 
       const deployed = buys.reduce((s, v) => s + v, 0);
       const postTotal = curTotal + deployed;
-      const fxUsed = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+      const fxUsed = fxRate();
 
       sumEl.innerHTML = `<div class="card-soft" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
         <span><strong>Buy-Only Plan (${esc(reb.account === "ALL" ? "All Accounts" : reb.account)}):</strong> Deploy <strong class="mono up">${fmtDep(deployed)}</strong> of <strong class="mono">${fmtDep(deposit)}</strong> (${reb.mode === "whole" && reb.basis === "ticker" ? "Whole Shares" : "Fractional Shares"})${leftover >= 0.01 ? ` &middot; Unallocated Cash: <strong class="mono">${fmtDep(leftover)}</strong>` : ""}</span>
-        <span class="muted mono" style="font-size:11px;">Portfolio Before: ${fmtDep(curTotal)} &rarr; After: ${fmtDep(postTotal)} (FX USD/CAD ${fxUsed.toFixed(4)})</span>
+        <span class="muted mono" style="font-size:11px;">Portfolio Before: ${fmtDep(curTotal)} &rarr; After: ${fmtDep(postTotal)} (${fxUsed != null ? `FX USD/CAD ${fxUsed.toFixed(4)}` : "USD/CAD unavailable — cross-currency holdings excluded from totals"})</span>
       </div>`;
 
       resEl.innerHTML = `<table class="mp-tbl">
@@ -8724,12 +8763,12 @@
       if (cadTotal90 > 0) totalLines.push(fmtGovMoney(cadTotal90, "CAD"));
 
       const agencyMap = new Map();
-      const fx = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+      const fx = fxRate();
       let totalUsdEq = 0;
       const typeCounts = { Contract: 0, Grant: 0, Loan: 0 };
       for (const a of all90) {
         typeCounts[a.funding_type] = (typeCounts[a.funding_type] || 0) + 1;
-        const eq = a.currency === "CAD" ? a.amount / fx : a.amount;
+        const eq = a.currency === "CAD" ? (fx != null ? a.amount / fx : 0) : a.amount; // CAD excluded from USD-eq when FX unavailable
         totalUsdEq += eq;
         const cur = agencyMap.get(a.agency) || { agency: a.agency, usdEq: 0, usd: 0, cad: 0, count: 0 };
         cur.usdEq += eq;
@@ -8822,7 +8861,7 @@
       const capEl = document.getElementById("gov-source-caption");
       if (capEl) {
         const srcs = [...(usMeta?.sources || []), ...(caMeta?.sources || [])];
-        capEl.textContent = `Pre-ingested static snapshots from ${srcs.join(" · ") || "USAspending.gov & Open Government Canada"} (instant CDN load)`;
+        capEl.textContent = `Pre-ingested static snapshots from ${srcs.join(" · ") || "USAspending.gov & Open Government Canada"} (instant CDN load)` + (fxRate() == null ? " · USD/CAD unavailable: CAD awards excluded from USD-equivalent totals" : "");
       }
 
       // Sync timeframe & public-only toggles
@@ -8831,7 +8870,7 @@
       document.getElementById("gov-all-recip-btn")?.classList.toggle("active", !st.govPublicOnly);
 
       const tfAwards = getGovTimeframedAwards(st.govTf);
-      const fx = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+      const fx = fxRate();
 
       // Top Summary Strip KPIs (over selected timeframe 30D / 90D)
       const usTf = tfAwards.filter((a) => a.country === "US");
@@ -8844,7 +8883,7 @@
       const secTotals = new Map();
       const tkTotals = new Map();
       for (const a of tfAwards) {
-        const eqUsd = a.currency === "CAD" ? a.amount / fx : a.amount;
+        const eqUsd = a.currency === "CAD" ? (fx != null ? a.amount / fx : 0) : a.amount;
         const sc = secTotals.get(a.sector) || { sector: a.sector, eqUsd: 0, count: 0 };
         sc.eqUsd += eqUsd; sc.count += 1;
         secTotals.set(a.sector, sc);
@@ -8910,7 +8949,7 @@
         return true;
       });
 
-      if (fSort === "amount") filtered.sort((a, b) => (b.currency === "CAD" ? b.amount / fx : b.amount) - (a.currency === "CAD" ? a.amount / fx : a.amount));
+      if (fSort === "amount") filtered.sort((a, b) => (b.currency === "CAD" ? (fx != null ? b.amount / fx : 0) : b.amount) - (a.currency === "CAD" ? (fx != null ? a.amount / fx : 0) : a.amount));
       else if (fSort === "date") filtered.sort((a, b) => String(b.action_date || "").localeCompare(String(a.action_date || "")) || b.amount - a.amount);
       else filtered.sort((a, b) => (b.is_public ? 1 : 0) - (a.is_public ? 1 : 0) || (b.signal_score || 0) - (a.signal_score || 0) || b.amount - a.amount);
 
@@ -8921,7 +8960,7 @@
       const fTkMap = new Map();
       for (const a of filtered) {
         if (!a.is_public || !a.ticker) continue;
-        const eq = a.currency === "CAD" ? a.amount / fx : a.amount;
+        const eq = a.currency === "CAD" ? (fx != null ? a.amount / fx : 0) : a.amount; // CAD excluded from USD-eq when FX unavailable
         const cur = fTkMap.get(a.ticker) || { ticker: a.ticker, name: a.company_name, country: a.country, exchange: a.exchange, sector: a.sector, usd: 0, cad: 0, eqUsd: 0, count: 0, topScore: 0, topBadge: "Watch", agencies: new Set(), types: new Set() };
         cur.eqUsd += eq;
         if (a.currency === "CAD") cur.cad += a.amount;
@@ -9564,7 +9603,10 @@
           body: JSON.stringify({ symbols: st.holdings.map((h) => h.symbol) }),
         });
         const j = await r.json();
-        out.textContent = j.ok ? "Daily Digest sent." : (j.error || "Configure a webhook URL/Telegram/ntfy first.");
+        out.textContent = !j.ok ? (j.error || "Digest failed.")
+          : j.empty ? "No holdings tracked yet — add holdings/alerts before sending a digest."
+          : (j.sent && j.sent.length) ? `Daily Digest sent via ${j.sent.join(", ")}.`
+          : "Digest built but not sent — configure a webhook URL/Telegram/ntfy first.";
       } catch (e) { out.textContent = `Error: ${e.message}`; }
     };
     document.getElementById("guide-backdrop").onclick = (e) => { if (e.target.id === "guide-backdrop") e.target.classList.remove("open"); };
@@ -9614,7 +9656,7 @@
       const account = document.getElementById("pf-acct").value;
       const purchaseDate = document.getElementById("pf-date").value || "";
       const fxInput = Number(document.getElementById("pf-fx").value);
-      const fxRateAtPurchase = currency === "CAD" ? 1.0 : (isFin(fxInput) && fxInput > 0.5 && fxInput < 3 ? Number(fxInput.toFixed(4)) : Number((st.fx || 1.39).toFixed(4)));
+      const fxRateAtPurchase = currency === "CAD" ? 1.0 : (isFin(fxInput) && fxInput > 0.5 && fxInput < 3 ? Number(fxInput.toFixed(4)) : (fxRate() != null ? Number(fxRate().toFixed(4)) : null));
       if (!symbol || !isFin(shares) || shares <= 0 || !isFin(avgCost) || avgCost <= 0) return;
       st.holdings.push({ symbol, shares, avgCost, account, currency, purchaseDate, fxRateAtPurchase });
       st.usingSample = false;
@@ -9750,8 +9792,8 @@
           account: acct,
           currency,
           purchaseDate,
-          fxRateAtPurchase: currency === "CAD" ? 1.0 : Number((st.fx || 1.39).toFixed(4)),
-          fxSource: currency === "CAD" ? "CAD" : "Live FX Fallback",
+          fxRateAtPurchase: currency === "CAD" ? 1.0 : (fxRate() != null ? Number(fxRate().toFixed(4)) : null),
+          fxSource: currency === "CAD" ? "CAD" : (fxRate() != null ? "Live FX" : "FX unavailable"),
           status: errors.length ? "MALFORMED" : isDup ? "DUPLICATE" : "VALID",
           reason: errors.length ? errors.join("; ") : isDup ? "Matches existing position" : "Ready",
           selected: errors.length === 0 && !isDup,
@@ -9805,7 +9847,7 @@
             <td class="num mono">${isFin(r.shares) ? r.shares : "--"}</td>
             <td class="num mono">${isFin(r.avgCost) ? r.avgCost.toFixed(2) : "--"}</td>
             <td class="mono">${esc(r.currency)}</td>
-            <td class="mono" style="font-size:11px;">${esc(r.purchaseDate || "No date")}${r.currency === "USD" ? ` · FX ${r.fxRateAtPurchase.toFixed(4)}` : ""}</td>
+            <td class="mono" style="font-size:11px;">${esc(r.purchaseDate || "No date")}${r.currency === "USD" ? ` · FX ${isFin(r.fxRateAtPurchase) ? Number(r.fxRateAtPurchase).toFixed(4) : "N/A"}` : ""}</td>
             <td class="muted" style="font-size:11px;">${esc(r.reason)}</td>
           </tr>`;
         }).join("")}</tbody>
