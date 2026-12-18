@@ -736,7 +736,7 @@
           <div class="card-hd">
             <div>
               <h2 class="card-title">Verified Penny Stocks &amp; Sub-$10 Growth Scanner</h2>
-              <div class="muted" style="font-size:12px;">SEC-filed small-caps screened for liquidity, cash runway, insider filings, and consensus targets</div>
+              <div class="muted" style="font-size:12px;">Small-caps screened for liquidity, cash runway, insider filings, and consensus targets — US names SEC-filed; Canadian (.TO/.V) names via Yahoo/SEDI, not SEC</div>
               <div id="ps-freshness" class="muted mono" style="font-size:11px;margin-top:3px;"></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -5461,7 +5461,7 @@
       },
       penny: {
         title: "Small-Cap & Penny Stock Screen Score (0-100, or insufficient data)",
-        summary: "SEC-filed sub-$10 screen weighting balance-sheet cash runway, consensus target spread, revenue trajectory, Section 16 insider activity, dollar liquidity, and technical support positioning. No free base and no clamp; missing inputs earn 0 and lower coverage.",
+        summary: "Sub-$10 screen (US names SEC-filed; Canadian .TO/.V names via Yahoo/SEDI, not SEC) weighting balance-sheet cash runway, consensus target spread, revenue trajectory, insider activity, dollar liquidity, and technical support positioning. No free base and no clamp; missing inputs earn 0 and lower coverage.",
         formula: "Score = (CashRunway(0-22) + TargetSpread(0-22) + RevenueGrowth(0-18) + Insiders(0-10) + Liquidity(0-10) + Technicals(0-18)) / applicable weight x 100, >=70% applicable coverage required. Canadian listings: applicable weight 68 (cash+insiders not applicable), so CA names can score. Zero/missing volume = no liquidity points/coverage. Cash runway dated by statement periods. Buy zone = within 5% above 20D support.",
         components: [
           { metric: "Cash Runway / Positive Operating Cash Flow", threshold: "OCF>0 or Cash>=85% MCap (+22), >=3y (+18)", weight: "0 to 22 pts" },
@@ -6283,7 +6283,7 @@
               <div class="mono" style="font-size:11px;color:var(--muted);">Expected: <strong>${est != null ? `$${est.toFixed(2)}` : "N/A"}</strong></div>
               <div class="mono" style="font-size:11.5px;">Actual: <strong class="${isBeat ? "up" : "dn"}">${act != null ? `$${act.toFixed(2)}` : "N/A"}</strong></div>
             </div>`;
-          }).join("")}</div>` : `<div class="muted" style="font-size:12px;">Quarterly EPS Beat/Miss history is not applicable for ETFs, indexes, or crypto.</div>`}
+          }).join("")}</div>` : `<div class="muted" style="font-size:12px;">${d.is_etf || String(d.symbol || "").startsWith("^") || String(d.symbol || "").endsWith("-USD") ? "Quarterly EPS Beat/Miss history is not applicable for ETFs, indexes, or crypto." : "Quarterly EPS Beat/Miss history unavailable for this company right now — the earnings data source returned no history."}</div>`}
         </div>`;
 
       box.innerHTML = analystCard + earningsCard;
