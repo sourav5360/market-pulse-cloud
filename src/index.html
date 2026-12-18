@@ -780,7 +780,7 @@
           <div class="card-hd">
             <div>
               <h2 class="card-title">Historical Quantitative Signal Log</h2>
-              <div class="muted" style="font-size:12px;">Timestamped log tracking past screened tickers' entry date &amp; price against S&amp;P 500 (SPY) and S&amp;P/TSX 60 (XIU.TO) benchmarks</div>
+              <div class="muted" style="font-size:12px;">Signal log — <strong>not a backtest</strong>: only the top 2–3 screened candidates per run are recorded (selection bias). Price-only returns vs a currency-matched benchmark (CAD vs XIU.TO, USD vs SPY); no fees, slippage, taxes, dividends, position sizing, or win-rate.</div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <span id="sl-updated" class="pill pill-gray mono" style="font-size:11px;"></span>
@@ -831,7 +831,7 @@
           <div class="card-hd">
             <div>
               <h2 class="card-title">Billionaire Guru 13F Portfolios</h2>
-              <div class="muted" style="font-size:12px;">Verified SEC EDGAR Form 13F-HR holdings, consensus stocks, and quarter-over-quarter moves</div>
+              <div class="muted" style="font-size:11px;">SEC EDGAR Form 13F-HR/HR-A holdings (delayed quarter-end snapshot, long US positions only; options excluded from weights), consensus stocks, and share changes vs the previous found period (split-unadjusted)</div>
             </div>
           </div>
           <div id="gurus-content"><span class="skel" style="height:260px"></span></div>
@@ -1726,7 +1726,7 @@
               <span id="gov-updated-pill" class="pill pill-gray mono" style="font-size:11px;">Loading snapshot...</span>
             </div>
             <div style="font-size:12px;color:var(--muted);line-height:1.45;">
-              <strong>Data Lag &amp; Risk Notice:</strong> USAspending.gov award data lags real-world contract announcements by <strong>2&ndash;4 weeks</strong>, and Open Government Canada proactive disclosures update on a rolling/quarterly cycle. Government contracts, grants, and loans are informational signals only and do <strong>not</strong> constitute investment advice. Always click the official source link to verify award terms before acting.
+              <strong>Data Lag &amp; Risk Notice:</strong> USAspending.gov award data lags real-world contract announcements by <strong>2&ndash;4 weeks</strong>, and Open Government Canada proactive disclosures update on a rolling/quarterly cycle. These are <strong>static JSON snapshots</strong> (generation code/data pipeline is not in this repo, so amounts and signal scores cannot be audited here — verify at the official source link). 30D/90D windows end on the <strong>snapshot date shown</strong>, not today. Amounts are as reported in the snapshot; the source amount field may mix total contract value with action/obligation amounts and is not separated. Government contracts, grants, and loans are informational signals only and do <strong>not</strong> constitute investment advice.
             </div>
           </div>
           <div class="seg" role="group" aria-label="Government Signals Timeframe" id="gov-tf-seg">
@@ -1771,7 +1771,7 @@
             </select>
           </div>
           <div>
-            <label for="gov-f-min" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">Min Award Value</label>
+            <label for="gov-f-min" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">Min Award Value (USD-equivalent; CAD converted at USD/CAD)</label>
             <select id="gov-f-min" class="search-input" style="padding:0 8px;">
               <option value="0">Any Value</option>
               <option value="1000000">$1M+</option>
@@ -2037,7 +2037,7 @@
       resistance: { title: "Resistance", cat: "Sale & Charts", analogy: "A ceiling price where sellers tend to take profits.", rule: "Breaking above resistance = Strong momentum." },
       sparkline: { title: "Sparkline", cat: "Sale & Charts", analogy: "A tiny picture of the stock's recent journey so you can spot ups and downs in one glance.", rule: "Green tilt = Recent uptrend | Red tilt = Recent pullback." },
       rebased_return: { title: "Rebased Return (Compare vs. SPY)", cat: "Sale & Charts", analogy: "Starts two investments at the exact same 0% starting line so you can see who won the race fairly.", rule: "Higher line = Outperformed over that timeframe." },
-      max_drawdown: { title: "Max Drawdown (Worst-Case Drop)", cat: "Risk & Options", analogy: "The biggest rollercoaster drop from a peak to a bottom over the past 5 years.", rule: "Under 20% = Mild | 20% to 40% = Normal stock bump | Over 50% = Wild ride.", live: (v) => `Worst historical drop was ${v}% from peak to trough.` },
+      max_drawdown: { title: "Max Drawdown (Worst-Case Drop)", cat: "Risk & Options", analogy: "The biggest rollercoaster drop from a peak to a bottom over the actual horizon shown on the card (up to ~5 years; shorter for young listings or the ~2y fallback). Weekly/daily high-to-low, price-only — dividends excluded.", rule: "Under 20% = Mild | 20% to 40% = Normal stock bump | Over 50% = Wild ride.", live: (v) => `Worst historical drop was ${v}% from peak to trough.` },
       beta: { title: "Beta", cat: "Risk & Options", analogy: "How bouncy a stock is compared to the overall stock market (which has a Beta of 1.0).", rule: "Under 1.0 = Calmer than market | Over 1.3 = Extra bouncy." },
       volatility: { title: "Volatility", cat: "Risk & Options", analogy: "How wide the daily price swings are, like calm waves vs. stormy seas.", rule: "Under 20% = Steady | Over 40% = Big swings." },
       safety_score: { title: "Safety Score (/100)", cat: "Basics", analogy: "A simple 0-to-100 checklist grade combining profits, debt, trend, and live signals.", rule: "75+ = Strong | 55 to 74 = Steady | Under 55 = Caution." },
@@ -2318,13 +2318,14 @@
       const ei = item.earnings_info;
       if (ei && isFin(ei.days_away) && ei.days_away >= 0 && ei.days_away <= 14) {
         const dTxt = ei.days_away === 0 ? "Today" : `in ${ei.days_away}d`;
-        out.push(`<span class="pill pill-outline-amber" data-eli5="earnings_date">Earnings ${dTxt} (High Volatility)</span>`);
+        out.push(`<span class="pill pill-outline-amber" data-eli5="earnings_date" title="${esc(ei.proxy_label || ei.source || "")}">Earnings ${dTxt}${ei.is_us_proxy ? " (US proxy)" : ""} (High Volatility)</span>`);
       }
       const ex = item.ex_div_info;
       if (ex && isFin(ex.days_away) && ex.days_away >= 0 && ex.days_away <= 14) {
         const dTxt = ex.days_away === 0 ? "Today" : `in ${ex.days_away}d`;
-        const bTxt = ex.short_date ? ` (Buy before ${esc(ex.short_date)} for payout)` : "";
-        out.push(`<span class="pill pill-outline-green" data-eli5="ex_div_date">Ex-Div ${dTxt}${bTxt}</span>`);
+        const shortD = ex.date_short || ex.short_date;
+        const bTxt = shortD ? ` (Buy before ${esc(shortD)} for payout)` : "";
+        out.push(`<span class="pill pill-outline-green" data-eli5="ex_div_date" title="${esc(ex.proxy_label || ex.source || "")}">Ex-Div ${dTxt}${ex.is_us_proxy ? " (US proxy)" : ""}${bTxt}</span>`);
       }
       return out.join(" ");
     }
@@ -3695,9 +3696,9 @@
       const vis = pane.replayOn ? pane.bars.slice(0, Math.max(10, pane.replayIdx)) : pane.bars;
       const b = pane.hoverIdx >= 0 && pane.hoverIdx < vis.length ? vis[pane.hoverIdx] : vis[vis.length - 1];
       const chg = pane.meta?.change_pct;
-      const chgHtml = isFin(chg) ? `<span class="${chg >= 0 ? "up" : "dn"}" style="font-weight:700;">${chg >= 0 ? "+" : ""}${Number(chg).toFixed(2)}%</span>` : "";
+      const chgHtml = isFin(chg) ? `<span class="${chg >= 0 ? "up" : "dn"}" style="font-weight:700;" title="${esc(pane.meta?.change_basis || "vs previous trading day close")}${pane.meta?.live_overwrite ? " · last bar close is the live price as of " + esc(pane.meta.live_overwrite.quote_time || "") : ""}">${chg >= 0 ? "+" : ""}${Number(chg).toFixed(2)}%</span>` : `<span class="muted" title="${esc(pane.meta?.change_basis || "")}">chg N/A</span>`;
       const ohlcHtml = b
-        ? `<span class="mono muted" style="font-size:10.5px;">O:${b.o.toFixed(2)} H:${b.h.toFixed(2)} L:${b.l.toFixed(2)} C:<strong class="${pane.lastTickDir > 0 ? "up" : pane.lastTickDir < 0 ? "dn" : ""}">${b.c.toFixed(2)}</strong> V:${formatCompact(b.v, "")}</span>`
+        ? `<span class="mono muted" style="font-size:10.5px;">O:${b.o} H:${b.h} L:${b.l} C:<strong class="${pane.lastTickDir > 0 ? "up" : pane.lastTickDir < 0 ? "dn" : ""}">${b.c}</strong> V:${formatCompact(b.v, "")}</span>`
         : `<span class="muted" style="font-size:10.5px;">${pane.loading ? "Loading live candles..." : "No bars"}</span>`;
       hd.innerHTML = `
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -5411,7 +5412,7 @@
       compounder: {
         title: "High-Growth Compounder Screen Score (0-100, or insufficient data)",
         summary: "Growth & technical pullback screen across 2x Compounders, 3x High-Growth Disruptors, and Early-Stage Speculative Growth tiers. No free base score and no clamp. 2x/3x year figures are hypothetical scenarios that repeat the stock's realized growth over its past ~2y chart — not forecasts, and no projected CAGR is invented.",
-        formula: "Score = round((Trend(0-20) + RSI Pullback(0-16) + 52W Discount(0-12) + Live Revenue Growth(0-22)) / 70 * 100). Without live revenue growth, coverage is 69% and the score is null (insufficient data). Years to 2x/3x = ln(multiple) / ln(1 + realized chart CAGR), shown only when realized CAGR > 0.",
+        formula: "Score = round((Trend(0-20, full 50D/200D SMAs only) + Wilder RSI Pullback(0-16, unclamped; missing RSI = no score) + 52W Discount(0-12) + Live Revenue Growth(0-22)) / 70 * 100). Without live revenue growth the score is null. Buy zone = within 5% above 20D support. Yield = trailing-365-day dividends / price. Fastest sort puts null years last.",
         components: [
           { metric: "Long/Medium Trend (Price > 200D & 50D SMA)", threshold: ">200D (+12), >50D (+8)", weight: "0 to 20 pts" },
           { metric: "RSI(14) Pullback Zone", threshold: "<38 (+16), 38-55 (+12), 56-74 (+5), >74 (0)", weight: "0 to 16 pts" },
@@ -5423,7 +5424,7 @@
       penny: {
         title: "Small-Cap & Penny Stock Screen Score (0-100, or insufficient data)",
         summary: "SEC-filed sub-$10 screen weighting balance-sheet cash runway, consensus target spread, revenue trajectory, Section 16 insider activity, dollar liquidity, and technical support positioning. No free base and no clamp; missing inputs earn 0 and lower coverage.",
-        formula: "Score = CashRunway(0-22) + TargetSpread(0-22) + RevenueGrowth(0-18) + Insiders(0-10) + Liquidity(0-10) + Technicals(4-18), shown only at >=70% data coverage; below that the score is null (insufficient data).",
+        formula: "Score = (CashRunway(0-22) + TargetSpread(0-22) + RevenueGrowth(0-18) + Insiders(0-10) + Liquidity(0-10) + Technicals(0-18)) / applicable weight x 100, >=70% applicable coverage required. Canadian listings: applicable weight 68 (cash+insiders not applicable), so CA names can score. Zero/missing volume = no liquidity points/coverage. Cash runway dated by statement periods. Buy zone = within 5% above 20D support.",
         components: [
           { metric: "Cash Runway / Positive Operating Cash Flow", threshold: "OCF>0 or Cash>=85% MCap (+22), >=3y (+18)", weight: "0 to 22 pts" },
           { metric: "Wall St. Consensus Target Spread", threshold: ">=100% (+22), >=40% (+18), >=15% (+13)", weight: "0 to 22 pts" },
@@ -5476,20 +5477,19 @@
         box.innerHTML = `<div class="muted" style="padding:14px;">No historical signal snapshots recorded yet. Run Quantitative Factor Screens, High-Growth Compounder Screens, or Penny Stocks to log timestamped entries automatically.</div>`;
         return;
       }
-      box.innerHTML = `<table class="mp-tbl">
-        <thead><tr><th>Entry Date</th><th>Ticker &amp; Screener</th><th class="num">Score</th><th class="num">Entry Price</th><th class="num">Current</th><th class="num">Asset Return</th><th class="num">SPY Return</th><th class="num">XIU.TO Return</th><th class="num">vs. SPY</th></tr></thead>
+      box.innerHTML = `${d?.disclaimer ? `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">${esc(d.disclaimer)}</div>` : ""}<table class="mp-tbl">
+        <thead><tr><th>Entry Date</th><th>Ticker &amp; Screener</th><th class="num">Score</th><th class="num">Entry Price</th><th class="num">Current</th><th class="num">Asset Return (price-only)</th><th class="num">Benchmark (currency-matched)</th><th class="num">vs. Benchmark</th></tr></thead>
         <tbody>${rows.map((r) => {
           const nc = nativeCurFor(r.symbol, r.currency);
           return `<tr>
             <td class="mono">${esc(r.entry_date)}</td>
             <td><a class="tk-link" data-open-sym="${esc(r.symbol)}">${esc(r.symbol)}</a><div class="muted" style="font-size:11px;">${esc(r.screener)} &middot; ${esc(r.signal)}</div></td>
-            <td class="num mono" style="font-weight:600;">${r.score}/100</td>
+            <td class="num mono" style="font-weight:600;">${isFin(r.score) ? `${r.score}/100` : "N/A"}</td>
             <td class="num mono">${isFin(r.entry_price) && r.entry_price > 0 ? formatCurrency(r.entry_price, nc) : "Unavailable"}</td>
             <td class="num mono">${isFin(r.current_price) ? formatCurrency(r.current_price, nc) : "Unavailable"}</td>
             <td class="num">${isFin(r.asset_return_pct) ? formatChangeBadge(r.asset_return_pct) : `<span class="muted">N/A</span>`}</td>
-            <td class="num">${isFin(r.spy_return_pct) ? formatChangeBadge(r.spy_return_pct) : `<span class="muted">N/A</span>`}</td>
-            <td class="num">${isFin(r.xiu_return_pct) ? formatChangeBadge(r.xiu_return_pct) : `<span class="muted">N/A</span>`}</td>
-            <td class="num">${isFin(r.alpha_vs_spy_pct) ? formatChangeBadge(r.alpha_vs_spy_pct) : `<span class="muted">N/A</span>`}</td>
+            <td class="num"><span class="muted mono" style="font-size:11px;">${esc(r.benchmark_symbol || (nc === "CAD" ? "XIU.TO" : "SPY"))}</span> ${isFin(r.benchmark_return_pct) ? formatChangeBadge(r.benchmark_return_pct) : `<span class="muted">N/A</span>`}</td>
+            <td class="num">${isFin(r.alpha_vs_benchmark_pct) ? formatChangeBadge(r.alpha_vs_benchmark_pct) : `<span class="muted">N/A</span>`}</td>
           </tr>`;
         }).join("")}</tbody>
       </table>`;
@@ -5511,7 +5511,8 @@
 
     function renderEmerging() {
       const items = st.emData?.items || [];
-      document.getElementById("em-table").innerHTML = items.length ? `<table class="mp-tbl">
+      const emNote = st.emData?.methodology_note ? `<div class="muted" style="font-size:11.5px;margin-bottom:8px;">${esc(st.emData.methodology_note)}</div>` : "";
+      document.getElementById("em-table").innerHTML = emNote + (items.length ? `<table class="mp-tbl">
         <thead><tr><th>Ticker &amp; Exposure</th><th>Region</th><th class="num">Price</th><th class="num">1D Chg</th><th class="num"><span data-eli5="rsi">RSI</span></th><th class="num" title="Cash distributions paid in the last 12 months divided by price. Includes special distributions; not a forward yield.">Trailing distributions (12m)</th><th class="num">Trend score</th></tr></thead>
         <tbody>${items.map((it) => {
           const nc = nativeCurFor(it.symbol, it.native_currency);
@@ -5529,7 +5530,7 @@
             <td class="num mono" style="font-weight:700;">${it.conviction_score ?? "--"}/100</td>
           </tr>`;
         }).join("")}</tbody>
-      </table>` : `<div class="muted">No emerging market instruments match this filter.</div>`;
+      </table>` : `<div class="muted">No emerging market instruments match this filter.</div>`);
     }
 
     async function loadGurus() {
@@ -5566,8 +5567,10 @@
               <div><strong style="font-size:14px;">${esc(m.name)}</strong><div class="muted" style="font-size:11.5px;">${esc(m.fund)} &middot; Holdings as of ${esc(m.period_date || "quarter-end")} &middot; Filed ${esc(m.filed_date || "")}</div></div>
               ${m.filing_url ? `<a href="${esc(m.filing_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:11.5px;">SEC 13F</a>` : ""}
             </div>
-            ${(m.holdings || []).slice(0, 5).map((h) => `<div class="ks-row"><span>${h.ticker ? `<a class="tk-link" data-open-sym="${esc(h.ticker)}">${esc(h.ticker)}</a> ` : ""}<span class="muted">${esc(h.issuer_name)}</span></span><span class="mono">${formatPercent(h.weight_pct, 1)}</span></div>`).join("")}
+            ${(m.holdings || []).slice(0, 5).map((h) => `<div class="ks-row"><span>${h.ticker ? `<a class="tk-link" data-open-sym="${esc(h.ticker)}">${esc(h.ticker)}</a> ` : ""}<span class="muted">${esc(h.issuer_name)}</span></span><span class="mono" title="Weight of reported non-option 13F total">${formatPercent(h.weight_pct, 1)}</span></div>`).join("")}
+            <div class="muted" style="font-size:10.5px;margin-top:6px;line-height:1.45;">${esc(m.form_type || "13F-HR")}${m.is_amendment ? " (amendment — supersedes original for this period)" : ""} &middot; Top 8 = ${isFin(m.top8_coverage_pct) ? Number(m.top8_coverage_pct).toFixed(1) + "%" : "N/A"} of reported non-option total; copy weights renormalize top 8 to 100% (not the full portfolio). ${esc(m.comparison_label || "")} ${esc(m.denominator_basis || "")} Value unit: ${esc(m.value_unit_validation || m.value_unit_basis || "heuristic, see filing")}.</div>
           </div>`).join("")}
+        ${d.methodology_note ? `<div class="muted" style="font-size:11px;margin-top:8px;">${esc(d.methodology_note)}</div>` : ""}
         </div>`;
     }
 
@@ -5683,7 +5686,7 @@
         const macroAssets = (m.assets || []).filter((a) => ["^GSPC", "ES=F", "NQ=F", "^VIX", "CAD=X"].includes(a.symbol));
         const macroAssetsHtml = macroAssets.length ? `<div style="margin-bottom:12px;">${macroAssets.map((a) => `<div class="ks-row"><span><a class="tk-link" data-open-sym="${esc(a.symbol)}">${esc(a.symbol)}</a> <span class="muted" style="font-size:11px;">${esc(a.name || "")} &middot; ${esc(a.session || "")}</span></span><span class="mono" title="${esc(a.change_basis || "")}">${formatNumber(a.price, a.symbol === "CAD=X" ? 4 : 2)} ${formatChangeBadge(a.change_pct)}</span></div>`).join("")}<div class="muted" style="font-size:10.5px;margin-top:4px;">Index change is vs its previous close; outside market hours it is the last completed session's move, labelled with its quote date — not a pre-market move.</div></div>` : "";
         document.getElementById("macro-ratios-box").innerHTML = macroAssetsHtml + (m.money_flow_summary ? `<div class="card-soft" style="margin-bottom:10px;font-size:13px;">${esc(m.money_flow_summary)}</div>` : "") +
-          (ratios.length ? ratios.map((r) => `<div class="ks-row"><span>${esc(r.label || r.name)}</span><span class="mono">${formatNumber(r.value, 2)} <span class="muted" style="font-size:11px;">${esc(r.signal || "")}</span></span></div>`).join("") : `<div class="muted">No macro ratio alerts right now.</div>`);
+          (ratios.length ? ratios.map((r) => `<div class="ks-row"><span>${esc(r.label || r.name)}</span><span class="mono" title="${esc(r.signal_basis || "")}">${formatNumber(r.value, 2)} <span class="muted" style="font-size:11px;">${esc(r.signal || "")}</span></span></div>`).join("") + `<div class="muted" style="font-size:10.5px;margin-top:4px;">${esc(m.ratios_note || "Ratio signals are static hardcoded heuristics, not historical percentiles.")} Month % is vs the close ~30 days ago; 1M high/low are daily closes, not intraday extremes. Failed quotes show N/A, never 0.</div>` : `<div class="muted">No macro ratio alerts right now.</div>`);
       }
     }
 
@@ -6067,7 +6070,7 @@
         <div class="card-hd" style="margin-bottom:8px;">
           <div>
             <h3 class="card-title" data-eli5="qt_timemachine">"Time Machine" Backtest (${esc(sym)} vs. S&amp;P 500 SPY)</h3>
-            <div class="muted" style="font-size:11.5px;"><strong>In Kid Terms:</strong> If you had hopped in a time machine and put money into <strong>${esc(sym)}</strong> vs. the whole S&amp;P 500 (<strong>SPY</strong>), how much would you have today? (100% real Yahoo Finance adjusted history)</div>
+            <div class="muted" style="font-size:11.5px;"><strong>In Kid Terms:</strong> If you had hopped in a time machine and put money into <strong>${esc(sym)}</strong> vs. the whole S&amp;P 500 (<strong>SPY</strong>), how much would you have today? (Yahoo Finance history; adjusted close where available, otherwise price-only and labelled; weekly bars, actual start date shown)</div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
             <span class="muted" style="font-size:11px;font-weight:700;">INVESTED:</span>
@@ -6089,17 +6092,19 @@
         const calcReturn = (bars, yrsAgo) => {
           if (!bars.length) return null;
           const latest = bars[0];
-          const latestPx = Number(latest?.adj_close || latest?.close);
-          if (!(latestPx > 0)) return null;
           const targetDate = new Date();
           targetDate.setFullYear(targetDate.getFullYear() - yrsAgo);
           const targetIso = targetDate.toISOString().slice(0, 10);
-          // bars are descending by date; find closest bar <= targetIso (or oldest available if younger)
           let past = bars.find((b) => b.date <= targetIso);
           if (!past) return null;
-          const pastPx = Number(past.adj_close || past.close);
-          if (!(pastPx > 0)) return null;
-          return { mult: latestPx / pastPx, pct: ((latestPx / pastPx) - 1) * 100, startDate: past.date };
+          // Adjusted (total-return) only if BOTH ends have adj_close;
+          // otherwise price-only and labelled — adj_close is never
+          // silently replaced with close (P1-27).
+          const useAdj = isFin(latest?.adj_close) && isFin(past.adj_close);
+          const latestPx = Number(useAdj ? latest.adj_close : latest?.close);
+          const pastPx = Number(useAdj ? past.adj_close : past.close);
+          if (!(latestPx > 0) || !(pastPx > 0)) return null;
+          return { mult: latestPx / pastPx, pct: ((latestPx / pastPx) - 1) * 100, startDate: past.date, basis: useAdj ? "adjusted close (dividends reinvested)" : "price-only (adj_close unavailable at one end; dividends excluded)" };
         };
 
         const horizons = [1, 3, 5].map((y) => ({ y, s: calcReturn(symBars, y), spy: calcReturn(spyBars, y) }));
@@ -6120,7 +6125,8 @@
                 ${valSpy != null ? `<span class="pill ${beat ? "pill-green" : "pill-amber"}" style="font-size:9.5px;">${beat ? "Beat SPY" : "Trailed SPY"}</span>` : ""}
               </div>
               <div class="mono ${s.pct >= 0 ? "up" : "dn"}" style="font-size:18px;font-weight:700;">${formatCurrency(valS, nc)}</div>
-              <div class="mono ${s.pct >= 0 ? "up" : "dn"}" style="font-size:11.5px;font-weight:600;">${s.pct >= 0 ? "+" : ""}${s.pct.toFixed(1)}% total return</div>
+              <div class="mono ${s.pct >= 0 ? "up" : "dn"}" style="font-size:11.5px;font-weight:600;">${s.pct >= 0 ? "+" : ""}${s.pct.toFixed(1)}% (${esc(s.basis || "price-only")})</div>
+              ${nc === "CAD" ? `<div class="muted" style="font-size:10.5px;">CAD stock vs USD SPY — not FX-adjusted; currency moves are included in the gap.</div>` : ""}
               ${valSpy != null ? `<div class="muted mono" style="font-size:11px;margin-top:4px;padding-top:4px;border-top:1px dashed var(--border);">Same $${amt.toLocaleString("en-US")} in SPY: <strong>${formatCurrency(valSpy, "USD")}</strong> (${spy.pct >= 0 ? "+" : ""}${spy.pct.toFixed(1)}%)</div>` : ""}
             </div>`;
           }).join("")}</div>`;
@@ -6262,9 +6268,9 @@
         ["Beta (5Y)", formatNumber(d.fundamentals?.beta, 2), "beta"],
         ["PE Ratio (TTM)", formatNumber(d.fundamentals?.trailing_pe, 2, "x"), "pe_ratio"],
         ["EPS (TTM)", formatCurrency(qs.trailing_eps, nc), "pe_ratio"],
-        ["Earnings Date", esc(d.earnings_info?.date_label || sd.next_earnings_date || "N/A"), "earnings_date"],
+        ["Earnings Date", (() => { const torontoToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); const ei = d.earnings_info; if (ei?.date_label && ei.days_away >= 0) return esc(ei.date_label) + (ei.is_us_proxy ? " (US listing proxy)" : ""); const nd = sd.next_earnings_date; if (nd && String(nd).slice(0, 10) >= torontoToday) return esc(nd); return nd ? "N/A (last known date is past)" : "N/A"; })(), "earnings_date"],
         ["Forward Div & Yield", isFin(d.fundamentals?.dividend_yield_pct) ? `${isFin(d.fundamentals?.dividend_annual) ? formatCurrency(d.fundamentals.dividend_annual, d.fundamentals?.dividend_currency || nc) : "Amount N/A"} (${formatPercent(d.fundamentals.dividend_yield_pct)})` : "N/A", "dividend_yield"], // unified dividend-events amount in listing currency (Yahoo dividendRate is USD ADR rate for TD.TO)
-        ["Ex-Dividend Date", esc(sd.ex_dividend_date || d.ex_div_info?.date || "N/A"), "ex_div_date"],
+        ["Ex-Dividend Date", (() => { const torontoToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); const ex = d.ex_div_info; if (ex?.iso_date && ex.days_away >= 0) return esc(ex.iso_date) + (ex.is_us_proxy ? " (US listing proxy — TSX may differ)" : ""); const xd = sd.ex_dividend_date; if (xd && String(xd).slice(0, 10) >= torontoToday) return esc(xd); return xd ? `${esc(xd)} (past)` : "N/A"; })(), "ex_div_date"],
         ["1y Target Est", formatCurrency(d.fundamentals?.target_mean_price, nc), "target_1y"],
         ["Safety Score", isFin(score) ? `${score} / 100` : "N/A", "safety_score"],
       ];
@@ -6282,12 +6288,14 @@
       if (dd5.available && isFin(dd5.max_drawdown_pct)) {
         const dropPct = Math.abs(Number(dd5.max_drawdown_pct));
         const valFrom1k = isFin(dd5.value_from_1000) ? Number(dd5.value_from_1000) : Math.max(10, 1000 * (1 - dropPct / 100));
-        const start1k = formatCurrency(1000, "USD", 0);
-        const end1k = formatCurrency(valFrom1k, "USD", 0);
+        const ddCur = dd5.currency || nc || "USD";
+        const start1k = formatCurrency(1000, ddCur, 0);
+        const end1k = formatCurrency(valFrom1k, ddCur, 0);
         ddHtml = `
           <div class="simple-only" style="font-size:13.5px;line-height:1.5;">
-            In its worst stretch over the last ${esc(dd5.years_covered || "5")} years, a <strong>${start1k}</strong> investment temporarily dropped to <strong class="dn">${end1k}</strong> before recovering.
+            In its worst stretch over the ${esc(dd5.horizon_label || `last ~${dd5.years_covered || "?"}y`)}, a <strong>${start1k}</strong> investment dropped to <strong class="dn">${end1k}</strong> at the trough. ${esc(dd5.recovery_label || "")}
           </div>
+          <div class="muted" style="font-size:11px;margin-top:4px;">${esc(dd5.method_label || "High-to-low, price-only")} &middot; Currency: ${esc(ddCur)} (listing currency)</div>
           <div class="pro-only">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
               <span class="mono dn" style="font-size:18px;font-weight:700;" data-eli5="max_drawdown" data-value="${dropPct.toFixed(1)}">&minus;${dropPct.toFixed(1)}% Max Drawdown</span>
@@ -6366,7 +6374,7 @@
           </div>
 
           <div class="card">
-            <div class="card-hd"><h3 class="card-title" data-eli5="max_drawdown">Worst-Case Drop Risk (5Y)</h3></div>
+            <div class="card-hd"><h3 class="card-title" data-eli5="max_drawdown">Worst-Case Drop Risk (actual horizon shown)</h3></div>
             ${ddHtml}
           </div>
         </div>
@@ -7154,7 +7162,7 @@
       const n = st.newsData && st.newsData.symbol === st.sym ? st.newsData : null;
       const arts = n?.articles || [];
       document.getElementById("sub-news").innerHTML = `<div class="card">
-        <div class="card-hd"><h3 class="card-title">Headlines — Last 48h (${esc(st.sym)})</h3>${n?.overall_mood ? `<span class="pill pill-gray">${esc(n.overall_mood)}${n.article_count != null ? ` · ${n.article_count} stories` : ""}</span>` : ""}</div>
+        <div class="card-hd"><h3 class="card-title">Headlines — Last 48h (${esc(st.sym)})</h3>${n?.overall_mood ? `<span class="pill pill-gray" title="${esc(n.sentiment_method || "Keyword-only headline sentiment")}">${esc(n.overall_mood)}${n.article_count != null ? ` · ${n.article_count} stories` : ""} · keyword sentiment</span>` : ""}</div>
         ${n ? (arts.length ? arts.map((a) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
           <div>
             <a href="${esc(a.url || "#")}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;text-decoration:none;font-size:13.5px;">${esc(a.title)}</a>
@@ -8827,7 +8835,7 @@
               <span class="pill pill-indigo">${esc(first.sector)}</span>
               <span class="pill ${badgeCls}" data-eli5="gov_signal_badge">${esc(topBadge)} Signal (${topScore}/100)</span>
             </div>
-            <div class="muted" style="font-size:12px;margin-top:3px;">${all90.length} tracked federal award${all90.length === 1 ? "" : "s"} in 90-day window (${all30.length} in past 30 days) &middot; Mix: ${typeCounts.Contract} Contract, ${typeCounts.Grant} Grant, ${typeCounts.Loan} Loan</div>
+            <div class="muted" style="font-size:12px;margin-top:3px;">${all90.length} tracked federal award${all90.length === 1 ? "" : "s"} in the 90-day window ending on the snapshot date (not today; ${all30.length} in its last 30 days) &middot; Mix: ${typeCounts.Contract} Contract, ${typeCounts.Grant} Grant, ${typeCounts.Loan} Loan &middot; Amounts as reported (may mix contract value / obligation)</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-sm btn-primary" type="button" data-open-sym="${esc(ticker)}">Open Quote &amp; Research</button>
@@ -8836,7 +8844,7 @@
         </div>
         <div class="grid-3" style="margin-bottom:12px;">
           <div class="card-soft" style="background:#FFF;">
-            <div class="muted" style="font-size:11px;">Total 90-Day Award Value (as reported; may be total contract value)</div>
+            <div class="muted" style="font-size:11px;">Total Award Value, 90D to snapshot, by currency (as reported; may mix total contract value and action/obligation amounts; types: ${typeCounts.Contract} Contract / ${typeCounts.Grant} Grant / ${typeCounts.Loan} Loan)</div>
             <div class="mono" style="font-size:17px;font-weight:700;margin-top:3px;">${totalLines.join(" + ") || "N/A"}</div>
           </div>
           <div class="card-soft" style="background:#FFF;">
@@ -8890,16 +8898,19 @@
       const caMeta = st.govData.ca;
 
       // Freshness timestamp pill
+      const anchorDates = [usMeta?.generated_at, caMeta?.generated_at].filter(Boolean).map((d) => Date.parse(d)).filter(Number.isFinite);
+      const anchorMs = anchorDates.length ? Math.max(...anchorDates) : null;
+      const anchorLabel = anchorMs ? new Date(anchorMs).toISOString().slice(0, 10) : "snapshot date unavailable";
+      const anchorAgeDays = anchorMs ? Math.max(0, Math.round((Date.now() - anchorMs) / 86400000)) : null;
       const updPill = document.getElementById("gov-updated-pill");
       if (updPill) {
-        const tsList = [usMeta?.generated_at, caMeta?.generated_at].filter(Boolean).sort().reverse();
-        const latest = tsList[0] ? new Date(tsList[0]).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }) : "Snapshot Loaded";
-        updPill.textContent = `Updated ${latest}`;
+        const fmtD = (d) => d ? String(d).slice(0, 10) : "unavailable";
+        updPill.textContent = `Static snapshots: US ${fmtD(usMeta?.generated_at)} · CA ${fmtD(caMeta?.generated_at)}${anchorAgeDays != null ? ` · newest ${anchorAgeDays}d old` : ""} · ${st.govTf}D window ends ${anchorLabel} (not today)`;
       }
       const capEl = document.getElementById("gov-source-caption");
       if (capEl) {
         const srcs = [...(usMeta?.sources || []), ...(caMeta?.sources || [])];
-        capEl.textContent = `Pre-ingested static snapshots from ${srcs.join(" · ") || "USAspending.gov & Open Government Canada"} (instant CDN load)` + (fxRate() == null ? " · USD/CAD unavailable: CAD awards excluded from USD-equivalent totals" : "");
+        capEl.textContent = `Static JSON snapshots from ${srcs.join(" · ") || "USAspending.gov & Open Government Canada"} — generation pipeline not in this repo (unauditable here); windows anchored to snapshot date ${anchorLabel}, not today; amounts as reported (may mix total contract value and action/obligation amounts)` + (fxRate() == null ? " · USD/CAD unavailable: CAD awards excluded from USD-equivalent totals and the USD-equivalent minimum filter" : ` · CAD converted at USD/CAD ${fxRate()} for USD-equivalent totals/filter`);
       }
 
       // Sync timeframe & public-only toggles
@@ -8941,24 +8952,31 @@
       const topSec = Array.from(secTotals.values()).sort((a, b) => b.eqUsd - a.eqUsd)[0];
       const topTk = Array.from(tkTotals.values()).sort((a, b) => b.eqUsd - a.eqUsd)[0];
 
+      const typeSplit = (rows, cur) => ["Contract", "Grant", "Loan"].map((t) => {
+        const sub = rows.filter((a) => a.funding_type === t);
+        return sub.length ? `${t} ${fmtGovCompact(sub.reduce((x, a) => x + (Number(a.amount) || 0), 0), cur)} (${sub.length})` : null;
+      }).filter(Boolean).join(" · ") || "no awards";
+      const pubSum = (rows) => rows.filter((a) => a.is_public).reduce((x, a) => x + (Number(a.amount) || 0), 0);
       document.getElementById("gov-summary-strip").innerHTML = `
         <div class="card-soft">
-          <div class="muted" style="font-size:11px;">Tracked US Award Value (${st.govTf}D · USD, as reported)</div>
+          <div class="muted" style="font-size:11px;">Tracked US Award Value (${st.govTf}D ending snapshot ${esc(anchorLabel)} · USD, as reported; incl. private/unmatched)</div>
           <div class="mono" style="font-size:19px;font-weight:700;margin-top:3px;">${fmtGovCompact(usSum, "USD")} <span class="muted" style="font-size:11px;">USD</span></div>
-          <div class="muted mono" style="font-size:11px;margin-top:2px;">${usTf.length} awards &middot; ${usPubCnt} public ticker matches</div>
+          <div class="muted mono" style="font-size:11px;margin-top:2px;">${usTf.length} awards &middot; ${usPubCnt} public matches (${fmtGovCompact(pubSum(usTf), "USD")}) &middot; private/unmatched ${fmtGovCompact(usSum - pubSum(usTf), "USD")}</div>
+          <div class="muted" style="font-size:11px;margin-top:2px;">By type (amounts may mix contract value / obligation): ${esc(typeSplit(usTf, "USD"))}</div>
         </div>
         <div class="card-soft">
-          <div class="muted" style="font-size:11px;">Tracked Canadian Award Value (${st.govTf}D · CAD, as reported)</div>
+          <div class="muted" style="font-size:11px;">Tracked Canadian Award Value (${st.govTf}D ending snapshot ${esc(anchorLabel)} · CAD, as reported; incl. private/unmatched)</div>
           <div class="mono" style="font-size:19px;font-weight:700;margin-top:3px;">${fmtGovCompact(caSum, "CAD")} <span class="muted" style="font-size:11px;">CAD</span></div>
-          <div class="muted mono" style="font-size:11px;margin-top:2px;">${caTf.length} awards &middot; ${caPubCnt} public ticker matches</div>
+          <div class="muted mono" style="font-size:11px;margin-top:2px;">${caTf.length} awards &middot; ${caPubCnt} public matches (${fmtGovCompact(pubSum(caTf), "CAD")}) &middot; private/unmatched ${fmtGovCompact(caSum - pubSum(caTf), "CAD")}</div>
+          <div class="muted" style="font-size:11px;margin-top:2px;">By type (amounts may mix contract value / obligation): ${esc(typeSplit(caTf, "CAD"))}</div>
         </div>
         <div class="card-soft">
-          <div class="muted" style="font-size:11px;">Top-Funded Sector (${st.govTf}D)</div>
+          <div class="muted" style="font-size:11px;">Top-Funded Sector (${st.govTf}D to snapshot; USD-equivalent${fx == null ? ", CAD excluded — FX unavailable" : ""})</div>
           <div style="font-size:15.5px;font-weight:700;margin-top:4px;color:var(--indigo);">${esc(topSec?.sector || "N/A")}</div>
           <div class="muted mono" style="font-size:11px;margin-top:2px;">${topSec ? `${topSec.count} awards · ~${fmtGovCompact(topSec.eqUsd, "USD")} eq.` : "--"}</div>
         </div>
         <div class="card-soft" ${topTk ? `style="cursor:pointer;" data-gov-drill="${esc(topTk.ticker)}"` : ""}>
-          <div class="muted" style="font-size:11px;">Top-Funded Public Ticker (${st.govTf}D)</div>
+          <div class="muted" style="font-size:11px;">Top-Funded Public Ticker (${st.govTf}D to snapshot)</div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;">
             <span class="mono" style="font-size:16px;font-weight:700;color:var(--blue);">${esc(topTk?.ticker || "N/A")}</span>
             ${topTk ? `<span class="pill ${topTk.topBadge === "High" ? "pill-green" : topTk.topBadge === "Medium" ? "pill-amber" : "pill-gray"}">${esc(topTk.topBadge)}</span>` : ""}
@@ -8979,7 +8997,12 @@
         if (fRegion !== "ALL" && a.country !== fRegion) return false;
         if (fType !== "ALL" && a.funding_type !== fType) return false;
         if (fSec !== "ALL" && a.sector !== fSec) return false;
-        if (fMin > 0 && (Number(a.amount) || 0) < fMin) return false;
+        if (fMin > 0) {
+          // Minimum is USD-equivalent: CAD converted at USD/CAD, never
+          // compared at par; without FX, CAD awards cannot pass (P1-26).
+          const eqUsd = a.currency === "CAD" ? (fx != null ? (Number(a.amount) || 0) / fx : null) : (Number(a.amount) || 0);
+          if (eqUsd == null || eqUsd < fMin) return false;
+        }
         if (fSearch) {
           const hay = `${a.ticker || ""} ${a.company_name || ""} ${a.recipient_name || ""} ${a.agency || ""} ${a.sector || ""}`.toLowerCase();
           if (!hay.includes(fSearch)) return false;
@@ -9166,7 +9189,7 @@
           ["Dividend Yield", formatPercent(a.fundamentals?.dividend_yield_pct), formatPercent(b.fundamentals?.dividend_yield_pct), (a.fundamentals?.dividend_yield_pct || 0) >= (b.fundamentals?.dividend_yield_pct || 0) ? "A" : "B"],
           ["Sale Meter (RSI)", formatNumber(a.latest_rsi, 0), formatNumber(b.latest_rsi, 0), (a.latest_rsi ?? 99) <= (b.latest_rsi ?? 99) ? "A" : "B"],
           ["Valuation (P/E)", formatNumber(a.fundamentals?.trailing_pe, 1, "x"), formatNumber(b.fundamentals?.trailing_pe, 1, "x"), (a.fundamentals?.trailing_pe || 999) <= (b.fundamentals?.trailing_pe || 999) ? "A" : "B"],
-          ["Worst-Case Drop (5Y)", a.drawdown_5y?.available ? `-${Math.abs(a.drawdown_5y.max_drawdown_pct).toFixed(1)}%` : "N/A", b.drawdown_5y?.available ? `-${Math.abs(b.drawdown_5y.max_drawdown_pct).toFixed(1)}%` : "N/A", Math.abs(a.drawdown_5y?.max_drawdown_pct ?? 999) <= Math.abs(b.drawdown_5y?.max_drawdown_pct ?? 999) ? "A" : "B"],
+          [`Worst-Case Drop (${a.drawdown_5y?.horizon_label || "horizon n/a"} vs ${b.drawdown_5y?.horizon_label || "horizon n/a"}; high-to-low price-only)`, a.drawdown_5y?.available ? `-${Math.abs(a.drawdown_5y.max_drawdown_pct).toFixed(1)}%` : "N/A", b.drawdown_5y?.available ? `-${Math.abs(b.drawdown_5y.max_drawdown_pct).toFixed(1)}%` : "N/A", Math.abs(a.drawdown_5y?.max_drawdown_pct ?? 999) <= Math.abs(b.drawdown_5y?.max_drawdown_pct ?? 999) ? "A" : "B"],
         ];
         document.getElementById("cmp-scorecard").innerHTML = `<table class="mp-tbl">
           <thead><tr><th>Metric</th><th class="num mono">${esc(a.symbol)}</th><th class="num mono">${esc(b.symbol)}</th></tr></thead>
