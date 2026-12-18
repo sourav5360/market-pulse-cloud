@@ -401,51 +401,54 @@ const DISPLAY_NAMES: Record<string, string> = {
   "BRK-B": "Berkshire Hathaway Inc.", "VDY.TO": "Vanguard FTSE Canadian High Dividend ETF (TSX)",
 };
 
-const FUNDAMENTALS_DB: Record<string, any> = {
-  NVDA: { sector: "AI & Computer Chips", industry: "Semiconductors", trailing_pe: 21.35, forward_pe: 18.2, dividend_yield_pct: 0.03, cagr_5y: 17.5, moat_rating: "Top AI Chip Leader (CUDA Software)", when_to_sell_rule: "Watch leadership & chip news closely; buy slowly on dips.", beta: 1.68, profit_margin_pct: 63.66, revenue_growth_pct: 105.9, roe_pct: 117.21, debt_to_equity: 16.97, target_mean_price: 225.0, recommendation: "DYNAMIC" },
-  GOOGL: { sector: "Search, YouTube & Cloud", industry: "Internet Content", trailing_pe: 15.01, forward_pe: 18.62, dividend_yield_pct: 0.42, cagr_5y: 15.5, moat_rating: "Global Giant: Search + YouTube + Cloud", when_to_sell_rule: "Hold 3–5+ years. Buy extra when price goes on sale (RSI under 40).", beta: 1.04, profit_margin_pct: 50.03, revenue_growth_pct: 24.7, roe_pct: 44.29, debt_to_equity: 22.19, target_mean_price: 365.0, recommendation: "DYNAMIC" },
-  MSFT: { sector: "Cloud Software & AI", industry: "Software", trailing_pe: 27.83, forward_pe: 22.04, dividend_yield_pct: 0.72, cagr_5y: 14.5, moat_rating: "Trusted Business Lock-In: Windows & Azure", when_to_sell_rule: "Core long-term keeper. Buy 5%–10% dips and hold.", beta: 0.91, profit_margin_pct: 41.17, revenue_growth_pct: 18.8, roe_pct: 34.22, debt_to_equity: 28.47, target_mean_price: 620.0, recommendation: "DYNAMIC" },
-  AMZN: { sector: "Cloud & Online Shopping", industry: "Internet Retail", trailing_pe: 36.2, forward_pe: 25.4, dividend_yield_pct: 0, cagr_5y: 16.5, moat_rating: "Two Giants in One: AWS Cloud + Prime", when_to_sell_rule: "Hold 5+ years as cloud AI and ad profits grow.", beta: 1.15, profit_margin_pct: 9.8, revenue_growth_pct: 11.5, roe_pct: 22.8, debt_to_equity: 52.0, target_mean_price: 315.0, recommendation: "DYNAMIC" },
-  META: { sector: "Social Apps & Ads", industry: "Interactive Media", trailing_pe: 25.4, forward_pe: 21.2, dividend_yield_pct: 0.34, cagr_5y: 16.0, moat_rating: "3.3 Billion Daily Users (Facebook/IG)", when_to_sell_rule: "Buy dips near its 50-day average; hold for ad + AI growth.", beta: 1.22, profit_margin_pct: 35.6, revenue_growth_pct: 19.2, roe_pct: 36.5, debt_to_equity: 24.1, target_mean_price: 735.0, recommendation: "DYNAMIC" },
-  AVGO: { sector: "Custom AI Chips & Software", industry: "Semiconductors", trailing_pe: 34.5, forward_pe: 24.8, dividend_yield_pct: 1.15, cagr_5y: 17.0, moat_rating: "Key AI Chips + Steady Software Cash", when_to_sell_rule: "Collect growing dividends; avoid buying right after sharp spikes.", beta: 1.32, profit_margin_pct: 31.4, revenue_growth_pct: 41.0, roe_pct: 42.0, debt_to_equity: 68.5, target_mean_price: 430.0, recommendation: "DYNAMIC" },
-  NEM: { sector: "Gold Mining Leader", industry: "Gold Mining", trailing_pe: 13.92, forward_pe: 12.05, dividend_yield_pct: 1.85, cagr_5y: 13.5, moat_rating: "World's #1 Gold Reserves (Inflation Shield)", when_to_sell_rule: "Hold as long-term inflation protection + cash dividends.", beta: 0.55, profit_margin_pct: 34.73, revenue_growth_pct: 15.2, roe_pct: 27.26, debt_to_equity: 15.58, target_mean_price: 138.50, recommendation: "DYNAMIC" },
-  AEM: { sector: "Safe-Region Gold Mines", industry: "Gold Mining", trailing_pe: 16.4, forward_pe: 13.8, dividend_yield_pct: 1.55, cagr_5y: 13.5, moat_rating: "Gold Mines Mostly in Canada & US", when_to_sell_rule: "Hold 3–5+ years for gold upside and reliable payouts.", beta: 0.62, profit_margin_pct: 28.5, revenue_growth_pct: 19.4, roe_pct: 18.2, debt_to_equity: 11.4, target_mean_price: 220.0, recommendation: "DYNAMIC" },
-  XOM: { sector: "Global Oil & Gas", industry: "Oil & Gas", trailing_pe: 16.92, forward_pe: 13.21, dividend_yield_pct: 3.12, cagr_5y: 12.2, moat_rating: "42 Yrs Raising Cash Dividends", div_streak: "42 yrs raising payouts", when_to_sell_rule: "Buy dips near support and reinvest dividends long term.", beta: 0.82, profit_margin_pct: 10.46, revenue_growth_pct: 32.6, roe_pct: 15.53, debt_to_equity: 12.57, target_mean_price: 192.0, recommendation: "DYNAMIC" },
-  CVX: { sector: "Global Oil & Gas", industry: "Oil & Gas", trailing_pe: 15.51, forward_pe: 12.80, dividend_yield_pct: 3.25, cagr_5y: 11.5, moat_rating: "38 Yrs Dividend Growth • Strong Cash Flow", div_streak: "38 yrs raising payouts", when_to_sell_rule: "Hold for reliable quarterly cash; add more on market dips.", beta: 0.88, profit_margin_pct: 11.92, revenue_growth_pct: 34.8, roe_pct: 13.85, debt_to_equity: 16.77, target_mean_price: 245.0, recommendation: "DYNAMIC" },
-  AAPL: { sector: "Phones, Apps & Services", industry: "Consumer Tech", trailing_pe: 38.81, forward_pe: 33.03, dividend_yield_pct: 0.44, cagr_5y: 11.5, moat_rating: "Over 2.2B Active Apple Devices", when_to_sell_rule: "Hold existing shares; buy when price pulls back.", beta: 1.24, profit_margin_pct: 27.60, revenue_growth_pct: 11.7, roe_pct: 142.26, debt_to_equity: 84.29, target_mean_price: 395.0, recommendation: "DYNAMIC" },
-  COST: { sector: "Membership Warehouse Clubs", industry: "Discount Stores", trailing_pe: 52.0, forward_pe: 46.5, dividend_yield_pct: 0.52, cagr_5y: 13.5, moat_rating: "93% Loyal Member Renewal Rate", when_to_sell_rule: "Core long-term keeper; buy on general market pullbacks.", beta: 0.78, profit_margin_pct: 2.9, revenue_growth_pct: 8.2, roe_pct: 30.4, debt_to_equity: 31.2, target_mean_price: 1220.0, recommendation: "DYNAMIC" },
-  TSLA: { sector: "EVs, Batteries & AI", industry: "Auto & Robotics", trailing_pe: 78.0, forward_pe: 55.0, dividend_yield_pct: 0, cagr_5y: 18.0, moat_rating: "EV Charging + Real-World Self-Driving Data", when_to_sell_rule: "Expect big swings; buy slowly on dips, avoid chasing huge spikes.", beta: 2.05, profit_margin_pct: 9.5, revenue_growth_pct: 14.0, roe_pct: 19.2, debt_to_equity: 18.5, target_mean_price: 460.0, recommendation: "DYNAMIC" },
-  JPM: { sector: "Top US Bank", industry: "Banks", trailing_pe: 14.2, forward_pe: 13.4, dividend_yield_pct: 1.9, cagr_5y: 12.5, moat_rating: "#1 Largest & Strongest US Bank", div_streak: "13 yrs growing payouts", when_to_sell_rule: "Hold for safety + steady quarterly cash payouts.", beta: 1.05, profit_margin_pct: 33.2, revenue_growth_pct: 11.5, roe_pct: 17.1, debt_to_equity: 45.0, target_mean_price: 385.0, recommendation: "DYNAMIC" },
-  "RY.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", trailing_pe: 15.8, forward_pe: 14.1, dividend_yield_pct: 2.5, cagr_5y: 11.8, moat_rating: "#1 Largest Canadian Bank (TSX CAD)", div_streak: "150+ yrs paying dividends", when_to_sell_rule: "Hold in TFSA/RRSP for reliable CAD cash dividends.", beta: 0.85, profit_margin_pct: 29.4, revenue_growth_pct: 11.2, roe_pct: 16.4, debt_to_equity: 42.0, target_mean_price: 325.0, recommendation: "DYNAMIC" },
-  "TD.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", trailing_pe: 13.5, forward_pe: 11.9, dividend_yield_pct: 2.5, cagr_5y: 10.5, moat_rating: "Big Canada & US Retail Banking Network", div_streak: "160+ yrs paying dividends", when_to_sell_rule: "Hold in CAD; reinvest quarterly cash payouts.", beta: 0.82, profit_margin_pct: 24.5, revenue_growth_pct: 8.5, roe_pct: 13.2, debt_to_equity: 44.0, recommendation: "DYNAMIC" },
-  "BMO.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", trailing_pe: 14.2, forward_pe: 12.4, dividend_yield_pct: 2.8, cagr_5y: 10.8, moat_rating: "195+ Yrs Nonstop Dividend Track Record", div_streak: "195+ yrs nonstop payout", when_to_sell_rule: "Hold as a reliable Canadian income anchor.", beta: 0.88, profit_margin_pct: 22.8, revenue_growth_pct: 9.2, roe_pct: 12.9, debt_to_equity: 46.0, recommendation: "DYNAMIC" },
-  "BNS.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", trailing_pe: 12.8, forward_pe: 11.2, dividend_yield_pct: 3.4, cagr_5y: 10.2, moat_rating: "190+ Yrs Dividends • High Cash Yield Bank", div_streak: "190+ yrs paying dividends", when_to_sell_rule: "Great TFSA income stock; reinvest quarterly dividends.", beta: 0.90, profit_margin_pct: 23.1, revenue_growth_pct: 8.4, roe_pct: 13.8, debt_to_equity: 48.0, recommendation: "DYNAMIC" },
-  "SHOP.TO": { sector: "Online Store Platform", industry: "Software (TSX CAD)", trailing_pe: 68.0, forward_pe: 48.0, dividend_yield_pct: 0, cagr_5y: 19.0, moat_rating: "Powers Millions of Online Stores", when_to_sell_rule: "High-growth Canadian stock; buy slowly on pullbacks.", beta: 1.75, profit_margin_pct: 18.2, revenue_growth_pct: 25.0, roe_pct: 17.8, debt_to_equity: 11.0, recommendation: "DYNAMIC" },
-  "ENB.TO": { sector: "Energy Pipelines (Toll Road)", industry: "Energy Pipes (CAD)", trailing_pe: 21.5, forward_pe: 18.9, dividend_yield_pct: 5.7, cagr_5y: 9.5, moat_rating: "30+ Yrs Dividend Raises • Pipeline Toll Income", div_streak: "30+ yrs raising payouts", when_to_sell_rule: "Hold in TFSA for ~5.7% tax-free CAD income + annual raises.", beta: 0.72, profit_margin_pct: 14.1, revenue_growth_pct: 8.4, roe_pct: 11.8, debt_to_equity: 68.0, recommendation: "DYNAMIC" },
-  "CNQ.TO": { sector: "Canadian Oil & Gas", industry: "Energy Producers (CAD)", trailing_pe: 12.8, forward_pe: 11.5, dividend_yield_pct: 3.5, cagr_5y: 12.0, moat_rating: "25+ Yrs Dividend Raises • Low-Cost Reserves", div_streak: "25+ yrs raising payouts", when_to_sell_rule: "Hold for growing quarterly dividends + share buybacks.", beta: 0.98, profit_margin_pct: 21.5, revenue_growth_pct: 10.5, roe_pct: 19.5, debt_to_equity: 26.0, recommendation: "DYNAMIC" },
-  "CNR.TO": { sector: "Coast-to-Coast Rail", industry: "Railroads (TSX CAD)", trailing_pe: 19.8, forward_pe: 17.2, dividend_yield_pct: 2.25, cagr_5y: 11.5, moat_rating: "Irreplaceable Rail Tracks Across North America", div_streak: "28 yrs raising payouts", when_to_sell_rule: "Classic forever hold — railways can't easily be replaced.", beta: 0.79, profit_margin_pct: 28.4, revenue_growth_pct: 7.8, roe_pct: 23.1, debt_to_equity: 62.0, recommendation: "DYNAMIC" },
-  "EMA.TO": { sector: "Regulated Electric Utilities", industry: "Utilities (TSX CAD)", trailing_pe: 18.2, forward_pe: 16.5, dividend_yield_pct: 4.1, cagr_5y: 9.0, moat_rating: "19+ Yrs Dividend Raises • Steady Power Bills", div_streak: "19+ yrs raising payouts", when_to_sell_rule: "Essential electricity utility; hold in TFSA for steady payouts.", beta: 0.52, profit_margin_pct: 13.8, revenue_growth_pct: 8.2, roe_pct: 15.2, debt_to_equity: 72.0, recommendation: "DYNAMIC" },
-  "PPL.TO": { sector: "Canadian Energy Pipelines", industry: "Pipelines (TSX CAD)", trailing_pe: 17.5, forward_pe: 15.8, dividend_yield_pct: 4.1, cagr_5y: 9.8, moat_rating: "Steady Fee Contracts • Growing CAD Payouts", div_streak: "10+ yrs steady growth", when_to_sell_rule: "Collect quarterly CAD income and reinvest on dips.", beta: 0.76, profit_margin_pct: 21.0, revenue_growth_pct: 12.0, roe_pct: 15.4, debt_to_equity: 64.0, recommendation: "DYNAMIC" },
-  "SLF.TO": { sector: "Insurance & Wealth Mgmt", industry: "Insurance (TSX CAD)", trailing_pe: 14.5, forward_pe: 12.6, dividend_yield_pct: 3.7, cagr_5y: 10.8, moat_rating: "Global Insurance Giant • +9% Recent Div Hike", div_streak: "10 yrs rising payouts", when_to_sell_rule: "Hold in TFSA/RRSP for reliable quarterly dividend growth.", beta: 0.86, profit_margin_pct: 12.8, revenue_growth_pct: 9.4, roe_pct: 16.8, debt_to_equity: 38.0, recommendation: "DYNAMIC" },
-  O: { sector: "Monthly Dividend Real Estate", industry: "Commercial REIT", trailing_pe: 17.2, forward_pe: 14.5, dividend_yield_pct: 5.5, cagr_5y: 9.2, moat_rating: "30+ Yrs Raising Payouts • Pays Cash MONTHLY", div_streak: "30+ yrs Monthly Dividend", when_to_sell_rule: "Pays monthly cash rent checks; keep US REITs in RRSP to save tax.", beta: 0.78, profit_margin_pct: 22.5, revenue_growth_pct: 14.2, roe_pct: 15.1, debt_to_equity: 62.0, recommendation: "DYNAMIC" },
-  PEP: { sector: "Snacks (Frito-Lay) & Drinks", industry: "Consumer Staples", trailing_pe: 19.5, forward_pe: 17.4, dividend_yield_pct: 4.1, cagr_5y: 9.5, moat_rating: "54 Yrs Dividend King • Everyday Brands", div_streak: "54 yrs Dividend King", when_to_sell_rule: "Household snack/drink giant; buy & hold for safe income.", beta: 0.56, profit_margin_pct: 12.6, revenue_growth_pct: 8.1, roe_pct: 48.0, debt_to_equity: 74.0, recommendation: "DYNAMIC" },
-  VZ: { sector: "US Wireless & Fiber Network", industry: "Telecom", trailing_pe: 10.2, forward_pe: 9.6, dividend_yield_pct: 6.0, cagr_5y: 8.2, moat_rating: "20 Yrs Raising Dividends • Huge Monthly Bills", div_streak: "20 yrs raising payouts", when_to_sell_rule: "High ~6% cash payout from phone/internet subscriptions.", beta: 0.48, profit_margin_pct: 13.4, revenue_growth_pct: 8.0, roe_pct: 18.2, debt_to_equity: 78.0, recommendation: "DYNAMIC" },
-  "BTC-USD": { sector: "Digital Gold (Limited 21M)", industry: "Crypto Benchmark", dividend_yield_pct: 0, cagr_5y: 26.5, moat_rating: "Fixed 21M Supply + Big Wall St ETFs", when_to_sell_rule: "Expect big ups & downs; buy small dips when on sale (RSI < 35).", beta: 2.15, target_mean_price: 120000, recommendation: "DYNAMIC" },
-  "ETH-USD": { sector: "Smart Contracts & DeFi", industry: "Crypto Platform", dividend_yield_pct: 3.15, cagr_5y: 22.0, moat_rating: "#1 Network for Crypto Apps & Staking", when_to_sell_rule: "Hold long term and buy slowly on 20%–30% pullbacks.", beta: 2.45, target_mean_price: 4000, recommendation: "DYNAMIC" },
-  "SOL-USD": { sector: "Fast Payments Blockchain", industry: "Fast Blockchain", dividend_yield_pct: 6.2, cagr_5y: 24.0, moat_rating: "Very Fast Speed & Pennies-Low Fees", when_to_sell_rule: "High-risk growth crypto; only buy small amounts on dips.", beta: 2.85, target_mean_price: 220, recommendation: "DYNAMIC" },
-  "LINK-USD": { sector: "Real-World Data Oracles", industry: "Crypto Data Bridge", dividend_yield_pct: 4.8, cagr_5y: 20.0, moat_rating: "Connects Banks & Real Data to Blockchains", when_to_sell_rule: "Hold for bank tokenization; buy gradually on dips.", beta: 2.3, target_mean_price: 25.00, recommendation: "DYNAMIC" },
-  "AVAX-USD": { sector: "Custom Institutional Chains", industry: "Smart Contracts", dividend_yield_pct: 5.5, cagr_5y: 21.0, moat_rating: "Custom Sub-Networks Built for Finance", when_to_sell_rule: "High-volatility coin; use small position sizing on dips.", beta: 2.7, target_mean_price: 45.00, recommendation: "DYNAMIC" },
-  VOO: { sector: "Top 500 US Companies", industry: "Broad Market ETF", trailing_pe: 24.5, forward_pe: 21.8, dividend_yield_pct: 1.3, cagr_5y: 13.5, moat_rating: "S&P 500 Core Wealth Builder (0.03% Fee)", when_to_sell_rule: "Core forever index ETF; keep adding steadily on dips.", beta: 1.0, profit_margin_pct: 20.0, revenue_growth_pct: 10.0, roe_pct: 24.0, debt_to_equity: 45.0, recommendation: "DYNAMIC" },
-  QQQ: { sector: "Nasdaq-100 Tech & AI", industry: "Growth ETF", trailing_pe: 31.0, forward_pe: 26.5, dividend_yield_pct: 0.6, cagr_5y: 16.8, moat_rating: "Top 100 Nasdaq Innovation & AI Leaders", when_to_sell_rule: "Strong multi-year growth engine; accumulate on 5%+ pullbacks.", beta: 1.18, profit_margin_pct: 24.0, revenue_growth_pct: 16.0, roe_pct: 32.0, debt_to_equity: 42.0, recommendation: "DYNAMIC" },
-  SMH: { sector: "AI & Semiconductor Basket", industry: "Semiconductor ETF", trailing_pe: 29.0, forward_pe: 24.0, dividend_yield_pct: 0.45, cagr_5y: 19.5, moat_rating: "Top 25 Global AI Chip Leaders", when_to_sell_rule: "Cyclical high-growth sector; trim into vertical spikes & add on dips.", beta: 1.48, profit_margin_pct: 32.0, revenue_growth_pct: 28.0, roe_pct: 35.0, debt_to_equity: 30.0, recommendation: "DYNAMIC" },
-  SCHD: { sector: "US Quality Dividends", industry: "Dividend ETF", trailing_pe: 16.5, forward_pe: 15.8, dividend_yield_pct: 3.7, cagr_5y: 10.8, div_streak: "100+ Dividend Growers", moat_rating: "100 Cash-Rich US Dividend Payers", when_to_sell_rule: "Hold long term and reinvest rising quarterly dividends.", beta: 0.78, profit_margin_pct: 18.0, revenue_growth_pct: 7.5, roe_pct: 22.0, debt_to_equity: 48.0, recommendation: "DYNAMIC" },
-  JEPI: { sector: "Monthly Covered-Call Income", industry: "Monthly Income ETF", trailing_pe: 18.5, forward_pe: 17.5, dividend_yield_pct: 7.4, cagr_5y: 8.5, div_streak: "Monthly cash payouts", moat_rating: "Low-Volatility Stocks + Monthly Cash Income", when_to_sell_rule: "Designed for monthly income + smoother ride in choppy markets.", beta: 0.62, profit_margin_pct: 20.0, revenue_growth_pct: 8.0, roe_pct: 20.0, debt_to_equity: 40.0, is_income_etf: true, recommendation: "DYNAMIC" },
-  JEPQ: { sector: "Monthly Tech Income", industry: "Monthly Income ETF", trailing_pe: 25.0, forward_pe: 22.0, dividend_yield_pct: 9.2, cagr_5y: 11.5, div_streak: "Monthly cash payouts", moat_rating: "Nasdaq-100 Growth + High Monthly Payouts", when_to_sell_rule: "Collect high monthly payouts while participating in Nasdaq upside.", beta: 0.88, profit_margin_pct: 22.0, revenue_growth_pct: 14.0, roe_pct: 28.0, debt_to_equity: 38.0, is_income_etf: true, recommendation: "DYNAMIC" },
-  SGOV: { sector: "US Treasury Bills (Cash Shield)", industry: "Short-Term T-Bills", trailing_pe: 10.0, forward_pe: 10.0, dividend_yield_pct: 4.35, cagr_5y: 4.5, div_streak: "Monthly US Govt Yield", moat_rating: "0–3 Month US Treasury Bills (Near-Zero Dip)", when_to_sell_rule: "Ultra-safe cash shield; deploy slowly when stocks drop 10%+.", beta: 0.01, profit_margin_pct: 25.0, revenue_growth_pct: 4.5, roe_pct: 15.0, debt_to_equity: 0, is_preservation_bond: true, max_1y_upside_pct: 0.5, recommendation: "DYNAMIC" },
-  BND: { sector: "Investment-Grade US Bonds", industry: "Core Bond ETF", trailing_pe: 12.0, forward_pe: 12.0, dividend_yield_pct: 4.05, cagr_5y: 4.8, div_streak: "Monthly bond interest", moat_rating: "10,000+ US Gov & High-Grade Bonds", when_to_sell_rule: "Stability ballast that pays monthly interest and softens crashes.", beta: 0.18, profit_margin_pct: 20.0, revenue_growth_pct: 5.0, roe_pct: 14.0, debt_to_equity: 0, is_preservation_bond: true, max_1y_upside_pct: 4.5, recommendation: "DYNAMIC" },
-  GLD: { sector: "Physical Gold Bullion", industry: "Inflation & Crisis Shield", trailing_pe: 15.0, forward_pe: 15.0, dividend_yield_pct: 0, cagr_5y: 11.8, moat_rating: "Physical Gold Vaults (Crisis & Currency Shield)", when_to_sell_rule: "Hold 10%–20% as long-term purchasing-power protection.", beta: 0.14, profit_margin_pct: 25.0, revenue_growth_pct: 10.0, roe_pct: 16.0, debt_to_equity: 0, is_preservation_asset: true, max_1y_upside_pct: 14.0, recommendation: "DYNAMIC" },
-  "BRK-B": { sector: "Fortress Conglomerate & Cash", industry: "Diversified Holdings", trailing_pe: 21.5, forward_pe: 20.2, dividend_yield_pct: 0, cagr_5y: 13.5, moat_rating: "Buffett Fortress ($300B+ T-Bills + Essential Assets)", when_to_sell_rule: "Ultimate defensive compounder; hold for decades.", beta: 0.78, profit_margin_pct: 22.0, revenue_growth_pct: 9.0, roe_pct: 16.5, debt_to_equity: 21.0, recommendation: "DYNAMIC" },
-  "VDY.TO": { sector: "Canadian High-Yield Equities", industry: "TSX Income ETF", trailing_pe: 13.8, forward_pe: 12.5, dividend_yield_pct: 4.35, cagr_5y: 10.2, div_streak: "Monthly CAD payouts", moat_rating: "Top Canadian Banks, Pipelines & Telecoms", when_to_sell_rule: "Great TFSA CAD income engine; reinvest monthly payouts.", beta: 0.80, profit_margin_pct: 20.0, revenue_growth_pct: 8.2, roe_pct: 15.5, debt_to_equity: 42.0, is_income_etf: true, recommendation: "DYNAMIC" },
+// Qualitative ticker profiles ONLY (sector/industry/moat text). No numeric
+// fundamentals live here: P/E, yield, beta, target, CAGR etc. must come from
+// a dated live source or be null (honest unavailable), never an undated seed.
+const TICKER_PROFILE_DB: Record<string, any> = {
+  NVDA: { sector: "AI & Computer Chips", industry: "Semiconductors", moat_rating: "Top AI Chip Leader (CUDA Software)", when_to_sell_rule: "Watch leadership & chip news closely; buy slowly on dips." },
+  GOOGL: { sector: "Search, YouTube & Cloud", industry: "Internet Content", moat_rating: "Global Giant: Search + YouTube + Cloud", when_to_sell_rule: "Hold 3–5+ years. Buy extra when price goes on sale (RSI under 40)." },
+  MSFT: { sector: "Cloud Software & AI", industry: "Software", moat_rating: "Trusted Business Lock-In: Windows & Azure", when_to_sell_rule: "Core long-term keeper. Buy 5%–10% dips and hold." },
+  AMZN: { sector: "Cloud & Online Shopping", industry: "Internet Retail", moat_rating: "Two Giants in One: AWS Cloud + Prime", when_to_sell_rule: "Hold 5+ years as cloud AI and ad profits grow." },
+  META: { sector: "Social Apps & Ads", industry: "Interactive Media", moat_rating: "3.3 Billion Daily Users (Facebook/IG)", when_to_sell_rule: "Buy dips near its 50-day average; hold for ad + AI growth." },
+  AVGO: { sector: "Custom AI Chips & Software", industry: "Semiconductors", moat_rating: "Key AI Chips + Steady Software Cash", when_to_sell_rule: "Collect growing dividends; avoid buying right after sharp spikes." },
+  NEM: { sector: "Gold Mining Leader", industry: "Gold Mining", moat_rating: "World's #1 Gold Reserves (Inflation Shield)", when_to_sell_rule: "Hold as long-term inflation protection + cash dividends." },
+  AEM: { sector: "Safe-Region Gold Mines", industry: "Gold Mining", moat_rating: "Gold Mines Mostly in Canada & US", when_to_sell_rule: "Hold 3–5+ years for gold upside and reliable payouts." },
+  XOM: { sector: "Global Oil & Gas", industry: "Oil & Gas", moat_rating: "42 Yrs Raising Cash Dividends", when_to_sell_rule: "Buy dips near support and reinvest dividends long term." },
+  CVX: { sector: "Global Oil & Gas", industry: "Oil & Gas", moat_rating: "38 Yrs Dividend Growth • Strong Cash Flow", when_to_sell_rule: "Hold for reliable quarterly cash; add more on market dips." },
+  AAPL: { sector: "Phones, Apps & Services", industry: "Consumer Tech", moat_rating: "Over 2.2B Active Apple Devices", when_to_sell_rule: "Hold existing shares; buy when price pulls back." },
+  COST: { sector: "Membership Warehouse Clubs", industry: "Discount Stores", moat_rating: "93% Loyal Member Renewal Rate", when_to_sell_rule: "Core long-term keeper; buy on general market pullbacks." },
+  TSLA: { sector: "EVs, Batteries & AI", industry: "Auto & Robotics", moat_rating: "EV Charging + Real-World Self-Driving Data", when_to_sell_rule: "Expect big swings; buy slowly on dips, avoid chasing huge spikes." },
+  JPM: { sector: "Top US Bank", industry: "Banks", moat_rating: "#1 Largest & Strongest US Bank", when_to_sell_rule: "Hold for safety + steady quarterly cash payouts." },
+  "RY.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "#1 Largest Canadian Bank (TSX CAD)", when_to_sell_rule: "Hold in TFSA/RRSP for reliable CAD cash dividends." },
+  "TD.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "Big Canada & US Retail Banking Network", when_to_sell_rule: "Hold in CAD; reinvest quarterly cash payouts." },
+  "BMO.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "195+ Yrs Nonstop Dividend Track Record", when_to_sell_rule: "Hold as a reliable Canadian income anchor." },
+  "BNS.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "190+ Yrs Dividends • High Cash Yield Bank", when_to_sell_rule: "Great TFSA income stock; reinvest quarterly dividends." },
+  "SHOP.TO": { sector: "Online Store Platform", industry: "Software (TSX CAD)", moat_rating: "Powers Millions of Online Stores", when_to_sell_rule: "High-growth Canadian stock; buy slowly on pullbacks." },
+  "ENB.TO": { sector: "Energy Pipelines (Toll Road)", industry: "Energy Pipes (CAD)", moat_rating: "30+ Yrs Dividend Raises • Pipeline Toll Income", when_to_sell_rule: "Hold in TFSA for tax-free CAD income + annual raises." },
+  "CNQ.TO": { sector: "Canadian Oil & Gas", industry: "Energy Producers (CAD)", moat_rating: "25+ Yrs Dividend Raises • Low-Cost Reserves", when_to_sell_rule: "Hold for growing quarterly dividends + share buybacks." },
+  "CNR.TO": { sector: "Coast-to-Coast Rail", industry: "Railroads (TSX CAD)", moat_rating: "Irreplaceable Rail Tracks Across North America", when_to_sell_rule: "Classic forever hold — railways can't easily be replaced." },
+  "EMA.TO": { sector: "Regulated Electric Utilities", industry: "Utilities (TSX CAD)", moat_rating: "19+ Yrs Dividend Raises • Steady Power Bills", when_to_sell_rule: "Essential electricity utility; hold in TFSA for steady payouts." },
+  "PPL.TO": { sector: "Canadian Energy Pipelines", industry: "Pipelines (TSX CAD)", moat_rating: "Steady Fee Contracts • Growing CAD Payouts", when_to_sell_rule: "Collect quarterly CAD income and reinvest on dips." },
+  "SLF.TO": { sector: "Insurance & Wealth Mgmt", industry: "Insurance (TSX CAD)", moat_rating: "Global Insurance Giant • +9% Recent Div Hike", when_to_sell_rule: "Hold in TFSA/RRSP for reliable quarterly dividend growth." },
+  O: { sector: "Monthly Dividend Real Estate", industry: "Commercial REIT", moat_rating: "30+ Yrs Raising Payouts • Pays Cash MONTHLY", when_to_sell_rule: "Pays monthly cash rent checks; keep US REITs in RRSP to save tax." },
+  PEP: { sector: "Snacks (Frito-Lay) & Drinks", industry: "Consumer Staples", moat_rating: "54 Yrs Dividend King • Everyday Brands", when_to_sell_rule: "Household snack/drink giant; buy & hold for safe income." },
+  VZ: { sector: "US Wireless & Fiber Network", industry: "Telecom", moat_rating: "20 Yrs Raising Dividends • Huge Monthly Bills", when_to_sell_rule: "Cash payout from phone/internet subscriptions." },
+  "BTC-USD": { sector: "Digital Gold (Limited 21M)", industry: "Crypto Benchmark", moat_rating: "Fixed 21M Supply + Big Wall St ETFs", when_to_sell_rule: "Expect big ups & downs; buy small dips when on sale (RSI < 35)." },
+  "ETH-USD": { sector: "Smart Contracts & DeFi", industry: "Crypto Platform", moat_rating: "#1 Network for Crypto Apps & Staking", when_to_sell_rule: "Hold long term and buy slowly on 20%–30% pullbacks." },
+  "SOL-USD": { sector: "Fast Payments Blockchain", industry: "Fast Blockchain", moat_rating: "Very Fast Speed & Pennies-Low Fees", when_to_sell_rule: "High-risk growth crypto; only buy small amounts on dips." },
+  "LINK-USD": { sector: "Real-World Data Oracles", industry: "Crypto Data Bridge", moat_rating: "Connects Banks & Real Data to Blockchains", when_to_sell_rule: "Hold for bank tokenization; buy gradually on dips." },
+  "AVAX-USD": { sector: "Custom Institutional Chains", industry: "Smart Contracts", moat_rating: "Custom Sub-Networks Built for Finance", when_to_sell_rule: "High-volatility coin; use small position sizing on dips." },
+  VOO: { sector: "Top 500 US Companies", industry: "Broad Market ETF", moat_rating: "S&P 500 Core Wealth Builder (0.03% Fee)", when_to_sell_rule: "Core forever index ETF; keep adding steadily on dips." },
+  QQQ: { sector: "Nasdaq-100 Tech & AI", industry: "Growth ETF", moat_rating: "Top 100 Nasdaq Innovation & AI Leaders", when_to_sell_rule: "Strong multi-year growth engine; accumulate on 5%+ pullbacks." },
+  SMH: { sector: "AI & Semiconductor Basket", industry: "Semiconductor ETF", moat_rating: "Top 25 Global AI Chip Leaders", when_to_sell_rule: "Cyclical high-growth sector; trim into vertical spikes & add on dips." },
+  SCHD: { sector: "US Quality Dividends", industry: "Dividend ETF", moat_rating: "100 Cash-Rich US Dividend Payers", when_to_sell_rule: "Hold long term and reinvest rising quarterly dividends." },
+  JEPI: { sector: "Monthly Covered-Call Income", industry: "Monthly Income ETF", moat_rating: "Low-Volatility Stocks + Monthly Cash Income", when_to_sell_rule: "Designed for monthly income + smoother ride in choppy markets." },
+  JEPQ: { sector: "Monthly Tech Income", industry: "Monthly Income ETF", moat_rating: "Nasdaq-100 Growth + High Monthly Payouts", when_to_sell_rule: "Collect high monthly payouts while participating in Nasdaq upside." },
+  SGOV: { sector: "US Treasury Bills (Cash Shield)", industry: "Short-Term T-Bills", moat_rating: "0–3 Month US Treasury Bills (Near-Zero Dip)", when_to_sell_rule: "Ultra-safe cash shield; deploy slowly when stocks drop 10%+." },
+  BND: { sector: "Investment-Grade US Bonds", industry: "Core Bond ETF", moat_rating: "10,000+ US Gov & High-Grade Bonds", when_to_sell_rule: "Stability ballast that pays monthly interest and softens crashes." },
+  GLD: { sector: "Physical Gold Bullion", industry: "Inflation & Crisis Shield", moat_rating: "Physical Gold Vaults (Crisis & Currency Shield)", when_to_sell_rule: "Hold 10%–20% as long-term purchasing-power protection." },
+  "BRK-B": { sector: "Fortress Conglomerate & Cash", industry: "Diversified Holdings", moat_rating: "Buffett Fortress ($300B+ T-Bills + Essential Assets)", when_to_sell_rule: "Ultimate defensive compounder; hold for decades." },
+  "VDY.TO": { sector: "Canadian High-Yield Equities", industry: "TSX Income ETF", moat_rating: "Top Canadian Banks, Pipelines & Telecoms", when_to_sell_rule: "Great TFSA CAD income engine; reinvest monthly payouts." },
 };
 
 const STOCKS_SCAN_SYMS = ["NVDA", "GOOGL", "MSFT", "AMZN", "META", "AVGO", "AAPL", "COST", "JPM", "NEM", "AEM", "XOM", "CVX"];
@@ -3106,7 +3109,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   const max_drawdown_pct = Number(maxDd.toFixed(2));
   const rec20 = records.slice(-20);
   const support_20d = Math.min(...rec20.map((b) => b.low)), resistance_20d = Math.max(...rec20.map((b) => b.high));
-  const dbF = FUNDAMENTALS_DB[symbol] || {};
+  const dbF = TICKER_PROFILE_DB[symbol] || {};
   const displayName = DISPLAY_NAMES[symbol] || tick?.longName || symbol;
 
   const isCrypto = symbol.endsWith("-USD") || ["BTC", "ETH", "SOL", "LINK", "AVAX"].some((k) => symbol.includes(k));
@@ -3134,7 +3137,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   const divInfo = !isCrypto && !isFuture ? getCached(`div:${symbol}`, 180_000, false) : null;
   const liveDivYield = !isCrypto && !isFuture
     ? (divInfo?.annual_div > 0 && price > 0 ? Number(((divInfo.annual_div / price) * 100).toFixed(2)) : (yq?.dividend_yield_pct ?? nqFin?.dividend_yield_pct ?? null))
-    : (dbF.dividend_yield_pct ?? null);
+    : null; // crypto/futures: no dividend yield (staking yield is not a dividend)
 
   const fundamentals = {
     name: displayName, symbol,
@@ -3151,7 +3154,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     dividend_last_date: divInfo?.last_ex_date ?? null,
     dividend_last_amt: divInfo?.last_amt ?? null,
     dividend_growth_1y_pct: divInfo?.growth_1y_pct ?? null,
-    dividend_streak: dbF.div_streak ?? null,
+    dividend_streak: null, // no dated live source; never an undated seed
     cagr_5y: realizedCagr, // legacy field name; value is realized chart-span CAGR below
     realized_cagr_pct: realizedCagr,
     realized_cagr_years: Number(yrsSpan.toFixed(1)),
@@ -3171,7 +3174,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     analyst_consensus: analyst.consensus_label,
     target_source: targetSource,
     fundamentals_source: yq ? "Yahoo Finance Live QuoteSummary" : nqFin ? "Nasdaq SEC Financials & Summary" : "Chart Technicals & Dividend Events",
-    recommendation: "DYNAMIC",
+    recommendation: yq?.recommendation_key ?? null,
   };
 
   // Checklist score: fixed applicable denominator. Missing inputs earn 0 and
@@ -3481,7 +3484,7 @@ async function scanSymbols(syms: string[], bypass = false) {
   const list = await Promise.all(syms.map(async (sym) => {
     try {
       const d = await handleAnalyze(sym, "6mo", bypass, false);
-      const f = FUNDAMENTALS_DB[sym] || {}, tp = d.trade_plan, rsi = d.latest_rsi ?? null, vwap = d.latest_vwap ?? d.price, sma50 = d.latest_sma50 ?? d.price;
+      const f = TICKER_PROFILE_DB[sym] || {}, tp = d.trade_plan, rsi = d.latest_rsi ?? null, vwap = d.latest_vwap ?? d.price, sma50 = d.latest_sma50 ?? d.price;
       const score = d.checklist?.score ?? null;
       const effT = d.fundamentals.target_mean_price ?? null;
       const upPct = effT != null && d.price > 0 ? Number((((effT - d.price) / d.price) * 100).toFixed(1)) : null;
@@ -3539,10 +3542,10 @@ async function scanSymbols(syms: string[], bypass = false) {
         sale_meter: d.sale_meter || { label: rsi <= 38 ? "On Sale" : rsi >= 68 ? "Pricey" : "Fair Price", tone: rsi <= 38 ? "up" : rsi >= 68 ? "dn" : "bl", rsi },
         bottom_line: d.bottom_line || why_buy_today,
         setup_tag, moat_rating: f.moat_rating || null,
-        div_yield: d.fundamentals.dividend_yield_pct || 0,
+        div_yield: d.fundamentals.dividend_yield_pct ?? null,
         div_annual: d.fundamentals.dividend_annual || null,
         div_freq: d.fundamentals.dividend_freq || null,
-        div_streak: d.fundamentals.dividend_streak || f.div_streak || null,
+        div_streak: d.fundamentals.dividend_streak ?? null,
         div_last_date: d.fundamentals.dividend_last_date || null,
         div_growth_1y: d.fundamentals.dividend_growth_1y_pct ?? null,
         cagr_5y: cagr,
@@ -3697,7 +3700,7 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
     Promise.all(syms.map(async (sym) => {
       try {
         const d = await handleAnalyze(sym, "3mo", bypass, true);
-        const f = FUNDAMENTALS_DB[sym] || d.fundamentals || {};
+        const f = TICKER_PROFILE_DB[sym] || d.fundamentals || {};
         const nSum = d.live_news_summary;
         const opt = d.live_options_summary;
         const hasCatalyst = Boolean(nSum?.has_leadership_event || nSum?.has_downgrade || nSum?.has_upgrade || (nSum?.bearish_pct || 0) >= 35);
@@ -3714,8 +3717,8 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
           sector: d.fundamentals?.sector || f.sector || "Global Markets",
           sector_bucket: d.sector_bucket || normalizeSectorBucket(d.fundamentals?.sector || f.sector || "", sym),
           geography: d.geography || inferGeography(sym, d.native_currency),
-          beta: d.fundamentals?.beta ?? f.beta ?? 1.0,
-          div_yield: d.fundamentals?.dividend_yield_pct ?? f.dividend_yield_pct ?? 0,
+          beta: d.fundamentals?.beta ?? null,
+          div_yield: d.fundamentals?.dividend_yield_pct ?? null,
           action: d.trade_plan?.action,
           earnings_info: d.earnings_info || null,
           ex_div_info: d.ex_div_info || null,
@@ -4713,8 +4716,8 @@ async function handleMultiBagger(tierParam = "ALL", sortParam = "score", qParam 
     const customSeed: MultiBaggerSeed = existingSeed || {
       sym: normC,
       tier: "3X",
-      theme: FUNDAMENTALS_DB[normC]?.sector || "Custom Analyzed Ticker",
-      catalyst: FUNDAMENTALS_DB[normC]?.moat_rating || "Live technical & multi-year compound trajectory scan",
+      theme: TICKER_PROFILE_DB[normC]?.sector || "Custom Analyzed Ticker",
+      catalyst: TICKER_PROFILE_DB[normC]?.moat_rating || "Live technical & multi-year compound trajectory scan",
       mcapBucket: "Custom Selection",
     };
     customItem = await scanMultiBaggerSym(customSeed, bypass);
@@ -5040,8 +5043,8 @@ async function handlePennyStocks(tierParam = "ALL", catParam = "ALL", sortParam 
     const customSeed: PennySeed = existingSeed || {
       sym: normC,
       cat: normC.endsWith(".TO") || normC.endsWith(".V") ? "BIO_CANADA" : "AI_ROBOTICS",
-      theme: FUNDAMENTALS_DB[normC]?.sector || "Custom Penny / Small-Cap Scan",
-      catalyst: FUNDAMENTALS_DB[normC]?.moat_rating || "Live Yahoo chart, Nasdaq SEC financials, cash runway, Wall St. consensus & insider activity.",
+      theme: TICKER_PROFILE_DB[normC]?.sector || "Custom Penny / Small-Cap Scan",
+      catalyst: TICKER_PROFILE_DB[normC]?.moat_rating || "Live Yahoo chart, Nasdaq SEC financials, cash runway, Wall St. consensus & insider activity.",
       riskNote: "Verify SEC filings, cash runway & share count dilution carefully on small-cap names.",
       isCustom: true,
     };
@@ -5160,7 +5163,7 @@ async function deliverWebhookAlert(cfg: { webhookUrl?: string; tgBotToken?: stri
 async function evaluateAlertRulesForEntry(entry: { rules: any[]; webhookUrl?: string; tgBotToken?: string; tgChatId?: string }) {
   const active = (entry.rules || []).filter((r) => r && r.enabled !== false && !r.triggeredAt);
   if (!active.length) return [];
-  const syms = [...new Set(active.map((r) => String(r.symbol || "").toUpperCase()).filter(Boolean))].slice(0, 15);
+  const syms = [...new Set(active.map((r) => String(r.symbol || "").toUpperCase()).filter(Boolean))]; // evaluate every alert symbol, not just the first 15
   const triggered: any[] = [];
   await Promise.all(syms.map(async (sym) => {
     try {
@@ -5179,7 +5182,8 @@ async function evaluateAlertRulesForEntry(entry: { rules: any[]; webhookUrl?: st
           r.triggeredAt = new Date().toISOString();
           r.triggeredPrice = it.price;
           const title = `MarketPulse Alert: ${sym}`;
-          const msg = `${sym} (${it.name}) ${reason}. Signal: ${it.signal}, Score: ${it.conviction_score}/100.`;
+          const curSym = it.native_currency === "CAD" ? "CA$" : "$";
+          const msg = `${sym} (${it.name}) ${reason} (${curSym}). Signal: ${it.signal ?? "N/A"}, Score: ${it.conviction_score != null ? `${it.conviction_score}/100` : "N/A"}.`;
           const channels = await deliverWebhookAlert(entry, title, msg);
           triggered.push({ id: r.id || `${sym}-${cond}-${tgt}`, symbol: sym, price: it.price, message: msg, channels, triggeredAt: r.triggeredAt });
         }
@@ -5268,7 +5272,15 @@ async function handleCronRunAlerts(modeParam = "all") {
         details.push({ code_prefix: code.slice(0, 4) + "...", triggered: trig.length });
       }
     }
-    if ((mode === "digest" || mode === "all") && (entry.webhookUrl || entry.ntfyTopic || (entry.tgBotToken && entry.tgChatId))) {
+    const digestDue = (() => {
+      const sched = String(entry.digestSchedule || "off").toLowerCase();
+      if (sched === "off" || sched === "none" || sched === "") return false;
+      if (sched === "daily") return true;
+      if (sched === "weekly") return new Date().getUTCDay() === 1; // Mondays UTC
+      if (sched === "weekdays") { const d = new Date().getUTCDay(); return d >= 1 && d <= 5; }
+      return false; // unknown schedule: do not send
+    })();
+    if ((mode === "digest" || mode === "all") && digestDue && (entry.webhookUrl || entry.ntfyTopic || (entry.tgBotToken && entry.tgChatId))) {
       try {
         const res = await handleDigest(code, "POST", JSON.stringify({}), "send");
         if (res?.sent?.length) digestsSent++;
@@ -5418,23 +5430,34 @@ async function handleDigest(codeParam: string | null, method: string, bodyText?:
         ...((syncEntry?.watchlist || []).map((w: any) => w.symbol)),
         ...((alertEntry.rules || []).map((r: any) => r.symbol)),
       ];
-  const syms = [...new Set(rawSyms.map((s) => String(s || "").trim().toUpperCase()).filter(Boolean))];
-  const targetSyms = (syms.length ? syms : ["NVDA", "AAPL", "MSFT", "SPY", "QQQ", "VOO"]).slice(0, 10);
+  // No invented default holdings: with nothing tracked the digest says so
+  // instead of reporting NVDA/AAPL/... as if the user held them.
+  const targetSyms = [...new Set(rawSyms.map((s) => String(s || "").trim().toUpperCase()).filter(Boolean))].slice(0, 10);
+  const title = `MarketPulse Daily Digest (${new Date().toISOString().slice(0, 10)})`;
+  if (!targetSyms.length) {
+    const lines = ["No holdings, watchlist, or alert tickers are tracked for this code yet, so there is nothing to digest. Add holdings or alerts first."];
+    return { ok: true, title, summary: lines.join("\n"), lines, count: 0, sent: [] as string[], empty: true };
+  }
 
   const items = (await Promise.all(targetSyms.map((s) => scanSectorSym(s, s.endsWith(".TO") ? "TSX" : "US", "ETFS", false).catch(() => null)))).filter(Boolean) as any[];
-  const sorted = [...items].sort((a, b) => (b.change_pct || 0) - (a.change_pct || 0));
+  const sorted = [...items].sort((a, b) => (b.change_pct ?? -Infinity) - (a.change_pct ?? -Infinity));
   const topGainer = sorted[0];
   const topDrop = sorted[sorted.length - 1];
-  const buyZones = items.filter((it) => (it.buy_high > 0 && it.price <= it.buy_high) || (it.rsi14 > 0 && it.rsi14 < 38));
+  const money = (it: any) => `${it.native_currency === "CAD" ? "CA$" : "$"}${it.price}`;
+  const buyZones = items.filter((it) => (it.buy_high > 0 && it.price <= it.buy_high) || (it.rsi != null && it.rsi > 0 && it.rsi < 38));
   const lines: string[] = [];
-  if (topGainer) lines.push(`Top Mover: ${topGainer.symbol} ${topGainer.change_pct >= 0 ? "+" : ""}${topGainer.change_pct}% ($${topGainer.price})`);
-  if (topDrop && topDrop.symbol !== topGainer?.symbol) lines.push(`Biggest Dip: ${topDrop.symbol} ${topDrop.change_pct >= 0 ? "+" : ""}${topDrop.change_pct}% ($${topDrop.price})`);
-  if (buyZones.length) lines.push(`Buy Zone / Oversold: ${buyZones.map((x) => `${x.symbol} (RSI ${x.rsi14 || "--"})`).join(", ")}`);
+  if (topGainer) lines.push(`Top Mover: ${topGainer.symbol} ${topGainer.change_pct >= 0 ? "+" : ""}${topGainer.change_pct}% (${money(topGainer)})`);
+  if (topDrop && topDrop.symbol !== topGainer?.symbol) lines.push(`Biggest Dip: ${topDrop.symbol} ${topDrop.change_pct >= 0 ? "+" : ""}${topDrop.change_pct}% (${money(topDrop)})`);
+  if (buyZones.length) lines.push(`Buy Zone / Oversold: ${buyZones.map((x) => `${x.symbol} (RSI ${x.rsi ?? "--"})`).join(", ")}`);
   else lines.push("No holdings currently flashing Buy-Zone / RSI < 38.");
-  const avgSafety = items.length ? Math.round(items.reduce((s, x) => s + (x.conviction_score || 50), 0) / items.length) : 0;
-  lines.push(`Avg Safety Score: ${avgSafety}/100 across ${items.length} tracked tickers.`);
+  const scored = items.filter((x) => x.conviction_score != null);
+  if (scored.length) {
+    const avgSafety = Math.round(scored.reduce((s, x) => s + x.conviction_score, 0) / scored.length);
+    lines.push(`Avg Safety Score: ${avgSafety}/100 across ${scored.length} scored ticker(s) of ${items.length} tracked.`);
+  } else {
+    lines.push(`Avg Safety Score: N/A (no scored tickers among ${items.length} tracked).`);
+  }
 
-  const title = `MarketPulse Daily Digest (${new Date().toISOString().slice(0, 10)})`;
   const summary = lines.join("\n");
   let sent: string[] = [];
   if (action === "send") {
@@ -5501,7 +5524,6 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
     const BOND_SYMS = new Set(["SGOV", "BND"]);
 
     const candidates = Array.from(tagged.values()).map((x) => {
-      const fMeta = FUNDAMENTALS_DB[x.symbol] || {};
       // No defaults: missing conviction/checklist/CAGR/beta/growth stays null
       // and the candidate is excluded below rather than scored on invented data.
       const upside = x.analyst_upside_pct != null ? Number(x.analyst_upside_pct) : null;
@@ -5577,7 +5599,7 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
         ann_volatility_pct: annVol != null ? Number(annVol.toFixed(1)) : null,
         max_drawdown_pct: maxDd != null ? Number(maxDd.toFixed(1)) : null,
         is_bond: BOND_SYMS.has(x.symbol),
-        is_income_etf: Boolean(fMeta.is_income_etf),
+        is_income_etf: isIncomeEtf || ["JEPI", "JEPQ", "SCHD", "VDY.TO"].includes(x.symbol),
         in_buy_zone: inBuyZone,
         rr_ratio: rrRatio,
         short_score: shortScore != null ? Number(shortScore.toFixed(1)) : null,
@@ -6407,7 +6429,7 @@ async function handlePeers(symbolParam = "NVDA", bypass = false) {
   const ck = `peers_v1:${sym}`;
   return withSWR(ck, 21_600_000, bypass, async () => {
     const baseYq = await fetchYahooQuoteSummary(sym, false).catch(() => null);
-    const secBucket = normalizeSectorBucket(baseYq?.sector || FUNDAMENTALS_DB[sym]?.sector || "", sym);
+    const secBucket = normalizeSectorBucket(baseYq?.sector || TICKER_PROFILE_DB[sym]?.sector || "", sym);
     const rawPeers = PEER_MAP[sym] || SECTOR_PEER_FALLBACK[secBucket] || ["AAPL", "MSFT", "NVDA", "SPY"];
     const peerSyms = [sym, ...rawPeers.filter((s) => s !== sym)].slice(0, 5);
     const rows = await Promise.all(peerSyms.map(async (s) => {
@@ -6415,7 +6437,6 @@ async function handlePeers(symbolParam = "NVDA", bypass = false) {
         fetchRealtimeTick(s, false).catch(() => null),
         fetchYahooQuoteSummary(s, false).catch(() => null),
       ]);
-      const dbF = FUNDAMENTALS_DB[s] || {};
       const px = tk?.livePrice ?? null;
       const pe = yq?.trailing_pe ?? yq?.forward_pe ?? null;
       const peType = yq?.trailing_pe != null ? "trailing" : yq?.forward_pe != null ? "forward" : null;
@@ -6781,7 +6802,7 @@ async function getEtfLookthrough(symbol: string, bypass = false) {
       symbol: sym,
       is_etf: false,
       mer_pct: 0,
-      sector: normalizeSectorBucket(yq?.sector || FUNDAMENTALS_DB[sym]?.sector || "", sym),
+      sector: normalizeSectorBucket(yq?.sector || TICKER_PROFILE_DB[sym]?.sector || "", sym),
       country: inferGeography(sym, /\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
       currency: /\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD",
       source: yq ? "Yahoo Finance QuoteSummary" : "Direct Equity",
@@ -7652,7 +7673,8 @@ async function handleWorldAffairs(bypass = false) {
 }
 
 // ============================================================================
-// RULE BREAKERS & STARTER STOCKS (6-TRAIT MOAT SCORECARD VS S&P 500 — 100% LIVE DATA)
+// RULE BREAKERS & STARTER STOCKS (6-TRAIT MOAT SCORECARD VS S&P 500)
+// Missing inputs stay null and earn no trait; no invented benchmark/defaults.
 // ============================================================================
 async function handleRuleBreakers(bypass = false) {
   const ck = "rule_breakers_v1";
@@ -7684,26 +7706,26 @@ async function handleRuleBreakers(bypass = false) {
         const closes: number[] = (raw?.indicators?.quote?.[0]?.close || []).map(Number).filter((x: number) => Number.isFinite(x) && x > 0);
         if (closes.length < 10) return null;
         const last = closes[closes.length - 1];
-        const idx1y = Math.max(0, closes.length - 53);
-        const p1y = closes[idx1y];
-        const p3y = closes[0];
-        const ret1y = p1y > 0 ? ((last - p1y) / p1y) * 100 : 0;
-        const ret3y = p3y > 0 ? ((last - p3y) / p3y) * 100 : 0;
-        const chg1d = closes.length >= 2 ? ((last - closes[closes.length - 2]) / closes[closes.length - 2]) * 100 : 0;
+        // Only label a return 1Y/3Y when the weekly history actually spans it.
+        const p1y = closes.length >= 53 ? closes[closes.length - 53] : null;
+        const p3y = closes.length >= 150 ? closes[0] : null;
+        const ret1y = p1y != null && p1y > 0 ? ((last - p1y) / p1y) * 100 : null;
+        const ret3y = p3y != null && p3y > 0 ? ((last - p3y) / p3y) * 100 : null;
+        const chg1w = closes.length >= 2 ? ((last - closes[closes.length - 2]) / closes[closes.length - 2]) * 100 : null;
         const meta = raw?.meta || {};
         return {
           price: Number(last.toFixed(2)),
           currency: meta.currency || (/\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
-          ret_1y: Number(ret1y.toFixed(1)),
-          ret_3y: Number(ret3y.toFixed(1)),
-          ret_1w: Number(chg1d.toFixed(2)),
+          ret_1y: ret1y != null ? Number(ret1y.toFixed(1)) : null,
+          ret_3y: ret3y != null ? Number(ret3y.toFixed(1)) : null,
+          ret_1w: chg1w != null ? Number(chg1w.toFixed(2)) : null, // weekly-bar change
         };
       } catch {
         return null;
       }
     };
 
-    const spyPerf = (await fetchPerf3y("SPY")) || { price: 0, currency: "USD", ret_1y: 12, ret_3y: 35, ret_1w: 0 };
+    const spyPerf = await fetchPerf3y("SPY"); // null when unavailable: alpha/beat stay null, never invented 12%/35%
 
     const items: any[] = [];
     for (let i = 0; i < UNIVERSE.length; i += 4) {
@@ -7714,35 +7736,42 @@ async function handleRuleBreakers(bypass = false) {
             fetchYahooQuoteSummary(u.symbol, bypass).catch(() => null),
           ]);
           if (!perf) return null;
-          const f = yq?.fundamentals || {};
-          const roe = Number.isFinite(Number(f.roe_pct)) ? Number(f.roe_pct) : null;
-          const pm = Number.isFinite(Number(f.profit_margin_pct)) ? Number(f.profit_margin_pct) : (Number.isFinite(Number(f.operating_margin_pct)) ? Number(f.operating_margin_pct) : null);
-          const revG = Number.isFinite(Number(f.revenue_growth_pct)) ? Number(f.revenue_growth_pct) : null;
-          const fpe = Number.isFinite(Number(f.forward_pe)) ? Number(f.forward_pe) : (Number.isFinite(Number(f.pe_ratio)) ? Number(f.pe_ratio) : null);
-          const beta = Number.isFinite(Number(f.beta)) ? Number(f.beta) : 1.1;
-          const dte = Number.isFinite(Number(f.debt_to_equity)) ? Number(f.debt_to_equity) : null;
-          const dy = Number.isFinite(Number(f.dividend_yield_pct)) ? Number(f.dividend_yield_pct) : 0;
+          const f = yq || {}; // quote-summary fields are flat on yq
+          const roe = f.roe_pct != null && Number.isFinite(Number(f.roe_pct)) ? Number(f.roe_pct) : null;
+          const pm = f.profit_margin_pct != null && Number.isFinite(Number(f.profit_margin_pct)) ? Number(f.profit_margin_pct) : null;
+          const revG = f.revenue_growth_pct != null && Number.isFinite(Number(f.revenue_growth_pct)) ? Number(f.revenue_growth_pct) : null;
+          const fpe = f.forward_pe != null && Number.isFinite(Number(f.forward_pe)) ? Number(f.forward_pe) : null;
+          const tpe = f.trailing_pe != null && Number.isFinite(Number(f.trailing_pe)) ? Number(f.trailing_pe) : null;
+          const beta = f.beta != null && Number.isFinite(Number(f.beta)) ? Number(f.beta) : null;
+          const dte = f.debt_to_equity != null && Number.isFinite(Number(f.debt_to_equity)) ? Number(f.debt_to_equity) : null;
+          const dy = f.dividend_yield_pct != null && Number.isFinite(Number(f.dividend_yield_pct)) ? Number(f.dividend_yield_pct) : null;
 
-          // 6-Trait Rule Breaker / Moat Score (0 to 6)
-          let traits = 1; // Top-dog curated leader
-          if (pm != null && pm >= 12) traits++;
-          if (roe != null && roe >= 15) traits++;
-          if (revG != null && revG >= 8) traits++;
-          if (perf.ret_3y >= spyPerf.ret_3y) traits++;
-          if (dte == null || dte < 150) traits++;
+          // 6 traits, each earned only from present data (curated-leader trait
+          // is the disclosed universe selection, not a data claim). Missing
+          // margin/ROE/growth/D-E/benchmark earns nothing.
+          const traitChecks: (boolean | null)[] = [
+            true, // curated leader (universe selection)
+            pm != null ? pm >= 12 : null,
+            roe != null ? roe >= 15 : null,
+            revG != null ? revG >= 8 : null,
+            perf.ret_3y != null && spyPerf?.ret_3y != null ? perf.ret_3y >= spyPerf.ret_3y : null,
+            dte != null ? dte < 150 : null,
+          ];
+          const traits = traitChecks.filter((t) => t === true).length;
+          const traitsTested = traitChecks.filter((t) => t != null).length;
 
-          const riskStyle = beta < 0.95 ? "Cautious" : beta <= 1.35 ? "Moderate" : "Aggressive";
-          const alpha1y = Number((perf.ret_1y - spyPerf.ret_1y).toFixed(1));
-          const alpha3y = Number((perf.ret_3y - spyPerf.ret_3y).toFixed(1));
+          const riskStyle = beta == null ? "N/A" : beta < 0.95 ? "Cautious" : beta <= 1.35 ? "Moderate" : "Aggressive";
+          const alpha1y = perf.ret_1y != null && spyPerf?.ret_1y != null ? Number((perf.ret_1y - spyPerf.ret_1y).toFixed(1)) : null;
+          const alpha3y = perf.ret_3y != null && spyPerf?.ret_3y != null ? Number((perf.ret_3y - spyPerf.ret_3y).toFixed(1)) : null;
 
           const bullParts: string[] = [u.moat_note];
           if (roe != null && roe >= 18) bullParts.push(`strong ${roe.toFixed(0)}% ROE`);
           if (revG != null && revG >= 10) bullParts.push(`+${revG.toFixed(0)}% sales growth`);
-          if (alpha3y > 0) bullParts.push(`beat S&P 500 by +${alpha3y.toFixed(0)}% over 3Y`);
+          if (alpha3y != null && alpha3y > 0) bullParts.push(`beat S&P 500 by +${alpha3y.toFixed(0)}% over 3Y${perf.currency === "CAD" ? " (CAD return vs USD SPY, not FX-adjusted)" : ""}`);
 
           const bearParts: string[] = [];
-          if (fpe != null && fpe > 35) bearParts.push(`pricey ${fpe.toFixed(0)}x P/E leaves less room for mistakes`);
-          if (beta > 1.4) bearParts.push(`bouncy ${beta.toFixed(2)} Beta means bigger short-term drops`);
+          if (fpe != null && fpe > 35) bearParts.push(`pricey ${fpe.toFixed(0)}x forward P/E leaves less room for mistakes`);
+          if (beta != null && beta > 1.4) bearParts.push(`bouncy ${beta.toFixed(2)} Beta means bigger short-term drops`);
           if (dte != null && dte > 150) bearParts.push(`higher debt load (${dte.toFixed(0)}% D/E)`);
           if (!bearParts.length) bearParts.push("slower growth if economy cools; requires a patient 5-year hold");
 
@@ -7757,13 +7786,15 @@ async function handleRuleBreakers(bypass = false) {
             ret_3y: perf.ret_3y,
             alpha_1y: alpha1y,
             alpha_3y: alpha3y,
-            moat_traits: Math.min(6, traits),
+            moat_traits: traits,
+            moat_traits_tested: traitsTested,
             risk_style: riskStyle,
-            beta: Number(beta.toFixed(2)),
+            beta: beta != null ? Number(beta.toFixed(2)) : null,
             forward_pe: fpe != null ? Number(fpe.toFixed(1)) : null,
+            trailing_pe: tpe != null ? Number(tpe.toFixed(1)) : null,
             roe_pct: roe != null ? Number(roe.toFixed(1)) : null,
             rev_growth_pct: revG != null ? Number(revG.toFixed(1)) : null,
-            div_yield_pct: Number(dy.toFixed(2)),
+            div_yield_pct: dy != null ? Number(dy.toFixed(2)) : null,
             bull_case: bullParts.slice(0, 2).join(" · "),
             bear_case: bearParts.slice(0, 2).join(" · "),
           };
@@ -7772,22 +7803,31 @@ async function handleRuleBreakers(bypass = false) {
       for (const r of batch) if (r) items.push(r);
     }
 
-    const avg1y = items.length ? Number((items.reduce((s, x) => s + x.ret_1y, 0) / items.length).toFixed(1)) : 0;
-    const avg3y = items.length ? Number((items.reduce((s, x) => s + x.ret_3y, 0) / items.length).toFixed(1)) : 0;
-    const beat3yCount = items.filter((x) => x.alpha_3y > 0).length;
+    const avgOf = (vals: (number | null)[]) => {
+      const present = vals.filter((v): v is number => v != null);
+      return present.length ? Number((present.reduce((a, b) => a + b, 0) / present.length).toFixed(1)) : null;
+    };
+    const avg1y = avgOf(items.map((x) => x.ret_1y));
+    const avg3y = avgOf(items.map((x) => x.ret_3y));
+    const alpha3yItems = items.filter((x) => x.alpha_3y != null);
+    const beat3yCount = alpha3yItems.filter((x) => x.alpha_3y > 0).length;
 
     return {
       ok: true,
       updated_at: new Date().toISOString(),
       updated_et: getMarketHoursET().updated_et,
-      benchmark: { symbol: "SPY", ret_1y: spyPerf.ret_1y, ret_3y: spyPerf.ret_3y },
+      benchmark: spyPerf
+        ? { symbol: "SPY", currency: "USD", ret_1y: spyPerf.ret_1y, ret_3y: spyPerf.ret_3y, available: true }
+        : { symbol: "SPY", currency: "USD", ret_1y: null, ret_3y: null, available: false },
+      benchmark_note: "CAD (.TO) returns are in CAD vs USD SPY and are not FX-adjusted; averages mix CAD and USD returns.",
       summary: {
         total: items.length,
         avg_ret_1y: avg1y,
         avg_ret_3y: avg3y,
-        avg_alpha_3y: Number((avg3y - spyPerf.ret_3y).toFixed(1)),
-        beat_spy_3y_count: beat3yCount,
-        beat_spy_3y_pct: items.length ? Math.round((beat3yCount / items.length) * 100) : 0,
+        avg_alpha_3y: avg3y != null && spyPerf?.ret_3y != null ? Number((avg3y - spyPerf.ret_3y).toFixed(1)) : null,
+        beat_spy_3y_count: alpha3yItems.length ? beat3yCount : null,
+        beat_spy_3y_pct: alpha3yItems.length ? Math.round((beat3yCount / alpha3yItems.length) * 100) : null,
+        beat_spy_3y_tested: alpha3yItems.length,
       },
       items,
     };
