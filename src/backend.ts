@@ -1288,7 +1288,7 @@ function computeRealizedBetaVsSpy(bars: Bar[], spyBars: Bar[]): number | null {
 }
 
 const BULL_WORDS = ["surge", "soar", "rally", "beat", "record", "upgrade", "buy", "growth", "inflow", "boom", "gain", "rise", "jump", "strong", "high", "climb", "boost", "rebound", "defend", "outperform", "overweight", "easing", "steadies", "hyperscaler", "approval", "buyback", "contract", "raise"];
-const BEAR_WORDS = ["drop", "fall", "plunge", "miss", "downgrade", "underperform", "underweight", "sell", "slump", "crash", "risk", "fear", "warning", "cut", "lower", "lawsuit", "probe", "recall", "decline", "tumble", "tumult", "upheaval", "departure", "exit", "resign", "roil", "liquidation", "crater", "shock", "blockade", "hike", "crisis", "outflow", "selloff", "disappoint"];
+const BEAR_WORDS = ["drop", "fall", "plunge", "miss", "downgrade", "underperform", "underweight", "sell", "slump", "crash", "risk", "fear", "warning", "cut", "lower", "lawsuit", "probe", "recall", "decline", "tumble", "tumult", "upheaval", "departure", "exit", "resign", "roil", "liquidation", "crater", "shock", "blockade", "hike", "crisis", "outflow", "selloff", "disappoint", "sink", "slide", "slip", "dip", "weaken", "retreat", "pullback", "down"];
 
 function classifyHeadline(text: string): { sentiment: "Bullish" | "Bearish" | "Neutral"; tag: string } {
   const low = text.toLowerCase();
@@ -4371,7 +4371,7 @@ const SCORING_METHODOLOGIES = {
   penny: {
     id: "penny",
     title: "Small-Cap & Penny Stock Screen Score (0-100, or insufficient data)",
-    summary: "SEC-filed sub-$10 screen weighting balance-sheet cash runway, consensus target spread, revenue trajectory, Section 16 insider activity, dollar liquidity, and technical support positioning. No free base and no clamp; missing inputs earn 0 and lower coverage.",
+    summary: "Sub-$10 screen (US names SEC-filed; Canadian .TO/.V names via Yahoo/SEDI, not SEC) weighting balance-sheet cash runway, consensus target spread, revenue trajectory, insider activity, dollar liquidity, and technical support positioning. No free base and no clamp; missing inputs earn 0 and lower coverage.",
     formula: "Score = (CashRunway(0-22) + TargetSpread(0-22) + RevenueGrowth(0-18) + Insiders(0-10) + Liquidity(0-10) + Technicals(0-18)) / applicable weight x 100, shown only at >=70% applicable coverage; below that the score is null. Canadian listings: cash+insiders (32) are not applicable (no Nasdaq/Section 16 feed), so applicable weight is 68 and CA names can score. Zero/missing volume earns no liquidity points or coverage; missing RSI/SMA50 earns no technical points/coverage. Cash runway is dated by the Nasdaq statement periods in cash_runway_basis. Buy zone = within 5% above 20D support.",
     components: [
       { metric: "Cash Runway / Positive Operating Cash Flow", threshold: "OCF>0 or Cash>=85% MCap (+22), >=3y (+18)", weight: "0 to 22 pts" },
@@ -5549,7 +5549,7 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
     const priceTierLabel = priceTier === "UNDER2"
       ? "Under $2.50 Micro"
       : priceTier === "UNDER5"
-      ? "Under $5 SEC Penny"
+      ? (isCa ? "Under CA$5 Canadian Small-Cap" : "Under $5 SEC Penny")
       : priceTier === "5TO10"
       ? "$5–$10 Graduated"
       : ">$10 Graduated";
@@ -5725,8 +5725,8 @@ async function handlePennyStocks(tierParam = "ALL", catParam = "ALL", sortParam 
     data_freshness: {
       as_of: new Date().toISOString(),
       updated_et: mh.updated_et,
-      delay_notice: "Equities: Real-time / 15-min delayed | SEC Filings: Daily",
-      source: "Yahoo Finance, Nasdaq Financials & SEC EDGAR",
+      delay_notice: "Equities: Real-time / 15-min delayed | US SEC filings / Canada SEDI: as filed",
+      source: "Yahoo Finance; US names: Nasdaq Financials & SEC EDGAR; Canadian (.TO/.V) names: Yahoo Finance & Canada SEDI (not SEC)",
     },
     methodology: SCORING_METHODOLOGIES.penny,
     fx,
@@ -7722,6 +7722,8 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
   const currencyTotals: Record<string, number> = {};
   let weightedMerNum = 0;
   let merKnownValue = 0;
+  let etfKnownFeeValue = 0;
+  let etfUnknownFeeValue = 0;
   const etfBreakdown: any[] = [];
 
   const addBucket = (map: Record<string, number>, key: string, val: number) => {
@@ -7756,6 +7758,9 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
       if (em.mer_pct != null && Number.isFinite(em.mer_pct)) {
         weightedMerNum += sleeveVal * em.mer_pct;
         merKnownValue += sleeveVal;
+        etfKnownFeeValue += sleeveVal;
+      } else {
+        etfUnknownFeeValue += sleeveVal;
       }
       etfBreakdown.push({
         symbol: em.symbol,
@@ -7843,8 +7848,12 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
   // to the whole portfolio when some ETF fees are unknown, and the
   // estimated annual fee is the sum over known-fee sleeves. Coverage is
   // disclosed; unknown-fee value is shown, never assumed 0% or average.
-  const weightedFeePct = merKnownValue > 0 ? Number((weightedMerNum / merKnownValue).toFixed(3)) : null;
-  const estAnnualFee = merKnownValue > 0 ? Number((weightedMerNum / 100).toFixed(2)) : null;
+  // If ETF holdings exist but no ETF fee is known, the blended fee is
+  // unavailable — direct holdings at 0% must not make it read 0.00%
+  // while the actual fund fee is missing.
+  const etfFeeUnknownOnly = etfUnknownFeeValue > 0 && etfKnownFeeValue <= 0;
+  const weightedFeePct = !etfFeeUnknownOnly && merKnownValue > 0 ? Number((weightedMerNum / merKnownValue).toFixed(3)) : null;
+  const estAnnualFee = !etfFeeUnknownOnly && merKnownValue > 0 ? Number((weightedMerNum / 100).toFixed(2)) : null;
   const feeCoveragePct = Number(((merKnownValue / totalValue) * 100).toFixed(1));
   const unknownFeeValue = Number((totalValue - merKnownValue).toFixed(2));
   const underlyingTotalPct = Number((allUnderlying.reduce((a, u) => a + u.pct, 0)).toFixed(2));
@@ -7872,7 +7881,9 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
       est_annual_fee: estAnnualFee,
       fee_coverage_pct: feeCoveragePct,
       unknown_fee_value: unknownFeeValue,
-      fee_basis: feeCoveragePct >= 100
+      fee_basis: etfFeeUnknownOnly
+        ? "Blended fund fee unavailable — ETF fee/MER data is missing for the ETF holding(s), so no blended fee is shown rather than 0.00% (direct holdings have no fund fee)"
+        : feeCoveragePct >= 100
         ? "Weighted fund fee over all holdings (direct holdings = no fund fee); estimated annual fee = sum of sleeve value x fee"
         : `Weighted fund fee over the ${feeCoveragePct}% of value with a known fee only; estimated annual fee covers known-fee sleeves only and excludes ${unknownFeeValue} of unknown-fee value (not assumed 0% or average)`,
       etf_breakdown: etfBreakdown,
