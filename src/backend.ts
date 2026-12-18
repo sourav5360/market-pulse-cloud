@@ -80,6 +80,24 @@ async function withSWR<T>(k: string, ttl: number, bypass: boolean, loader: () =>
   }
 }
 
+/** Bounded-concurrency map. Briefing scans used to fire every symbol's
+ * full analyze (13+ upstream fetches each) at once; the burst rate-limited
+ * Yahoo's crumb/QuoteSummary endpoints, fundamentals came back null for
+ * every equity, checklist coverage fell to 2/7 and the Top 5 lists
+ * filtered to empty (2026-12-18). Throttling keeps the burst survivable. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  }));
+  return out;
+}
+const sleepMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 /** NYSE full-day holidays (observed) + early closes, rule-based so it does
  * not expire. TSX holidays differ; this calendar is NYSE only and is
  * labelled as such. Returns {name, earlyClose} or null. */
@@ -1429,22 +1447,30 @@ async function getYahooCrumb(forceRefresh = false): Promise<{ cookie: string; cr
   if (_yfCrumbInflight) return _yfCrumbInflight;
   _yfCrumbInflight = (async () => {
     try {
-      const r1 = await fetch("https://fc.yahoo.com", { headers: { "User-Agent": YF_UA }, redirect: "manual", signal: AbortSignal.timeout(4500) });
-      const rawSet = (r1.headers as any).getSetCookie ? (r1.headers as any).getSetCookie() : [r1.headers.get("set-cookie") || ""];
-      const cookie = (rawSet as string[]).map((c) => String(c || "").split(";")[0]).filter(Boolean).join("; ");
-      if (!cookie) return null;
-      for (const host of ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]) {
-        const r2 = await fetch(`https://${host}/v1/test/getcrumb`, {
-          headers: { "User-Agent": YF_UA, Cookie: cookie },
-          signal: AbortSignal.timeout(4500),
-        });
-        const crumb = r2.ok ? (await r2.text()).trim() : "";
-        if (crumb && !crumb.includes("<") && crumb.length < 40) {
-          return setCached("yf_crumb_v1", { cookie, crumb });
-        }
+      // Retry with backoff: a single failed crumb fetch used to poison
+      // every concurrent QuoteSummary call in a briefing scan (all shared
+      // this single-flight promise and got null auth, no retry).
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const r1 = await fetch("https://fc.yahoo.com", { headers: { "User-Agent": YF_UA }, redirect: "manual", signal: AbortSignal.timeout(8000) });
+          const rawSet = (r1.headers as any).getSetCookie ? (r1.headers as any).getSetCookie() : [r1.headers.get("set-cookie") || ""];
+          const cookie = (rawSet as string[]).map((c) => String(c || "").split(";")[0]).filter(Boolean).join("; ");
+          if (cookie) {
+            const hosts = attempt % 2 ? ["query2.finance.yahoo.com", "query1.finance.yahoo.com"] : ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
+            for (const host of hosts) {
+              const r2 = await fetch(`https://${host}/v1/test/getcrumb`, {
+                headers: { "User-Agent": YF_UA, Cookie: cookie },
+                signal: AbortSignal.timeout(8000),
+              }).catch(() => null);
+              const crumb = r2 && r2.ok ? (await r2.text()).trim() : "";
+              if (crumb && !crumb.includes("<") && crumb.length < 40) {
+                return setCached("yf_crumb_v1", { cookie, crumb });
+              }
+            }
+          }
+        } catch { /* retry below */ }
+        if (attempt < 2) await sleepMs(600 * (attempt + 1));
       }
-      return null;
-    } catch {
       return null;
     } finally {
       _yfCrumbInflight = null;
@@ -1461,18 +1487,21 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
   const hit = getCached(ck, 21_600_000, bypass);
   if (hit) return hit;
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const auth = await getYahooCrumb(attempt > 0);
-    if (!auth) break;
+    if (!auth) { if (attempt < 2) { await sleepMs(700 * (attempt + 1)); continue; } break; }
     try {
       const mods = "summaryDetail,defaultKeyStatistics,financialData,price,majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,netSharePurchaseActivity,insiderTransactions,assetProfile,recommendationTrend,earningsTrend,earningsHistory,upgradeDowngradeHistory,calendarEvents,secFilings,topHoldings,fundProfile";
-      const host = attempt === 0 ? "query1.finance.yahoo.com" : "query2.finance.yahoo.com";
+      const host = attempt % 2 === 0 ? "query1.finance.yahoo.com" : "query2.finance.yahoo.com";
       const u = `https://${host}/v10/finance/quoteSummary/${encodeURIComponent(normSym)}?modules=${mods}&crumb=${encodeURIComponent(auth.crumb)}`;
       const res = await fetch(u, {
         headers: { "User-Agent": YF_UA, Cookie: auth.cookie },
-        signal: AbortSignal.timeout(5500),
+        signal: AbortSignal.timeout(9000),
       });
-      if ((res.status === 401 || res.status === 403) && attempt === 0) { CACHE.delete("yf_crumb_v1"); continue; }
+      if ((res.status === 401 || res.status === 403) && attempt < 2) { CACHE.delete("yf_crumb_v1"); continue; }
+      // 429/5xx under scan bursts: back off and retry on the other host
+      // instead of returning null fundamentals for the whole scan.
+      if ((res.status === 429 || res.status >= 500) && attempt < 2) { await sleepMs(800 * (attempt + 1)); continue; }
       if (!res.ok) return null;
       const j: any = await res.json();
       const d = j?.quoteSummary?.result?.[0];
@@ -1773,6 +1802,7 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
       };
       return setCached(ck, out);
     } catch {
+      if (attempt < 2) { await sleepMs(700 * (attempt + 1)); continue; }
       return null;
     }
   }
@@ -4070,7 +4100,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
 
 async function scanSymbols(syms: string[], bypass = false) {
   const macro = await fetchMacroRegime(bypass);
-  const list = await Promise.all(syms.map(async (sym) => {
+  const list = await mapLimit(syms, 5, async (sym) => {
     try {
       const d = await handleAnalyze(sym, "6mo", bypass, false);
       const f = TICKER_PROFILE_DB[sym] || {}, tp = d.trade_plan, rsi = d.latest_rsi ?? null, vwap = d.latest_vwap ?? null, sma50 = d.latest_sma50 ?? null; // missing stays null, never = price
@@ -4168,21 +4198,24 @@ async function scanSymbols(syms: string[], bypass = false) {
         stop_loss: tp.stop_loss, stop_loss_pct: tp.stop_loss_pct, stop_loss_label: tp.stop_loss_label, risk_reward_ratio: tp.risk_reward_ratio ?? null, risk_reward_label: tp.risk_reward_label ?? null, take_profit_note: tp.take_profit_note ?? null,
       };
     } catch (_) { return null; }
-  }));
+  });
   return list.filter(Boolean) as any[];
 }
 
 async function handleDailyBriefing(bypass = false) {
-  return withSWR("daily_briefing_rt_v7", 45_000, bypass, async () => {
-    const [macro, futures, wire, stocksList, tsxList, divList, cryptoList] = await Promise.all([
+  const result: any = await withSWR("daily_briefing_rt_v7", 45_000, bypass, async () => {
+    const [macro, futures, wire] = await Promise.all([
       handleMacro(bypass),
       handleFutures(bypass),
       fetchMarketEventsNews(bypass),
-      scanSymbols(STOCKS_SCAN_SYMS, bypass),
-      scanSymbols(TSX_SCAN_SYMS, bypass),
-      scanSymbols(DIV_SCAN_SYMS, bypass),
-      scanSymbols(CRYPTO_SCAN_SYMS, bypass),
     ]);
+    // Scans run one list at a time (each internally throttled): running
+    // all four lists in parallel burst ~35 full analyzes at Yahoo at
+    // once and rate-limited the fundamentals feed for every equity.
+    const stocksList = await scanSymbols(STOCKS_SCAN_SYMS, bypass);
+    const tsxList = await scanSymbols(TSX_SCAN_SYMS, bypass);
+    const divList = await scanSymbols(DIV_SCAN_SYMS, bypass);
+    const cryptoList = await scanSymbols(CRYPTO_SCAN_SYMS, bypass);
 
     const mMap: Record<string, any> = {};
     for (const a of macro.assets || []) mMap[a.symbol] = a;
@@ -4281,10 +4314,26 @@ async function handleDailyBriefing(bypass = false) {
       },
       upcoming_events: getUpcomingMacroEvents(),
       top_5_must_buys, top_5_canadian, top_5_dividends, top_5_crypto, wait_or_watch_list, sector_money_flow,
+      // Honest scan accounting so an empty Top 5 says why (insufficient
+      // verified fundamentals vs genuinely nothing qualifying), instead
+      // of a generic "no instruments" that reads like an empty market.
+      scan_status: {
+        us: { scanned: stocksList.length, scored: stocksList.filter((x) => x.conviction_score != null).length },
+        tsx: { scanned: tsxList.length, scored: tsxList.filter((x) => x.conviction_score != null).length },
+        dividends: { scanned: divList.length, scored: divList.filter((x) => x.conviction_score != null).length },
+        crypto: { scanned: cryptoList.length, scored: cryptoList.filter((x) => x.conviction_score != null).length },
+        note: "Top 5 lists only include names with a checklist score (>=70% verified-input coverage). Empty = fundamentals feed unavailable/insufficient for the scanned names right now, not an empty market.",
+      },
       macro_danger_calendar: liveEventCards,
       total_scanned: new Set([...STOCKS_SCAN_SYMS, ...TSX_SCAN_SYMS, ...DIV_SCAN_SYMS, ...CRYPTO_SCAN_SYMS]).size,
     };
   });
+  // An all-empty equity briefing is a feed failure, not data: do not let
+  // it sit in cache serving empty Top 5s; next request retries the scan.
+  if (!result?.top_5_must_buys?.length && !result?.top_5_canadian?.length && !result?.top_5_dividends?.length) {
+    CACHE.delete("daily_briefing_rt_v7");
+  }
+  return result;
 }
 
 async function handleWatchlistScan(symbolsParam: string, bypass = false) {
