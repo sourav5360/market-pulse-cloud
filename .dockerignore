@@ -1,0 +1,10 @@
+.git
+.github
+.netlify
+node_modules
+dist
+public
+.env
+.env.*
+*.log
+data/mp_persist.json
