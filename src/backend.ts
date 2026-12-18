@@ -1287,8 +1287,8 @@ function computeRealizedBetaVsSpy(bars: Bar[], spyBars: Bar[]): number | null {
   return cleanNum(cov / varM, 2);
 }
 
-const BULL_WORDS = ["surge", "soar", "rally", "beat", "record", "upgrade", "buy", "growth", "inflow", "boom", "gain", "rise", "jump", "strong", "high", "climb", "boost", "rebound", "defend", "outperform", "overweight", "easing", "steadies", "hyperscaler", "approval", "buyback", "contract", "raise"];
-const BEAR_WORDS = ["drop", "fall", "plunge", "miss", "downgrade", "underperform", "underweight", "sell", "slump", "crash", "risk", "fear", "warning", "cut", "lower", "lawsuit", "probe", "recall", "decline", "tumble", "tumult", "upheaval", "departure", "exit", "resign", "roil", "liquidation", "crater", "shock", "blockade", "hike", "crisis", "outflow", "selloff", "disappoint", "sink", "slide", "slip", "dip", "weaken", "retreat", "pullback", "down"];
+const BULL_WORDS = ["surge", "soar", "rally", "beat", "record", "upgrade", "buy", "growth", "inflow", "boom", "gain", "rise", "jump", "strong", "high", "climb", "boost", "rebound", "defend", "outperform", "overweight", "easing", "steadies", "hyperscaler", "approval", "buyback", "contract", "raise", "rose", "grew"];
+const BEAR_WORDS = ["drop", "fall", "plunge", "miss", "downgrade", "underperform", "underweight", "sell", "slump", "crash", "risk", "fear", "warning", "cut", "lower", "lawsuit", "probe", "recall", "decline", "tumble", "tumult", "upheaval", "departure", "exit", "resign", "roil", "liquidation", "crater", "shock", "blockade", "hike", "crisis", "outflow", "selloff", "disappoint", "sink", "slide", "slip", "dip", "weaken", "retreat", "pullback", "down", "fell", "sank", "sunk", "slid"];
 
 function classifyHeadline(text: string): { sentiment: "Bullish" | "Bearish" | "Neutral"; tag: string } {
   const low = text.toLowerCase();
@@ -1299,12 +1299,25 @@ function classifyHeadline(text: string): { sentiment: "Bullish" | "Bearish" | "N
   // labelled as such wherever the mood is shown.
   const tokens = low.replace(/[^a-z0-9'\- ]/g, " ").split(/\s+/).filter(Boolean);
   const NEGATORS = new Set(["not", "no", "never", "without", "fails", "fail", "failed", "isn't", "isnt", "aren't", "arent", "doesn't", "doesnt", "don't", "dont", "won't", "wont", "cannot", "can't", "cant", "hardly", "barely", "avoids", "avoided", "denies", "denied"]);
-  const stemHit = (tok: string, w: string) => tok === w || tok === w + "s" || tok === w + "es" || tok === w + "ed" || tok === w + "ing" || tok === w + "d";
+  // Inflections: slides/sliding, slipped/slipping (doubled consonant),
+  // declines/declining (dropped e), rallied/rallies (y->i).
+  const stemHit = (tok: string, w: string) => {
+    if (tok === w || tok === w + "s" || tok === w + "es" || tok === w + "ed" || tok === w + "ing" || tok === w + "d") return true;
+    if (w.endsWith("e") && (tok === w.slice(0, -1) + "ing" || tok === w.slice(0, -1) + "ed")) return true;
+    const last = w[w.length - 1];
+    if (/[bcdfgklmnprstz]/.test(last) && (tok === w + last + "ed" || tok === w + last + "ing")) return true;
+    if (w.endsWith("y") && (tok === w.slice(0, -1) + "ied" || tok === w.slice(0, -1) + "ies")) return true;
+    return false;
+  };
+  // Price-move verbs outweigh generic words: "TSX gains as Shopify
+  // slides" is about Shopify falling, not bullish.
+  const BULL_MOVE = ["surge", "soar", "rally", "jump", "climb", "rebound", "rose"];
+  const BEAR_MOVE = ["drop", "fall", "plunge", "slump", "crash", "decline", "tumble", "sink", "slide", "slip", "dip", "retreat", "pullback", "fell", "sank", "slid"];
   let bull = 0, bear = 0;
   tokens.forEach((tok, i) => {
     const negated = tokens.slice(Math.max(0, i - 3), i).some((t) => NEGATORS.has(t));
-    if (BULL_WORDS.some((w) => stemHit(tok, w))) { if (negated) bear++; else bull++; }
-    if (BEAR_WORDS.some((w) => stemHit(tok, w))) { if (negated) bull++; else bear++; }
+    if (BULL_WORDS.some((w) => stemHit(tok, w))) { const wt = BULL_MOVE.some((w) => stemHit(tok, w)) ? 2 : 1; if (negated) bear += wt; else bull += wt; }
+    if (BEAR_WORDS.some((w) => stemHit(tok, w))) { const wt = BEAR_MOVE.some((w) => stemHit(tok, w)) ? 2 : 1; if (negated) bull += wt; else bear += wt; }
   });
   // Explicit analyst-rating language outranks generic keywords:
   // "Buy Ahead ... (Rating Upgrade)" is bullish, not bearish.
@@ -5547,12 +5560,12 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
 
     const priceTier = px < 2.5 ? "UNDER2" : px < 5 ? "UNDER5" : px <= 10.5 ? "5TO10" : "ABOVE10";
     const priceTierLabel = priceTier === "UNDER2"
-      ? "Under $2.50 Micro"
+      ? (isCa ? "Under CA$2.50 Canadian Micro" : "Under $2.50 Micro")
       : priceTier === "UNDER5"
       ? (isCa ? "Under CA$5 Canadian Small-Cap" : "Under $5 SEC Penny")
       : priceTier === "5TO10"
-      ? "$5–$10 Graduated"
-      : ">$10 Graduated";
+      ? (isCa ? "CA$5–CA$10 Canadian Graduated" : "$5–$10 Graduated")
+      : (isCa ? ">CA$10 Canadian Graduated" : ">$10 Graduated");
 
     const signal = runwayYrs != null && runwayYrs < 1.2 && !(ocfM && ocfM > 0) && !(mcapM && cashM && cashM >= mcapM * 0.85)
       ? "HIGH DILUTION RISK"
@@ -7852,9 +7865,12 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
   // unavailable — direct holdings at 0% must not make it read 0.00%
   // while the actual fund fee is missing.
   const etfFeeUnknownOnly = etfUnknownFeeValue > 0 && etfKnownFeeValue <= 0;
-  const weightedFeePct = !etfFeeUnknownOnly && merKnownValue > 0 ? Number((weightedMerNum / merKnownValue).toFixed(3)) : null;
-  const estAnnualFee = !etfFeeUnknownOnly && merKnownValue > 0 ? Number((weightedMerNum / 100).toFixed(2)) : null;
-  const feeCoveragePct = Number(((merKnownValue / totalValue) * 100).toFixed(1));
+  // No ETFs held: there is no fund fee to average — show N/A, not
+  // 0.00% / CA$0 drag (direct holdings simply have no fund fee).
+  const noEtfHeld = etfBreakdown.length === 0;
+  const weightedFeePct = !noEtfHeld && !etfFeeUnknownOnly && merKnownValue > 0 ? Number((weightedMerNum / merKnownValue).toFixed(3)) : null;
+  const estAnnualFee = !noEtfHeld && !etfFeeUnknownOnly && merKnownValue > 0 ? Number((weightedMerNum / 100).toFixed(2)) : null;
+  const feeCoveragePct = noEtfHeld ? null : Number(((merKnownValue / totalValue) * 100).toFixed(1));
   const unknownFeeValue = Number((totalValue - merKnownValue).toFixed(2));
   const underlyingTotalPct = Number((allUnderlying.reduce((a, u) => a + u.pct, 0)).toFixed(2));
   const residualPct = Number((allUnderlying.find((u) => u.symbol === "UNKNOWN-RESIDUAL")?.pct || 0).toFixed(2));
@@ -7881,7 +7897,9 @@ async function handlePortfolioXray(bodyText?: string, bypass = false) {
       est_annual_fee: estAnnualFee,
       fee_coverage_pct: feeCoveragePct,
       unknown_fee_value: unknownFeeValue,
-      fee_basis: etfFeeUnknownOnly
+      fee_basis: noEtfHeld
+        ? "No ETFs held — no fund fee on direct holdings, so no weighted-average fund fee or fee drag is shown (not 0.00%)"
+        : etfFeeUnknownOnly
         ? "Blended fund fee unavailable — ETF fee/MER data is missing for the ETF holding(s), so no blended fee is shown rather than 0.00% (direct holdings have no fund fee)"
         : feeCoveragePct >= 100
         ? "Weighted fund fee over all holdings (direct holdings = no fund fee); estimated annual fee = sum of sleeve value x fee"
