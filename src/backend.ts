@@ -211,6 +211,58 @@ function etDateYmd(tsMs = Date.now()): string {
   return new Date(tsMs).toISOString().slice(0, 10);
 }
 
+/** Calendar date (YYYY-MM-DD) in America/Toronto (audit P1-19: Toronto, not UTC). */
+function torontoDateYmd(tsMs = Date.now()): string {
+  try {
+    const parts: Record<string, string> = {};
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(new Date(tsMs)).forEach((x) => { parts[x.type] = x.value; });
+    if (parts.year && parts.month && parts.day) return `${parts.year}-${parts.month}-${parts.day}`;
+  } catch {}
+  return etDateYmd(tsMs);
+}
+
+/** Display decimals that do not round penny/crypto prices to 0.00 (P1-27). */
+function priceDecimals(v: number): number {
+  const a = Math.abs(Number(v));
+  return !Number.isFinite(a) || a >= 2 ? 2 : a >= 0.1 ? 4 : 6;
+}
+
+/** ~30-calendar-day change vs the close closest to 30 days before the last
+ * bar (not simply the first bar of a "1mo" range). Null if no bar is within
+ * 7 days of that target (P1-21). */
+function monthChangeFromBars(bars: { date: string; close: number }[], price: number) {
+  if (!bars.length || !(price > 0)) return { month_pct: null as number | null, month_base_date: null as string | null, month_span_days: null as number | null, month_pct_basis: "Unavailable — no price history for a ~30-day base close" };
+  const lastMs = Date.parse(bars[bars.length - 1].date + "T00:00:00Z");
+  const targetMs = lastMs - 30 * 86_400_000;
+  let best: { date: string; close: number } | null = null, bestDiff = Infinity;
+  for (const b of bars) {
+    const ms = Date.parse(b.date + "T00:00:00Z");
+    if (!Number.isFinite(ms) || !(b.close > 0)) continue;
+    const diff = Math.abs(ms - targetMs);
+    if (diff < bestDiff) { bestDiff = diff; best = b; }
+  }
+  if (!best || bestDiff > 7 * 86_400_000) return { month_pct: null, month_base_date: null, month_span_days: null, month_pct_basis: "Unavailable — no close within 7 days of 30 days ago in the fetched window" };
+  const span = Math.round((lastMs - Date.parse(best.date + "T00:00:00Z")) / 86_400_000);
+  return {
+    month_pct: cleanNum(((price - best.close) / best.close) * 100, 2),
+    month_base_date: best.date,
+    month_span_days: span,
+    month_pct_basis: `Current price vs close on ${best.date} (${span} calendar days before last bar; ~1 month)`,
+  };
+}
+
+/** Single macro/futures tone formula shared by regime + futures board
+ * (P1-21: the two used to disagree). eqAvg = mean ES/NQ/YM % change of the
+ * inputs actually available; missing VIX is null, never a default 18. */
+function macroTone(eqAvg: number | null, vix: number | null, inputs: string) {
+  const basis = `Tone from ${inputs}${vix == null ? "; VIX unavailable (not defaulted)" : `; VIX ${vix}`}. Up: avg futures >= +0.2% and VIX < 24 (or VIX missing). Cautious: avg <= -0.2% or VIX >= 25.`;
+  if (eqAvg == null && vix == null) return { tone: "Macro Tone Unavailable (futures & VIX missing)", badge_cls: "mixed", riskAdj: 0, tone_basis: basis };
+  if ((eqAvg != null && eqAvg <= -0.2) || (vix != null && vix >= 25)) return { tone: "Macro Risk-Off — Futures Pulling Back / High Fear", badge_cls: "bear", riskAdj: -6, tone_basis: basis };
+  if (eqAvg != null && eqAvg >= 0.2 && (vix == null || vix < 24)) return { tone: "Macro Risk-On — Futures Pointing Up", badge_cls: "bull", riskAdj: 3, tone_basis: basis };
+  return { tone: "Mixed Macro Tape", badge_cls: "mixed", riskAdj: 0, tone_basis: basis };
+}
+
 const isCaListedSym = (sym: string) => /\.(TO|V|NE|CN)$/.test(String(sym || "").toUpperCase());
 
 /**
@@ -577,7 +629,7 @@ const MACRO_EVENTS_SCHEDULE = [
 ];
 
 function getUpcomingMacroEvents() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = torontoDateYmd(); // Toronto calendar date, not UTC (P1-19/21)
   const nowDayMs = Date.parse(today + "T00:00:00Z");
   return MACRO_EVENTS_SCHEDULE
     .filter((x) => x.date >= today)
@@ -590,7 +642,10 @@ function getUpcomingMacroEvents() {
 
 async function fetchEarningsInfo(symbol: string, bypass = false) {
   if (!symbol || symbol.endsWith("=F") || symbol.endsWith("-USD") || symbol.startsWith("^") || symbol.endsWith("=X")) return null;
-  const ck = `earn12h:${symbol}`;
+  const isCa = isCaListedSym(symbol);
+  // Cache key includes the Toronto date so a cached "days away" can never
+  // be served on a later calendar day (P1-19).
+  const ck = `earn12h:${symbol}:${torontoDateYmd()}`;
   return withSWR(ck, 12 * 3600_000, bypass, async () => {
     const baseSym = symbol.replace(/\.(TO|V|NE|CN)$/, "");
     try {
@@ -606,10 +661,11 @@ async function fetchEarningsInfo(symbol: string, bypass = false) {
       if (!mDate) return null;
       const parsedMs = Date.parse(mDate[1] + " UTC");
       if (!Number.isFinite(parsedMs)) return null;
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = torontoDateYmd();
       const todayMs = Date.parse(todayStr + "T00:00:00Z");
       const daysAway = Math.round((parsedMs - todayMs) / 86_400_000);
-      if (daysAway < -3 || daysAway > 180) return null;
+      // Past earnings are never shown as upcoming (P1-19).
+      if (daysAway < 0 || daysAway > 180) return null;
       const epsM = txt.match(/consensus EPS forecast for the quarter is\s*\$(-?[\d.]+)/i);
       const timing = /after market close/i.test(txt) ? "After Close" : /before market open/i.test(txt) ? "Before Open" : null;
       return {
@@ -617,8 +673,17 @@ async function fetchEarningsInfo(symbol: string, bypass = false) {
         iso_date: new Date(parsedMs).toISOString().slice(0, 10),
         days_away: daysAway,
         eps_forecast: epsM ? Number(epsM[1]) : null,
+        eps_currency: "USD",
         timing,
         is_imminent: daysAway >= 0 && daysAway <= 14,
+        // Nasdaq covers the US listing: for a .TO/.V name this is a US
+        // cross-listing proxy, labelled as such, never silently stripped
+        // to the US ticker (P1-19). EPS forecast is USD.
+        is_us_proxy: isCa,
+        proxy_symbol: isCa ? baseSym : null,
+        proxy_label: isCa ? `US listing proxy (${baseSym}, Nasdaq) for ${symbol} — date/EPS are the US listing's, EPS in USD; verify the TSX issuer's own release` : null,
+        source: isCa ? `Nasdaq earnings calendar (US proxy ${baseSym})` : "Nasdaq earnings calendar",
+        as_of_toronto_date: todayStr,
       };
     } catch (_) {
       return null;
@@ -638,9 +703,12 @@ function formatShortMonthDay(isoDate: string): string {
 
 async function fetchExDividendCountdown(symbol: string, yqExDate?: string | null, bypass = false) {
   if (!symbol || symbol.endsWith("=F") || symbol.endsWith("-USD") || symbol.startsWith("^") || symbol.endsWith("=X")) return null;
-  const ck = `exdiv12h:${symbol}`;
+  const isCa = isCaListedSym(symbol);
+  // Cache key includes Toronto date + the Yahoo ex-date input, so a stale
+  // countdown / changed Yahoo date cannot be served from cache (P1-19).
+  const ck = `exdiv12h:${symbol}:${torontoDateYmd()}:${yqExDate || "none"}`;
   return withSWR(ck, 12 * 3600_000, bypass, async () => {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = torontoDateYmd();
     const todayMs = Date.parse(todayStr + "T00:00:00Z");
     const parseCandidate = (rawStr: string | null | undefined) => {
       if (!rawStr) return null;
@@ -651,10 +719,10 @@ async function fetchExDividendCountdown(symbol: string, yqExDate?: string | null
       const daysAway = Math.round((ms - todayMs) / 86_400_000);
       if (daysAway < 0 || daysAway > 14) return null;
       const iso = new Date(ms).toISOString().slice(0, 10);
-      return { iso_date: iso, date_short: formatShortMonthDay(iso), days_away: daysAway };
+      return { iso_date: iso, date_short: formatShortMonthDay(iso), short_date: formatShortMonthDay(iso), days_away: daysAway };
     };
     const fromYq = parseCandidate(yqExDate);
-    if (fromYq) return fromYq;
+    if (fromYq) return { ...fromYq, is_us_proxy: false, proxy_label: null, source: `Yahoo Finance ex-dividend date for ${symbol}`, as_of_toronto_date: todayStr };
     const baseSym = symbol.replace(/\.(TO|V|NE|CN)$/, "");
     try {
       const res = await fetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(baseSym)}/dividends?assetclass=stocks`, {
@@ -663,12 +731,22 @@ async function fetchExDividendCountdown(symbol: string, yqExDate?: string | null
       });
       if (!res.ok) return null;
       const j: any = await res.json();
+      // Nasdaq dividend dates are the US listing's: label the proxy for
+      // Canadian names (TSX ex-dates can differ) instead of stripping
+      // .TO silently (P1-19).
+      const proxyMeta = {
+        is_us_proxy: isCa,
+        proxy_symbol: isCa ? baseSym : null,
+        proxy_label: isCa ? `US listing proxy (${baseSym}, Nasdaq) for ${symbol} — TSX ex-dividend date may differ; verify with the issuer/TSX` : null,
+        source: isCa ? `Nasdaq dividends (US proxy ${baseSym})` : "Nasdaq dividends",
+        as_of_toronto_date: todayStr,
+      };
       const c1 = parseCandidate(j?.data?.exDividendDate);
-      if (c1) return c1;
+      if (c1) return { ...c1, ...proxyMeta };
       const rows = j?.data?.dividends?.rows || [];
       for (const r of rows.slice(0, 3)) {
         const c2 = parseCandidate(r?.exOrEffDate);
-        if (c2) return c2;
+        if (c2) return { ...c2, ...proxyMeta };
       }
       return null;
     } catch (_) {
@@ -682,11 +760,15 @@ async function fetchFiveYearDrawdown(symbol: string, bypass = false) {
   const ck = `dd5y:${normSym}`;
   return withSWR(ck, 24 * 3600_000, bypass, async () => {
     let rawRes: any = null;
+    let usedRange = "5y", usedInterval = "1wk";
     try {
       rawRes = await fetchYahooChartRaw(normSym, "5y", "1wk", false);
     } catch (_) {
       try {
+        // Fallback is only ~2y of daily bars: it must be labelled with its
+        // actual horizon, never presented under a 5Y title (P1-20).
         rawRes = await fetchYahooChartRaw(normSym, "2y", "1d", false);
+        usedRange = "2y"; usedInterval = "1d";
       } catch (_) {
         return { available: false };
       }
@@ -711,6 +793,8 @@ async function fetchFiveYearDrawdown(symbol: string, bypass = false) {
     let maxDd = 0;
     let bestPeakDate = pts[0].date;
     let bestTroughDate = pts[0].date;
+    let bestPeakVal = pts[0].high;
+    let bestTroughIdx = 0;
     for (let i = 1; i < pts.length; i++) {
       if (pts[i].high > peakVal) {
         peakVal = pts[i].high;
@@ -722,13 +806,24 @@ async function fetchFiveYearDrawdown(symbol: string, bypass = false) {
           maxDd = dd;
           bestPeakDate = peakDate;
           bestTroughDate = pts[i].date;
+          bestPeakVal = peakVal;
+          bestTroughIdx = i;
         }
       }
     }
     if (!Number.isFinite(maxDd) || maxDd >= 0) return { available: false };
-    const clampedDd = Number(Math.max(-99.5, maxDd).toFixed(1));
-    const valueFrom1000 = Math.max(5, Math.round(1000 * (1 + clampedDd / 100)));
-    const yearsCovered = Math.max(0.5, Number(((pts[pts.length - 1].ts - pts[0].ts) / (365.25 * 86_400_000)).toFixed(1)));
+    // No clamp/floor: report the actual high-to-low drop (P1-20).
+    const clampedDd = Number(maxDd.toFixed(1));
+    const valueFrom1000 = Math.round(1000 * (1 + clampedDd / 100));
+    const yearsCovered = Number(((pts[pts.length - 1].ts - pts[0].ts) / (365.25 * 86_400_000)).toFixed(1));
+    // "Before recovering" may only be said if price actually got back to
+    // the peak after the trough; a trough at the latest bar has not.
+    let recoveryDate: string | null = null;
+    for (let i = bestTroughIdx + 1; i < pts.length; i++) {
+      if (pts[i].high >= bestPeakVal) { recoveryDate = pts[i].date; break; }
+    }
+    const troughIsLatest = bestTroughIdx === pts.length - 1;
+    const ddCurrency = String(rawRes?.meta?.currency || (isCaListedSym(normSym) ? "CAD" : "USD")).toUpperCase();
     const fmtMonthYear = (iso: string) => {
       try {
         return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -740,10 +835,29 @@ async function fetchFiveYearDrawdown(symbol: string, bypass = false) {
       available: true,
       max_drawdown_pct: clampedDd,
       value_from_1000: valueFrom1000,
+      currency: ddCurrency,
       peak_date: bestPeakDate,
       trough_date: bestTroughDate,
       date_range_label: `${fmtMonthYear(bestPeakDate)} – ${fmtMonthYear(bestTroughDate)}`,
-      years_covered: Math.min(5, Math.round(yearsCovered)),
+      // Actual horizon covered by the bars used (a 2y fallback or a young
+      // listing is not "5Y"), with the exact span (P1-20).
+      years_covered: yearsCovered,
+      horizon_label: `last ~${yearsCovered}y (${pts[0].date} to ${pts[pts.length - 1].date})`,
+      span_start_date: pts[0].date,
+      span_end_date: pts[pts.length - 1].date,
+      requested_range: usedRange,
+      bar_interval: usedInterval,
+      method_label: usedInterval === "1wk"
+        ? "Weekly-bar high-to-low, price-only (dividends excluded; each week's intraday extremes, not close-to-close — overstates a close-based drawdown)"
+        : "Daily-bar high-to-low, price-only (dividends excluded; intraday extremes, not close-to-close)",
+      recovered: recoveryDate != null,
+      recovery_date: recoveryDate,
+      trough_is_latest: troughIsLatest,
+      recovery_label: recoveryDate
+        ? `Price later recovered to the prior peak (by ${recoveryDate}).`
+        : troughIsLatest
+          ? "The trough is the latest bar — it has not recovered."
+          : "Price has not yet recovered to that peak in the data shown.",
     };
   });
 }
@@ -1138,20 +1252,33 @@ const BEAR_WORDS = ["drop", "fall", "plunge", "miss", "downgrade", "underperform
 
 function classifyHeadline(text: string): { sentiment: "Bullish" | "Bearish" | "Neutral"; tag: string } {
   const low = text.toLowerCase();
-  const hasWord = (w: string) => new RegExp(`\\b${w}(?:s|es|ed|ing)?\\b`).test(low);
-  let bull = BULL_WORDS.filter(hasWord).length;
-  let bear = BEAR_WORDS.filter(hasWord).length;
+  // Keyword-only sentiment with negation handling (P1-22): a bull/bear
+  // keyword preceded within 3 words by a negator ("not", "no", "never",
+  // "fails to", "without"...) counts for the opposite side, so
+  // "not a buy" / "no growth" are not bullish. Still a keyword heuristic,
+  // labelled as such wherever the mood is shown.
+  const tokens = low.replace(/[^a-z0-9'\- ]/g, " ").split(/\s+/).filter(Boolean);
+  const NEGATORS = new Set(["not", "no", "never", "without", "fails", "fail", "failed", "isn't", "isnt", "aren't", "arent", "doesn't", "doesnt", "don't", "dont", "won't", "wont", "cannot", "can't", "cant", "hardly", "barely", "avoids", "avoided", "denies", "denied"]);
+  const stemHit = (tok: string, w: string) => tok === w || tok === w + "s" || tok === w + "es" || tok === w + "ed" || tok === w + "ing" || tok === w + "d";
+  let bull = 0, bear = 0;
+  tokens.forEach((tok, i) => {
+    const negated = tokens.slice(Math.max(0, i - 3), i).some((t) => NEGATORS.has(t));
+    if (BULL_WORDS.some((w) => stemHit(tok, w))) { if (negated) bear++; else bull++; }
+    if (BEAR_WORDS.some((w) => stemHit(tok, w))) { if (negated) bull++; else bear++; }
+  });
   // Explicit analyst-rating language outranks generic keywords:
   // "Buy Ahead ... (Rating Upgrade)" is bullish, not bearish.
-  if (/\\b(upgrad\\w*|initiates?\\s+(?:with\\s+)?buy|reiterates?\\s+buy|buy\\s+rating|overweight|outperform)\\b/.test(low)) bull += 3;
-  if (/\\b(downgrad\\w*|initiates?\\s+(?:with\\s+)?sell|sell\\s+rating|underweight|underperform)\\b/.test(low)) bear += 3;
+  if (/\b(upgrad\w*|initiates?\s+(?:with\s+)?buy|reiterates?\s+buy|buy\s+rating|overweight|outperform)\b/.test(low)) bull += 3;
+  if (/\b(downgrad\w*|initiates?\s+(?:with\s+)?sell|sell\s+rating|underweight|underperform)\b/.test(low)) bear += 3;
+  // Tag regexes use word boundaries (P1-22): "rate" inside "strategy" /
+  // "separate" is not Fed, "sec" inside "second"/"sector" is not crypto.
   let tag = "Market Wire";
-  if (/ceo|executive|depart|exit|resign|step\s*down|shakeup|successor|board|lawsuit|probe|recall/.test(low)) tag = "Breaking Leadership / Event";
-  else if (/downgrad|cuts?\s+to|to\s+hold|to\s+sell|underperform|underweight|upgrad|initiates?|price\s*target/.test(low)) tag = "Wall St. Rating / Target";
-  else if (/fed|powell|rate|cpi|ppi|inflation|yield|treasury|cad|loonie|bank of canada/.test(low)) tag = "Fed & Macro Policy";
-  else if (/oil|crude|opec|blockade|tariff|sanction|gold|commodity/.test(low)) tag = "Commodities & Geopolitics";
-  else if (/etf|liquidation|bitcoin|crypto|staking|msci|sec/.test(low)) tag = "Institutional / Crypto Flow";
-  else if (/earnings|revenue|eps|guidance|quarter|forecast/.test(low)) tag = "Earnings & Wall St.";
+  if (/\b(ceo|executive|depart\w*|resign\w*|step\s*down|shakeup|successor|board|lawsuit|probe|recall)\b/.test(low) || /\bsteps?\s+down\b/.test(low)) tag = "Breaking Leadership / Event";
+  else if (/\b(downgrad\w*|upgrad\w*|underperform|underweight|initiates?)\b/.test(low) || /\bcuts?\s+to\b/.test(low) || /\bto\s+(hold|sell)\b/.test(low) || /\bprice\s*target\b/.test(low)) tag = "Wall St. Rating / Target";
+  else if (/\b(fed|federal reserve|powell|rate|rates|cpi|ppi|inflation|yield|yields|treasury|cad|loonie)\b/.test(low) || /\bbank of canada\b/.test(low)) tag = "Fed & Macro Policy";
+  else if (/\b(oil|crude|opec|blockade|tariff|tariffs|sanction|sanctions|gold|commodity|commodities)\b/.test(low)) tag = "Commodities & Geopolitics";
+  else if (/\b(etf|etfs|liquidation|bitcoin|crypto|staking|msci|sec)\b/.test(low)) tag = "Institutional / Crypto Flow";
+  else if (/\b(earnings|revenue|eps|guidance|quarter|quarterly|forecast)\b/.test(low)) tag = "Earnings & Wall St.";
   const sentiment = bull > bear ? "Bullish" : bear > bull ? "Bearish" : "Neutral";
   return { sentiment, tag };
 }
@@ -2002,8 +2129,27 @@ async function fetchNasdaqFundamentals(symbol: string, bypass = false) {
     const roePct = parseNasdaqNum(findNasdaqRow(rat, "After Tax ROE")?.value2);
     const currentRatioPct = parseNasdaqNum(findNasdaqRow(rat, "Current Ratio")?.value2);
 
+    // Period labels from the table headers when Nasdaq provides them, so
+    // cash runway / revenue growth are dated — never assumed YoY (P1-23).
+    const hdr = (t: any) => {
+      const hs = t?.headers || [];
+      const vals = hs.map((h: any) => String(h?.value || "").trim()).filter(Boolean);
+      return vals.length ? vals.join(" | ") : null;
+    };
+    const finPeriods = {
+      income: hdr(fd.incomeStatementTable),
+      balance_sheet: hdr(fd.balanceSheetTable),
+      cash_flow: hdr(fd.cashFlowTable),
+    };
     const out = {
       source: "Nasdaq SEC Financials & Summary",
+      financial_periods: finPeriods,
+      cash_runway_basis: cashRunwayYrs != null
+        ? `Cash + short-term investments (balance sheet: ${finPeriods.balance_sheet || "period not stated by Nasdaq"}) / |operating cash flow| (cash-flow table: ${finPeriods.cash_flow || "period not stated by Nasdaq"}); assumes that burn rate repeats — not a forecast`
+        : null,
+      revenue_growth_basis: revGrowthPct != null
+        ? `Latest income-statement column vs next column (headers: ${finPeriods.income || "not stated by Nasdaq"}; frequency=1 annual table as returned by Nasdaq)`
+        : null,
       sector: sd.Sector?.value && sd.Sector.value !== "N/A" ? String(sd.Sector.value) : null,
       industry: sd.Industry?.value && sd.Industry.value !== "N/A" ? String(sd.Industry.value) : null,
       exchange: sd.Exchange?.value && sd.Exchange.value !== "N/A" ? String(sd.Exchange.value) : null,
@@ -2434,7 +2580,7 @@ async function fetchGoogleNewsRss(query: string, maxItems = 12) {
   }
 }
 
-function summarizeArticles(rawArticles: any[]) {
+function summarizeArticles(rawArticles: any[], opts?: { symbol?: string; nativeCurrency?: string }) {
   const seen = new Set<string>();
   const now = Date.now();
   const sorted = rawArticles
@@ -2451,6 +2597,7 @@ function summarizeArticles(rawArticles: any[]) {
   let bull = 0, bear = 0, rBull = 0, rBear = 0, rCount = 0;
   let downgradeCount = 0, upgradeCount = 0, leadershipCount = 0;
   let latestStreetPt: number | null = null;
+  let latestStreetPtCurrency: string | null = null;
   let latestRatingNote: string | null = null;
 
   const articles = sorted.map((a) => {
@@ -2463,21 +2610,33 @@ function summarizeArticles(rawArticles: any[]) {
 
     const low = a.title.toLowerCase();
     if (isRecent || (now - tsMs <= 48 * 3600_000)) {
-      if (/downgrad|cuts?\s+(?:to|pt|target)|lower(?:s|ed)?\s+target|to\s+hold|to\s+sell|underperform|underweight/.test(low)) {
+      if (/\b(downgrad\w*|underperform|underweight)\b/.test(low) || /\bcuts?\s+(?:to|pt|target)\b/.test(low) || /\blower(?:s|ed)?\s+target\b/.test(low) || /\bto\s+(hold|sell)\b/.test(low)) {
         downgradeCount++;
         if (!latestRatingNote) latestRatingNote = a.title.slice(0, 88);
       }
-      if (/upgrad|raises?\s+(?:to|pt|target)|initiates?\s+buy|outperform|overweight/.test(low)) {
+      if (/\b(upgrad\w*|outperform|overweight)\b/.test(low) || /\braises?\s+(?:to|pt|target)\b/.test(low) || /\binitiates?\s+buy\b/.test(low)) {
         upgradeCount++;
         if (!latestRatingNote) latestRatingNote = a.title.slice(0, 88);
       }
       if (tag === "Breaking Leadership / Event") leadershipCount++;
-      if (!latestStreetPt) {
-        const ptM = a.title.match(/\$([\d,]{2,6}(?:\.\d+)?)\s*(?:price\s*target|\bpt\b|target)/i)
-          || a.title.match(/(?:price\s*target|target\s*(?:to|of|at))\s*\$?([\d,]{2,6}(?:\.\d+)?)/i);
+      if (!latestStreetPt && opts?.symbol) {
+        // Headline price target only with a ticker + currency check
+        // (P1-22): the headline must name this ticker (base symbol), and
+        // a bare "$" is USD only for a USD listing — never assumed CAD
+        // for .TO (explicit CA$/CAD required there, and vice versa).
+        const base = opts.symbol.replace(/\.(TO|V|NE|CN)$/, "").replace(/-USD$/, "");
+        const mentionsTicker = new RegExp(`\\b${base.replace(/[.*+?^${"{}"}()|[\]\\]/g, "\\$&")}\\b`, "i").test(a.title);
+        const ptM = mentionsTicker ? (a.title.match(/(CA\$|CAD\s*\$?|US\$|USD\s*\$?|\$)\s*([\d,]{1,6}(?:\.\d+)?)\s*(?:price\s*target|\bpt\b|target)/i)
+          || a.title.match(/(?:price\s*target|target)(?:\s+(?:raised|lowered|cut|hiked|lifted|set|of|at|to)){0,3}\s*(CA\$|CAD\s*\$?|US\$|USD\s*\$?|\$)\s*([\d,]{1,6}(?:\.\d+)?)/i)) : null;
         if (ptM) {
-          const parsedPt = Number(String(ptM[1]).replace(/,/g, ""));
-          if (Number.isFinite(parsedPt) && parsedPt > 1) latestStreetPt = parsedPt;
+          const curMark = String(ptM[1] || "").toUpperCase();
+          const ptCurrency = /CA|CAD/.test(curMark) ? "CAD" : curMark ? "USD" : null;
+          const listingCur = opts.nativeCurrency || (isCaListedSym(opts.symbol) ? "CAD" : "USD");
+          const parsedPt = Number(String(ptM[2]).replace(/,/g, ""));
+          if (ptCurrency != null && ptCurrency === listingCur && Number.isFinite(parsedPt) && parsedPt > 1) {
+            latestStreetPt = parsedPt;
+            latestStreetPtCurrency = ptCurrency;
+          }
         }
       }
     }
@@ -2516,20 +2675,17 @@ function summarizeArticles(rawArticles: any[]) {
     || articles.find((a) => a.tag === "Wall St. Rating / Target")?.tag
     || articles[0]?.tag || "Market Wire";
 
-  let catalystAdj = 0;
-  if (has_leadership_event) catalystAdj -= 8;
-  if (has_downgrade) catalystAdj -= 6;
-  if (has_upgrade) catalystAdj += 5;
-  if ((recent_bull_pct || 0) >= 55) catalystAdj += 4;
-  if ((recent_bear_pct || 0) >= 45) catalystAdj -= 6;
-  catalystAdj = Math.max(-16, Math.min(10, catalystAdj));
+  // No catalyst_score_adj: it was computed but never used anywhere, so
+  // it is removed rather than shipped as a dead number (P1-22).
 
   return {
     bullish_pct, bearish_pct, neutral_pct, recent_bull_pct, recent_bear_pct,
     overall_mood, breaking_tag: breakingTag,
     has_downgrade, has_upgrade, has_leadership_event,
-    latest_street_pt: latestStreetPt, latest_rating_note: latestRatingNote,
-    catalyst_score_adj: catalystAdj,
+    latest_street_pt: latestStreetPt, latest_street_pt_currency: latestStreetPtCurrency,
+    latest_street_pt_basis: latestStreetPt != null ? `Headline PT naming ${opts?.symbol || "the ticker"}, currency-checked as ${latestStreetPtCurrency}` : "No currency-checked headline PT naming this ticker in the last 48h",
+    latest_rating_note: latestRatingNote,
+    sentiment_method: "Keyword-only headline sentiment (bull/bear word lists with negation handling) — not a model/NLP score; percentages are shares of classified dated stories in the window",
     article_count: articles.length,
     newest_at: articles[0]?.published_at || null,
     oldest_at: articles.length ? articles[articles.length - 1].published_at : null,
@@ -2559,10 +2715,10 @@ async function handleNews(symbol: string, bypass = false) {
     "RTY=F": { yq: "IWM", gq: "Russell 2000 small cap futures when:2d" },
     "^VIX": { yq: "SPY", gq: "VIX volatility market fear today when:2d" },
     "^GSPC": { yq: "SPY", gq: "S&P 500 stock market today when:2d" },
-    "CAD=X": { yq: "USDCAD", gq: "USD CAD Canadian dollar exchange rate Bank of Canada when:3d" },
-    "RY.TO": { yq: "RY", gq: "Royal Bank of Canada RY stock TSX when:7d" },
-    "SHOP.TO": { yq: "SHOP", gq: "Shopify SHOP stock TSX earnings when:7d" },
-    "ENB.TO": { yq: "ENB", gq: "Enbridge ENB stock dividend TSX when:7d" },
+    "CAD=X": { yq: "USDCAD", gq: "USD CAD Canadian dollar exchange rate Bank of Canada when:2d" },
+    "RY.TO": { yq: "RY", gq: "Royal Bank of Canada RY stock TSX when:2d" },
+    "SHOP.TO": { yq: "SHOP", gq: "Shopify SHOP stock TSX earnings when:2d" },
+    "ENB.TO": { yq: "ENB", gq: "Enbridge ENB stock dividend TSX when:2d" },
   };
   const baseSym = symbol.replace(/\.TO$|\.V$/, "");
   const cleanName = String(DISPLAY_NAMES[symbol] || "").replace(/\s*\([^)]*\)/g, "").trim();
@@ -2571,7 +2727,10 @@ async function handleNews(symbol: string, bypass = false) {
     fetchYahooSearchNews(cfg.yq, 8),
     fetchGoogleNewsRss(cfg.gq, 8),
   ]);
-  const summary = summarizeArticles([...yList, ...gList]);
+  // Same 48h window for every symbol incl. TSX (P1-22): queries use
+  // when:2d and summarizeArticles keeps only the last 48h — no 7d fetch
+  // silently discarded down to 48h.
+  const summary = summarizeArticles([...yList, ...gList], { symbol, nativeCurrency: isCaListedSym(symbol) ? "CAD" : "USD" });
   return setCached(ck, { symbol, updated_at: new Date().toISOString(), ...summary });
 }
 
@@ -2580,33 +2739,31 @@ async function fetchMacroRegime(bypass = false) {
   const hit = getCached(ck, 20_000, bypass);
   if (hit) return hit;
 
-  const [es, nq, vix, gold, oil, btc, fx] = await Promise.all([
+  const [es, nq, ym, vix, gold, oil, btc, fx] = await Promise.all([
     fetchRealtimeTick("ES=F", bypass).catch(() => null),
     fetchRealtimeTick("NQ=F", bypass).catch(() => null),
+    fetchRealtimeTick("YM=F", bypass).catch(() => null),
     fetchRealtimeTick("^VIX", bypass).catch(() => null),
     fetchRealtimeTick("GC=F", bypass).catch(() => null),
     fetchRealtimeTick("CL=F", bypass).catch(() => null),
     fetchRealtimeTick("BTC-USD", bypass).catch(() => null),
     fetchFxRate(bypass),
   ]);
-  const pctMove = (t: any) => (t?.regChgPct != null ? t.regChgPct : (t?.prevClose ? Number((((t.livePrice - t.prevClose) / t.prevClose) * 100).toFixed(2)) : 0));
-  const esChg = pctMove(es), nqChg = pctMove(nq), vixVal = vix?.livePrice ?? null;
+  // Missing inputs are null, never 0% / VIX 18 (P1-21).
+  const pctMove = (t: any): number | null => (t?.regChgPct != null ? t.regChgPct : (t?.prevClose && t?.livePrice != null ? Number((((t.livePrice - t.prevClose) / t.prevClose) * 100).toFixed(2)) : null));
+  const esChg = pctMove(es), nqChg = pctMove(nq), ymChg = pctMove(ym), vixVal = vix?.livePrice ?? null;
   const goldChg = pctMove(gold), oilChg = pctMove(oil), btcChg = pctMove(btc);
-
-  let riskTone = "Mixed Macro Tape", riskAdj = 0;
-  if ((vixVal != null && vixVal >= 25) || (esChg <= -0.75 && nqChg <= -0.9)) {
-    riskTone = "Macro Risk-Off (Deploy Cash in Tranches)";
-    riskAdj = -6;
-  } else if (esChg >= 0.2 && nqChg >= 0.15 && (vixVal == null || vixVal < 21)) {
-    riskTone = "Macro Risk-On (Futures & Risk Appetite Supportive)";
-    riskAdj = 3;
-  }
+  const eqInputs = [esChg, nqChg, ymChg].filter((v): v is number => v != null);
+  const eqAvg = eqInputs.length ? Number((eqInputs.reduce((a, b) => a + b, 0) / eqInputs.length).toFixed(2)) : null;
+  // Same tone formula as the futures board (macroTone), same ES/NQ/YM+VIX inputs.
+  const tone = macroTone(eqAvg, vixVal, `ES/NQ/YM futures avg ${eqAvg == null ? "unavailable" : eqAvg + "%"} (${eqInputs.length}/3 available)`);
 
   return setCached(ck, {
     esPrice: es?.livePrice ?? null, esChg, nqPrice: nq?.livePrice ?? null, nqChg,
+    ymPrice: ym?.livePrice ?? null, ymChg, equity_avg_pct: eqAvg,
     vix: vixVal, vixChg: pctMove(vix), goldPrice: gold?.livePrice ?? null, goldChg,
     oilPrice: oil?.livePrice ?? null, oilChg, btcPrice: btc?.livePrice ?? null, btcChg,
-    fx, riskTone, riskAdj,
+    fx, riskTone: tone.tone, riskAdj: tone.riskAdj, tone_basis: tone.tone_basis,
   });
 }
 
@@ -3049,38 +3206,43 @@ async function handleFutures(bypass = false) {
           // turned the last completed session's move into a fake current
           // move (audit P0-12).
           const prevSettle = tick.prevClose && tick.prevClose > 0 ? tick.prevClose : (bars.length > 1 ? bars[bars.length - 2].close : price);
-          const dec = price < 2 ? 4 : 2;
-          const change = cleanNum(price - prevSettle, dec) || 0;
-          const change_pct = prevSettle ? cleanNum(((price - prevSettle) / prevSettle) * 100, 2) || 0 : 0;
-          const month_pct = closes[0] ? cleanNum(((price - closes[0]) / closes[0]) * 100, 2) || 0 : 0;
-          let signal = change_pct > 0.25 ? "Rising (Positive)" : change_pct < -0.25 ? "Slipping (Dip)" : "Quiet / Flat";
+          const dec = priceDecimals(price);
+          const change = cleanNum(price - prevSettle, dec);
+          const change_pct = prevSettle ? cleanNum(((price - prevSettle) / prevSettle) * 100, 2) : null;
+          const month = monthChangeFromBars(bars, price);
+          let signal = change_pct == null ? "Unavailable" : change_pct > 0.25 ? "Rising (Positive)" : change_pct < -0.25 ? "Slipping (Dip)" : "Quiet / Flat";
           if (item.symbol === "^VIX") {
-            signal = price >= 24 ? "High Market Fear (>24)" : change_pct <= -2 ? "Calm Market (Good)" : change_pct >= 5 ? "Nervousness Rising" : "Normal Calm Range";
+            signal = price >= 24 ? "High Market Fear (>24)" : change_pct != null && change_pct <= -2 ? "Calm Market (Good)" : change_pct != null && change_pct >= 5 ? "Nervousness Rising" : "Normal Calm Range";
           }
           return {
-            ...item, native_currency: item.unit.startsWith("$") ? "USD" : "PTS",
-            price, prev_settle: prevSettle, change, change_pct, month_pct, signal,
+            ...item, native_currency: item.unit.startsWith("$") ? "USD" : "PTS", available: true,
+            price, prev_settle: prevSettle, change, change_pct, ...month, signal,
             session: tick.session, is_current_session: tick.is_current_session,
             quote_date_et: tick.quote_date_et, change_basis: tick.change_basis,
             quote_time: tick.quoteTimeIso,
+            // Highest/lowest daily CLOSE in the window (incl. current
+            // price), not intraday high/low (P1-21).
             high_1m: Math.max(...closes, price), low_1m: Math.min(...closes, price),
+            high_1m_close: Math.max(...closes, price), low_1m_close: Math.min(...closes, price),
+            high_low_basis: "Highest/lowest daily close over the ~1mo window incl. current price — not intraday high/low",
             rsi: futRsi,
             sparkline: closes.slice(-20), dates: dates.slice(-20),
           };
         } catch (_) {
-          return { ...item, native_currency: item.unit.startsWith("$") ? "USD" : "PTS", price: 0, change: 0, change_pct: 0, month_pct: 0, signal: "Unavailable", sparkline: [], dates: [] };
+          // Failed row = unavailable with nulls, never price/change 0 (P1-21).
+          return { ...item, native_currency: item.unit.startsWith("$") ? "USD" : "PTS", available: false, price: null, prev_settle: null, change: null, change_pct: null, month_pct: null, month_base_date: null, month_span_days: null, month_pct_basis: "Unavailable — quote fetch failed", signal: "Unavailable", session: null, is_current_session: null, quote_date_et: null, change_basis: null, quote_time: null, high_1m: null, low_1m: null, high_1m_close: null, low_1m_close: null, high_low_basis: null, rsi: null, sparkline: [], dates: [] };
         }
       })),
     ]);
 
     const fMap: Record<string, any> = {};
     for (const c of contracts) fMap[c.symbol] = c;
-    const es = fMap["ES=F"] || { change_pct: 0, price: 0 }, nq = fMap["NQ=F"] || { change_pct: 0, price: 0 }, ym = fMap["YM=F"] || { change_pct: 0, price: 0 };
-    const vix = fMap["^VIX"] || { price: 18 };
-    const eqAvg = (es.change_pct + nq.change_pct + ym.change_pct) / 3;
-    let tone = "Mixed Early Futures", badge_cls = "mixed";
-    if (eqAvg >= 0.2 && vix.price < 24) { tone = "Markets Calm — Futures Pointing Up"; badge_cls = "bull"; }
-    else if (eqAvg <= -0.2 || vix.price >= 25) { tone = "Cautious Session — Futures Pulling Back"; badge_cls = "bear"; }
+    const es = fMap["ES=F"], nq = fMap["NQ=F"], ym = fMap["YM=F"];
+    const vix = fMap["^VIX"]; // missing VIX stays null — no default 18 (P1-21)
+    const eqInputs = [es?.change_pct, nq?.change_pct, ym?.change_pct].filter((v: any) => v != null && Number.isFinite(Number(v))).map(Number);
+    const eqAvg: number | null = eqInputs.length ? Number((eqInputs.reduce((a: number, b: number) => a + b, 0) / eqInputs.length).toFixed(2)) : null;
+    const toneObj = macroTone(eqAvg, vix?.price ?? null, `ES/NQ/YM futures avg ${eqAvg == null ? "unavailable" : eqAvg + "%"} (${eqInputs.length}/3 available)`);
+    const tone = toneObj.tone, badge_cls = toneObj.badge_cls;
     const mh = getMarketHoursET();
     const quoteTimes = contracts.map((c: any) => c.quote_time).filter(Boolean).sort();
     const dataAsOf = quoteTimes.length ? quoteTimes[quoteTimes.length - 1] : null;
@@ -3098,7 +3260,8 @@ async function handleFutures(bypass = false) {
       fx,
       tone,
       badge_cls,
-      equity_avg_pct: Number(eqAvg.toFixed(2)),
+      tone_basis: toneObj.tone_basis,
+      equity_avg_pct: eqAvg,
       contracts,
     };
   });
@@ -3304,22 +3467,24 @@ async function handleMacro(bypass = false) {
           // completed session's change as a current (e.g. pre-market) move
           // when today's bar does not exist yet (audit P0-12, ^GSPC case).
           const prev = tick.prevClose && tick.prevClose > 0 ? tick.prevClose : (bars.length > 1 ? bars[bars.length - 2].close : price);
-          const dec = price < 2 || item.symbol === "CAD=X" ? 4 : 2;
-          const change = cleanNum(price - prev, dec) || 0;
-          const change_pct = prev ? cleanNum(((price - prev) / prev) * 100, 2) || 0 : 0;
+          const dec = item.symbol === "CAD=X" ? 4 : priceDecimals(price);
+          const change = cleanNum(price - prev, dec);
+          const change_pct = prev ? cleanNum(((price - prev) / prev) * 100, 2) : null;
           lp[item.symbol] = price;
           return {
-            ...item, native_currency: item.unit.startsWith("$") ? "USD" : (item.symbol === "CAD=X" ? "CAD" : "PTS"),
+            ...item, native_currency: item.unit.startsWith("$") ? "USD" : (item.symbol === "CAD=X" ? "CAD" : "PTS"), available: true,
             price, change, change_pct, session: tick.session,
             is_current_session: tick.is_current_session, quote_date_et: tick.quote_date_et,
             change_basis: tick.change_basis, quote_time: tick.quoteTimeIso,
-            month_pct: closes[0] ? cleanNum(((price - closes[0]) / closes[0]) * 100, 2) || 0 : 0,
+            ...monthChangeFromBars(bars, price),
             high_1m: Math.max(...closes, price), low_1m: Math.min(...closes, price),
+            high_1m_close: Math.max(...closes, price), low_1m_close: Math.min(...closes, price),
+            high_low_basis: "Highest/lowest daily close over the ~1mo window incl. current price — not intraday high/low",
             rsi: futRsi,
             sparkline: closes.slice(-20), dates: dates.slice(-20),
           };
         } catch (_) {
-          return { ...item, native_currency: "PTS", price: 0, change: 0, change_pct: 0, month_pct: 0, sparkline: [], dates: [] };
+          return { ...item, native_currency: item.unit.startsWith("$") ? "USD" : (item.symbol === "CAD=X" ? "CAD" : "PTS"), available: false, price: null, change: null, change_pct: null, session: null, is_current_session: null, quote_date_et: null, change_basis: null, quote_time: null, month_pct: null, month_base_date: null, month_span_days: null, month_pct_basis: "Unavailable — quote fetch failed", high_1m: null, low_1m: null, high_1m_close: null, low_1m_close: null, high_low_basis: null, rsi: null, sparkline: [], dates: [] };
         }
       })),
     ]);
@@ -3336,7 +3501,10 @@ async function handleMacro(bypass = false) {
     const mh = getMarketHoursET();
     const mQuoteTimes = assets.map((a: any) => a.quote_time).filter(Boolean).sort();
     const mDataAsOf = mQuoteTimes.length ? mQuoteTimes[mQuoteTimes.length - 1] : null;
-    return { updated_at: mDataAsOf, data_as_of: mDataAsOf, updated_et: mh.updated_et, market_hours: mh, fx, assets, ratios, upcoming_events: getUpcomingMacroEvents() };
+    // Ratio "benchmarks"/signals are static hardcoded heuristic ranges,
+    // disclosed as such — not live historical percentiles (P1-21).
+    for (const r of ratios as any[]) r.signal_basis = "Static hardcoded heuristic range in the app (undated; not a live historical percentile or backtested signal)";
+    return { updated_at: mDataAsOf, data_as_of: mDataAsOf, updated_et: mh.updated_et, market_hours: mh, fx, assets, ratios, ratios_note: "Ratio values are live; benchmark ranges/signals are static hardcoded heuristics (undated), not historical percentiles.", upcoming_events: getUpcomingMacroEvents() };
   });
 }
 
@@ -3523,7 +3691,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   const trade_plan = buildTradePlan(symbol, price, latest, prev, support_20d, resistance_20d, score, effTarget, newsSummary, optionsSummary, macroRegime, tick, nativeCurrency, realizedCagr);
   if (earningsInfo?.is_imminent) {
     const whenTxt = earningsInfo.days_away === 0 ? "TODAY" : `in ${earningsInfo.days_away} day${earningsInfo.days_away === 1 ? "" : "s"}`;
-    trade_plan.plain_summary = `Earnings Report ${earningsInfo.date_label} (${whenTxt}${earningsInfo.eps_forecast != null ? `, Profit Est $${earningsInfo.eps_forecast}/sh` : ""}) — stocks often swing big around earnings day. ${trade_plan.plain_summary}`;
+    trade_plan.plain_summary = `Earnings Report ${earningsInfo.date_label} (${whenTxt}${earningsInfo.eps_forecast != null ? `, Profit Est US$${earningsInfo.eps_forecast}/sh` : ""}${earningsInfo.is_us_proxy ? `; ${earningsInfo.proxy_label}` : ""}) — stocks often swing big around earnings day. ${trade_plan.plain_summary}`;
   }
 
   const verified_sources: { name: string; detail: string; url?: string }[] = [
@@ -3532,7 +3700,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   if (yq) verified_sources.push({ name: "Yahoo Finance QuoteSummary", detail: `P/E, margins, ROE, Beta, analyst target & ownership as of ${yq.as_of || "unknown"} (cached up to 6h)` });
   if (nqFin) verified_sources.push({ name: "Nasdaq SEC Financials & Summary", detail: "Live Market Cap, P/E, Revenue YoY, Margins, ROE & Debt/Equity" });
   if (analyst.target_mean != null) verified_sources.push({ name: analyst.source, detail: `${analyst.currency} ${analyst.target_mean} avg target${analyst.analyst_count != null ? ` (${analyst.analyst_count} analysts)` : ""}` });
-  if (earningsInfo) verified_sources.push({ name: "Nasdaq Earnings Calendar", detail: `${earningsInfo.date_label}` });
+  if (earningsInfo) verified_sources.push({ name: earningsInfo.source || "Nasdaq Earnings Calendar", detail: `${earningsInfo.date_label}${earningsInfo.proxy_label ? ` — ${earningsInfo.proxy_label}` : ""}` });
   if (optionsSummary?.available) verified_sources.push({ name: optionsSummary.source || "Delayed Options Chain", detail: `${optionsSummary.contracts_count || 0} unexpired contracts${optionsSummary.is_proxy ? ` (${optionsSummary.options_symbol} US proxy, strikes in USD)` : ""} · ${optionsSummary.delay_notice || "delayed"}` });
   if (secIns) verified_sources.push({ name: "SEC EDGAR Form 4", detail: `${secIns.transactions.length} insider transactions (amendments deduped, ${secIns.filings_checked} filings checked)`, url: secIns.sec_submissions_url });
   else if (nqIns) verified_sources.push({ name: "Nasdaq Insider Trades", detail: `${nqIns.buys_12m ?? "N/A"} buys / ${nqIns.sells_12m ?? "N/A"} sells (12M)` });
@@ -3567,7 +3735,10 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     data_as_of: tick?.quoteTimeIso || null,
     updated_et: mh.updated_et,
     quote_time: tick?.quoteTimeIso || null,
-    change, change_pct, period_return_pct, high_52w, low_52w,
+    change, change_pct, period_return_pct,
+    period_return_basis: `Current price vs close on ${first.date} (first of ${records.length} bars returned for period "${period}", ${first.date} to ${latest.date}; price-only, dividends excluded)`,
+    history_span: { requested_period: period, bars_returned: records.length, start_date: first.date, end_date: latest.date, fetched_range: histRange, note: records.length < (pMap[period] || 126) ? `Only ${records.length} bars available for "${period}" — actual span is ${first.date} to ${latest.date}, shorter than the period label` : `Actual span ${first.date} to ${latest.date}` },
+    high_52w, low_52w,
     ann_volatility_pct, max_drawdown_pct, support_20d, resistance_20d,
     latest_rsi: latest.rsi, latest_macd: latest.macd, latest_sma20: latest.sma20, latest_sma50: latest.sma50, latest_sma200: latest.sma200 ?? null,
     latest_vwap: latest.vwap, latest_atr: latest.atr, fibonacci_levels,
@@ -3942,17 +4113,21 @@ async function handleDailyBriefing(bypass = false) {
     const topStockSet = new Set(top_5_must_buys.map((x) => x.symbol));
     const wait_or_watch_list = stocksList.filter((x) => !topStockSet.has(x.symbol)).slice(0, 6);
 
-    const es = mMap["ES=F"] || { price: 0, change_pct: 0 }, nq = mMap["NQ=F"] || { price: 0, change_pct: 0 };
-    const vix = mMap["^VIX"] || { price: 0, change_pct: 0 };
-    const wti = mMap["CL=F"] || { price: 0, change_pct: 0 }, gold = mMap["GC=F"] || { price: 0, change_pct: 0 };
-    const btc = mMap["BTC-USD"] || { price: 0, change_pct: 0 }, eth = mMap["ETH-USD"] || { price: 0, change_pct: 0 };
+    // Missing macro rows stay null/unavailable, never price/change 0 (P1-21).
+    const blank = { price: null, change_pct: null };
+    const es = mMap["ES=F"] || blank, nq = mMap["NQ=F"] || blank;
+    const vix = mMap["^VIX"] || blank;
+    const wti = mMap["CL=F"] || blank, gold = mMap["GC=F"] || blank;
+    const btc = mMap["BTC-USD"] || blank, eth = mMap["ETH-USD"] || blank;
+    const pxTxt = (v: any, pre = "") => v != null && Number.isFinite(Number(v)) ? `${pre}${Number(v).toLocaleString()}` : "unavailable";
+    const pctTxt = (v: any) => v != null && Number.isFinite(Number(v)) ? `${Number(v) >= 0 ? "+" : ""}${v}%` : "unavailable";
     const fx = futures.fx?.usd_cad ? futures.fx : macro.fx?.usd_cad ? macro.fx : { pair: "USD/CAD", usd_cad: null, chg_pct: null };
 
     const sector_money_flow = [
-      { sector: "US Market Futures (Early View)", tickers: "ES=F • NQ=F • YM=F", flow_status: futures.tone, day_change_pct: futures.equity_avg_pct, plain_english: `S&P Futures at ${es.price.toLocaleString()} (${es.change_pct >= 0 ? "+" : ""}${es.change_pct}%), Nasdaq Futures ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}%. Fear Meter (VIX) at ${vix.price} (under 20 is calm).` },
-      { sector: "Crypto Market (24/7 Live)", tickers: "BTC-USD • ETH-USD • SOL-USD", flow_status: btc.change_pct >= 0 ? "BUYERS ACTIVE" : "PULLBACK / SWING", day_change_pct: Number(((btc.change_pct + eth.change_pct) / 2).toFixed(2)), plain_english: `Live Bitcoin $${btc.price.toLocaleString()} (${btc.change_pct >= 0 ? "+" : ""}${btc.change_pct}%), Ethereum $${eth.price.toLocaleString()}.` },
-      { sector: "Gold (Inflation Safety)", tickers: "GC=F • SI=F • NEM • AEM", flow_status: gold.change_pct >= 0 ? "BUYERS WANT SAFETY" : "HOLDING STEADY", day_change_pct: Number((gold.change_pct || 0).toFixed(2)), plain_english: `Gold trading live at $${gold.price.toLocaleString()}/oz (${gold.change_pct >= 0 ? "+" : ""}${gold.change_pct}%). Gold tends to hold value during worries.` },
-      { sector: "US / Canadian Dollar & Oil", tickers: "CAD=X • CL=F • RY.TO • ENB.TO", flow_status: fx.usd_cad ? `USD/CAD ${fx.usd_cad}` : "USD/CAD unavailable", day_change_pct: Number((fx.chg_pct || 0).toFixed(2)), plain_english: fx.usd_cad ? `1 USD = ${fx.usd_cad} CAD (${fx.chg_pct >= 0 ? "+" : ""}${fx.chg_pct}%). WTI Oil at $${wti.price}/bbl.` : `USD/CAD rate unavailable right now. WTI Oil at $${wti.price}/bbl.` },
+      { sector: "US Market Futures (Early View)", tickers: "ES=F • NQ=F • YM=F", flow_status: futures.tone, day_change_pct: futures.equity_avg_pct, plain_english: `S&P Futures at ${pxTxt(es.price)} (${pctTxt(es.change_pct)}), Nasdaq Futures ${pctTxt(nq.change_pct)}. Fear Meter (VIX) at ${vix.price ?? "unavailable"}${vix.price != null ? " (under 20 is calm)" : ""}.` },
+      { sector: "Crypto Market (24/7 Live)", tickers: "BTC-USD • ETH-USD • SOL-USD", flow_status: btc.change_pct == null ? "UNAVAILABLE" : btc.change_pct >= 0 ? "BUYERS ACTIVE" : "PULLBACK / SWING", day_change_pct: btc.change_pct != null && eth.change_pct != null ? Number(((btc.change_pct + eth.change_pct) / 2).toFixed(2)) : (btc.change_pct ?? eth.change_pct ?? null), plain_english: `Live Bitcoin ${pxTxt(btc.price, "$")} (${pctTxt(btc.change_pct)}), Ethereum ${pxTxt(eth.price, "$")}.` },
+      { sector: "Gold (Inflation Safety)", tickers: "GC=F • SI=F • NEM • AEM", flow_status: gold.change_pct == null ? "UNAVAILABLE" : gold.change_pct >= 0 ? "BUYERS WANT SAFETY" : "HOLDING STEADY", day_change_pct: gold.change_pct ?? null, plain_english: `Gold trading at ${pxTxt(gold.price, "$")}/oz (${pctTxt(gold.change_pct)}). Gold tends to hold value during worries.` },
+      { sector: "US / Canadian Dollar & Oil", tickers: "CAD=X • CL=F • RY.TO • ENB.TO", flow_status: fx.usd_cad ? `USD/CAD ${fx.usd_cad}` : "USD/CAD unavailable", day_change_pct: fx.chg_pct ?? null, plain_english: fx.usd_cad ? `1 USD = ${fx.usd_cad} CAD (${pctTxt(fx.chg_pct)}). WTI Oil at ${pxTxt(wti.price, "$")}/bbl.` : `USD/CAD rate unavailable right now. WTI Oil at ${pxTxt(wti.price, "$")}/bbl.` },
     ];
 
     const liveEventCards = (wire.articles || []).slice(0, 6).map((a: any) => ({
@@ -4002,7 +4177,7 @@ async function handleDailyBriefing(bypass = false) {
       breaking_wire: wire.articles || [],
       what_is_happening: {
         headline: wire.top_headline?.title || "Live Market, Dividend, Futures & News Feed",
-        plain_english_overview: `Right now: S&P Futures ${es.change_pct >= 0 ? "+" : ""}${es.change_pct}% | Nasdaq ${nq.change_pct >= 0 ? "+" : ""}${nq.change_pct}% | Gold $${gold.price.toLocaleString()} | Bitcoin $${btc.price.toLocaleString()} | ${fx.usd_cad ? `1 USD = ${fx.usd_cad} CAD` : "USD/CAD unavailable"}`,
+        plain_english_overview: `Right now: S&P Futures ${pctTxt(es.change_pct)} | Nasdaq ${pctTxt(nq.change_pct)} | Gold ${pxTxt(gold.price, "$")} | Bitcoin ${pxTxt(btc.price, "$")} | ${fx.usd_cad ? `1 USD = ${fx.usd_cad} CAD` : "USD/CAD unavailable"}`,
       },
       upcoming_events: getUpcomingMacroEvents(),
       top_5_must_buys, top_5_canadian, top_5_dividends, top_5_crypto, wait_or_watch_list, sector_money_flow,
@@ -4081,7 +4256,7 @@ export interface SignalLogEntry {
   symbol: string;
   screener: string;
   signal: string;
-  score: number;
+  score: number | null;
   entry_date: string; // YYYY-MM-DD
   recorded_at: string;
   entry_price: number;
@@ -4118,7 +4293,7 @@ const SCORING_METHODOLOGIES = {
     id: "compounder",
     title: "High-Growth Compounder Screen Score (0-100, or insufficient data)",
     summary: "Growth & technical pullback screen across 2x Compounders, 3x High-Growth Disruptors, and Early-Stage Speculative Growth tiers. No free base score and no clamp. 2x/3x year figures are hypothetical scenarios that repeat the stock's realized growth over its past ~2y chart — not forecasts, and no projected CAGR is invented.",
-    formula: "Score = round((Trend(0-20) + RSI Pullback(0-16) + 52W Discount(0-12) + Live Revenue Growth(0-22)) / 70 * 100). Without live revenue growth, coverage is 69% and the score is null (insufficient data). Years to 2x/3x = ln(multiple) / ln(1 + realized chart CAGR), shown only when realized CAGR > 0.",
+    formula: "Score = round((Trend(0-20, full 50D/200D SMAs only) + Wilder RSI Pullback(0-16, unclamped; missing RSI = no score) + 52W Discount(0-12) + Live Revenue Growth(0-22)) / 70 * 100). Without live revenue growth the score is null (insufficient data). Buy zone = price within 5% above the 20-day support low. Dividend yield = trailing-365-day dividends / price. Years to 2x/3x = ln(multiple) / ln(1 + realized chart CAGR), shown only when realized CAGR > 0; fastest sort puts null years last.",
     components: [
       { metric: "Long/Medium Trend (Price > 200D & 50D SMA)", threshold: ">200D (+12), >50D (+8)", weight: "0 to 20 pts" },
       { metric: "RSI(14) Pullback Zone", threshold: "<38 (+16), 38-55 (+12), 56-74 (+5), >74 (0)", weight: "0 to 16 pts" },
@@ -4131,22 +4306,22 @@ const SCORING_METHODOLOGIES = {
     id: "penny",
     title: "Small-Cap & Penny Stock Screen Score (0-100, or insufficient data)",
     summary: "SEC-filed sub-$10 screen weighting balance-sheet cash runway, consensus target spread, revenue trajectory, Section 16 insider activity, dollar liquidity, and technical support positioning. No free base and no clamp; missing inputs earn 0 and lower coverage.",
-    formula: "Score = CashRunway(0-22) + TargetSpread(0-22) + RevenueGrowth(0-18) + Insiders(0-10) + Liquidity(0-10) + Technicals(4-18), shown only at >=70% data coverage; below that the score is null (insufficient data).",
+    formula: "Score = (CashRunway(0-22) + TargetSpread(0-22) + RevenueGrowth(0-18) + Insiders(0-10) + Liquidity(0-10) + Technicals(0-18)) / applicable weight x 100, shown only at >=70% applicable coverage; below that the score is null. Canadian listings: cash+insiders (32) are not applicable (no Nasdaq/Section 16 feed), so applicable weight is 68 and CA names can score. Zero/missing volume earns no liquidity points or coverage; missing RSI/SMA50 earns no technical points/coverage. Cash runway is dated by the Nasdaq statement periods in cash_runway_basis. Buy zone = within 5% above 20D support.",
     components: [
       { metric: "Cash Runway / Positive Operating Cash Flow", threshold: "OCF>0 or Cash>=85% MCap (+22), >=3y (+18)", weight: "0 to 22 pts" },
       { metric: "Wall St. Consensus Target Spread", threshold: ">=100% (+22), >=40% (+18), >=15% (+13)", weight: "0 to 22 pts" },
       { metric: "YoY Revenue Growth", threshold: ">=50% (+18), >=20% (+14), >=5% (+9)", weight: "0 to 18 pts" },
       { metric: "Recent SEC Form 4 / Insider Buying", threshold: "3M buys (+10), 12M buys (+6)", weight: "0 to 10 pts" },
       { metric: "Average Daily Dollar Volume Liquidity", threshold: ">=$10M/d (+10), >=$2M/d (+7), >=$0.5M/d (+4), else 0", weight: "0 to 10 pts" },
-      { metric: "Technical Support (RSI < 42 & > 50D SMA)", threshold: "RSI<42 (+12) + >50D (+6)", weight: "4 to 18 pts" },
+      { metric: "Technical Support (Wilder RSI & > 50D SMA)", threshold: "RSI<42 (+12), 42-58 (+9), >58 (+4); >50D (+6); missing RSI/SMA50 = 0 pts and no coverage", weight: "0 to 18 pts" },
     ],
   },
 };
 
-async function recordSignalsToLog(items: { symbol: string; screener: string; signal: string; score: number; price: number; currency: string }[]) {
+async function recordSignalsToLog(items: { symbol: string; screener: string; signal: string; score: number | null; price: number; currency: string }[]) {
   if (!items.length) return;
   await ensurePersistLoaded();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = torontoDateYmd();
   const existingKeys = new Set(SIGNAL_LOG.map((e) => `${e.symbol}|${e.screener}|${e.entry_date}`));
   const toAdd = items.filter((it) => it.symbol && Number.isFinite(it.price) && it.price > 0 && !existingKeys.has(`${it.symbol}|${it.screener}|${today}`));
   if (!toAdd.length) return;
@@ -4163,10 +4338,10 @@ async function recordSignalsToLog(items: { symbol: string; screener: string; sig
       symbol: it.symbol,
       screener: it.screener,
       signal: it.signal,
-      score: Math.round(Number(it.score || 0)),
+      score: it.score != null && Number.isFinite(Number(it.score)) ? Math.round(Number(it.score)) : null,
       entry_date: today,
       recorded_at: nowIso,
-      entry_price: Number(it.price.toFixed(it.price < 2 ? 4 : 2)),
+      entry_price: Number(it.price.toFixed(priceDecimals(it.price))),
       currency: it.currency || "USD",
       spy_entry_price: spyPx,
       xiu_entry_price: xiuPx,
@@ -4200,22 +4375,43 @@ async function handleSignalLog(bypass = false) {
     const assetRet = curPx != null && e.entry_price > 0 ? Number((((curPx - e.entry_price) / e.entry_price) * 100).toFixed(2)) : null;
     const spyRet = spyNow != null && e.spy_entry_price && e.spy_entry_price > 0 ? Number((((spyNow - e.spy_entry_price) / e.spy_entry_price) * 100).toFixed(2)) : null;
     const xiuRet = xiuNow != null && e.xiu_entry_price && e.xiu_entry_price > 0 ? Number((((xiuNow - e.xiu_entry_price) / e.xiu_entry_price) * 100).toFixed(2)) : null;
+    // Currency-matched benchmark (P1-28): CAD entries vs XIU.TO (CAD),
+    // USD entries vs SPY (USD). Cross-currency "alpha" is not shown.
+    const isCad = String(e.currency || "").toUpperCase() === "CAD" || isCaListedSym(e.symbol);
+    const benchRet = isCad ? xiuRet : spyRet;
     return {
       ...e,
-      current_price: curPx != null ? Number(curPx.toFixed(curPx < 2 ? 4 : 2)) : null,
+      score: e.score ?? null,
+      current_price: curPx != null ? Number(curPx.toFixed(priceDecimals(curPx))) : null,
       asset_return_pct: assetRet,
       spy_return_pct: spyRet,
       xiu_return_pct: xiuRet,
-      alpha_vs_spy_pct: assetRet != null && spyRet != null ? Number((assetRet - spyRet).toFixed(2)) : null,
-      alpha_vs_xiu_pct: assetRet != null && xiuRet != null ? Number((assetRet - xiuRet).toFixed(2)) : null,
+      benchmark_symbol: isCad ? "XIU.TO" : "SPY",
+      benchmark_currency: isCad ? "CAD" : "USD",
+      benchmark_return_pct: benchRet,
+      alpha_vs_benchmark_pct: assetRet != null && benchRet != null ? Number((assetRet - benchRet).toFixed(2)) : null,
+      alpha_vs_spy_pct: !isCad && assetRet != null && spyRet != null ? Number((assetRet - spyRet).toFixed(2)) : null,
+      alpha_vs_xiu_pct: isCad && assetRet != null && xiuRet != null ? Number((assetRet - xiuRet).toFixed(2)) : null,
     };
   });
+  const withRet = enriched.filter((e) => e.asset_return_pct != null);
   return {
     ok: true,
     updated_at: new Date().toISOString(),
     updated_et: mh.updated_et,
     benchmarks: { spy_current: spyNow, xiu_current: xiuNow },
     methodologies: SCORING_METHODOLOGIES,
+    // Not a backtest (P1-28): selection bias + missing pieces disclosed.
+    is_backtest: false,
+    disclaimer: "Signal log, NOT a backtest: only the top 2-3 screened candidates per run are recorded (selection bias — losers that never screened top are absent, and entries are not a tradable portfolio). Returns are price-only from the recorded entry price to now: no fees, slippage, taxes, or dividends (asset or benchmark), no position sizing, and no win-rate is computed. Benchmark is currency-matched (CAD vs XIU.TO, USD vs SPY); cross-currency alpha is not shown. Past logged returns do not predict future results.",
+    selection_note: "Top 2-3 candidates per screener run only (briefing top-3, compounder/penny top-2), deduplicated per symbol/screener/Toronto day, capped at the latest 120 entries (50 shown).",
+    summary: {
+      entries_shown: enriched.length,
+      entries_with_return: withRet.length,
+      win_rate_pct: null,
+      win_rate_note: "Win rate intentionally not computed — selected top candidates over mixed holding periods would be misleading",
+      fees_dividends_note: "Fees/slippage/taxes/dividends excluded (price-only)",
+    },
     entries: enriched,
   };
 }
@@ -4628,7 +4824,7 @@ async function handleSectorTop(exchange = "NASDAQ", sector = "TECH", sort = "sco
   const fx = await handleFx(bypass), capped = targets.slice(0, 42), scanned: any[] = [];
   for (let i = 0; i < capped.length; i += 14) for (const it of await Promise.all(capped.slice(i, i + 14).map((t) => scanSectorSym(t.sym, t.ex, t.sec, bypass)))) if (it) scanned.push(it);
   const filtered = query ? scanned.filter((it) => `${it.symbol} ${it.name} ${it.sector_label} ${it.exchange} ${it.reason_plain}`.toLowerCase().includes(query)) : scanned;
-  filtered.sort((a, b) => sortP === "dividend" ? (b.div_yield - a.div_yield) || (b.conviction_score - a.conviction_score) : sortP === "dip" ? (a.rsi - b.rsi) || (b.conviction_score - a.conviction_score) : sortP === "gainers" ? (b.change_pct - a.change_pct) || (b.conviction_score - a.conviction_score) : (b.conviction_score - a.conviction_score) || (b.change_pct - a.change_pct));
+  filtered.sort((a, b) => sortP === "dividend" ? ((b.div_yield ?? -999) - (a.div_yield ?? -999)) || ((b.conviction_score ?? -1) - (a.conviction_score ?? -1)) : sortP === "dip" ? ((a.rsi ?? 999) - (b.rsi ?? 999)) || ((b.conviction_score ?? -1) - (a.conviction_score ?? -1)) : sortP === "gainers" ? ((b.change_pct ?? -999) - (a.change_pct ?? -999)) || ((b.conviction_score ?? -1) - (a.conviction_score ?? -1)) : ((b.conviction_score ?? -1) - (a.conviction_score ?? -1)) || ((b.change_pct ?? -999) - (a.change_pct ?? -999)));
   const maxOut = Math.max(1, Math.min(30, Number(limit) || (exKeys.length === 1 && secKeys.length === 1 ? 10 : 24)));
   return {
     updated_at: new Date().toISOString(), fx, exchange: exP, sector: secP, sort: sortP,
@@ -4712,7 +4908,7 @@ const EM_REGIONS: Record<string, { label: string; badge: string; tip: string; ri
     tip: "Easiest starter exposure: one ETF holds 1,000+ companies across India, Taiwan, China, Korea, and Brazil.",
     risk: "Swings more than S&P 500; currency shifts vs USD/CAD affect returns.",
     etfs: [
-      { sym: "VWO", why: "Low-cost Vanguard EM ETF (0.08% fee)" },
+      { sym: "VWO", why: "Vanguard EM ETF (fee not shown — check current MER/expense ratio with the issuer; no static fee claim)" },
       { sym: "IEMG", why: "iShares Core MSCI Emerging Markets ETF" },
       { sym: "EEM", why: "Most liquid EM benchmark ETF" },
       { sym: "XEM.TO", why: "Canadian-listed CAD Emerging Markets ETF (TSX)" },
@@ -4836,6 +5032,7 @@ async function handleEmergingMarkets(region = "ALL", assetType = "ALL", sort = "
   filtered.sort((a, b) => sortP === "dividend" ? (b.div_yield - a.div_yield) || (b.conviction_score - a.conviction_score) : sortP === "dip" ? (a.rsi - b.rsi) || (b.conviction_score - a.conviction_score) : sortP === "gainers" ? (b.change_pct - a.change_pct) || (b.conviction_score - a.conviction_score) : (b.conviction_score - a.conviction_score) || (b.change_pct - a.change_pct));
   return {
     updated_at: new Date().toISOString(), fx, region: regP, assetType: typeP,
+    methodology_note: "EM rows reuse the sector scanner score (trend/RSI/yield/support — not the Safety/checklist score). Exposure notes are static descriptions; no static fee/MER claims are shown — verify current fees with the issuer.",
     regions: Object.entries(EM_REGIONS).map(([key, v]) => ({ key, label: v.label, badge: v.badge, tip: v.tip, risk: v.risk, count: v.etfs.length + v.stocks.length })),
     items: filtered,
   };
@@ -4917,9 +5114,9 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
       : (prev > 0 ? ((px - prev) / prev) * 100 : 0);
 
     const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
-    const sma20 = avg(cl.slice(-20));
-    const sma50 = avg(cl.slice(-Math.min(50, cl.length)));
-    const sma200 = avg(cl.slice(-Math.min(200, cl.length)));
+    const sma20 = cl.length >= 20 ? avg(cl.slice(-20)) : null;
+    const sma50 = cl.length >= 50 ? avg(cl.slice(-50)) : null;
+    const sma200 = cl.length >= 200 ? avg(cl.slice(-200)) : null;
 
     const rsi = wilderRsi(cl); // same Wilder RSI as analyze, unclamped (flat=50, all-gains=100)
     const sup = Math.min(...(lo.length >= 20 ? lo : cl).slice(-20));
@@ -4934,36 +5131,41 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
     const yrsSpan = Math.max(0.5, cl.length / 252);
     const histTotalMultiple = pxStart > 0 ? px / pxStart : 1;
     const histCagrPct = histTotalMultiple > 0 ? r2((Math.pow(histTotalMultiple, 1 / yrsSpan) - 1) * 100) : null;
-    const dSum = Object.values(row?.events?.dividends || {}).filter((d: any) => d?.amount > 0 && d.date >= Date.now() / 1000 - 31968000).reduce((s: number, d: any) => s + Number(d.amount || 0), 0);
-    const liveDivY = px > 0 && dSum > 0 ? r2((dSum / px) * 100) : (yq?.dividend_yield_pct ?? 0);
+    // Trailing-365-day dividend yield (was a 370-day window, P1-23).
+    const hasDivEvents = row?.events?.dividends != null;
+    const dSum = Object.values(row?.events?.dividends || {}).filter((d: any) => d?.amount > 0 && d.date >= Date.now() / 1000 - 365 * 86400).reduce((s: number, d: any) => s + Number(d.amount || 0), 0);
+    const liveDivY: number | null = px > 0 && hasDivEvents ? r2((dSum / px) * 100) : (yq?.dividend_yield_pct ?? null);
 
     const liveRevG = yq?.revenue_growth_pct != null ? yq.revenue_growth_pct : null; // signed, unclamped
     // No seed/hardcoded CAGR, no tier floors. Projected CAGR is not invented:
     // scenario years below use only realized chart CAGR, labelled as such.
     const blendedCagr: number | null = null;
 
-    const bLo = r2(Math.min(px * 0.98, sup));
-    const bHi = Math.max(bLo, r2(Math.min(px * 1.01, Math.max(bLo * 1.03, sma20))));
-    const inBuyZone = px <= bHi || rsi < 42 || discountFromHighPct >= 15;
+    // Honest buy zone (P1-23): within 5% above the 20-day support low.
+    // The old zone (high up to 1.01x price / SMA20, or RSI<42, or >=15%
+    // discount) was near-always true.
+    const bLo = r2(sup);
+    const bHi = r2(sup * 1.05);
+    const inBuyZone = px <= bHi;
 
     // Score from real inputs only, no free base. Growth component (22/70)
     // requires live revenue growth; without it coverage is 69% -> null score.
-    const trendPts = (px > sma200 ? 12 : 0) + (px > sma50 ? 8 : 0);
-    const dipPts = rsi < 38 ? 16 : rsi <= 55 ? 12 : rsi > 74 ? 0 : 5;
+    const trendPts = (sma200 != null && px > sma200 ? 12 : 0) + (sma50 != null && px > sma50 ? 8 : 0);
+    const dipPts: number | null = rsi == null ? null : rsi < 38 ? 16 : rsi <= 55 ? 12 : rsi > 74 ? 0 : 5;
     const discountPts = discountFromHighPct >= 20 ? 12 : discountFromHighPct >= 10 ? 8 : 0;
     const growthPts = liveRevG == null ? null : liveRevG >= 40 ? 22 : liveRevG >= 28 ? 18 : liveRevG >= 15 ? 12 : liveRevG >= 0 ? 6 : 0;
-    const mbCoverage = growthPts == null ? Math.round((48 / 70) * 100) : 100;
-    const mbScore: number | null = growthPts == null ? null : Math.round(((trendPts + dipPts + discountPts + growthPts) / 70) * 100);
+    const mbCoverage = Math.round((((growthPts != null ? 22 : 0) + (dipPts != null ? 16 : 0) + 20 + 12) / 70) * 100);
+    const mbScore: number | null = growthPts == null || dipPts == null ? null : Math.round(((trendPts + dipPts + discountPts + growthPts) / 70) * 100);
 
     const dec = px < 2 ? 4 : 2;
     const fmtTarget = (mult: number) => Number((px * mult).toFixed(dec));
     const calcYrs = (mult: number) => histCagrPct != null && histCagrPct > 0 ? Number((Math.log(mult) / Math.log(1 + histCagrPct / 100)).toFixed(1)) : null;
 
-    const signal = rsi < 38
+    const signal = rsi != null && rsi < 38
       ? "OVERSOLD SUPPORT"
       : inBuyZone
-      ? "IN SUPPORT RANGE"
-      : rsi > 72
+      ? "IN SUPPORT RANGE (within 5% of 20D support)"
+      : rsi != null && rsi > 72
       ? "EXTENDED / OVERBOUGHT"
       : "NEUTRAL TREND";
 
@@ -4998,11 +5200,14 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
       buy_low: bLo,
       buy_high: bHi,
       in_buy_zone: inBuyZone,
+      buy_zone_basis: "Price within 5% above the 20-day support low (buy_low = 20D low, buy_high = 20D low x 1.05)",
+      rsi_basis: "Wilder RSI(14), unclamped (flat = 50, all gains = 100, all losses = 0); null until 15 closes",
       multibagger_score: mbScore,
       conviction_score: mbScore,
       signal,
       risk_level: riskLevel,
-      div_yield: Number(liveDivY || 0),
+      div_yield: liveDivY,
+      div_yield_basis: hasDivEvents ? "Dividends with ex-dates in the trailing 365 days / current price" : (yq?.dividend_yield_pct != null ? "Yahoo QuoteSummary dividend yield (trailing)" : "Unavailable — no dividend events/Yahoo yield"),
       revenue_growth_pct: yq?.revenue_growth_pct ?? null,
       analyst_target: resolveAnalystConsensus({ symbol: sym, nativeCurrency: sym.endsWith(".TO") || m.currency === "CAD" ? "CAD" : "USD", yq, price: px }).target_mean,
       verified_source: yq ? "Yahoo Finance Chart & QuoteSummary" : "Yahoo Finance 2Y Chart",
@@ -5060,8 +5265,9 @@ async function handleMultiBagger(tierParam = "ALL", sortParam = "score", qParam 
     : scanned;
 
   filtered.sort((a, b) => {
-    if (sortP === "fastest") return (a.targets.years_2x - b.targets.years_2x) || ((b.multibagger_score ?? -1) - (a.multibagger_score ?? -1));
-    if (sortP === "dip") return (b.discount_from_high_pct - a.discount_from_high_pct) || (a.rsi - b.rsi);
+    // Null years (no positive realized CAGR) sort last, never first (P1-23).
+    if (sortP === "fastest") return ((a.targets.years_2x ?? Infinity) - (b.targets.years_2x ?? Infinity)) || ((b.multibagger_score ?? -1) - (a.multibagger_score ?? -1));
+    if (sortP === "dip") return (b.discount_from_high_pct - a.discount_from_high_pct) || ((a.rsi ?? 999) - (b.rsi ?? 999));
     if (sortP === "momentum") return (b.return_1y_pct - a.return_1y_pct) || ((b.multibagger_score ?? -1) - (a.multibagger_score ?? -1));
     return ((b.multibagger_score ?? -1) - (a.multibagger_score ?? -1)) || ((b.hist_cagr_pct ?? -999) - (a.hist_cagr_pct ?? -999));
   });
@@ -5080,7 +5286,7 @@ async function handleMultiBagger(tierParam = "ALL", sortParam = "score", qParam 
       symbol: x.symbol,
       screener: "High-Growth Compounder Screen",
       signal: x.signal || x.tier_label || "Compounder Screen",
-      score: x.multibagger_score ?? 0,
+      score: x.multibagger_score ?? null,
       price: x.price,
       currency: x.native_currency || "USD",
     }))
@@ -5187,8 +5393,8 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
       : (prev > 0 ? ((px - prev) / prev) * 100 : 0);
 
     const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
-    const sma20 = avg(cl.slice(-20));
-    const sma50 = avg(cl.slice(-Math.min(50, cl.length)));
+    const sma20 = cl.length >= 20 ? avg(cl.slice(-20)) : null;
+    const sma50 = cl.length >= 50 ? avg(cl.slice(-50)) : null;
     const rsi = wilderRsi(cl); // same Wilder RSI as analyze, unclamped (flat=50, all-gains=100)
     const sup = Math.min(...(lo.length >= 20 ? lo : cl).slice(-20));
     const slice1y = cl.slice(-Math.min(252, cl.length));
@@ -5198,8 +5404,9 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
     const px1yAgo = slice1y[0] || px;
     const ret1yPct = px1yAgo > 0 ? r2(((px - px1yAgo) / px1yAgo) * 100) : 0;
     const avgVol20 = vol.length ? avg(vol.slice(-20)) : 0;
+    const hasVolumeData = vol.length >= 5 && avgVol20 > 0;
     const avgDollarVolM = r2((avgVol20 * px) / 1e6);
-    const liquidityLabel = avgDollarVolM >= 5 ? "High Liquidity" : avgDollarVolM >= 1 ? "Moderate Vol" : "Thin Volume (<$1M/d)";
+    const liquidityLabel = !hasVolumeData ? "Volume unavailable / zero — no liquidity points" : avgDollarVolM >= 5 ? "High Liquidity" : avgDollarVolM >= 1 ? "Moderate Vol" : "Thin Volume (<$1M/d)";
 
     const mcap = nqFin?.market_cap ?? yq?.market_cap ?? null;
     const mcapM = mcap != null ? Math.round(mcap / 1e6) : null;
@@ -5243,17 +5450,31 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
       : 0;
     const insAvail = buys3m != null || buys12m != null;
     const insPts = !insAvail ? 0 : (buys3m || 0) > 0 ? 10 : (buys12m || 0) > 0 ? 6 : 0;
-    const liqPts = avgDollarVolM >= 10 ? 10 : avgDollarVolM >= 2 ? 7 : avgDollarVolM >= 0.5 ? 4 : 0;
-    const techPts = (rsi < 42 ? 12 : rsi <= 58 ? 9 : 4) + (px > sma50 ? 6 : 0);
-    const pennyCoverage = (cashAvail ? 22 : 0) + (analystUpsidePct != null ? 22 : 0) + (revG != null ? 18 : 0) + (insAvail ? 10 : 0) + 10 + 18;
+    // Zero/missing volume earns no liquidity points and no coverage
+    // (was: liquidity+technicals always granted 28 coverage points, P1-23).
+    const liqPts = !hasVolumeData ? 0 : avgDollarVolM >= 10 ? 10 : avgDollarVolM >= 2 ? 7 : avgDollarVolM >= 0.5 ? 4 : 0;
+    const rsiAvail = rsi != null;
+    const sma50Avail = sma50 != null;
+    const techPts = (rsiAvail ? (rsi! < 42 ? 12 : rsi! <= 58 ? 9 : 4) : 0) + (sma50Avail && px > sma50! ? 6 : 0);
+    // Applicable denominator (P1-23): Canadian listings have no Nasdaq
+    // financials / Section 16 insider feed here, so cash (22) + insiders
+    // (10) are not applicable — a CA name is scored out of 68 applicable
+    // points (scaled to 100), instead of being capped at 68/100 and
+    // never reaching the 70 coverage gate. Missing applicable inputs
+    // still earn 0. Coverage = available applicable / applicable weight.
+    const applicableWeight = isCa ? 68 : 100;
+    const availWeight = (cashAvail ? 22 : 0) + (analystUpsidePct != null ? 22 : 0) + (revG != null ? 18 : 0)
+      + (insAvail ? 10 : 0) + (hasVolumeData ? 10 : 0) + (rsiAvail ? 12 : 0) + (sma50Avail ? 6 : 0);
+    const pennyCoverage = Math.round((availWeight / applicableWeight) * 100);
     const pennyScore: number | null = pennyCoverage >= 70
-      ? Math.round(cashPts + targetPts + growthPts + insPts + liqPts + techPts)
+      ? Math.round(((cashPts + targetPts + growthPts + insPts + liqPts + techPts) / applicableWeight) * 100)
       : null;
 
     const dec = px < 2 ? 4 : 2;
-    const bLo = Number(Math.min(px * 0.97, sup).toFixed(dec));
-    const bHi = Number(Math.max(bLo * 1.02, Math.min(px * 1.02, Math.max(sup * 1.04, sma20))).toFixed(dec));
-    const inBuyZone = px <= bHi || rsi < 42;
+    // Same honest buy zone as multibagger: within 5% above 20D support.
+    const bLo = Number(sup.toFixed(dec));
+    const bHi = Number((sup * 1.05).toFixed(dec));
+    const inBuyZone = px <= bHi;
 
     const priceTier = px < 2.5 ? "UNDER2" : px < 5 ? "UNDER5" : px <= 10.5 ? "5TO10" : "ABOVE10";
     const priceTierLabel = priceTier === "UNDER2"
@@ -5266,11 +5487,11 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
 
     const signal = runwayYrs != null && runwayYrs < 1.2 && !(ocfM && ocfM > 0) && !(mcapM && cashM && cashM >= mcapM * 0.85)
       ? "HIGH DILUTION RISK"
-      : rsi < 40 && (analystUpsidePct == null || analystUpsidePct >= 30)
+      : rsi != null && rsi < 40 && (analystUpsidePct == null || analystUpsidePct >= 30)
       ? "OVERSOLD + CATALYST"
       : inBuyZone
-      ? "IN SUPPORT RANGE"
-      : px > sma50 && chg >= 0
+      ? "IN SUPPORT RANGE (within 5% of 20D support)"
+      : sma50 != null && px > sma50 && chg >= 0
       ? "POSITIVE MOMENTUM"
       : "EXTENDED / WATCH";
 
@@ -5310,9 +5531,12 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
       buy_low: bLo,
       buy_high: bHi,
       in_buy_zone: inBuyZone,
+      buy_zone_basis: "Price within 5% above the 20-day support low (buy_low = 20D low, buy_high = 20D low x 1.05)",
       cash_m: cashM,
       operating_cf_m: ocfM,
       cash_runway_yrs: runwayYrs,
+      cash_runway_basis: nqFin?.cash_runway_basis ?? (isCa ? "Unavailable for Canadian listings (no Nasdaq financials feed; SEDI/filings not ingested)" : null),
+      financial_periods: nqFin?.financial_periods ?? null,
       cash_status: cashStatus,
       revenue_m: nqFin?.revenue_m ?? null,
       revenue_growth_pct: revG,
@@ -5334,6 +5558,10 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
       verified_sources,
       penny_score: pennyScore,
       score_coverage_pct: pennyCoverage,
+      score_applicable_weight: applicableWeight,
+      score_basis: isCa
+        ? "Scored out of 68 applicable points (cash-runway 22 + insiders 10 not applicable to Canadian listings — no Nasdaq/Section 16 feed), scaled to 100; missing applicable inputs earn 0; >=70% applicable coverage required"
+        : "Scored out of 100 applicable points; missing inputs earn 0 (zero/missing volume earns no liquidity points/coverage); >=70% coverage required",
       signal,
     };
     pennyCache.set(ck, { ts: Date.now(), data: out });
@@ -5396,7 +5624,7 @@ async function handlePennyStocks(tierParam = "ALL", catParam = "ALL", sortParam 
     if (sortP === "runway") return (b.operating_cf_m != null && b.operating_cf_m > 0 ? 99 : (b.cash_runway_yrs ?? -1)) - (a.operating_cf_m != null && a.operating_cf_m > 0 ? 99 : (a.cash_runway_yrs ?? -1)) || ((b.penny_score ?? -1) - (a.penny_score ?? -1));
     if (sortP === "cheapest") return (a.price - b.price) || ((b.penny_score ?? -1) - (a.penny_score ?? -1));
     if (sortP === "volume") return (b.avg_dollar_vol_m - a.avg_dollar_vol_m) || ((b.penny_score ?? -1) - (a.penny_score ?? -1));
-    if (sortP === "dip") return (b.discount_from_high_pct - a.discount_from_high_pct) || (a.rsi - b.rsi);
+    if (sortP === "dip") return (b.discount_from_high_pct - a.discount_from_high_pct) || ((a.rsi ?? 999) - (b.rsi ?? 999));
     return ((b.penny_score ?? -1) - (a.penny_score ?? -1)) || (b.avg_dollar_vol_m - a.avg_dollar_vol_m);
   });
 
@@ -5416,7 +5644,7 @@ async function handlePennyStocks(tierParam = "ALL", catParam = "ALL", sortParam 
       symbol: x.symbol,
       screener: "Small-Cap & Penny Screen",
       signal: x.signal || "Penny Screen",
-      score: x.penny_score ?? 0,
+      score: x.penny_score ?? null,
       price: x.price,
       currency: x.native_currency || "USD",
     }))
@@ -6216,9 +6444,12 @@ function parse13fInfoTable(xml: string) {
   const rows = xmlAll(xml, "infoTable");
   const byCusip = new Map<string, { cusip: string; name: string; value: number; shares: number }>();
   let optionsCount = 0;
+  let optionsValueRaw = 0;
+  let principalCount = 0;
   for (const r of rows) {
     const putCall = xmlTag(r, "putCall").toUpperCase();
-    if (putCall) { optionsCount++; continue; }
+    if (putCall) { optionsCount++; optionsValueRaw += Number(xmlTag(r, "value") || 0); continue; }
+    if (xmlTag(r, "sshPrnamtType").toUpperCase() === "PRN") principalCount++;
     const cusip = cleanHtmlEntities(xmlTag(r, "cusip")).toUpperCase();
     if (!cusip) continue;
     const name = cleanHtmlEntities(xmlTag(r, "nameOfIssuer"));
@@ -6230,10 +6461,22 @@ function parse13fInfoTable(xml: string) {
   }
   const items = Array.from(byCusip.values()).sort((a, b) => b.value - a.value);
   const ratios = items.slice(0, 10).filter((x) => x.shares > 0).map((x) => x.value / x.shares).sort((a, b) => a - b);
-  const medRatio = ratios[Math.floor(ratios.length / 2)] || 100;
-  const mult = medRatio < 1.5 ? 1000 : 1;
+  const medRatio = ratios.length ? ratios[Math.floor(ratios.length / 2)] : null;
+  // Value-unit heuristic, disclosed (P1-25): 13F "value" was reported in
+  // $ thousands pre-2023 and in dollars since; if the median implied
+  // price (value/shares, top-10) is < $1.50 the filing is treated as
+  // $ thousands (x1000). This can misfire for penny/bond-heavy books, so
+  // handleGurus re-validates against live prices and reports the check.
+  const mult = medRatio != null && medRatio < 1.5 ? 1000 : 1;
   const totalVal = items.reduce((s, x) => s + x.value * mult, 0);
-  return { items, totalVal, mult, optionsCount };
+  return {
+    items, totalVal, mult, optionsCount, optionsValueRaw, principalCount,
+    median_implied_price_raw: medRatio != null ? Number(medRatio.toFixed(4)) : null,
+    value_unit_basis: medRatio == null
+      ? "Value unit unvalidated — no top-10 holding with shares to infer $ vs $ thousands; treated as dollars"
+      : `Median implied price of top-10 holdings (raw value/shares) = ${medRatio.toFixed(4)}; ${mult === 1000 ? "< 1.5 so values treated as $ thousands (x1000)" : ">= 1.5 so values treated as dollars"}. Heuristic — re-validated against live prices where possible.`,
+    denominator_basis: `Weights/total cover non-option holdings only: ${optionsCount} put/call row(s) excluded from the denominator${optionsCount ? ` (raw option value ${optionsValueRaw} in filing units, excluded)` : ""}${principalCount ? `; ${principalCount} principal-amount (PRN, e.g. bond) row(s) included at reported value, share counts are principal not shares` : ""}.`,
+  };
 }
 
 async function fetchOneGuru13F(g: typeof GURU_MANAGERS[number], bypass = false) {
@@ -6247,10 +6490,18 @@ async function fetchOneGuru13F(g: typeof GURU_MANAGERS[number], bypass = false) 
     const sub: any = await subRes.json();
     const rec = sub?.filings?.recent;
     const forms: string[] = rec?.form || [];
-    const idxList: number[] = [];
-    for (let i = 0; i < forms.length && idxList.length < 2; i++) {
-      if (forms[i] === "13F-HR") idxList.push(i);
+    // Amendments handled (P1-25): 13F-HR/A for a period supersedes the
+    // original 13F-HR for that same report period. Pick, per distinct
+    // report period (newest first), the latest-filed HR or HR/A.
+    const byPeriod = new Map<string, number>();
+    for (let i = 0; i < forms.length; i++) {
+      if (forms[i] !== "13F-HR" && forms[i] !== "13F-HR/A") continue;
+      const period = String(rec.reportDate?.[i] || "");
+      if (!period) continue;
+      const existing = byPeriod.get(period);
+      if (existing == null || String(rec.filingDate?.[i] || "") > String(rec.filingDate?.[existing] || "")) byPeriod.set(period, i);
     }
+    const idxList = Array.from(byPeriod.entries()).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 2).map(([, i]) => i);
     if (!idxList.length) return null;
 
     const cikNum = Number(g.cik);
@@ -6269,6 +6520,8 @@ async function fetchOneGuru13F(g: typeof GURU_MANAGERS[number], bypass = false) 
         ...parsed,
         filed: String(rec.filingDate[idx] || ""),
         period: String(rec.reportDate[idx] || ""),
+        form_type: String(rec.form[idx] || "13F-HR"),
+        is_amendment: String(rec.form[idx] || "") === "13F-HR/A",
         accRaw,
         filingUrl: `https://www.sec.gov/Archives/edgar/data/${cikNum}/${acc}/${accRaw}-index.htm`,
       };
@@ -6283,6 +6536,14 @@ async function fetchOneGuru13F(g: typeof GURU_MANAGERS[number], bypass = false) 
     const prevMap = new Map<string, number>();
     if (prev) prev.items.forEach((x) => prevMap.set(x.cusip, x.shares));
 
+    const gapMonths = prev?.period && cur.period
+      ? Math.round((Date.parse(cur.period + "T00:00:00Z") - Date.parse(prev.period + "T00:00:00Z")) / (30.44 * 86_400_000))
+      : null;
+    const comparisonLabel = !prev
+      ? "No earlier 13F period found — no quarter-over-quarter comparison"
+      : gapMonths != null && Math.abs(gapMonths - 3) <= 1
+        ? `Share change vs previous quarter (${prev.period} to ${cur.period}); unadjusted for stock splits between periods, so a split can look like a buy/trim`
+        : `Share change vs ${prev.period} (${gapMonths ?? "?"} months earlier — NOT a consecutive quarter; gap may reflect missing/late filings). Unadjusted for stock splits between periods.`;
     const topHoldings = cur.items.slice(0, 8).map((x) => {
       const prevSh = prevMap.get(x.cusip) ?? 0;
       let move = "HOLD", qoqPct: number | null = null;
@@ -6313,11 +6574,21 @@ async function fetchOneGuru13F(g: typeof GURU_MANAGERS[number], bypass = false) 
       entity_name: sub?.name || g.fund,
       filed_date: cur.filed,
       period_date: cur.period,
+      form_type: cur.form_type,
+      is_amendment: cur.is_amendment,
+      amendment_note: cur.is_amendment ? "Latest filing for this period is a 13F-HR/A amendment, which supersedes the original 13F-HR for the same period" : "Original 13F-HR (no later amendment for this period found in recent filings)",
       prev_period_date: prev?.period || null,
+      prev_form_type: prev?.form_type || null,
+      comparison_label: comparisonLabel,
+      comparison_gap_months: gapMonths,
       filing_url: cur.filingUrl,
       holdings_count: cur.items.length,
       options_count: cur.optionsCount,
+      denominator_basis: cur.denominator_basis,
+      value_unit_basis: cur.value_unit_basis,
+      median_implied_price_raw: cur.median_implied_price_raw,
       total_value_usd: Math.round(cur.totalVal),
+      total_value_basis: "Sum of non-option holdings at reported value (options excluded from denominator); see value_unit_basis/denominator_basis",
       mult: cur.mult,
       holdings: topHoldings,
     });
@@ -6403,8 +6674,10 @@ async function handleGurus(bypass = false) {
       };
     });
 
-    // Double check AUM scale vs live stock price
+    // Double check AUM scale vs live stock price, and disclose the check
+    // (P1-25): corrected / consistent / not enough live prices to validate.
     let correctedTotalUsd = g.total_value_usd;
+    let valueUnitValidation = "Not validated against live prices (fewer than 2 top holdings with a live price > $2) — heuristic unit only";
     const priceChecked = hs.filter((x: any) => x.live_price > 2 && x.shares > 0 && x.raw_value > 0);
     if (priceChecked.length >= 2) {
       const ratios = priceChecked.map((x: any) => (x.raw_value / x.shares) / x.live_price).sort((a: number, b: number) => a - b);
@@ -6412,9 +6685,13 @@ async function handleGurus(bypass = false) {
       if (med < 0.01 && g.mult === 1) {
         correctedTotalUsd = g.total_value_usd * 1000;
         hs.forEach((x: any) => { x.value_usd *= 1000; });
+        valueUnitValidation = `Corrected x1000 after live-price check (${priceChecked.length} holdings; median implied/live price ratio ${med.toFixed(4)})`;
       } else if (med > 100 && g.mult === 1000) {
         correctedTotalUsd = Math.round(g.total_value_usd / 1000);
         hs.forEach((x: any) => { x.value_usd = Math.round(x.value_usd / 1000); });
+        valueUnitValidation = `Corrected /1000 after live-price check (${priceChecked.length} holdings; median implied/live price ratio ${med.toFixed(1)})`;
+      } else {
+        valueUnitValidation = `Consistent with live prices (${priceChecked.length} holdings checked; median implied/live price ratio ${med.toFixed(3)}; period-end vs current prices differ, so this is a scale check only)`;
       }
     }
 
@@ -6426,7 +6703,11 @@ async function handleGurus(bypass = false) {
     return {
       ...g,
       total_value_usd: correctedTotalUsd,
+      value_unit_validation: valueUnitValidation,
       top8_coverage_pct: Number(topSumW.toFixed(1)),
+      // Copy weights renormalize the top 8 to 100% — disclosed, with the
+      // top-8 share of the reported (non-option) total alongside (P1-25).
+      copy_weight_basis: `copy_weight_pct renormalizes only the top 8 holdings to 100%; those top 8 are ${Number(topSumW.toFixed(1))}% of the reported non-option 13F total (weight_pct). Copying them is not copying the full portfolio.`,
       holdings: finalHoldings,
     };
   });
@@ -6466,7 +6747,8 @@ async function handleGurus(bypass = false) {
   return setCached(ck, {
     ok: true,
     updated_at: new Date().toISOString(),
-    source: "SEC EDGAR Official Form 13F-HR & OpenFIGI + Yahoo Finance Live Quotes",
+    source: "SEC EDGAR Official Form 13F-HR/HR-A & OpenFIGI + Yahoo Finance Live Quotes",
+    methodology_note: "13F is a delayed quarter-end snapshot of long US-listed positions only (no shorts, cash, bonds outside 13F, or non-US holdings). Weights exclude put/call rows from the denominator. Amendments (13F-HR/A) supersede the original for the same period. Share changes are vs the previous found period (labelled per manager; may not be consecutive) and are unadjusted for splits. Value unit ($ vs $ thousands) is a disclosed heuristic re-validated against live prices where possible.",
     fx,
     macro_tape: {
       es: quotesMap["ES=F"] || null,
@@ -6852,10 +7134,10 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
   return withSWR(ck, 900_000, bypass, async () => {
     const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&events=div%2Csplit`;
     const res = await fetch(u, { headers: { "User-Agent": YF_UA }, signal: AbortSignal.timeout(7000) });
-    if (!res.ok) return { symbol: sym, range, ohlcv: [], dividends: [], splits: [] };
+    if (!res.ok) return { symbol: sym, range, ohlcv: [], dividends: [], splits: [], bars_total: 0, bars_returned: 0, truncated: false, span_label: "History unavailable — upstream fetch failed", adj_close_note: "Unavailable" };
     const j: any = await res.json();
     const r = j?.chart?.result?.[0];
-    if (!r) return { symbol: sym, range, ohlcv: [], dividends: [], splits: [] };
+    if (!r) return { symbol: sym, range, ohlcv: [], dividends: [], splits: [], bars_total: 0, bars_returned: 0, truncated: false, span_label: "History unavailable — no data returned", adj_close_note: "Unavailable" };
     const ts: number[] = r.timestamp || [];
     const q = r.indicators?.quote?.[0] || {};
     const adj = r.indicators?.adjclose?.[0]?.adjclose || [];
@@ -6863,13 +7145,16 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
     for (let i = ts.length - 1; i >= 0; i--) {
       const c = Number(q.close?.[i]);
       if (!Number.isFinite(c)) continue;
+      const dec = priceDecimals(c); // penny/crypto precision, not fixed 2dp (P1-27)
+      const adjRaw = adj[i] != null && Number.isFinite(Number(adj[i])) ? Number(adj[i]) : null;
       ohlcv.push({
         date: new Date(ts[i] * 1000).toISOString().slice(0, 10),
-        open: Number.isFinite(Number(q.open?.[i])) ? Number(Number(q.open[i]).toFixed(2)) : c,
-        high: Number.isFinite(Number(q.high?.[i])) ? Number(Number(q.high[i]).toFixed(2)) : c,
-        low: Number.isFinite(Number(q.low?.[i])) ? Number(Number(q.low[i]).toFixed(2)) : c,
-        close: Number(c.toFixed(2)),
-        adj_close: Number.isFinite(Number(adj[i])) ? Number(Number(adj[i]).toFixed(2)) : Number(c.toFixed(2)),
+        open: Number.isFinite(Number(q.open?.[i])) ? Number(Number(q.open[i]).toFixed(dec)) : Number(c.toFixed(dec)),
+        high: Number.isFinite(Number(q.high?.[i])) ? Number(Number(q.high[i]).toFixed(dec)) : Number(c.toFixed(dec)),
+        low: Number.isFinite(Number(q.low?.[i])) ? Number(Number(q.low[i]).toFixed(dec)) : Number(c.toFixed(dec)),
+        close: Number(c.toFixed(dec)),
+        // Missing adjclose is null, never silently = close (P1-27).
+        adj_close: adjRaw != null ? Number(adjRaw.toFixed(priceDecimals(adjRaw))) : null,
         volume: Number.isFinite(Number(q.volume?.[i])) ? Math.round(Number(q.volume[i])) : 0,
       });
     }
@@ -6889,11 +7174,28 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
       }))
       .filter((s) => s.date)
       .sort((a, b) => b.date.localeCompare(a.date));
+    const cap = range === "5y" || range === "10y" ? 600 : 300;
+    const returned = ohlcv.slice(0, cap);
     return {
       symbol: sym,
       range,
+      interval,
       currency: r.meta?.currency || (/\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
-      ohlcv: ohlcv.slice(0, range === "5y" || range === "10y" ? 600 : 300),
+      ohlcv: returned,
+      // Actual span returned (P1-27): a 2y daily history sliced to 300
+      // bars is ~14 months, not 2 years — say so.
+      bars_total: ohlcv.length,
+      bars_returned: returned.length,
+      truncated: ohlcv.length > returned.length,
+      span_start_date: returned.length ? returned[returned.length - 1].date : null,
+      span_end_date: returned.length ? returned[0].date : null,
+      span_label: returned.length
+        ? `${returned.length} ${interval === "1wk" ? "weekly" : "daily"} bars, ${returned[returned.length - 1].date} to ${returned[0].date}${ohlcv.length > returned.length ? ` (truncated from ${ohlcv.length} bars fetched for range "${range}" — returned span is shorter than the range label)` : ""}`
+        : "No bars returned",
+      adj_close_available_bars: returned.filter((b) => b.adj_close != null).length,
+      adj_close_note: returned.some((b) => b.adj_close == null)
+        ? "adj_close is null where Yahoo did not provide it (not substituted with close); total-return math must skip those bars"
+        : "adj_close provided by Yahoo for all returned bars",
       dividends,
       splits,
     };
@@ -7620,35 +7922,61 @@ async function handleIntraday(symbolParam = "NVDA", intervalParam = "5m", bypass
       const h = Number.isFinite(Number(q.high?.[i])) ? Number(q.high[i]) : Math.max(o, c);
       const l = Number.isFinite(Number(q.low?.[i])) ? Number(q.low[i]) : Math.min(o, c);
       const v = Number.isFinite(Number(q.volume?.[i])) ? Math.max(0, Math.round(Number(q.volume[i]))) : 0;
+      const dec = priceDecimals(c);
       bars.push({
         t: ts[i] * 1000,
-        o: Number(o.toFixed(2)),
-        h: Number(h.toFixed(2)),
-        l: Number(l.toFixed(2)),
-        c: Number(c.toFixed(2)),
+        o: Number(o.toFixed(dec)),
+        h: Number(h.toFixed(dec)),
+        l: Number(l.toFixed(dec)),
+        c: Number(c.toFixed(dec)),
         v,
       });
     }
     const sliced = bars.slice(-180);
     const meta = r.meta || {};
     const liveReg = Number(meta.regularMarketPrice);
+    const quoteTimeMs = Number(meta.regularMarketTime) > 0 ? Number(meta.regularMarketTime) * 1000 : null;
+    let liveOverwrite: any = null;
     if (sliced.length && Number.isFinite(liveReg) && liveReg > 0 && live) {
       const lb = sliced[sliced.length - 1];
-      lb.c = Number(liveReg.toFixed(2));
+      // Live price overwrites the last bar's close: timestamp both the
+      // bar and the quote so the bar is not read as a closed bar (P1-27).
+      liveOverwrite = { applied: true, price: Number(liveReg.toFixed(priceDecimals(liveReg))), bar_time: new Date(lb.t).toISOString(), quote_time: quoteTimeMs ? new Date(quoteTimeMs).toISOString() : null, note: "Last bar close overwritten with the live regular-market price; bar time is the bar start, quote_time is the price time" };
+      lb.c = liveOverwrite.price;
       if (lb.c > lb.h) lb.h = lb.c;
       if (lb.c < lb.l) lb.l = lb.c;
+      lb.live_overwrite = true;
     }
-    const lastPx = sliced.length ? sliced[sliced.length - 1].c : Number(meta.regularMarketPrice || 0);
-    const prevClose = Number(meta.chartPreviousClose || meta.previousClose || (sliced.length ? sliced[0].o : lastPx));
-    const chgPct = prevClose > 0 ? ((lastPx - prevClose) / prevClose) * 100 : 0;
+    const lastPxRaw = sliced.length ? sliced[sliced.length - 1].c : (Number.isFinite(liveReg) && liveReg > 0 ? liveReg : null);
+    // Change vs the PREVIOUS TRADING DAY's close (P1-27), not vs the
+    // range-start close (chartPreviousClose is the close before the whole
+    // fetched range — for 5m/5d that made "change" a 5-day change).
+    let prevClose: number | null = Number(meta.previousClose) > 0 ? Number(meta.previousClose) : null;
+    let prevCloseBasis = prevClose != null ? "Yahoo meta.previousClose (previous trading day close)" : null;
+    if (prevClose == null && bars.length) {
+      const lastDayEt = etDateYmd(bars[bars.length - 1].t);
+      const prior = [...bars].reverse().find((b) => etDateYmd(b.t) < lastDayEt);
+      if (prior) { prevClose = prior.c; prevCloseBasis = `Last bar close of the previous trading day in the fetched range (${etDateYmd(prior.t)})`; }
+    }
+    const chgPct = lastPxRaw != null && prevClose != null && prevClose > 0 ? Number((((lastPxRaw - prevClose) / prevClose) * 100).toFixed(2)) : null;
+    const rangeOpen = sliced.length ? sliced[0].o : null;
     return {
       ok: true,
       symbol: sym,
       interval: ivKey,
+      range: cfg.range,
       currency: meta.currency || (/\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
-      price: Number(lastPx.toFixed(2)),
-      prev_close: Number(prevClose.toFixed(2)),
-      change_pct: Number(chgPct.toFixed(2)),
+      price: lastPxRaw != null ? Number(lastPxRaw.toFixed(priceDecimals(lastPxRaw))) : null,
+      prev_close: prevClose != null ? Number(prevClose.toFixed(priceDecimals(prevClose))) : null,
+      prev_close_basis: prevCloseBasis || "Unavailable — no previous-day close in meta or fetched bars; change_pct is null, not vs range start",
+      change_pct: chgPct,
+      change_basis: chgPct != null ? "vs previous trading day close" : "Unavailable (no previous-day close)",
+      range_change_pct: lastPxRaw != null && rangeOpen ? Number((((lastPxRaw - rangeOpen) / rangeOpen) * 100).toFixed(2)) : null,
+      range_change_basis: sliced.length ? `vs first returned bar open (${new Date(sliced[0].t).toISOString()}); ${sliced.length} of ${bars.length} bars returned (last 180)` : null,
+      bars_total: bars.length,
+      bars_returned: sliced.length,
+      live_overwrite: liveOverwrite,
+      data_as_of: quoteTimeMs ? new Date(quoteTimeMs).toISOString() : (sliced.length ? new Date(sliced[sliced.length - 1].t).toISOString() : null),
       updated_et: getMarketHoursET().updated_et,
       server_ts: Date.now(),
       bars: sliced,
@@ -8199,4 +8527,4 @@ async function handleRuleBreakers(bypass = false) {
 }
 
 export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers };
-export { resolveAnalystConsensus, insiderPeriodCounts, dedupeForm4Txns, resolveInsiderCounts, parseForm4Xml, fetchCboeOptions };
+export { resolveAnalystConsensus, insiderPeriodCounts, dedupeForm4Txns, resolveInsiderCounts, parseForm4Xml, fetchCboeOptions, classifyHeadline, summarizeArticles, macroTone, monthChangeFromBars, torontoDateYmd, parse13fInfoTable, priceDecimals };
