@@ -1454,23 +1454,27 @@
         <div class="card-hd">
           <div>
             <h2 class="card-title" data-eli5="cra_room">CRA Contribution Room Tracker (TFSA / RRSP / FHSA)</h2>
-            <div class="muted" style="font-size:12px;">Tracks 2026 available room, YTD contributions synced from logged transactions + manual entries, and CRA 1%/mo over-contribution guardrails</div>
+            <div class="muted" style="font-size:12px;">Rough tracker only: compares contributions you log here against room you enter from CRA My Account / your Notice of Assessment. Trades inside an account are not contributions and are not counted. It cannot see other institutions, transfers, or CRA records — verify your real room with CRA before contributing.</div>
           </div>
-          <span id="cra-year-pill" class="pill pill-indigo mono">Tax Year 2026</span>
+          <span id="cra-year-pill" class="pill pill-indigo mono">Logged contributions</span>
         </div>
         <div id="cra-room-cards" class="grid-3" style="margin-bottom:12px;"></div>
         <div class="card-soft">
-          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Log Manual Contribution / Prior-Year Adjustment</div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Log a Contribution or Withdrawal (amount put in / taken out, CAD)</div>
           <form id="cra-contrib-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;align-items:center;">
             <select id="cra-c-acct" class="search-input" style="height:32px;padding:0 8px;background:#FFF;">
               <option value="TFSA">TFSA</option>
               <option value="FHSA">FHSA</option>
               <option value="RRSP">RRSP</option>
             </select>
+            <select id="cra-c-kind" class="search-input" style="height:32px;padding:0 8px;background:#FFF;">
+              <option value="contribution">Contribution</option>
+              <option value="withdrawal">Withdrawal</option>
+            </select>
             <input id="cra-c-amt" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="any" min="0.01" placeholder="Amount (CAD)" required />
             <input id="cra-c-date" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="date" required />
             <input id="cra-c-note" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" placeholder="Note (e.g. Monthly deposit)" />
-            <button class="btn btn-sm btn-primary" type="submit" style="justify-content:center;height:32px;">Add Contribution</button>
+            <button class="btn btn-sm btn-primary" type="submit" style="justify-content:center;height:32px;">Add Entry</button>
           </form>
           <div id="cra-contrib-list" style="margin-top:8px;"></div>
         </div>
@@ -1578,7 +1582,7 @@
         <div class="card-hd">
           <div>
             <h2 class="card-title" data-eli5="margin_acct">Margin Adjusted Cost Base (ACB) &amp; 30-Day Superficial Loss Engine</h2>
-            <div class="muted" style="font-size:12px;">Transaction-level Canadian pooled CAD ACB (buys, sells, commissions, DRIP) with cross-account (Margin, TFSA, RRSP, FHSA) CRA 30-day superficial loss detection</div>
+            <div class="muted" style="font-size:12px;">Rough tracker: pooled CAD ACB from logged Margin trades, with superficial-loss pro-rating across tracked Margin/TFSA/RRSP/FHSA accounts. Not a tax filing — see limits under the table.</div>
           </div>
         </div>
 
@@ -1608,7 +1612,7 @@
           <input id="acb-fx" class="search-input mono" style="padding:0 8px;" type="number" step="0.0001" min="0.5" max="3" placeholder="FX (auto)" title="USD/CAD FX rate on trade date" />
           <button class="btn btn-primary" type="submit" style="justify-content:center;">Log Txn</button>
         </form>
-        <div id="acb-fx-note" class="muted mono" style="font-size:11px;margin-bottom:12px;">Log BUY, SELL, or DRIP transactions across Margin/registered accounts to track pooled CAD ACB and catch CRA 30-day superficial losses automatically.</div>
+        <div id="acb-fx-note" class="muted mono" style="font-size:11px;margin-bottom:12px;">Log BUY, SELL, or DRIP transactions across Margin/registered accounts. USD trades need the trade-date USD/CAD rate (auto-filled from Bank of Canada when you pick a date); without it the CAD ACB is shown as N/A, never converted at a guessed rate.</div>
 
         <!-- Simulate Margin Sale (Superficial Loss Pre-Check) -->
         <div class="card-soft" style="margin-bottom:12px;">
@@ -1618,6 +1622,8 @@
             <input id="sim-sale-date" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="date" required />
             <input id="sim-sale-shares" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="any" min="0.0001" placeholder="Sell Shares" required />
             <input id="sim-sale-price" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="any" min="0.0001" placeholder="Est. Sale Price" required />
+            <input id="sim-sale-comm" class="search-input" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="any" min="0" value="0" placeholder="Commission" title="Commission in sale currency" />
+            <input id="sim-sale-fx" class="search-input mono" style="height:32px;padding:0 8px;background:#FFF;" type="number" step="0.0001" min="0.5" max="3" placeholder="USD/CAD at sale (blank = current)" title="USD/CAD rate on the sale date; blank uses the current live rate and is labelled as an estimate" />
             <button class="btn btn-sm btn-primary" type="submit" style="justify-content:center;height:32px;">Check Superficial Loss</button>
           </form>
           <div id="acb-sim-result" style="margin-top:8px;font-size:12px;"></div>
@@ -2008,7 +2014,7 @@
       ev_ebitda: { title: "EV / EBITDA", cat: "Valuation & Fair Value", analogy: "The buyout price compared to the company's raw cash-making engine before taxes and interest.", rule: "Under 12x = Reasonable | Over 20x = Expensive." },
       dcf_value: { title: "DCF Intrinsic Value", cat: "Valuation & Fair Value", analogy: "Adding up all the spare cash the lemonade stand will make in the future, translated into today's dollars.", rule: "Fair Value above Current Price = Undervalued | Below = Overvalued." },
       margin_of_safety: { title: "Margin of Safety", cat: "Valuation & Fair Value", analogy: "Buying a $100 bike for $75 so even if you made a small mistake, you still got a great deal.", rule: "+15% or more = Nice cushion | Negative = Paying above estimated fair value." },
-      piotroski: { title: "Piotroski F-Score (0-9)", cat: "Valuation & Fair Value", analogy: "A 9-point report card checking if the company's profits, cash, and debt got healthier this year.", rule: "7 to 9 = Strong | 4 to 6 = Average | 0 to 3 = Weak.", live: (v) => `Score ${v}/9 checks profitability, cash quality, and debt improvement.` },
+      piotroski: { title: "Piotroski F-Score", cat: "Valuation & Fair Value", analogy: "A report card of up to 9 checks on whether profits, cash, and debt got healthier this year; shown as points out of the checks actually tested.", rule: "Most checks passed = Strong | About half = Average | Few = Weak.", live: (v) => `Score ${v} checks profitability, cash quality, and debt improvement.` },
       altman_z: { title: "Altman Z-Score", cat: "Risk & Options", analogy: "A financial health thermometer that checks how far a company is from running out of money.", rule: "Over 2.99 = Safe | 1.81 to 2.99 = Caution | Under 1.81 = Distress." },
       roic: { title: "ROIC (Return on Invested Capital)", cat: "Valuation & Fair Value", analogy: "How much extra cash the stand earns for every $100 put into lemons, cups, and signs.", rule: "Over 15% = Elite business | 8% to 15% = Good | Under 8% = Weak." },
       roe: { title: "ROE (Return on Equity)", cat: "Valuation & Fair Value", analogy: "How efficiently the company turns shareholders' money into yearly profit.", rule: "Over 15% = Strong | Under 8% = Sluggish." },
@@ -2072,7 +2078,7 @@
       margin_acct: { title: "Margin / Non-Registered Account", cat: "Canadian Taxes", analogy: "A regular taxable brokerage account with no contribution limit.", rule: "Canadian eligible dividends receive the Dividend Tax Credit here." },
       us_withholding: { title: "15% US Dividend Withholding Tax", cat: "Canadian Taxes", analogy: "The US IRS automatically keeps 15 cents of every $1 of US dividends paid inside a Canadian TFSA or FHSA.", rule: "Hold direct US dividend stocks in an RRSP to keep 100% of the dividend." },
       buy_rebalancer: { title: "Buy-Only Portfolio Rebalancer", cat: "Basics", analogy: "Directing your next cash deposit exclusively into your most underweight holdings so your portfolio returns toward its target mix without selling or triggering capital gains.", rule: "Ideal for Canadian taxable Margin accounts and monthly Wealthsimple fractional-share deposits." },
-      cra_room: { title: "CRA Contribution Room (TFSA / FHSA / RRSP)", cat: "Canadian Taxes", analogy: "The yearly maximum cash you are legally allowed to put into each Canadian registered tax-sheltered account.", rule: "Exceeding your room triggers a 1% per month CRA over-contribution penalty on the excess balance." },
+      cra_room: { title: "CRA Contribution Room (TFSA / FHSA / RRSP)", cat: "Canadian Taxes", analogy: "Your personal room to put money into each registered account — it depends on your history, so check CRA My Account / your Notice of Assessment.", rule: "Exceeding your room can trigger a 1% per month over-contribution tax (RRSPs have a $2,000 lifetime buffer first). Buying inside the account is not a contribution." },
       asset_location: { title: "Asset Location Tax Audit", cat: "Canadian Taxes", analogy: "Placing each type of investment into the Canadian account (TFSA, RRSP, FHSA, Margin) where it loses the least money to taxes.", rule: "Direct US dividend stocks -> RRSP; Interest/bonds -> Registered accounts; Canadian eligible dividends -> TFSA/FHSA or Margin (Dividend Tax Credit)." },
       gov_signals: { title: "Government Money Signals", cat: "Macro", analogy: "Tracking major US and Canadian federal contracts, grants, and subsidized loans flowing into publicly traded companies before they show up in quarterly earnings.", rule: "USAspending.gov lags 2 to 4 weeks; treat federal awards as research signals, not guaranteed revenue timing." },
       gov_signal_badge: { title: "Rule-Based Gov Signal Badge (High / Medium / Watch)", cat: "Macro", analogy: "Filters out routine government paperwork by scoring each public-company award on dollar size, 30-day repeat cluster velocity, and funding type.", rule: "High (>=65) = Mega award or rapid 30-day cluster | Medium (40-64) = Notable obligation | Watch (<40) = Standard baseline award. Grants (non-dilutive capital) score higher than routine contracts." },
@@ -2191,10 +2197,10 @@
         customTickers: [],
       }),
       craRoom: lsGet("mp_v35_cra_room", {
-        tfsaLimit: 7000,
-        fhsaAnnualLimit: 8000,
+        tfsaLimit: null,
+        fhsaAnnualLimit: null,
         fhsaPriorLifetime: 0,
-        rrspLimit: 33810,
+        rrspLimit: null,
         manualContribs: [],
       }),
       taxAuditCollapsed: Boolean(lsGet("mp_v35_tax_audit_collapsed", false)),
@@ -5597,20 +5603,23 @@
         ${d.strategy_summary ? `<div class="card-soft" style="margin-bottom:12px;border-left:3px solid var(--indigo);font-size:13px;"><strong>${esc(d.style_label || "Custom Plan")}:</strong> ${esc(d.strategy_summary)}</div>` : ""}
         <div class="grid-3" style="margin-bottom:12px;">
           <div class="card-soft"><div class="muted" style="font-size:11.5px;">Total Allocated</div><div class="mono" style="font-size:20px;font-weight:700;">${formatCurrency(d.amount, d.currency || st.currency, 0)}</div></div>
-          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Hypothetical 1-Year Value (assumes past growth/upside repeats; not a forecast)</div><div class="mono up" style="font-size:20px;font-weight:700;">${formatCurrency(t.projected_1y ?? t.projected_1y_value ?? t.est_1y_value, d.currency || st.currency, 0)}</div><div class="muted mono" style="font-size:11px;">5Y Est: ${formatCurrency(t.projected_5y, d.currency || st.currency, 0)}</div></div>
-          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Est. Annual Dividend</div><div class="mono" style="font-size:20px;font-weight:700;">${formatCurrency(t.annual_dividend ?? t.est_annual_div, d.currency || st.currency, 2)}/yr</div><div class="muted mono" style="font-size:11px;">Yield ${formatPercent(t.portfolio_yield_pct)} &middot; Beta ${formatNumber(t.portfolio_beta, 2)}</div></div>
+          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Hypothetical 1-Year Scenario (repeats realized ~2y growth / analyst upside; not a forecast)</div><div class="mono" style="font-size:20px;font-weight:700;">${formatCurrency(t.projected_1y ?? t.projected_1y_value ?? t.est_1y_value, d.currency || st.currency, 0)}</div><div class="muted mono" style="font-size:11px;">5Y scenario: ${formatCurrency(t.projected_5y, d.currency || st.currency, 0)} &middot; 10Y scenario: ${formatCurrency(t.projected_10y, d.currency || st.currency, 0)}</div></div>
+          <div class="card-soft"><div class="muted" style="font-size:11.5px;">Est. Annual Dividend (staking not counted)</div><div class="mono" style="font-size:20px;font-weight:700;">${isFin(t.annual_dividend ?? t.est_annual_div) ? `${formatCurrency(t.annual_dividend ?? t.est_annual_div, d.currency || st.currency, 2)}/yr` : "N/A"}</div><div class="muted mono" style="font-size:11px;">Yield ${formatPercent(t.portfolio_yield_pct)} &middot; Beta ${formatNumber(t.portfolio_beta, 2)} &middot; Wtd-avg vol ${formatPercent(t.weighted_avg_volatility_pct ?? t.est_volatility_pct, 1)} &middot; Wtd-avg max dip ${formatPercent(t.weighted_avg_max_dd_pct ?? t.weighted_6m_max_dd_pct, 1)}</div></div>
         </div>
         <div class="tbl-wrap"><table class="mp-tbl">
           <thead><tr><th>Ticker &amp; Role</th><th class="num">Weight</th><th class="num">Allocation</th><th class="num">Est. Shares</th><th class="num">Yield</th><th class="num">Score</th></tr></thead>
           <tbody>${picks.map((p) => `<tr>
-            <td><a class="tk-link" data-open-sym="${esc(p.symbol)}">${esc(p.symbol)}</a> <strong>${esc(p.name || "")}</strong><div class="muted" style="font-size:11.5px;">${esc(p.role || "")}</div></td>
+            <td><a class="tk-link" data-open-sym="${esc(p.symbol)}">${esc(p.symbol)}</a> <strong>${esc(p.name || "")}</strong><div class="muted" style="font-size:11.5px;">${esc(p.role || "")}</div>${p.why_here ? `<div class="muted" style="font-size:11px;">${esc(p.why_here)}</div>` : ""}</td>
             <td class="num mono">${formatPercent(p.weight_pct, 0)}</td>
             <td class="num mono" style="font-weight:700;">${formatCurrency(p.alloc_amount ?? p.dollars, d.currency || st.currency, 0)}</td>
             <td class="num mono">${formatNumber(p.est_shares ?? p.shares, 2)}</td>
             <td class="num mono">${formatPercent(p.div_yield ?? p.div_yield_clamped)}</td>
             <td class="num mono">${p.checklist_score ?? p.active_score ?? "--"}/100</td>
           </tr>`).join("")}</tbody>
-        </table></div>`;
+        </table></div>
+        ${d.scenario_note ? `<div class="muted" style="font-size:11.5px;margin-top:8px;">${esc(d.scenario_note)}</div>` : ""}
+        ${t.risk_note ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">${esc(t.risk_note)}</div>` : ""}
+        ${d.stale ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">Stale cached copy from ${esc(d.cached_at ? new Date(d.cached_at).toLocaleString("en-CA") : "earlier")} — live refresh failed or is in progress.</div>` : d.data_as_of ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">Prices as of ${esc(new Date(d.data_as_of).toLocaleString("en-CA"))} (oldest pick quote).</div>` : ""}`;
     }
 
     // =========================================================================
@@ -5620,7 +5629,7 @@
       const f = st.futures;
       const m = st.macro;
       if (f && Array.isArray(f.contracts)) {
-        document.getElementById("macro-updated").textContent = f.updated_et || "";
+        document.getElementById("macro-updated").textContent = (f.data_as_of ? `Quotes as of ${new Date(f.data_as_of).toLocaleString("en-CA")}` : f.updated_et || "") + (f.stale ? ` · STALE cached copy from ${f.cached_at ? new Date(f.cached_at).toLocaleString("en-CA") : "earlier"}` : "") + (f.market_hours?.holiday ? ` · NYSE holiday: ${f.market_hours.holiday.name} (TSX may differ)` : "");
         document.getElementById("macro-futures-box").innerHTML = `<table class="mp-tbl">
           <thead><tr><th>Contract</th><th>Group</th><th class="num">Price</th><th class="num">1D Chg</th><th class="num"><span data-eli5="rsi">RSI</span></th></tr></thead>
           <tbody>${f.contracts.map((c) => `<tr>
@@ -5714,10 +5723,10 @@
             <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px;">
               <span class="mono" style="font-size:30px;font-weight:700;">${formatCurrency(d.price, nc)}</span>
               <span style="font-size:15px;">${formatChangeBadge(d.change_pct)}</span>
-              <span class="pill pill-gray" style="font-size:11px;">${esc(d.market_session || "Quote")} &middot; As of ${esc((d.updated_et || "").replace(/^Updated\s*/i, ""))}</span>
+              <span class="pill pill-gray" style="font-size:11px;">${esc(d.market_session || "Quote")}${d.data_as_of || d.quote_time ? ` &middot; Quote as of ${esc(new Date(d.data_as_of || d.quote_time).toLocaleString("en-CA"))}` : ""}${d.stale ? ` &middot; STALE cached copy from ${esc(d.cached_at ? new Date(d.cached_at).toLocaleString("en-CA") : "earlier")}` : ""}</span>
               ${extLine}
             </div>
-            <div class="muted mono" style="font-size:11px;margin-top:4px;">${esc(d.data_freshness?.delay_notice || "Quotes may be delayed 15 min")} &middot; Source: ${esc(d.data_freshness?.source || "Yahoo Finance")}</div>
+            <div class="muted mono" style="font-size:11px;margin-top:4px;">${esc(d.data_freshness?.delay_notice || "Quotes may be delayed 15 min")} &middot; Source: ${esc(d.data_freshness?.source || "Yahoo Finance")}${d.data_freshness?.quote_summary_as_of ? ` &middot; Key stats snapshot as of ${esc(new Date(d.data_freshness.quote_summary_as_of).toLocaleString("en-CA"))} (cached up to 6h)` : ""}</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="btn-open-cmp" class="btn btn-primary" type="button">Compare (A vs. B)</button>
@@ -6605,9 +6614,9 @@
 
         <div class="grid-3">
           <div class="card">
-            <div class="muted" style="font-size:12px;margin-bottom:6px;"><span data-eli5="piotroski" data-value="${pio.available ? pio.score : ""}">Piotroski F-Score (0-9)</span></div>
-            <div class="mono" style="font-size:24px;font-weight:700;">${pio.available ? `${pio.score} / 9` : "N/A"}</div>
-            <div class="muted" style="font-size:12px;margin-top:4px;">${pio.available ? esc(pio.label) : "Insufficient annual statements"}</div>
+            <div class="muted" style="font-size:12px;margin-bottom:6px;"><span data-eli5="piotroski" data-value="${pio.available ? `${pio.score} / ${pio.tested ?? 9} tested` : ""}">Piotroski F-Score</span></div>
+            <div class="mono" style="font-size:24px;font-weight:700;">${pio.available ? `${pio.score} / ${pio.tested ?? 9} tested` : "N/A"}</div>
+            <div class="muted" style="font-size:12px;margin-top:4px;">${pio.available ? `${esc(pio.label)} (${pio.tested ?? 9} of 9 checks had data)` : "Insufficient annual statements"}</div>
           </div>
           <div class="card">
             <div class="muted" style="font-size:12px;margin-bottom:6px;"><span data-eli5="altman_z">Altman Z-Score</span></div>
@@ -6617,7 +6626,7 @@
           <div class="card">
             <div class="muted" style="font-size:12px;margin-bottom:6px;"><span data-eli5="dividend_safety">Dividend Safety Score</span></div>
             <div class="mono" style="font-size:24px;font-weight:700;">${ds.available ? `${ds.score} / 100` : "N/A"}</div>
-            <div class="muted" style="font-size:12px;margin-top:4px;">${ds.available ? `${esc(ds.label)}${isFin(ds.fcf_payout_pct) ? ` &middot; FCF Payout ${ds.fcf_payout_pct}%` : ""}` : "Non-dividend asset"}</div>
+            <div class="muted" style="font-size:12px;margin-top:4px;">${ds.available ? `${esc(ds.label)}${isFin(ds.coverage_pct) ? ` &middot; ${ds.coverage_pct}% data coverage` : ""}${isFin(ds.fcf_payout_pct) ? ` &middot; FCF Payout ${ds.fcf_payout_pct}%` : ""}` : "N/A (non-dividend or insufficient payout data)"}</div>
           </div>
         </div>
 
@@ -7679,16 +7688,22 @@
     }
 
     // =========================================================================
-    // 7A-1. CRA CONTRIBUTION ROOM TRACKER (TFSA / RRSP / FHSA)
+    // 7A-1. CRA CONTRIBUTION ROOM TRACKER (TFSA / RRSP / FHSA) — ROUGH TRACKER
+    // Contributions are cash/in-kind amounts put INTO the account, logged
+    // manually below. Buying/selling inside an account is NOT a contribution
+    // and is never counted here (the old version counted gross BUYs, which
+    // double-counted rebuys/DRIPs). Personal room is user-entered from CRA
+    // My Account / Notice of Assessment; this app cannot know it.
     // =========================================================================
     function ensureCraRoomState() {
       if (!st.craRoom || typeof st.craRoom !== "object") {
-        st.craRoom = { tfsaLimit: 7000, fhsaAnnualLimit: 8000, fhsaPriorLifetime: 0, rrspLimit: 33810, manualContribs: [] };
+        st.craRoom = { tfsaLimit: null, fhsaAnnualLimit: null, fhsaPriorLifetime: 0, rrspLimit: null, manualContribs: [] };
       }
-      if (!isFin(st.craRoom.tfsaLimit)) st.craRoom.tfsaLimit = 7000;
-      if (!isFin(st.craRoom.fhsaAnnualLimit)) st.craRoom.fhsaAnnualLimit = 8000;
+      // No hardcoded personal limits: blank until the user enters their own.
+      for (const k of ["tfsaLimit", "fhsaAnnualLimit", "rrspLimit"]) {
+        if (!isFin(st.craRoom[k]) || Number(st.craRoom[k]) < 0) st.craRoom[k] = null;
+      }
       if (!isFin(st.craRoom.fhsaPriorLifetime)) st.craRoom.fhsaPriorLifetime = 0;
-      if (!isFin(st.craRoom.rrspLimit)) st.craRoom.rrspLimit = 33810;
       if (!Array.isArray(st.craRoom.manualContribs)) st.craRoom.manualContribs = [];
       return st.craRoom;
     }
@@ -7701,77 +7716,80 @@
 
       const curYear = new Date().getFullYear();
       const yearStr = String(curYear);
-      if (yearPill) yearPill.textContent = `Tax Year ${yearStr}`;
+      if (yearPill) yearPill.textContent = `Logged in ${yearStr}`;
 
       const room = ensureCraRoomState();
-      const fxNow = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
 
-      // Auto-sync YTD BUY transactions logged in st.marginTxns for TFSA, RRSP, FHSA
-      const ledgerYtd = { TFSA: 0, FHSA: 0, RRSP: 0 };
-      for (const tx of (st.marginTxns || [])) {
-        if (!["TFSA", "FHSA", "RRSP"].includes(tx.account)) continue;
-        if (tx.type !== "BUY") continue;
-        if (!String(tx.tradeDate || "").startsWith(yearStr)) continue;
-        const txFx = tx.currency === "CAD" ? 1.0 : (isFin(tx.fxRate) && Number(tx.fxRate) > 0.5 ? Number(tx.fxRate) : fxNow);
-        const amtCad = (Number(tx.shares) * Number(tx.price) + (Number(tx.commission) || 0)) * txFx;
-        if (Number.isFinite(amtCad) && amtCad > 0) ledgerYtd[tx.account] += amtCad;
-      }
-
-      // Manual contribution entries for current year
-      const manualYtd = { TFSA: 0, FHSA: 0, RRSP: 0 };
+      // Only manually logged contributions count. Withdrawals are recorded
+      // for reference; a TFSA withdrawal restores room on Jan 1 of the next
+      // year (not now), and RRSP/FHSA withdrawals generally do not restore
+      // room, so none of them change this year's remaining room here.
+      const contribYtd = { TFSA: 0, FHSA: 0, RRSP: 0 };
+      const withdrawYtd = { TFSA: 0, FHSA: 0, RRSP: 0 };
       for (const c of room.manualContribs) {
         if (!["TFSA", "FHSA", "RRSP"].includes(c.account)) continue;
-        if (c.date && !String(c.date).startsWith(yearStr)) continue;
-        if (isFin(c.amount) && Number(c.amount) > 0) manualYtd[c.account] += Number(c.amount);
+        if (!c.date || !String(c.date).startsWith(yearStr)) continue;
+        if (!isFin(c.amount) || Number(c.amount) <= 0) continue;
+        if (c.kind === "withdrawal") withdrawYtd[c.account] += Number(c.amount);
+        else contribYtd[c.account] += Number(c.amount);
       }
 
       const fmtCad = (n) => `CA$${Math.abs(Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      // Values equal to the old presets may be leftovers, not personal room.
+      const presetWarn = (v, preset) => v === preset
+        ? `<div class="muted" style="font-size:10.5px;">This equals the old app preset — replace it with your personal figure from CRA if you never entered one.</div>` : "";
 
-      const tfsaYtd = ledgerYtd.TFSA + manualYtd.TFSA;
-      const tfsaLim = Math.max(0, Number(room.tfsaLimit) || 0);
-      const tfsaRem = tfsaLim - tfsaYtd;
-      const tfsaOver = tfsaYtd > tfsaLim;
+      const tfsaLim = room.tfsaLimit;
+      const tfsaOver = tfsaLim != null && contribYtd.TFSA > tfsaLim;
+      const tfsaExcess = tfsaLim != null ? Math.max(0, contribYtd.TFSA - tfsaLim) : 0;
 
-      const fhsaYtd = ledgerYtd.FHSA + manualYtd.FHSA;
-      const fhsaLim = Math.max(0, Math.min(16000, Number(room.fhsaAnnualLimit) || 0));
+      // FHSA: $8,000/yr of new room from the year the account is opened,
+      // unused room carries forward (so at most $16,000 available in one
+      // year), $40,000 lifetime. Available room depends on opening year,
+      // so it is user-entered; lifetime headroom is tracked separately.
+      const fhsaLim = room.fhsaAnnualLimit;
       const fhsaPrior = Math.max(0, Number(room.fhsaPriorLifetime) || 0);
-      const fhsaLifeUsed = fhsaPrior + fhsaYtd;
+      const fhsaLifeUsed = fhsaPrior + contribYtd.FHSA;
       const fhsaLifeRem = 40000 - fhsaLifeUsed;
-      const fhsaRem = Math.min(fhsaLim - fhsaYtd, fhsaLifeRem);
-      const fhsaOver = fhsaYtd > fhsaLim || fhsaLifeUsed > 40000;
-      const fhsaExcess = Math.max(0, fhsaYtd - fhsaLim, fhsaLifeUsed - 40000);
+      const fhsaRem = fhsaLim != null ? Math.min(fhsaLim - contribYtd.FHSA, fhsaLifeRem) : fhsaLifeRem;
+      const fhsaOver = (fhsaLim != null && contribYtd.FHSA > fhsaLim) || fhsaLifeUsed > 40000;
+      const fhsaExcess = Math.max(0, fhsaLim != null ? contribYtd.FHSA - fhsaLim : 0, fhsaLifeUsed - 40000);
 
-      const rrspYtd = ledgerYtd.RRSP + manualYtd.RRSP;
-      const rrspLim = Math.max(0, Number(room.rrspLimit) || 0);
-      const rrspRem = rrspLim - rrspYtd;
-      const rrspOver = rrspYtd > rrspLim;
+      // RRSP: contributions above the deduction limit use the $2,000
+      // lifetime over-contribution buffer before the 1%/mo tax applies.
+      // The buffer is not deduction room and cannot be deducted.
+      const rrspLim = room.rrspLimit;
+      const rrspOverLimit = rrspLim != null && contribYtd.RRSP > rrspLim;
+      const rrspTaxableExcess = rrspLim != null ? Math.max(0, contribYtd.RRSP - rrspLim - 2000) : 0;
 
-      const buildCard = ({ id, title, eli5Key, limitVal, limitLabel, ytd, ledgerAmt, manualAmt, remaining, over, excess, extraHtml, note }) => {
-        const pct = limitVal > 0 ? Math.min(100, (ytd / limitVal) * 100) : (ytd > 0 ? 100 : 0);
+      const buildCard = ({ id, title, eli5Key, limitVal, limitLabel, ytd, withdrawn, remaining, over, excess, penaltyExcess, extraHtml, note, preset }) => {
+        const hasLimit = limitVal != null && limitVal > 0;
+        const pct = hasLimit ? Math.min(100, (ytd / limitVal) * 100) : 0;
         const barColor = over ? "#DC2626" : pct >= 85 ? "#D97706" : "#00873C";
         const cardStyle = over ? "border-color:#DC2626;background:#FEF2F2;" : "";
         return `<div class="card-soft" style="${cardStyle}display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
           <div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
               <strong style="font-size:14px;" data-eli5="${eli5Key}">${title}</strong>
-              <span class="pill ${over ? "pill-outline-red" : "pill-outline-green"} mono">${over ? "OVER LIMIT" : `${pct.toFixed(0)}% Used`}</span>
+              <span class="pill ${over ? "pill-outline-red" : "pill-outline-green"} mono">${over ? "OVER ENTERED ROOM" : hasLimit ? `${pct.toFixed(0)}% Used` : "ROOM NOT ENTERED"}</span>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
               <label for="${id}" class="muted" style="font-size:11px;font-weight:600;">${limitLabel}</label>
-              <input id="${id}" data-cra-lim="${id}" class="search-input mono" style="height:28px;width:118px;padding:0 8px;background:#FFF;text-align:right;font-size:12px;" type="number" step="100" min="0" value="${limitVal}" />
+              <input id="${id}" data-cra-lim="${id}" class="search-input mono" style="height:28px;width:118px;padding:0 8px;background:#FFF;text-align:right;font-size:12px;" type="number" step="100" min="0" placeholder="Enter yours" value="${limitVal ?? ""}" />
             </div>
+            ${presetWarn(limitVal, preset)}
             ${extraHtml || ""}
             <div class="cra-prog-track"><div class="cra-prog-fill" style="width:${pct.toFixed(1)}%;background:${barColor};"></div></div>
             <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;" class="mono">
-              <span class="muted">YTD Contributed:</span>
+              <span class="muted">Contributed ${yearStr} (logged):</span>
               <strong>${fmtCad(ytd)}</strong>
             </div>
+            ${withdrawn > 0 ? `<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;" class="mono"><span class="muted">Withdrawn ${yearStr} (logged):</span><strong>${fmtCad(withdrawn)}</strong></div>` : ""}
             <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;" class="mono">
-              <span class="muted">Remaining Room:</span>
-              <strong class="${over ? "dn" : "up"}">${over ? `-${fmtCad(excess)}` : fmtCad(remaining)}</strong>
+              <span class="muted">Remaining vs entered room:</span>
+              <strong class="${over ? "dn" : "up"}">${limitVal == null ? "N/A — enter room" : over ? `-${fmtCad(excess)}` : fmtCad(Math.max(0, remaining))}</strong>
             </div>
-            <div class="muted mono" style="font-size:10.5px;">Synced: ${fmtCad(ledgerAmt)} ledger + ${fmtCad(manualAmt)} manual</div>
-            ${over ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#FFF;border:1px solid #DC2626;color:#DC2626;font-size:11.5px;font-weight:700;line-height:1.35;">Over-contribution risk: CRA charges a 1% monthly penalty on excess amounts (${fmtCad(excess)} excess &approx; ${fmtCad(excess * 0.01)}/mo).</div>` : ""}
+            ${penaltyExcess > 0 ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#FFF;border:1px solid #DC2626;color:#DC2626;font-size:11.5px;font-weight:700;line-height:1.35;">Possible 1%/mo over-contribution tax on ${fmtCad(penaltyExcess)} excess (&approx; ${fmtCad(penaltyExcess * 0.01)}/mo) if your entered room and logged contributions are complete. Verify in CRA My Account.</div>` : over ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:#FFF;border:1px solid #D97706;color:#D97706;font-size:11.5px;font-weight:700;line-height:1.35;">Above the entered limit, but within the $2,000 RRSP buffer — no 1%/mo tax yet; the excess still cannot be deducted.</div>` : ""}
           </div>
           <div class="muted" style="font-size:11px;line-height:1.35;border-top:1px solid var(--border);padding-top:6px;margin-top:4px;">${note}</div>
         </div>`;
@@ -7783,73 +7801,76 @@
           title: "TFSA Room",
           eli5Key: "tfsa",
           limitVal: tfsaLim,
-          limitLabel: "Available Room (CAD)",
-          ytd: tfsaYtd,
-          ledgerAmt: ledgerYtd.TFSA,
-          manualAmt: manualYtd.TFSA,
-          remaining: Math.max(0, tfsaRem),
+          limitLabel: "Your available room (CAD)",
+          ytd: contribYtd.TFSA,
+          withdrawn: withdrawYtd.TFSA,
+          remaining: tfsaLim != null ? tfsaLim - contribYtd.TFSA : null,
           over: tfsaOver,
-          excess: Math.max(0, tfsaYtd - tfsaLim),
-          note: "2026 annual limit: $7,000 (add unused prior room above). Withdrawals restore room on Jan 1 of the following year.",
+          excess: tfsaExcess,
+          penaltyExcess: tfsaExcess,
+          preset: 7000,
+          note: "Enter your total TFSA contribution room for this year from CRA My Account (it includes unused prior years and last year's withdrawals; the annual dollar limit alone is not your room). Withdrawals restore room on Jan 1 of the following year, not immediately.",
         }),
         buildCard({
           id: "cra-lim-fhsa",
           title: "FHSA Room",
           eli5Key: "fhsa",
           limitVal: fhsaLim,
-          limitLabel: "2026 Room (max $16k)",
-          ytd: fhsaYtd,
-          ledgerAmt: ledgerYtd.FHSA,
-          manualAmt: manualYtd.FHSA,
-          remaining: Math.max(0, fhsaRem),
+          limitLabel: "Your room available this year",
+          ytd: contribYtd.FHSA,
+          withdrawn: withdrawYtd.FHSA,
+          remaining: fhsaRem,
           over: fhsaOver,
           excess: fhsaExcess,
+          penaltyExcess: fhsaExcess,
+          preset: 8000,
           extraHtml: `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-            <label for="cra-lim-fhsa-prior" class="muted" style="font-size:11px;">Prior-Yr Lifetime Used</label>
+            <label for="cra-lim-fhsa-prior" class="muted" style="font-size:11px;">Contributed in prior years</label>
             <input id="cra-lim-fhsa-prior" data-cra-lim="cra-lim-fhsa-prior" class="search-input mono" style="height:26px;width:118px;padding:0 8px;background:#FFF;text-align:right;font-size:11.5px;" type="number" step="100" min="0" max="40000" value="${fhsaPrior}" />
           </div>
-          <div class="muted mono" style="font-size:10.5px;">Lifetime Used: <strong>${fmtCad(fhsaLifeUsed)}</strong> / CA$40,000.00</div>`,
-          note: "Annual room $8,000/yr (max $8,000 carry-forward, $40,000 lifetime cap). Dec 31 deadline for current-year deduction.",
+          <div class="muted mono" style="font-size:10.5px;">Lifetime contributed: <strong>${fmtCad(fhsaLifeUsed)}</strong> / CA$40,000.00</div>`,
+          note: "FHSA room grows $8,000/yr from the year you open the account, unused room carries forward (max $16,000 available in one year), $40,000 lifetime. Enter the room actually available to you this year — it depends on your opening year. FHSA amounts transferred from an RRSP or deducted in a later year are not modelled.",
         }),
         buildCard({
           id: "cra-lim-rrsp",
           title: "RRSP Deduction Limit",
           eli5Key: "rrsp",
           limitVal: rrspLim,
-          limitLabel: "NOA Limit (CAD)",
-          ytd: rrspYtd,
-          ledgerAmt: ledgerYtd.RRSP,
-          manualAmt: manualYtd.RRSP,
-          remaining: Math.max(0, rrspRem),
-          over: rrspOver,
-          excess: Math.max(0, rrspYtd - rrspLim),
-          note: "Enter your personal limit from your CRA Notice of Assessment (2026 max cap reference: $33,810). Includes 60-day prior-year grace period.",
+          limitLabel: "Your NOA deduction limit",
+          ytd: contribYtd.RRSP,
+          withdrawn: withdrawYtd.RRSP,
+          remaining: rrspLim != null ? rrspLim - contribYtd.RRSP : null,
+          over: rrspOverLimit,
+          excess: rrspLim != null ? Math.max(0, contribYtd.RRSP - rrspLim) : 0,
+          penaltyExcess: rrspTaxableExcess,
+          preset: 33810,
+          note: "Enter your personal RRSP deduction limit from your Notice of Assessment (there is no single limit that applies to everyone). A $2,000 lifetime buffer sits above the limit before the 1%/mo tax, but buffer amounts cannot be deducted. Jan–Mar contributions you designate to the prior year, undeducted contributions, pension adjustments and HBP/LLP repayments are not modelled — log contributions in the year they count against your limit.",
         }),
       ].join("");
 
       cardsEl.querySelectorAll("[data-cra-lim]").forEach((inp) => {
         inp.onchange = () => {
-          const v = Math.max(0, Number(inp.value) || 0);
+          const raw = String(inp.value).trim();
+          const v = raw === "" ? null : Math.max(0, Number(raw) || 0);
           if (inp.id === "cra-lim-tfsa") room.tfsaLimit = v;
-          else if (inp.id === "cra-lim-fhsa") room.fhsaAnnualLimit = Math.min(16000, v);
-          else if (inp.id === "cra-lim-fhsa-prior") room.fhsaPriorLifetime = Math.min(40000, v);
+          else if (inp.id === "cra-lim-fhsa") room.fhsaAnnualLimit = v == null ? null : Math.min(16000, v);
+          else if (inp.id === "cra-lim-fhsa-prior") room.fhsaPriorLifetime = Math.min(40000, v || 0);
           else if (inp.id === "cra-lim-rrsp") room.rrspLimit = v;
           lsSet("mp_v35_cra_room", room);
           renderCraRoomTracker();
         };
       });
 
-      // Default date on manual contribution form
       const cdEl = document.getElementById("cra-c-date");
       if (cdEl && !cdEl.value) cdEl.value = new Date().toISOString().slice(0, 10);
 
       listEl.innerHTML = room.manualContribs.length
         ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${room.manualContribs.slice().reverse().slice(0, 8).map((c) => `
             <span class="pill pill-gray mono" style="font-size:11px;gap:6px;">
-              <strong>${esc(c.account)}</strong> ${fmtCad(c.amount)} (${esc(c.date || yearStr)})${c.note ? ` · ${esc(c.note)}` : ""}
+              <strong>${esc(c.account)}</strong> ${c.kind === "withdrawal" ? "withdrawal" : "contribution"} ${fmtCad(c.amount)} (${esc(c.date || yearStr)})${c.note ? ` · ${esc(c.note)}` : ""}
               <button type="button" data-del-crac="${esc(c.id)}" style="border:0;background:transparent;color:var(--red);cursor:pointer;font-weight:700;padding:0 2px;">x</button>
             </span>`).join("")}</div>`
-        : `<div class="muted" style="font-size:11px;">No manual contributions logged yet. BUY transactions logged in TFSA/RRSP/FHSA in the transaction ledger below also auto-sync here.</div>`;
+        : `<div class="muted" style="font-size:11px;">No contributions logged yet. Log each deposit/contribution (cash or in-kind) above — trades inside the account do not count and are not synced here.</div>`;
 
       listEl.querySelectorAll("[data-del-crac]").forEach((b) => {
         b.onclick = () => {
@@ -8247,111 +8268,209 @@
     }
 
     // =========================================================================
-    // 7B. MARGIN POOLED ACB TRACKER & CRA 30-DAY SUPERFICIAL LOSS ENGINE
+    // 7B. MARGIN POOLED ACB TRACKER & CRA SUPERFICIAL LOSS — ROUGH TRACKER
+    // Pooled CAD ACB for the Margin (non-registered) account only, from the
+    // ledger below. Superficial-loss denial follows the CRA formula:
+    //   denied = loss x least(shares sold, substituted shares acquired in
+    //   the 61-day window, shares still owned at end of window) / shares sold
+    // Window = 30 days before to 30 days after the settlement date
+    // (T+1 business day; exchange holidays are not modelled). Denied loss
+    // attributable to Margin repurchases is added back to Margin ACB;
+    // the registered-account portion is permanently denied. Only the same
+    // ticker in tracked accounts is seen — identical property held by a
+    // spouse/affiliated person, options, or a different ticker, plus
+    // return-of-capital, splits and corporate actions, are NOT modelled.
     // =========================================================================
     function addDaysIso(isoDate, days) {
       const ms = Date.parse(`${isoDate}T12:00:00Z`);
       if (!Number.isFinite(ms)) return isoDate;
       return new Date(ms + days * 86_400_000).toISOString().slice(0, 10);
     }
+    function addBusinessDaysIso(isoDate, days) {
+      let cur = isoDate, left = days;
+      while (left > 0) {
+        cur = addDaysIso(cur, 1);
+        const dow = new Date(Date.parse(`${cur}T12:00:00Z`)).getUTCDay();
+        if (dow !== 0 && dow !== 6) left--;
+      }
+      return cur;
+    }
+    const settlementOf = (tx) => addBusinessDaysIso(tx.tradeDate, 1);
 
-    /** Scan ALL tracked accounts (Margin, TFSA, RRSP, FHSA) across ledger + holdings for purchases within +-30 calendar days of a Margin loss sale. */
-    function checkSuperficialLoss(symbol, saleDateStr, lossCad, ignoreTxnId = "") {
-      if (!(lossCad < 0)) return [];
+    function superficialAnalysis(symbol, saleSettlementIso, sharesSold, lossCad, ignoreTxnId = "") {
       const symU = String(symbol || "").trim().toUpperCase();
-      const saleMs = Date.parse(`${saleDateStr}T12:00:00Z`);
-      if (!symU || !Number.isFinite(saleMs)) return [];
+      const saleMs = Date.parse(`${saleSettlementIso}T12:00:00Z`);
+      const empty = { conflicts: [], acquiredShares: 0, marginAcquired: 0, registeredAcquired: 0, ownedAtEnd: 0, periodEnd: null, deniedCad: 0, allowedCad: lossCad < 0 ? lossCad : 0, holdingsOnly: false };
+      if (!symU || !Number.isFinite(saleMs) || !(sharesSold > 0)) return empty;
       const windowMs = 30 * 86_400_000;
+      const periodEnd = addDaysIso(saleSettlementIso, 30);
       const conflicts = [];
+      let acquiredShares = 0, marginAcquired = 0, registeredAcquired = 0, ownedAtEnd = 0;
 
-      // 1. Check all BUY / DRIP entries in transaction ledger across all accounts
       for (const tx of (st.marginTxns || [])) {
-        if (tx.id === ignoreTxnId) continue;
         if (String(tx.symbol || "").toUpperCase() !== symU) continue;
-        if (tx.type !== "BUY" && tx.type !== "DRIP") continue;
-        const dStr = tx.settlementDate || tx.tradeDate;
-        const tMs = Date.parse(`${dStr}T12:00:00Z`);
+        const settle = settlementOf(tx);
+        const tMs = Date.parse(`${settle}T12:00:00Z`);
         if (!Number.isFinite(tMs)) continue;
-        const diffDays = Math.round((tMs - saleMs) / 86_400_000);
+        const sh = Number(tx.shares) || 0;
+        // Net shares owned at end of the window, all tracked accounts.
+        if (settle <= periodEnd) {
+          if (tx.type === "BUY" || tx.type === "DRIP") ownedAtEnd += sh;
+          else if (tx.type === "SELL") ownedAtEnd -= sh;
+        }
+        if (tx.id === ignoreTxnId) continue;
+        if (tx.type !== "BUY" && tx.type !== "DRIP") continue;
         if (Math.abs(tMs - saleMs) <= windowMs) {
+          const registered = ["TFSA", "RRSP", "FHSA"].includes(tx.account);
+          acquiredShares += sh;
+          if (registered) registeredAcquired += sh; else marginAcquired += sh;
           conflicts.push({
-            source: "Ledger",
-            account: tx.account,
-            type: tx.type,
-            date: tx.tradeDate,
-            shares: tx.shares,
-            diffDays,
-            registered: ["TFSA", "RRSP", "FHSA"].includes(tx.account),
+            source: "Ledger", account: tx.account, type: tx.type, date: tx.tradeDate,
+            settlementDate: settle, shares: sh,
+            diffDays: Math.round((tMs - saleMs) / 86_400_000), registered,
           });
         }
       }
-
-      // 2. Check all dated positions in st.holdings across all accounts
+      // Holdings with a purchase date but no ledger entry: flag as a
+      // possible conflict, but share counts for the formula come from the
+      // ledger only, so the denied amount is then an estimate.
+      let holdingsOnly = false;
       for (const h of (st.holdings || [])) {
         if (String(h.symbol || "").toUpperCase() !== symU || !h.purchaseDate) continue;
         const hMs = Date.parse(`${h.purchaseDate}T12:00:00Z`);
-        if (!Number.isFinite(hMs)) continue;
-        const diffDays = Math.round((hMs - saleMs) / 86_400_000);
-        if (Math.abs(hMs - saleMs) <= windowMs) {
-          const dup = conflicts.some((c) => c.account === h.account && c.date === h.purchaseDate);
-          if (!dup) {
-            conflicts.push({
-              source: "Holdings",
-              account: h.account,
-              type: "BUY",
-              date: h.purchaseDate,
-              shares: h.shares,
-              diffDays,
-              registered: ["TFSA", "RRSP", "FHSA"].includes(h.account),
-            });
-          }
-        }
+        if (!Number.isFinite(hMs) || Math.abs(hMs - saleMs) > windowMs) continue;
+        if (conflicts.some((c) => c.account === h.account && c.date === h.purchaseDate)) continue;
+        holdingsOnly = true;
+        conflicts.push({
+          source: "Holdings", account: h.account, type: "BUY", date: h.purchaseDate,
+          shares: h.shares, diffDays: Math.round((hMs - saleMs) / 86_400_000),
+          registered: ["TFSA", "RRSP", "FHSA"].includes(h.account),
+        });
       }
-      return conflicts;
+      ownedAtEnd = Math.max(0, ownedAtEnd);
+      const substituted = Math.min(sharesSold, acquiredShares, ownedAtEnd);
+      const deniedCad = lossCad < 0 && substituted > 0
+        ? Number((Math.abs(lossCad) * (substituted / sharesSold)).toFixed(2)) : 0;
+      return {
+        conflicts, acquiredShares, marginAcquired, registeredAcquired,
+        ownedAtEnd, periodEnd, deniedCad,
+        allowedCad: lossCad < 0 ? Number((lossCad + deniedCad).toFixed(2)) : lossCad,
+        holdingsOnly,
+      };
+    }
+
+    /** Back-compat wrapper: conflict list only. */
+    function checkSuperficialLoss(symbol, saleDateStr, lossCad, ignoreTxnId = "") {
+      if (!(lossCad < 0)) return [];
+      return superficialAnalysis(symbol, saleDateStr, 1, lossCad, ignoreTxnId).conflicts;
     }
 
     function computeMarginAcbSummary() {
-      const sorted = (st.marginTxns || []).slice().sort((a, b) => String(a.tradeDate || "").localeCompare(String(b.tradeDate || "")));
-      const pools = new Map();
-      const superficialWarnings = [];
-      const annotatedTxns = [];
+      const sorted = (st.marginTxns || []).slice().sort((a, b) =>
+        String(a.tradeDate || "").localeCompare(String(b.tradeDate || "")) ||
+        String(a.id || "").localeCompare(String(b.id || "")));
 
-      for (const tx of sorted) {
-        const sym = String(tx.symbol || "").toUpperCase();
-        const fx = tx.currency === "CAD" ? 1.0 : (isFin(tx.fxRate) && Number(tx.fxRate) > 0.5 ? Number(tx.fxRate) : (st.fx || 1.39));
-        const comm = isFin(tx.commission) ? Number(tx.commission) : 0;
-        let realizedCad = null;
-        let supConflicts = [];
-
-        if (tx.account === "Margin") {
-          const p = pools.get(sym) || { symbol: sym, shares: 0, totalAcbCad: 0, realizedCad: 0, currency: tx.currency || nativeCurFor(sym) };
-          if (tx.type === "BUY") {
-            p.totalAcbCad += (tx.shares * tx.price + comm) * fx;
-            p.shares += tx.shares;
-          } else if (tx.type === "DRIP") {
-            p.totalAcbCad += (tx.shares * tx.price) * fx;
-            p.shares += tx.shares;
-          } else if (tx.type === "SELL") {
-            const acbPerSh = p.shares > 0 ? p.totalAcbCad / p.shares : 0;
-            const sold = Math.min(tx.shares, p.shares > 0 ? p.shares : tx.shares);
-            const costBasisRemoved = acbPerSh * sold;
-            const proceedsCad = (tx.shares * tx.price - comm) * fx;
-            realizedCad = proceedsCad - costBasisRemoved;
-            p.realizedCad += realizedCad;
-            p.shares = Math.max(0, p.shares - tx.shares);
-            p.totalAcbCad = Math.max(0, p.totalAcbCad - costBasisRemoved);
-            if (realizedCad < 0) {
-              supConflicts = checkSuperficialLoss(sym, tx.settlementDate || tx.tradeDate, realizedCad, tx.id);
-              if (supConflicts.length) {
-                superficialWarnings.push({ symbol: sym, saleDate: tx.tradeDate, lossCad: realizedCad, conflicts: supConflicts });
-              }
-            }
+      const runPass = (adjustments) => {
+        const pools = new Map();
+        const annotated = [];
+        const oversells = [];
+        const lossSales = [];
+        const pendingAdj = (adjustments || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+        const applyAdjUpTo = (dateIso) => {
+          while (pendingAdj.length && pendingAdj[0].date <= dateIso) {
+            const adj = pendingAdj.shift();
+            const p = pools.get(adj.symbol) || { symbol: adj.symbol, shares: 0, totalAcbCad: 0, realizedCad: 0, incomplete: false };
+            p.totalAcbCad += adj.amountCad; // denied loss deferred into ACB
+            pools.set(adj.symbol, p);
           }
-          pools.set(sym, p);
+        };
+        for (const tx of sorted) {
+          applyAdjUpTo(tx.tradeDate || "");
+          const sym = String(tx.symbol || "").toUpperCase();
+          // No invented FX: a USD trade with no recorded rate makes the
+          // pool incomplete and its CAD amounts N/A, never converted at a seed.
+          const fx = tx.currency === "CAD" ? 1.0
+            : (isFin(tx.fxRate) && Number(tx.fxRate) > 0.5 ? Number(tx.fxRate) : null);
+          const comm = isFin(tx.commission) ? Number(tx.commission) : 0;
+          let realizedCad = null, oversellShares = 0;
+          if (tx.account === "Margin") {
+            const p = pools.get(sym) || { symbol: sym, shares: 0, totalAcbCad: 0, realizedCad: 0, incomplete: false, currency: tx.currency || nativeCurFor(sym) };
+            if (fx == null) p.incomplete = true;
+            if (tx.type === "BUY" || tx.type === "DRIP") {
+              if (fx != null) p.totalAcbCad += (tx.shares * tx.price + comm) * fx;
+              p.shares += tx.shares;
+            } else if (tx.type === "SELL") {
+              const held = Math.max(0, p.shares);
+              const soldHeld = Math.min(tx.shares, held);
+              oversellShares = Math.max(0, tx.shares - soldHeld);
+              if (oversellShares > 0) {
+                // Selling more than the ledger holds: realized gain/loss is
+                // computed only on held shares; the excess is flagged, not
+                // turned into a phantom gain at zero cost.
+                oversells.push({ symbol: sym, saleDate: tx.tradeDate, excessShares: oversellShares });
+              }
+              if (fx != null && soldHeld > 0) {
+                const acbPerSh = held > 0 ? p.totalAcbCad / held : 0;
+                const costRemoved = acbPerSh * soldHeld;
+                const proceedsCad = (soldHeld * tx.price - comm * (tx.shares > 0 ? soldHeld / tx.shares : 0)) * fx;
+                realizedCad = Number((proceedsCad - costRemoved).toFixed(2));
+                p.realizedCad += realizedCad;
+                p.totalAcbCad = Math.max(0, p.totalAcbCad - costRemoved);
+                if (realizedCad < 0) lossSales.push({ tx, sym, realizedCad, sharesSold: soldHeld });
+              } else if (fx != null && soldHeld === 0) {
+                realizedCad = null;
+              }
+              p.shares = Math.max(0, held - soldHeld);
+              if (p.shares === 0 && !p.incomplete) p.totalAcbCad = 0;
+            }
+            pools.set(sym, p);
+          }
+          annotated.push({ ...tx, fx, realizedCad, oversellShares, supConflicts: [], deniedCad: 0, allowedCad: realizedCad });
         }
-        annotatedTxns.push({ ...tx, fx, realizedCad, supConflicts });
+        applyAdjUpTo("9999-12-31");
+        return { pools, annotated, oversells, lossSales };
+      };
+
+      // Pass 1 finds loss sales; denied portions attributable to Margin
+      // repurchases become ACB adjustments at the end of each window,
+      // then pass 2 recomputes pools/realized amounts including them.
+      const first = runPass([]);
+      const adjustments = [];
+      for (const ls of first.lossSales) {
+        const a = superficialAnalysis(ls.sym, settlementOf(ls.tx), ls.sharesSold, ls.realizedCad, ls.tx.id);
+        if (a.deniedCad > 0 && a.acquiredShares > 0 && a.marginAcquired > 0) {
+          adjustments.push({
+            date: a.periodEnd, symbol: ls.sym,
+            amountCad: Number((a.deniedCad * (a.marginAcquired / a.acquiredShares)).toFixed(2)),
+          });
+        }
       }
-      return { pools: Array.from(pools.values()), superficialWarnings, annotatedTxns: annotatedTxns.reverse() };
+      const final = adjustments.length ? runPass(adjustments) : first;
+
+      const superficialWarnings = [];
+      for (const ann of final.annotated) {
+        if (ann.account !== "Margin" || ann.type !== "SELL" || !(ann.realizedCad < 0)) continue;
+        const soldHeld = Math.max(0, Number(ann.shares) - (ann.oversellShares || 0));
+        const a = superficialAnalysis(String(ann.symbol).toUpperCase(), settlementOf(ann), soldHeld, ann.realizedCad, ann.id);
+        ann.supConflicts = a.conflicts;
+        ann.deniedCad = a.deniedCad;
+        ann.allowedCad = a.allowedCad;
+        ann.supAnalysis = a;
+        if (a.conflicts.length) {
+          superficialWarnings.push({
+            symbol: String(ann.symbol).toUpperCase(), saleDate: ann.tradeDate,
+            settlementDate: settlementOf(ann), lossCad: ann.realizedCad,
+            deniedCad: a.deniedCad, allowedCad: a.allowedCad, analysis: a,
+            conflicts: a.conflicts,
+          });
+        }
+      }
+      return {
+        pools: Array.from(final.pools.values()),
+        superficialWarnings,
+        oversellWarnings: final.oversells,
+        annotatedTxns: final.annotated.reverse(),
+      };
     }
 
     function renderAcbLedger() {
@@ -8360,38 +8479,48 @@
       const ledBox = document.getElementById("acb-ledger-box");
       if (!alertBox || !sumBox || !ledBox) return;
 
-      const { pools, superficialWarnings, annotatedTxns } = computeMarginAcbSummary();
-      const fxNow = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
+      const { pools, superficialWarnings, oversellWarnings, annotatedTxns } = computeMarginAcbSummary();
+      const fxNow = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : null;
 
-      alertBox.innerHTML = superficialWarnings.length
-        ? superficialWarnings.map((w) => {
-            const hasReg = w.conflicts.some((c) => c.registered);
-            const detail = w.conflicts.map((c) => `${c.account} ${c.type} on ${c.date} (${c.diffDays >= 0 ? "+" : ""}${c.diffDays}d)`).join("; ");
-            return `<div class="card-soft" style="margin-bottom:8px;border-color:#D60A22;background:#FEF2F2;font-size:12.5px;color:var(--red);">
-              <strong>CRA 30-Day Superficial Loss Warning (${esc(w.symbol)} sold ${esc(w.saleDate)} at -CA$${Math.abs(w.lossCad).toFixed(2)} loss):</strong>
-              Identical ticker purchased within &plusmn;30 days (${esc(detail)}). ${hasReg ? "Because a repurchase occurred in a registered account (TFSA/RRSP/FHSA), this capital loss may be permanently denied under CRA rules." : "Capital loss may be denied and added to the repurchased Margin shares' ACB."}
-            </div>`;
-          }).join("")
-        : "";
+      const supHtml = superficialWarnings.map((w) => {
+        const a = w.analysis;
+        const detail = w.conflicts.map((c) => `${c.account} ${c.type} ${c.shares} sh on ${c.date} (${c.diffDays >= 0 ? "+" : ""}${c.diffDays}d vs settlement)`).join("; ");
+        const regShare = a.acquiredShares > 0 ? a.registeredAcquired / a.acquiredShares : 0;
+        const permanent = Number((w.deniedCad * regShare).toFixed(2));
+        const deferred = Number((w.deniedCad - permanent).toFixed(2));
+        return `<div class="card-soft" style="margin-bottom:8px;border-color:#D60A22;background:#FEF2F2;font-size:12.5px;color:var(--red);">
+          <strong>Superficial loss (${esc(w.symbol)} sold ${esc(w.saleDate)}, settled ${esc(w.settlementDate)}, loss -CA$${Math.abs(w.lossCad).toFixed(2)}):</strong>
+          identical ticker acquired within the 61-day window (${esc(detail)}); ${a.ownedAtEnd} sh still owned at window end (${esc(a.periodEnd || "")}).
+          ${w.deniedCad > 0
+            ? `Denied portion &approx; CA$${w.deniedCad.toFixed(2)} (pro-rated by substituted shares still owned); allowable loss &approx; -CA$${Math.abs(w.allowedCad).toFixed(2)}.${deferred > 0 ? ` CA$${deferred.toFixed(2)} is added to the Margin ACB below.` : ""}${permanent > 0 ? ` CA$${permanent.toFixed(2)} attributable to registered-account repurchases is permanently denied.` : ""}`
+            : "No portion is denied on the ledger as logged (no substituted shares still owned at window end), but check holdings/spouse accounts this tracker cannot see."}
+          ${a.holdingsOnly ? " A holdings entry without a ledger trade was involved, so the denied amount is an estimate." : ""}
+        </div>`;
+      }).join("");
+      const overHtml = oversellWarnings.map((o) => `<div class="card-soft" style="margin-bottom:8px;font-size:12.5px;">
+        <strong>Oversell / incomplete ledger (${esc(o.symbol)} ${esc(o.saleDate)}):</strong> sold ${o.excessShares} more shares than the Margin ledger held. Gain/loss was computed only on held shares — log the missing buys (or a short sale is not modelled) before relying on these numbers.
+      </div>`).join("");
+      alertBox.innerHTML = supHtml + overHtml;
 
-      sumBox.innerHTML = pools.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Pooled CAD Adjusted Cost Base (Margin Account)</div><table class="mp-tbl">
+      sumBox.innerHTML = pools.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Pooled CAD Adjusted Cost Base (Margin Account, rough tracker)</div><table class="mp-tbl">
         <thead><tr><th>Ticker</th><th class="num">Margin Shares</th><th class="num">Total Pooled ACB (CAD)</th><th class="num">ACB / Share (CAD)</th><th class="num">Realized G/L (CAD)</th><th class="num">Unrealized G/L (CAD)</th></tr></thead>
         <tbody>${pools.map((p) => {
           const acbPerSh = p.shares > 0 ? p.totalAcbCad / p.shares : 0;
           const q = st.quotes[p.symbol] || {};
           const nc = nativeCurFor(p.symbol, q.native_currency);
-          const curCad = isFin(q.price) ? (nc === "CAD" ? Number(q.price) : Number(q.price) * fxNow) : null;
-          const unrealCad = curCad != null && p.shares > 0 ? (curCad * p.shares - p.totalAcbCad) : null;
+          const curCad = isFin(q.price) ? (nc === "CAD" ? Number(q.price) : fxNow != null ? Number(q.price) * fxNow : null) : null;
+          const unrealCad = !p.incomplete && curCad != null && p.shares > 0 ? (curCad * p.shares - p.totalAcbCad) : null;
           return `<tr>
-            <td><a class="tk-link" data-open-sym="${esc(p.symbol)}">${esc(p.symbol)}</a></td>
+            <td><a class="tk-link" data-open-sym="${esc(p.symbol)}">${esc(p.symbol)}</a>${p.incomplete ? ` <span class="pill pill-amber">FX missing</span>` : ""}</td>
             <td class="num mono">${Number(p.shares.toFixed(4))}</td>
-            <td class="num mono" style="font-weight:700;">CA$${p.totalAcbCad.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td class="num mono">CA$${acbPerSh.toFixed(2)}</td>
+            <td class="num mono" style="font-weight:700;">${p.incomplete ? "N/A (missing trade FX)" : `CA$${p.totalAcbCad.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
+            <td class="num mono">${p.incomplete ? "N/A" : `CA$${acbPerSh.toFixed(2)}`}</td>
             <td class="num mono ${p.realizedCad >= 0 ? "up" : "dn"}">${p.realizedCad >= 0 ? "+" : "-"}CA$${Math.abs(p.realizedCad).toFixed(2)}</td>
             <td class="num mono ${unrealCad == null ? "muted" : unrealCad >= 0 ? "up" : "dn"}">${unrealCad == null ? "N/A" : `${unrealCad >= 0 ? "+" : "-"}CA$${Math.abs(unrealCad).toFixed(2)}`}</td>
           </tr>`;
         }).join("")}</tbody>
-      </table>` : `<div class="muted" style="font-size:12.5px;">No Margin transactions logged yet. Log a BUY, SELL, or DRIP above to compute pooled CAD ACB.</div>`;
+      </table>
+      <div class="muted" style="font-size:11px;margin-top:6px;">Rough tracker: pooled ACB from logged Margin trades only (commissions included, DRIP at logged price). Return of capital, splits, corporate actions, identical property in a spouse/affiliated account, and trades not logged here are not modelled. Settlement is T+1 business day; exchange holidays are not modelled. Verify against brokerage tax slips / CRA rules before filing.</div>` : `<div class="muted" style="font-size:12.5px;">No Margin transactions logged yet. Log a BUY, SELL, or DRIP above to compute pooled CAD ACB.</div>`;
 
       ledBox.innerHTML = annotatedTxns.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Transaction Ledger (All Tracked Accounts)</div><table class="mp-tbl">
         <thead><tr><th>Trade Date</th><th>Acct</th><th>Type</th><th>Ticker</th><th class="num">Shares</th><th class="num">Price &amp; Comm</th><th class="num">FX</th><th class="num">Realized G/L</th><th></th></tr></thead>
@@ -8402,8 +8531,8 @@
           <td class="mono" style="font-weight:700;">${esc(tx.symbol)}</td>
           <td class="num mono">${tx.shares}</td>
           <td class="num mono">${tx.currency === "CAD" ? "CA$" : "$"}${Number(tx.price).toFixed(2)}${tx.commission > 0 ? ` (+$${Number(tx.commission).toFixed(2)})` : ""}</td>
-          <td class="num mono">${tx.currency === "CAD" ? "1.0000" : Number(tx.fx).toFixed(4)}</td>
-          <td class="num mono">${tx.realizedCad == null ? "--" : `<span class="${tx.realizedCad >= 0 ? "up" : "dn"}">${tx.realizedCad >= 0 ? "+" : "-"}CA$${Math.abs(tx.realizedCad).toFixed(2)}</span>`}${tx.supConflicts?.length ? ` <span class="pill pill-red">Superficial Loss</span>` : ""}</td>
+          <td class="num mono">${tx.currency === "CAD" ? "1.0000" : tx.fx != null ? Number(tx.fx).toFixed(4) : "N/A"}</td>
+          <td class="num mono">${tx.realizedCad == null ? "--" : `<span class="${tx.realizedCad >= 0 ? "up" : "dn"}">${tx.realizedCad >= 0 ? "+" : "-"}CA$${Math.abs(tx.realizedCad).toFixed(2)}</span>`}${tx.deniedCad > 0 ? ` <span class="pill pill-red">CA$${tx.deniedCad.toFixed(2)} denied</span>` : tx.supConflicts?.length ? ` <span class="pill pill-amber">Window purchase</span>` : ""}${tx.oversellShares > 0 ? ` <span class="pill pill-amber">Oversell</span>` : ""}</td>
           <td class="num"><button class="btn btn-sm" data-del-acb="${esc(tx.id)}" type="button">x</button></td>
         </tr>`).join("")}</tbody>
       </table>` : "";
@@ -9800,9 +9929,10 @@
         const amount = Number(document.getElementById("cra-c-amt").value);
         const date = document.getElementById("cra-c-date").value || new Date().toISOString().slice(0, 10);
         const note = (document.getElementById("cra-c-note").value || "").trim().slice(0, 48);
+        const kind = document.getElementById("cra-c-kind")?.value === "withdrawal" ? "withdrawal" : "contribution";
         if (!isFin(amount) || amount <= 0) return;
         const room = ensureCraRoomState();
-        room.manualContribs.push({ id: `cc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, account, amount, date, note });
+        room.manualContribs.push({ id: `cc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, account, kind, amount, date, note });
         lsSet("mp_v35_cra_room", room);
         e.target.reset();
         document.getElementById("cra-c-date").value = new Date().toISOString().slice(0, 10);
@@ -9921,11 +10051,13 @@
       const curSel = document.getElementById("acb-cur").value;
       const currency = curSel === "AUTO" ? nativeCurFor(symbol) : curSel;
       const fxIn = Number(document.getElementById("acb-fx").value);
-      const fxRate = currency === "CAD" ? 1.0 : (isFin(fxIn) && fxIn > 0.5 && fxIn < 3 ? Number(fxIn.toFixed(4)) : Number((st.fx || 1.39).toFixed(4)));
+      // Record only a real rate (entered/auto-fetched, or live); otherwise
+      // null and the ACB shows N/A instead of using a guessed rate.
+      const fxRate = currency === "CAD" ? 1.0 : (isFin(fxIn) && fxIn > 0.5 && fxIn < 3 ? Number(fxIn.toFixed(4)) : (isFin(st.fx) && st.fx > 0.5 ? Number(Number(st.fx).toFixed(4)) : null));
       if (!symbol || !tradeDate || !isFin(shares) || shares <= 0 || !isFin(price) || price <= 0) return;
       st.marginTxns.push({
         id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        symbol, account, type, tradeDate, settlementDate: addDaysIso(tradeDate, 1),
+        symbol, account, type, tradeDate, settlementDate: addBusinessDaysIso(tradeDate, 1),
         shares, price, commission, currency, fxRate,
       });
       lsSet("mp_v34_margin_txns", st.marginTxns);
@@ -9940,33 +10072,67 @@
       const saleDate = document.getElementById("sim-sale-date").value;
       const sellShares = Number(document.getElementById("sim-sale-shares").value);
       const sellPrice = Number(document.getElementById("sim-sale-price").value);
+      const commission = Math.max(0, Number(document.getElementById("sim-sale-comm")?.value || 0));
+      const fxIn = Number(document.getElementById("sim-sale-fx")?.value);
       const outEl = document.getElementById("acb-sim-result");
       if (!symbol || !saleDate || !isFin(sellShares) || sellShares <= 0 || !isFin(sellPrice) || sellPrice <= 0) return;
 
       const { pools } = computeMarginAcbSummary();
       const pool = pools.find((p) => p.symbol === symbol);
       const marginHolding = st.holdings.find((h) => h.symbol === symbol && h.account === "Margin");
-      const fxNow = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : 1.39;
       const nc = nativeCurFor(symbol);
-      const acbPerShCad = pool && pool.shares > 0
+      // Sale-date FX if entered; otherwise the current live rate, labelled
+      // as an estimate. No seed rate is ever substituted.
+      const fxUser = isFin(fxIn) && fxIn > 0.5 && fxIn < 3 ? fxIn : null;
+      const fxLive = isFin(st.fx) && st.fx > 0.5 ? Number(st.fx) : null;
+      const fxSale = nc === "CAD" ? 1 : (fxUser ?? fxLive);
+      const fxNote = nc === "CAD" ? "" : fxUser != null
+        ? ` USD/CAD ${fxUser.toFixed(4)} (entered sale-date rate).`
+        : fxLive != null ? ` USD/CAD ${fxLive.toFixed(4)} is today's live rate, not the sale-date rate — enter the sale-date rate for a filing-grade figure.` : "";
+      if (fxSale == null) {
+        outEl.innerHTML = `<div class="card-soft">Cannot estimate the CAD gain/loss: no USD/CAD rate entered and no live rate loaded. Enter the sale-date USD/CAD rate above.</div>`;
+        return;
+      }
+      const heldShares = pool ? pool.shares : (marginHolding ? Number(marginHolding.shares) || 0 : 0);
+      const soldHeld = Math.min(sellShares, heldShares);
+      const oversell = Math.max(0, sellShares - soldHeld);
+      const acbPerShCad = pool && pool.shares > 0 && !pool.incomplete
         ? pool.totalAcbCad / pool.shares
-        : (marginHolding ? marginHolding.avgCost * (nc === "CAD" ? 1 : (marginHolding.fxRateAtPurchase || fxNow)) : null);
-      const proceedsCad = sellShares * sellPrice * (nc === "CAD" ? 1 : fxNow);
-      const estGainLossCad = acbPerShCad != null ? (proceedsCad - acbPerShCad * sellShares) : -1;
-      const conflicts = checkSuperficialLoss(symbol, saleDate, estGainLossCad < 0 ? estGainLossCad : -1);
+        : (marginHolding && isFin(marginHolding.avgCost)
+          ? marginHolding.avgCost * (nc === "CAD" ? 1 : (isFin(marginHolding.fxRateAtPurchase) ? marginHolding.fxRateAtPurchase : fxSale))
+          : null);
+      if (acbPerShCad == null || soldHeld <= 0) {
+        outEl.innerHTML = `<div class="card-soft">No Margin ACB on record for ${esc(symbol)} (log the buys in the ledger first), so the gain/loss and any denied portion cannot be estimated.${oversell > 0 ? ` Note: ${oversell} of the ${sellShares} shares exceed the recorded holding.` : ""}</div>`;
+        return;
+      }
+      const proceedsCad = (soldHeld * sellPrice - commission * (soldHeld / sellShares)) * fxSale;
+      const estGainLossCad = Number((proceedsCad - acbPerShCad * soldHeld).toFixed(2));
+      const settle = addBusinessDaysIso(saleDate, 1);
+      const overNote = oversell > 0 ? ` Only ${soldHeld} of ${sellShares} shares are in the recorded Margin holding; the excess is excluded (incomplete ledger or short sale, not modelled).` : "";
 
-      if (acbPerShCad != null && estGainLossCad >= 0) {
-        outEl.innerHTML = `<div class="pill pill-outline-green" style="white-space:normal;">Estimated Capital Gain: +CA$${estGainLossCad.toFixed(2)} (Pooled ACB CA$${acbPerShCad.toFixed(2)}/sh) — Superficial loss rules only apply to capital losses.</div>`;
-      } else if (conflicts.length) {
-        const hasReg = conflicts.some((c) => c.registered);
-        const detail = conflicts.map((c) => `${c.account} ${c.type} on ${c.date} (${c.diffDays >= 0 ? "+" : ""}${c.diffDays}d)`).join("; ");
+      if (estGainLossCad >= 0) {
+        outEl.innerHTML = `<div class="pill pill-outline-green" style="white-space:normal;">Estimated capital gain: +CA$${estGainLossCad.toFixed(2)} (pooled ACB CA$${acbPerShCad.toFixed(2)}/sh, commission included). Superficial-loss rules only apply to capital losses.${esc(fxNote)}${esc(overNote)}</div>`;
+        return;
+      }
+      // Ownership at the end of the window cannot be known for a future
+      // sale: the analysis uses the ledger as logged, minus this sale.
+      const a = superficialAnalysis(symbol, settle, soldHeld, estGainLossCad);
+      const ownedAfterSale = Math.max(0, a.ownedAtEnd - soldHeld);
+      const substituted = Math.min(soldHeld, a.acquiredShares, ownedAfterSale);
+      const denied = substituted > 0 ? Number((Math.abs(estGainLossCad) * substituted / soldHeld).toFixed(2)) : 0;
+      if (a.conflicts.length) {
+        const detail = a.conflicts.map((c) => `${c.account} ${c.type} ${c.shares} sh on ${c.date} (${c.diffDays >= 0 ? "+" : ""}${c.diffDays}d vs settlement ${settle})`).join("; ");
+        const regShare = a.acquiredShares > 0 ? a.registeredAcquired / a.acquiredShares : 0;
         outEl.innerHTML = `<div class="card-soft" style="border-color:#D60A22;background:#FEF2F2;color:var(--red);">
-          <strong>SUPERFICIAL LOSS TRIGGERED (${esc(symbol)} on ${esc(saleDate)}):</strong>
-          ${acbPerShCad != null ? `Est. Loss -CA$${Math.abs(estGainLossCad).toFixed(2)}. ` : ""}Identical ticker bought within &plusmn;30 days across tracked accounts: <strong>${esc(detail)}</strong>.
-          ${hasReg ? "Warning: Repurchase inside TFSA/RRSP/FHSA permanently denies the capital loss under CRA rules." : "Warning: Loss may be denied and deferred into the repurchased Margin ACB."}
+          <strong>Superficial-loss risk (${esc(symbol)}, sale ${esc(saleDate)}, settlement ${esc(settle)}):</strong>
+          est. loss -CA$${Math.abs(estGainLossCad).toFixed(2)} (commission included). Identical ticker acquired in the 61-day window: <strong>${esc(detail)}</strong>.
+          ${denied > 0
+            ? `If those substituted shares are still owned at window end (${esc(a.periodEnd || "")}), &approx; CA$${denied.toFixed(2)} would be denied (pro-rated) and &approx; -CA$${(Math.abs(estGainLossCad) - denied).toFixed(2)} allowed${regShare > 0 ? `; the registered-account portion (&approx; CA$${(denied * regShare).toFixed(2)}) would be permanently denied, the Margin portion added to ACB` : "; the denied amount would be added to the Margin ACB"}.`
+            : "On the ledger as logged, no substituted shares would still be owned at window end, so no portion would be denied — re-check after any repurchase, including in a spouse/affiliated account this tracker cannot see."}
+          ${esc(fxNote)}${esc(overNote)}
         </div>`;
       } else {
-        outEl.innerHTML = `<div class="pill pill-outline-green" style="white-space:normal;">No identical-ticker purchases found within &plusmn;30 calendar days of ${esc(saleDate)} across Margin, TFSA, RRSP, or FHSA.${acbPerShCad != null ? ` Est. Capital Loss: -CA$${Math.abs(estGainLossCad).toFixed(2)}.` : ""}</div>`;
+        outEl.innerHTML = `<div class="pill pill-outline-green" style="white-space:normal;">No identical-ticker purchases found in the 61-day window around settlement ${esc(settle)} across tracked Margin/TFSA/RRSP/FHSA accounts. Est. capital loss: -CA$${Math.abs(estGainLossCad).toFixed(2)} (commission included). A repurchase within 30 days after settlement — including by a spouse/affiliated person — could still make it superficial.${esc(fxNote)}${esc(overNote)}</div>`;
       }
     };
     document.getElementById("pf-export-csv").onclick = () => {
