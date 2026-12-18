@@ -1258,6 +1258,35 @@ function computeTechnicals(bars: Bar[]): Bar[] {
   return out;
 }
 
+/** Realized equity Beta vs S&P 500 (SPY) from overlapping daily closing returns (>= 60 trading days). */
+function computeRealizedBetaVsSpy(bars: Bar[], spyBars: Bar[]): number | null {
+  if (!bars?.length || !spyBars?.length) return null;
+  const symRet = new Map<string, number>();
+  for (let i = 1; i < bars.length; i++) {
+    const p0 = bars[i - 1]?.close, p1 = bars[i]?.close;
+    if (p0 > 0 && p1 > 0 && bars[i]?.date) symRet.set(bars[i].date, (p1 - p0) / p0);
+  }
+  const pairs: { rs: number; rm: number }[] = [];
+  for (let i = 1; i < spyBars.length; i++) {
+    const p0 = spyBars[i - 1]?.close, p1 = spyBars[i]?.close;
+    const d = spyBars[i]?.date;
+    if (p0 > 0 && p1 > 0 && d && symRet.has(d)) {
+      pairs.push({ rs: symRet.get(d)!, rm: (p1 - p0) / p0 });
+    }
+  }
+  if (pairs.length < 60) return null;
+  const n = pairs.length;
+  const meanS = pairs.reduce((s, p) => s + p.rs, 0) / n;
+  const meanM = pairs.reduce((s, p) => s + p.rm, 0) / n;
+  let cov = 0, varM = 0;
+  for (const p of pairs) {
+    cov += (p.rs - meanS) * (p.rm - meanM);
+    varM += (p.rm - meanM) ** 2;
+  }
+  if (!(varM > 0)) return null;
+  return cleanNum(cov / varM, 2);
+}
+
 const BULL_WORDS = ["surge", "soar", "rally", "beat", "record", "upgrade", "buy", "growth", "inflow", "boom", "gain", "rise", "jump", "strong", "high", "climb", "boost", "rebound", "defend", "outperform", "overweight", "easing", "steadies", "hyperscaler", "approval", "buyback", "contract", "raise"];
 const BEAR_WORDS = ["drop", "fall", "plunge", "miss", "downgrade", "underperform", "underweight", "sell", "slump", "crash", "risk", "fear", "warning", "cut", "lower", "lawsuit", "probe", "recall", "decline", "tumble", "tumult", "upheaval", "departure", "exit", "resign", "roil", "liquidation", "crater", "shock", "blockade", "hike", "crisis", "outflow", "selloff", "disappoint"];
 
@@ -3273,6 +3302,7 @@ async function handleFutures(bypass = false) {
       badge_cls,
       tone_basis: toneObj.tone_basis,
       equity_avg_pct: eqAvg,
+      vix_level: vix?.price > 0 ? Number(vix.price) : null,
       contracts,
     };
   });
@@ -3605,6 +3635,17 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     ? (divInfo?.annual_div > 0 && price > 0 ? Number(((divInfo.annual_div / price) * 100).toFixed(2)) : (yq?.dividend_yield_pct ?? nqFin?.dividend_yield_pct ?? null))
     : null; // crypto/futures: no dividend yield (staking yield is not a dividend)
 
+  let effBeta: number | null = yq?.beta != null && Number.isFinite(Number(yq.beta)) ? Number(yq.beta) : null;
+  let betaSource: string | null = effBeta != null ? "Yahoo Finance" : null;
+  if (effBeta == null && symbol !== "CAD=X" && all.length >= 65) {
+    const spyRef = symbol === "SPY" ? all : (Array.isArray(spyRaw) && spyRaw.length >= 65 ? spyRaw : await fetchYahooHistory("SPY", "2y", false).catch(() => []));
+    const rb = computeRealizedBetaVsSpy(all.slice(-504), (spyRef || []).slice(-504));
+    if (rb != null) {
+      effBeta = rb;
+      betaSource = "2Y Realized vs SPY";
+    }
+  }
+
   const fundamentals = {
     name: displayName, symbol,
     quote_type: isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : symbol === "CAD=X" ? "FX" : "EQUITY",
@@ -3612,7 +3653,8 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     industry: yq?.industry || nqFin?.industry || dbF.industry || (nativeCurrency === "CAD" ? "TSX Blue-Chip" : "Global Markets"),
     trailing_pe: yq?.trailing_pe ?? nqFin?.trailing_pe ?? null,
     forward_pe: yq?.forward_pe ?? null,
-    beta: yq?.beta ?? null,
+    beta: effBeta,
+    beta_source: betaSource,
     market_cap: yq?.market_cap ?? nqFin?.market_cap ?? null,
     dividend_yield_pct: liveDivYield,
     dividend_annual: divInfo?.annual_div ?? null,
@@ -4230,6 +4272,7 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
           sector_bucket: d.sector_bucket || normalizeSectorBucket(d.fundamentals?.sector || f.sector || "", sym),
           geography: d.geography || inferGeography(sym, d.native_currency),
           beta: d.fundamentals?.beta ?? null, // unknown beta is null, never 1.0
+          beta_source: d.fundamentals?.beta_source ?? null,
           div_yield: d.fundamentals?.dividend_yield_pct ?? null, // unknown yield is null, never 0
           dividend_freq: d.fundamentals?.dividend_freq ?? null,
           dividend_annual: d.fundamentals?.dividend_annual ?? null,
@@ -4258,7 +4301,7 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
         return {
           symbol: sym, name: sym, native_currency: sym.endsWith(".TO") || sym.endsWith(".V") ? "CAD" : "USD",
           price: null, change_pct: null, rsi: null, support_20d: null, target: null, stop_loss: null,
-          sector: null, sector_bucket: null, geography: null, beta: null, div_yield: null,
+          sector: null, sector_bucket: null, geography: null, beta: null, beta_source: null, div_yield: null,
           dividend_freq: null, dividend_annual: null, dividend_last_date: null,
           etf_domicile: null, holds_us_equities: null, us_weight_pct: null,
           action: null, earnings_info: null, ex_div_info: null, exchange_name: null,

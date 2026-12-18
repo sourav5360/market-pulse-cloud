@@ -4956,12 +4956,49 @@
         if (mBadge) { mBadge.textContent = mTag; mBadge.className = `pill ${mCls} mono`; }
 
         const testPnl = pnlAt(testPx);
-        const estTheta = (prem * mult * 0.45) / Math.max(1, dte);
+        const bsMeta = (() => {
+          const S = Math.max(0.01, spot);
+          const K = Math.max(0.01, strike);
+          const T = Math.max(1 / 365, dte / 365);
+          const r = 0.0425;
+          const intr = isCallType ? Math.max(0, S - K * Math.exp(-r * T)) : Math.max(0, K * Math.exp(-r * T) - S);
+          const ext = Math.max(0, prem - intr);
+          if (ext <= 0.005) return { dailyDollars: 0, ivPct: null, ext };
+          const nCdf = (x) => {
+            const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+            const sign = x < 0 ? -1 : 1;
+            const ax = Math.abs(x) / Math.SQRT2;
+            const t = 1 / (1 + p * ax);
+            const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-ax * ax);
+            return 0.5 * (1 + sign * y);
+          };
+          const nPdf = (x) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+          const bsPrice = (vol) => {
+            const sqT = Math.sqrt(T);
+            const d1 = (Math.log(S / K) + (r + 0.5 * vol * vol) * T) / (vol * sqT);
+            const d2 = d1 - vol * sqT;
+            return isCallType ? S * nCdf(d1) - K * Math.exp(-r * T) * nCdf(d2) : K * Math.exp(-r * T) * nCdf(-d2) - S * nCdf(-d1);
+          };
+          let loVol = 0.01, hiVol = 4.0;
+          for (let k = 0; k < 28; k++) {
+            const mid = 0.5 * (loVol + hiVol);
+            if (bsPrice(mid) > prem) hiVol = mid; else loVol = mid;
+          }
+          const vol = 0.5 * (loVol + hiVol);
+          const sqT = Math.sqrt(T);
+          const d1 = (Math.log(S / K) + (r + 0.5 * vol * vol) * T) / (vol * sqT);
+          const d2 = d1 - vol * sqT;
+          const annualTheta = isCallType
+            ? -(S * nPdf(d1) * vol) / (2 * sqT) - r * K * Math.exp(-r * T) * nCdf(d2)
+            : -(S * nPdf(d1) * vol) / (2 * sqT) + r * K * Math.exp(-r * T) * nCdf(-d2);
+          return { dailyDollars: Math.abs(annualTheta / 365) * mult, ivPct: vol * 100, ext };
+        })();
+        const estTheta = bsMeta.dailyDollars;
         const outEl = document.getElementById("opt-calc-out");
         if (outEl) {
           outEl.innerHTML = `
             <div>${costLabel}: <strong style="color:var(--indigo);font-size:14px;">$${costVal.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong> (${qty} x 100 sh)</div>
-            <div>Break-Even Price: <strong style="color:var(--indigo);">$${be.toFixed(2)}</strong> &middot; Est. Daily Time Melt: <strong>${strat === "long_call" || strat === "long_put" ? "-" : "+"}$${estTheta.toFixed(1)}/day</strong></div>
+            <div>Break-Even Price: <strong style="color:var(--indigo);">$${be.toFixed(2)}</strong> &middot; ${bsMeta.ivPct != null ? `Black-Scholes Theta (~${bsMeta.ivPct.toFixed(0)}% implied vol): <strong>${strat === "long_call" || strat === "long_put" ? "-" : "+"}$${estTheta.toFixed(2)}/day</strong>` : `Time Value Left: <strong>$${(bsMeta.ext * mult).toFixed(0)}</strong> ($0.00/day time melt)`}</div>
             <div>Max Profit: <strong class="up">${maxProfTxt}</strong></div>
             <div>Max Loss: <strong class="dn">${maxLossTxt}</strong></div>
             <div style="margin-top:5px;padding-top:5px;border-top:1px dashed var(--border);">At Test Price <strong>$${testPx.toFixed(2)}</strong>: <strong class="${testPnl >= 0 ? "up" : "dn"}" style="font-size:13.5px;">${testPnl >= 0 ? "+" : "-"}$${Math.abs(testPnl).toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong></div>`;
@@ -5722,7 +5759,11 @@
           change_pct: d.change_pct,
           native_currency: d.native_currency,
           dividend_yield_pct: d.fundamentals?.dividend_yield_pct,
+          dividend_annual: d.fundamentals?.dividend_annual,
+          dividend_freq: d.fundamentals?.dividend_freq,
+          dividend_last_date: d.fundamentals?.dividend_last_date,
           beta: d.fundamentals?.beta,
+          beta_source: d.fundamentals?.beta_source,
           sector_bucket: d.sector_bucket,
           geography: d.geography,
         };
@@ -6270,7 +6311,7 @@
         ["Volume", formatCompact(qs.volume), "vwap"],
         ["Avg Volume", formatCompact(qs.avg_volume), "vwap"],
         ["Market Cap", formatCompact(d.fundamentals?.market_cap, nc), "market_cap"],
-        ["Beta (5Y)", formatNumber(d.fundamentals?.beta, 2), "beta"],
+        [d.fundamentals?.beta_source === "2Y Realized vs SPY" ? "Beta (2Y vs SPY)" : "Beta (5Y)", formatNumber(d.fundamentals?.beta, 2), "beta"],
         ["PE Ratio (TTM)", formatNumber(d.fundamentals?.trailing_pe, 2, "x"), "pe_ratio"],
         ["EPS (TTM)", formatCurrency(qs.trailing_eps, nc), "pe_ratio"],
         ["Earnings Date", (() => { const torontoToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); const ei = d.earnings_info; if (ei?.date_label && ei.days_away >= 0) return esc(ei.date_label) + (ei.is_us_proxy ? " (US listing proxy)" : ""); const nd = sd.next_earnings_date; if (nd && String(nd).slice(0, 10) >= torontoToday) return esc(nd); return nd ? "N/A (last known date is past)" : "N/A"; })(), "earnings_date"],

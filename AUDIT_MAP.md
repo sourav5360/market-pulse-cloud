@@ -31,6 +31,12 @@ bun run scripts/build-netlify.mjs
 - **World Affairs & News:** Google News RSS (`news.google.com/rss`) + Yahoo Finance Search News.
 - **Government Contracts/Grants:** USAspending.gov API v2 + Open Government Canada CKAN.
 
+### Real-Data Honesty Guarantees (PRs #5–#15 + `v47-real-data-audit`)
+- **Zero Static Numeric Multiples / FX Fallbacks:** `FUNDAMENTALS_DB` holds descriptive moat/sell-rule text only; `USD/CAD` returns `null` when live FX feeds fail (zero `1.39`/`1.42` fallbacks).
+- **Fixed-Denominator & Coverage Gating:** Checklist scores (`>=70%` coverage), Quant A+–F grades (`>=4/5` pillars), Safety Score, Technical Levels, Trade Plan, Rebalancer, Stress-Test, and Rule Breakers (`null` on missing SPY or `yq`) never invent missing metrics or award free base points.
+- **Realized Equity Beta & Black-Scholes Theta:** ETFs/TSX/crypto lacking Yahoo `beta` use `computeRealizedBetaVsSpy()` (`>=60` overlapping daily returns vs `SPY` over a 2Y window); Options Payoff Calculator uses numerical Black-Scholes implied volatility inversion + exact daily Theta.
+- **Verified Ex-Dividend Calendar:** Portfolio cash-flow bars map real reported dividend frequencies anchored to verified ex-dividend months and list unconfirmed cadences separately.
+
 ### Explicitly Labeled Static / Reference / Educational Items
 1. `ETF_LOOKTHROUGH_REF` (`src/backend.ts`): Published ETF fact-sheet fallback ONLY when Yahoo omits `topHoldings`/MER.
 2. `MACRO_CALENDAR` (`src/backend.ts`): Official 2026–2027 FOMC / BoC / BLS release dates linked to `.gov`/`.ca` URLs.

@@ -69,6 +69,22 @@ if (/Access-Control-Allow-Origin"\s*:\s*"\*"/.test(server)) issues.push('Wildcar
 const gitignore = existsSync(resolve(root, ".gitignore")) ? read(".gitignore") : "";
 if (!/data\/mp_persist\.json/.test(gitignore)) issues.push("data/mp_persist.json is not in .gitignore (would leak Cloud Sync codes)");
 
+// 5c. Real-data honesty checks (no invented FX/SPY/VIX/Theta/dividend fallbacks or static P/E seeds)
+const fundBlock = backend.match(/const FUNDAMENTALS_DB[\s\S]*?\n\};/)?.[0] || "";
+const staticFundNums = /(pe|beta|target_mean|cagr_5y|dividend_yield_pct)\s*:\s*\d/.test(fundBlock);
+const fxFallback = /\?\?\s*1\.(39|42)\b|\|\|\s*1\.(39|42)\b/.test(html + backend);
+const spyFallback = /\[\s*"AAPL",\s*"MSFT",\s*"NVDA",\s*"AMZN",\s*"GOOGL",\s*"META"\s*\][\s\S]{0,120}\b(12|35)\b/.test(backend);
+const vixFallback = /fMap\["\^VIX"\]\s*\|\|\s*\{\s*price\s*:/.test(backend);
+const thetaHeuristic = /prem\s*\*\s*mult\s*\*\s*0\.45/.test(html);
+const divModuloFake = /const\s+cycle\s*=\s*idx\s*%\s*3/.test(html);
+if (staticFundNums) issues.push("Static numeric P/E/beta/target/CAGR/yield found inside FUNDAMENTALS_DB");
+if (fxFallback) issues.push("Static FX rate fallback (1.39/1.42) found in source");
+if (spyFallback) issues.push("Hardcoded SPY benchmark fallback found in Rule Breakers");
+if (vixFallback) issues.push("Hardcoded VIX fallback found in handleFutures");
+if (thetaHeuristic) issues.push("Fake linear Theta heuristic (prem*mult*0.45) found in Options Calculator");
+if (divModuloFake) issues.push("Artificial modulo-3 dividend month distribution found in Portfolio");
+const honestyOk = !(staticFundNums || fxFallback || spyFallback || vixFallback || thetaHeuristic || divModuloFake);
+
 // 6. ELI5 dictionary count & Gov Signals JSON freshness
 const eli5Block = html.match(/const ELI5_DICTIONARY = \{([\s\S]*?)\n    \};/)?.[1] || "";
 const eli5Count = (eli5Block.match(/^\s+[a-z0-9_]+:\s*\{/gm) || []).length;
@@ -93,6 +109,7 @@ const report = {
     backend_emojis: backEmojis,
     backend_math_random: backRandom,
     secret_leak: secretLeak,
+    real_data_honesty: honestyOk,
     route_count: srvRoutes.length,
     route_parity_ok: missingInNetlify.length === 0 && missingInServer.length === 0,
     eli5_terms: eli5Count,
