@@ -520,7 +520,7 @@
             <div class="seg" id="scr-preset-seg" role="group" aria-label="Finviz Pro Screener Presets">
               <button type="button" class="active" data-scr-pre="ALL">All Top 10</button>
               <button type="button" data-scr-pre="DIP">Oversold Dips (RSI &lt; 45)</button>
-              <button type="button" data-scr-pre="SAFE">High Safety (&ge; 70)</button>
+              <button type="button" data-scr-pre="SAFE" title="Sector score (trend 50 + RSI timing 30 + yield 10 + near-support 10) — not the checklist Safety Score">High Sector Score (&ge; 70)</button>
               <button type="button" data-scr-pre="DIV">Dividend Payers (&ge; 2%)</button>
             </div>
           </div>
@@ -937,7 +937,7 @@
               </div>
               <div style="background:#FFF;border:1px solid var(--border);border-radius:7px;padding:8px;">
                 <strong style="color:var(--indigo);">2. The Fair Price Line (<span data-eli5="vwap">VWAP</span>)</strong>
-                <div class="muted" style="font-size:11.5px;margin-top:2px;">Think of VWAP as the "average price the big banks paid today." Only buy when the stock is <strong>above</strong> the line (buyers winning) and lots of kids are lined up at the store (<span data-eli5="rvol">high RVOL</span>).</div>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">Think of intraday VWAP (day-trading context) as the "average price the big banks paid today" — note the quote-page VWAP is a 20-day rolling VWAP, not today's. Only buy when the stock is <strong>above</strong> the line (buyers winning) and lots of kids are lined up at the store (<span data-eli5="rvol">high RVOL</span>).</div>
               </div>
               <div style="background:#FFF;border:1px solid var(--border);border-radius:7px;padding:8px;">
                 <strong style="color:var(--red);">3. Your Safety Parachute (<span data-eli5="dt_stoploss">Stop-Loss</span> &amp; <span data-eli5="dt_rr">2:1 R:R</span>)</strong>
@@ -2031,7 +2031,7 @@
       days_to_cover: { title: "Days to Cover (Short Ratio)", cat: "Risk & Options", analogy: "How many normal trading days it would take short-sellers to buy back all their borrowed shares.", rule: "Under 3 days = Calm | Over 7 days = Crowded short bet." },
       share_buyback: { title: "Share Count / Buyback Trend", cat: "Valuation & Fair Value", analogy: "When a company buys back its own shares, your remaining slice of the pizza gets bigger automatically.", rule: "Negative % = Shrinking share count (Good) | Positive % = Dilution." },
       rsi: { title: "RSI (Sale Meter)", cat: "Sale & Charts", analogy: "A 0-to-100 speed meter showing if a stock dropped fast (on sale) or zoomed up too fast (pricey).", rule: "Under 35 = On Sale | 35 to 70 = Normal | Over 70 = Pricey.", live: (v) => `RSI is ${v} right now (${Number(v) < 35 ? "bargain zone" : Number(v) > 70 ? "overbought zone" : "normal zone"}).` },
-      vwap: { title: "VWAP (Fair Average Price)", cat: "Sale & Charts", analogy: "The average price paid by all buyers weighted by how many shares traded at each price.", rule: "Below VWAP = Cheaper than recent average | Above = Paying a premium." },
+      vwap: { title: "20D Rolling VWAP (Fair Average Price)", cat: "Sale & Charts", analogy: "The volume-weighted average price over the last 20 trading days (not today\u2019s intraday VWAP).", rule: "Below 20D rolling VWAP = Cheaper than the last month\u2019s volume-weighted average | Above = Paying a premium." },
       moving_avg: { title: "Moving Averages (50D / 200D SMA)", cat: "Sale & Charts", analogy: "A smooth trend line showing the average price over the past 50 or 200 trading days.", rule: "Price above 200D = Long-term uptrend | Below = Downtrend." },
       support: { title: "Support", cat: "Sale & Charts", analogy: "A floor price where bargain hunters repeatedly step in to buy.", rule: "Holding above support = Healthy | Breaking below = Watch out." },
       resistance: { title: "Resistance", cat: "Sale & Charts", analogy: "A ceiling price where sellers tend to take profits.", rule: "Breaking above resistance = Strong momentum." },
@@ -2442,7 +2442,7 @@
           <th class="num" data-skey="price">Price</th>
           <th class="num" data-skey="change_pct">1D Chg</th>
           <th class="num" data-skey="rsi"><span data-eli5="rsi">RSI</span></th>
-          <th class="num" data-skey="score"><span data-eli5="safety_score">Score</span></th>
+          <th class="num" data-skey="score">${containerId === "tbl-screener" ? `<span title="Sector score: trend 50 + RSI timing 30 + yield 10 + near 20D support 10. Not the checklist Safety Score.">Sector Score</span>` : `<span data-eli5="safety_score">Score</span>`}</th>
           <th><span data-eli5="sparkline">Signal</span></th>
         </tr></thead>
         <tbody>${rows.map((it) => {
@@ -2712,8 +2712,11 @@
       const all = Array.isArray(st.screenerItems) ? st.screenerItems : [];
       let filt = all;
       if (scrPreset === "DIP") filt = all.filter((x) => isFin(x.rsi) && Number(x.rsi) < 45);
-      else if (scrPreset === "SAFE") filt = all.filter((x) => isFin(x.score ?? x.safety_score) && Number(x.score ?? x.safety_score) >= 70);
-      else if (scrPreset === "DIV") filt = all.filter((x) => isFin(x.dividend_yield_pct ?? x.dividend_yield) && Number(x.dividend_yield_pct ?? x.dividend_yield) >= 2);
+      // Sector items carry sector_score/conviction_score and div_yield;
+      // the old score/safety_score + dividend_yield_pct field names never
+      // matched, so SAFE/DIV presets always came back empty.
+      else if (scrPreset === "SAFE") filt = all.filter((x) => isFin(x.sector_score ?? x.conviction_score ?? x.score) && Number(x.sector_score ?? x.conviction_score ?? x.score) >= 70);
+      else if (scrPreset === "DIV") filt = all.filter((x) => isFin(x.div_yield ?? x.dividend_yield_pct ?? x.dividend_yield) && Number(x.div_yield ?? x.dividend_yield_pct ?? x.dividend_yield) >= 2);
       const cntEl = document.getElementById("scr-preset-count");
       if (cntEl) cntEl.textContent = `Showing ${filt.length} of ${all.length} stocks`;
       document.querySelectorAll("#scr-preset-seg button").forEach((b) => b.classList.toggle("active", b.dataset.scrPre === scrPreset));
@@ -3023,7 +3026,7 @@
           <div class="grid-2" style="margin-bottom:14px;">
             <div class="card-soft">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--indigo);" data-eli5="vwap">VWAP (Volume-Weighted Average Price)</strong><span class="pill pill-indigo">#1 Institutional Line</span></div>
-              <div style="font-size:12px;line-height:1.45;">Shows the true average price institutions paid today, weighted by volume. <strong>Simple Rule:</strong> Only look for <em>Long (Buy)</em> setups when price is <strong>above VWAP</strong>. When price drops below VWAP, sellers control the day.</div>
+              <div style="font-size:12px;line-height:1.45;">Shows the intraday average price institutions paid today, weighted by volume (day-trading VWAP; the quote-page VWAP is 20-day rolling). <strong>Simple Rule:</strong> Only look for <em>Long (Buy)</em> setups when price is <strong>above VWAP</strong>. When price drops below VWAP, sellers control the day.</div>
             </div>
             <div class="card-soft">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:var(--blue);" data-eli5="moving_avg">9 EMA &amp; 20 EMA (Exponential Moving Averages)</strong><span class="pill pill-outline-blue">Dynamic Trend</span></div>
@@ -5386,18 +5389,23 @@
     const FALLBACK_METHODOLOGIES = {
       factor: {
         title: "Quantitative Factor & Safety Score (0-100)",
-        summary: "Rule-based composite screening score combining valuation, growth, profitability, capital efficiency, balance-sheet leverage, technical momentum, news sentiment, and options skew. Outputs are informational quantitative screens only.",
-        formula: "Score = round((Passed Pillars / Applicable Pillars) * 100). Missing inputs earn 0 and lower coverage; below 70% coverage the score is null (insufficient data). No free passes or news/macro adjustments.",
+        summary: "Rule-based checklist score for equities: valuation, growth, profitability, capital efficiency, leverage, RSI timing and 48h news mood. Options skew is NOT part of the equity checklist (options tone is only a pillar for crypto/futures, whose 4 pillars are listed below). Outputs are informational quantitative screens only.",
+        formula: "Equity score = round((Passed Pillars / Applicable Pillars) * 100); 7 pillars, or 6 for banks/insurers (debt/equity excluded). Missing inputs earn 0 and lower coverage; below 70% coverage the score is null (insufficient data). Dividend yield >=2.5% is an info row, not scored. Conviction (briefing) = checklist + timing adjustment only: -14 breaking shakeup, -12 RSI>=68, +8 RSI<=36 & score>=60, +5 uptrend (price>=20D rolling VWAP & 50D SMA, RSI 44-65), +3 analyst upside >20% with >=3 analysts; clamped 0-100; null checklist = null conviction. Dividend-payer rank = yield*9 + conviction*0.55 - 12 if WAIT/WATCH. Sector score is a different formula (trend 50 + RSI timing 30 + yield 10 + near-support 10) and is not the Safety/checklist score. Quant report-card grades average fixed-denominator pillars (missing inputs count 0, overall needs >=4/5 pillars) \u2014 see the report card.",
         components: [
-          { metric: "Valuation (Forward / Trailing P/E)", threshold: "<= 28x", weight: "1 Pillar (~11-14%)" },
-          { metric: "YoY Revenue Growth", threshold: ">= 8%", weight: "1 Pillar (~11-14%)" },
-          { metric: "Net Profit Margin", threshold: ">= 12%", weight: "1 Pillar (~11-14%)" },
-          { metric: "Return on Equity (ROE)", threshold: ">= 12%", weight: "1 Pillar (~11-14%)" },
-          { metric: "Debt-to-Equity Leverage", threshold: "< 80%", weight: "1 Pillar (~11-14%)" },
-          { metric: "Dividend Yield (info only)", threshold: ">= 2.5%", weight: "Not scored" },
-          { metric: "Technical RSI(14) & Support Floor", threshold: "RSI <= 65 (Support < 35)", weight: "1 Pillar" },
-          { metric: "News Sentiment", threshold: "Net positive wire (dated, last 48h)", weight: "1 Pillar" },
-          { metric: "Coverage Gate", threshold: ">= 70% of applicable pillars have data", weight: "Below: score null (insufficient data)" },
+          { metric: "Valuation (Forward / Trailing P/E)", threshold: "0 < P/E <= 28x", weight: "1 Pillar" },
+      { metric: "YoY Revenue Growth", threshold: ">= 8%", weight: "1 Pillar" },
+      { metric: "Net Profit Margin", threshold: ">= 12%", weight: "1 Pillar" },
+      { metric: "Return on Equity (ROE)", threshold: ">= 12%", weight: "1 Pillar" },
+      { metric: "Debt-to-Equity Leverage", threshold: "< 80% (excluded for banks/insurers)", weight: "1 Pillar or excluded" },
+      { metric: "Dividend Yield (info only)", threshold: ">= 2.5% shown, not scored", weight: "Not scored" },
+      { metric: "Technical RSI(14, Wilder)", threshold: "Pass RSI <= 65; 'on sale' label < 35 (no support-floor test in this pillar)", weight: "1 Pillar" },
+      { metric: "News Sentiment (last 48h)", threshold: "Bull % >= bear % of classified dated stories in last 48h (tie passes); leadership/downgrade shock fails", weight: "1 Pillar" },
+      { metric: "Crypto/Futures Pillars (instead of equity pillars)", threshold: "1) Price >= 50D SMA x 0.96  2) Period return >= 0  3) 48h news bull% >= bear%, no shock  4) Options tone bullish (unavailable = no points)", weight: "4 Pillars" },
+      { metric: "Coverage Gate", threshold: ">= 70% of applicable pillars have data", weight: "Below: score null (insufficient data)" },
+      { metric: "Conviction (briefing lists)", threshold: "Checklist -14 shakeup / -12 RSI>=68 / +8 RSI<=36 & score>=60 / +5 uptrend / +3 upside>20% (>=3 analysts), clamp 0-100", weight: "Derived; null if checklist null" },
+      { metric: "Dividend-Payer Rank", threshold: "Yield x 9 + conviction x 0.55 - 12 if WAIT/WATCH", weight: "Ranking only" },
+      { metric: "Sector Score (screener, not Safety)", threshold: "Trend 50 (price>50D 30 + price>20D 20) + RSI timing 30 + yield 10 + near 20D support 10", weight: "0-100, separate formula" },
+      { metric: "Quant Report Card (quote page)", threshold: "Value/Growth/Profit/Momentum/Safety pillars, fixed denominators (missing = 0), overall = mean over 5 pillars, needs >=4 pillars present", weight: "Grades A+..F; snowflake plots the same scores with no floor" },
         ],
       },
       compounder: {
@@ -5619,14 +5627,18 @@
       if (!d) return;
       const t = d.totals || {};
       const picks = d.picks || [];
+      const selStyle = document.getElementById("al-style")?.value || null;
+      const styleMismatch = selStyle && d.style && selStyle !== d.style;
       document.getElementById("alloc-result").innerHTML = `
+        ${styleMismatch ? `<div class="card-soft" style="margin-bottom:12px;font-size:13px;"><strong>Style mismatch:</strong> you selected "${esc(selStyle)}" but this plan is "${esc(d.style)}" (${esc(d.style_label || "")}) — press Build Plan to rebuild for the selected style.</div>` : ""}
+        ${d.insufficient_reason ? `<div class="card-soft" style="margin-bottom:12px;font-size:13px;"><strong>Insufficient data:</strong> ${esc(d.insufficient_reason)}</div>` : ""}
         ${d.strategy_summary ? `<div class="card-soft" style="margin-bottom:12px;border-left:3px solid var(--indigo);font-size:13px;"><strong>${esc(d.style_label || "Custom Plan")}:</strong> ${esc(d.strategy_summary)}</div>` : ""}
         <div class="grid-3" style="margin-bottom:12px;">
           <div class="card-soft"><div class="muted" style="font-size:11.5px;">Total Allocated</div><div class="mono" style="font-size:20px;font-weight:700;">${formatCurrency(d.amount, d.currency || st.currency, 0)}</div></div>
           <div class="card-soft"><div class="muted" style="font-size:11.5px;">Hypothetical 1-Year Scenario (repeats realized ~2y growth / analyst upside; not a forecast)</div><div class="mono" style="font-size:20px;font-weight:700;">${formatCurrency(t.projected_1y ?? t.projected_1y_value ?? t.est_1y_value, d.currency || st.currency, 0)}</div><div class="muted mono" style="font-size:11px;">5Y scenario: ${formatCurrency(t.projected_5y, d.currency || st.currency, 0)} &middot; 10Y scenario: ${formatCurrency(t.projected_10y, d.currency || st.currency, 0)}</div></div>
           <div class="card-soft"><div class="muted" style="font-size:11.5px;">Est. Annual Dividend (staking not counted)</div><div class="mono" style="font-size:20px;font-weight:700;">${isFin(t.annual_dividend ?? t.est_annual_div) ? `${formatCurrency(t.annual_dividend ?? t.est_annual_div, d.currency || st.currency, 2)}/yr` : "N/A"}</div><div class="muted mono" style="font-size:11px;">Yield ${formatPercent(t.portfolio_yield_pct)} &middot; Beta ${formatNumber(t.portfolio_beta, 2)} &middot; Wtd-avg vol ${formatPercent(t.weighted_avg_volatility_pct ?? t.est_volatility_pct, 1)} &middot; Wtd-avg max dip ${formatPercent(t.weighted_avg_max_dd_pct ?? t.weighted_6m_max_dd_pct, 1)}</div></div>
         </div>
-        <div class="tbl-wrap"><table class="mp-tbl">
+        ${picks.length ? `<div class="tbl-wrap"><table class="mp-tbl">
           <thead><tr><th>Ticker &amp; Role</th><th class="num">Weight</th><th class="num">Allocation</th><th class="num">Est. Shares</th><th class="num">Yield</th><th class="num">Score</th></tr></thead>
           <tbody>${picks.map((p) => `<tr>
             <td><a class="tk-link" data-open-sym="${esc(p.symbol)}">${esc(p.symbol)}</a> <strong>${esc(p.name || "")}</strong><div class="muted" style="font-size:11.5px;">${esc(p.role || "")}</div>${p.why_here ? `<div class="muted" style="font-size:11px;">${esc(p.why_here)}</div>` : ""}</td>
@@ -5636,7 +5648,7 @@
             <td class="num mono">${formatPercent(p.div_yield ?? p.div_yield_clamped)}</td>
             <td class="num mono">${p.checklist_score ?? p.active_score ?? "--"}/100</td>
           </tr>`).join("")}</tbody>
-        </table></div>
+        </table></div>` : `<div class="muted" style="padding:14px;font-size:12.5px;">No allocation picks — insufficient verified data for this style/risk combination. No blank or padded rows are shown; try a different style or risk, or refresh later.</div>`}
         ${d.scenario_note ? `<div class="muted" style="font-size:11.5px;margin-top:8px;">${esc(d.scenario_note)}</div>` : ""}
         ${t.risk_note ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">${esc(t.risk_note)}</div>` : ""}
         ${d.stale ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">Stale cached copy from ${esc(d.cached_at ? new Date(d.cached_at).toLocaleString("en-CA") : "earlier")} — live refresh failed or is in progress.</div>` : d.data_as_of ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">Prices as of ${esc(new Date(d.data_as_of).toLocaleString("en-CA"))} (oldest pick quote).</div>` : ""}`;
@@ -5806,9 +5818,13 @@
         if (s >= 30) return { g: "D", cls: "pill-red" };
         return { g: "F", cls: "pill-red" };
       };
+      // Fixed denominators: missing inputs count 0, so less data can
+      // never raise a pillar/overall score by renormalization. A pillar
+      // needs at least half its inputs present or it is N/A.
       const avgAvail = (vals) => {
         const a = vals.filter((v) => v != null);
-        return a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
+        if (!a.length || a.length * 2 < vals.length) return null;
+        return Math.round(vals.reduce((x, y) => x + (y ?? 0), 0) / vals.length);
       };
       const bound = (v) => Math.max(0, Math.min(100, v));
 
@@ -5854,7 +5870,9 @@
       const pillarsRaw = [vScore, gScore, pScore, mScore, sScore];
       const availPillars = pillarsRaw.filter((v) => v != null);
       // Require >=70% of pillars (4/5); otherwise no overall grade.
-      const overall = availPillars.length >= 4 ? Math.round(availPillars.reduce((a, b) => a + b, 0) / availPillars.length) : null;
+      // Overall uses the fixed denominator 5 (missing pillar = 0), so a
+      // missing pillar lowers rather than raises the overall score.
+      const overall = availPillars.length >= 4 ? Math.round(pillarsRaw.reduce((a, b) => a + (b ?? 0), 0) / 5) : null;
       const rating = overall == null ? { label: "Insufficient data", cls: "pill-gray" }
         : overall >= 78 ? { label: "Strong Buy", cls: "pill-green" }
         : overall >= 65 ? { label: "Buy", cls: "pill-green" }
@@ -5880,7 +5898,7 @@
       const angles = q.pillars.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / 5);
       const ring = (frac) => angles.map((a) => `${(cx + Math.cos(a) * R * frac).toFixed(1)},${(cy + Math.sin(a) * R * frac).toFixed(1)}`).join(" ");
       const dataPts = q.pillars.map((p, i) => {
-        const r = R * ((p.score == null ? 0 : Math.max(15, p.score)) / 100);
+        const r = R * ((p.score == null ? 0 : p.score) / 100); // no 15-point floor: the shape plots the real score
         return `${(cx + Math.cos(angles[i]) * r).toFixed(1)},${(cy + Math.sin(angles[i]) * r).toFixed(1)}`;
       }).join(" ");
       const strokeCol = q.overall != null && q.overall >= 70 ? "#00873C" : q.overall >= 52 ? "#D97706" : "#D60A22";
@@ -5912,6 +5930,7 @@
           <div>
             <h3 class="card-title"><span data-eli5="sa_quant">Stock Report Card (A+ to F)</span> &amp; <span data-eli5="sws_snowflake">5-Axis Health Snowflake</span></h3>
             <div class="muted" style="font-size:11.5px;"><strong>In Kid Terms:</strong> Like a school report card + star chart! Bigger green star &amp; A/B grades = stronger all-around business.</div>
+            <div class="muted" style="font-size:11px;">Formula: Value = avg(P/E band, 50+DCF margin-of-safety x1.2); Growth = avg(50+rev growth x1.6, 50+target upside x1.1); Profit = avg(42+ROE x1.7, 42+margin x1.9); Momentum = avg(RSI band, price vs 50D, price vs 200D); Safety = checklist score (-10 if debt/equity &gt;180%). Missing inputs count 0 (fixed denominators, pillar needs &ge;half its inputs); overall = mean over all 5 pillars and needs &ge;4 pillars present. Snowflake plots these scores with no floor.</div>
           </div>
           <span class="pill ${q.rating.cls} mono" style="font-size:12px;">Quant: ${q.rating.label}${q.overall != null ? ` (${q.overall}/100)` : ` (${q.coverage_pct}% data)`}</span>
         </div>
@@ -6244,7 +6263,7 @@
         ["PE Ratio (TTM)", formatNumber(d.fundamentals?.trailing_pe, 2, "x"), "pe_ratio"],
         ["EPS (TTM)", formatCurrency(qs.trailing_eps, nc), "pe_ratio"],
         ["Earnings Date", esc(d.earnings_info?.date_label || sd.next_earnings_date || "N/A"), "earnings_date"],
-        ["Forward Div & Yield", isFin(d.fundamentals?.dividend_yield_pct) ? `${formatCurrency(sd.dividend_rate ?? d.fundamentals?.dividend_annual, nc)} (${formatPercent(d.fundamentals.dividend_yield_pct)})` : "N/A", "dividend_yield"],
+        ["Forward Div & Yield", isFin(d.fundamentals?.dividend_yield_pct) ? `${isFin(d.fundamentals?.dividend_annual) ? formatCurrency(d.fundamentals.dividend_annual, d.fundamentals?.dividend_currency || nc) : "Amount N/A"} (${formatPercent(d.fundamentals.dividend_yield_pct)})` : "N/A", "dividend_yield"], // unified dividend-events amount in listing currency (Yahoo dividendRate is USD ADR rate for TD.TO)
         ["Ex-Dividend Date", esc(sd.ex_dividend_date || d.ex_div_info?.date || "N/A"), "ex_div_date"],
         ["1y Target Est", formatCurrency(d.fundamentals?.target_mean_price, nc), "target_1y"],
         ["Safety Score", isFin(score) ? `${score} / 100` : "N/A", "safety_score"],
@@ -6384,9 +6403,12 @@
           <div class="card">
             <div class="card-hd"><h3 class="card-title">Technical Reference Levels</h3><span class="pill pill-indigo">${esc(d.trade_plan?.action || "SCREEN")}</span></div>
             <div style="font-size:13px;margin-bottom:10px;">${esc(d.trade_plan?.plain_summary || d.bottom_line || "")}</div>
-            <div class="ks-row"><span>Technical Support Range</span><span>${formatCurrency(d.trade_plan?.buy_low ?? d.support_20d, nc)} - ${formatCurrency(d.trade_plan?.buy_high ?? d.price, nc)}</span></div>
-            <div class="ks-row"><span>20-Day Support Floor</span><span class="dn">${formatCurrency(d.trade_plan?.stop_loss, nc)}</span></div>
-            <div class="ks-row"><span>Consensus Reference Target</span><span class="up">${formatCurrency(d.trade_plan?.take_profit_1 ?? d.fundamentals?.target_mean_price, nc)}</span></div>
+            <div class="ks-row"><span>Technical Support Range</span><span>${isFin(d.trade_plan?.buy_low) ? `${formatCurrency(d.trade_plan.buy_low, nc)} - ${formatCurrency(d.trade_plan?.buy_high ?? d.price, nc)}` : esc(d.trade_plan?.buy_zone || "Unavailable")}</span></div>
+            <div class="ks-row"><span>Stop Level${d.trade_plan?.stop_loss_label ? ` (${esc(d.trade_plan.stop_loss_label)})` : ""}</span><span class="dn">${formatCurrency(d.trade_plan?.stop_loss, nc)}${isFin(d.trade_plan?.stop_loss_pct) ? ` (${Number(d.trade_plan.stop_loss_pct).toFixed(1)}%)` : ""}</span></div>
+            <div class="ks-row"><span>Take-Profit (analyst target above price)</span><span class="up">${isFin(d.trade_plan?.take_profit_1) ? `${formatCurrency(d.trade_plan.take_profit_1, nc)}${isFin(d.trade_plan?.take_profit_1_pct) ? ` (+${Number(d.trade_plan.take_profit_1_pct).toFixed(1)}%)` : ""}` : "N/A"}</span></div>
+            ${d.trade_plan?.take_profit_note ? `<div class="muted" style="font-size:11px;">${esc(d.trade_plan.take_profit_note)}</div>` : ""}
+            <div class="ks-row"><span>Risk / Reward</span><span>${isFin(d.trade_plan?.risk_reward_ratio) ? `${Number(d.trade_plan.risk_reward_ratio).toFixed(2)}x` : "N/A"}</span></div>
+            <div class="ks-row"><span>Confidence</span><span>${isFin(d.trade_plan?.confidence) ? `${d.trade_plan.confidence}/100 (checklist score)` : "N/A — insufficient data"}</span></div>
             <div class="ks-row"><span>Risk Management Note</span><span style="font-family:var(--font-sans);font-weight:500;max-width:65%;">${esc(d.fundamentals?.when_to_sell_rule || "Review position size and risk tolerance regularly.")}</span></div>
           </div>
 
@@ -6426,9 +6448,14 @@
       const sl = document.getElementById("sim-slider");
       if (!d || !sl) return;
       const nc = nativeCurFor(d.symbol, d.native_currency);
-      const dy = isFin(d.fundamentals?.dividend_yield_pct) ? Number(d.fundamentals.dividend_yield_pct) / 100 : 0;
-      const rawRate = isFin(d.fundamentals?.cagr_5y) ? Number(d.fundamentals.cagr_5y) / 100 : 0.09;
-      const r = Math.max(0.02, Math.min(0.22, rawRate));
+      const simCur = nc === "CAD" ? "CAD" : "USD"; // listing currency, not hardcoded USD
+      const dy = isFin(d.fundamentals?.dividend_yield_pct) ? Number(d.fundamentals.dividend_yield_pct) / 100 : null;
+      // No clamp (was 2-22%) and no 9% default: the scenario repeats the
+      // realized chart-span CAGR as-is, signed. Missing CAGR = no scenario.
+      const cagrPct = isFin(d.fundamentals?.realized_cagr_pct) ? Number(d.fundamentals.realized_cagr_pct)
+        : isFin(d.fundamentals?.cagr_5y) ? Number(d.fundamentals.cagr_5y) : null;
+      const cagrYears = isFin(d.fundamentals?.realized_cagr_years) ? Number(d.fundamentals.realized_cagr_years) : null;
+      const r = cagrPct != null && cagrPct > -100 ? cagrPct / 100 : null;
       const yrs = st.simHorizon || 1;
 
       if (st.simMode === "lump") {
@@ -6441,35 +6468,40 @@
         const amt = Number(sl.value);
         if (st.simMode === "lump") st.simLump = amt; else st.simMonthly = amt;
         document.getElementById("sim-lbl").textContent = st.simMode === "lump"
-          ? `One-Time Investment (${yrs}-Year Horizon)`
-          : `Monthly Auto-Invest (${yrs}-Year Horizon)`;
+          ? `One-Time Investment (${yrs}-Year Horizon, ${simCur})`
+          : `Monthly Auto-Invest (${yrs}-Year Horizon, ${simCur})`;
         document.getElementById("sim-val-disp").textContent = st.simMode === "lump"
-          ? formatCurrency(amt, "USD", 0)
-          : `${formatCurrency(amt, "USD", 0)} / mo`;
+          ? formatCurrency(amt, simCur, 0)
+          : `${formatCurrency(amt, simCur, 0)} / mo`;
 
-        let totalContrib = amt;
-        let projVal = amt * Math.pow(1 + r, yrs);
-        if (st.simMode === "dca") {
-          const m = yrs * 12;
-          const rm = r / 12;
-          totalContrib = amt * m;
-          projVal = rm > 0 ? amt * ((Math.pow(1 + rm, m) - 1) / rm) : totalContrib;
+        const totalContrib = st.simMode === "lump" ? amt : amt * yrs * 12;
+        let projVal = null;
+        if (r != null) {
+          if (st.simMode === "lump") {
+            projVal = amt * Math.pow(1 + r, yrs);
+          } else {
+            const m = yrs * 12;
+            const rm = Math.pow(1 + r, 1 / 12) - 1;
+            projVal = Math.abs(rm) < 1e-12 ? totalContrib : amt * ((Math.pow(1 + rm, m) - 1) / rm) * (1 + rm);
+          }
         }
-        const annualDiv = projVal * dy;
+        // Dividend is shown separately and is NOT added to the price-growth
+        // scenario (adding yield to price CAGR double-counts income).
+        const annualDiv = projVal != null && dy != null ? projVal * dy : null;
         document.getElementById("sim-results").innerHTML = `
           <div class="card-soft">
             <div class="muted" style="font-size:11.5px;">Total Cash Contributed</div>
-            <div class="mono" style="font-size:20px;font-weight:700;margin-top:4px;">${formatCurrency(totalContrib, "USD", 0)}</div>
+            <div class="mono" style="font-size:20px;font-weight:700;margin-top:4px;">${formatCurrency(totalContrib, simCur, 0)}</div>
           </div>
           <div class="card-soft">
-            <div class="muted" style="font-size:11.5px;">Projected ${yrs}Y Portfolio Value</div>
-            <div class="mono up" style="font-size:20px;font-weight:700;margin-top:4px;">${formatCurrency(projVal, "USD", 0)}</div>
-            <div class="muted" style="font-size:11px;">Est. ${(r * 100).toFixed(1)}%/yr compound growth</div>
+            <div class="muted" style="font-size:11.5px;">Hypothetical ${yrs}Y Value (not a forecast)</div>
+            <div class="mono" style="font-size:20px;font-weight:700;margin-top:4px;">${projVal != null ? formatCurrency(projVal, simCur, 0) : "N/A"}</div>
+            <div class="muted" style="font-size:11px;">${r != null ? `Repeats realized ${cagrPct >= 0 ? "+" : ""}${cagrPct.toFixed(1)}%/yr price growth over ~${cagrYears ?? "?"}y chart history, unclamped${cagrPct < 0 ? " (negative growth shrinks the value — no +2% floor)" : ""}; dividend not compounded in.` : "Realized growth unavailable — no scenario is shown rather than assuming 9%/yr."}</div>
           </div>
           <div class="card-soft">
-            <div class="muted" style="font-size:11.5px;" data-eli5="dividend">Projected Annual Dividend</div>
-            <div class="mono" style="font-size:20px;font-weight:700;margin-top:4px;">${formatCurrency(annualDiv, "USD", 2)}/yr</div>
-            <div class="muted" style="font-size:11px;">${dy > 0 ? `At ${(dy * 100).toFixed(2)}% yield` : "No cash dividend"}</div>
+            <div class="muted" style="font-size:11.5px;" data-eli5="dividend">Projected Annual Dividend (separate)</div>
+            <div class="mono" style="font-size:20px;font-weight:700;margin-top:4px;">${annualDiv != null ? `${formatCurrency(annualDiv, simCur, 2)}/yr` : "N/A"}</div>
+            <div class="muted" style="font-size:11px;">${dy != null && dy > 0 ? `At ${(dy * 100).toFixed(2)}% yield on the hypothetical value; not added to growth above.` : dy === 0 ? "No cash dividend" : "Dividend yield unavailable"}</div>
           </div>`;
       };
       sl.oninput = paint;
@@ -6533,7 +6565,7 @@
           <div class="card-hd">
             <div>
               <h3 class="card-title">Advanced Technical Chart</h3>
-              <div class="muted" style="font-size:12px;">Price + <span data-eli5="vwap">VWAP</span> + <span data-eli5="moving_avg">50D / 200D SMA</span> &amp; <span data-eli5="rsi">RSI (14)</span></div>
+              <div class="muted" style="font-size:12px;">Price + <span data-eli5="vwap">20D Rolling VWAP</span> + <span data-eli5="moving_avg">50D / 200D SMA</span> (full windows only; gaps = insufficient bars) &amp; <span data-eli5="rsi">RSI (14)</span></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <div class="tf-row" id="adv-tfs">
@@ -6565,7 +6597,7 @@
           labels,
           datasets: [
             { label: "Price", data: hist.map((x) => convertAmt(x.close, nc)), borderColor: "#1D2228", borderWidth: 2, pointRadius: 0 },
-            { label: "VWAP", data: hist.map((x) => isFin(x.vwap) ? convertAmt(x.vwap, nc) : null), borderColor: "#6001D2", borderDash: [4, 3], borderWidth: 1.5, pointRadius: 0, spanGaps: true },
+            { label: "20D Rolling VWAP", data: hist.map((x) => isFin(x.vwap) ? convertAmt(x.vwap, nc) : null), borderColor: "#6001D2", borderDash: [4, 3], borderWidth: 1.5, pointRadius: 0, spanGaps: true },
             { label: "50D SMA", data: hist.map((x) => isFin(x.sma50) ? convertAmt(x.sma50, nc) : null), borderColor: "#0F69FF", borderWidth: 1.4, pointRadius: 0, spanGaps: true },
             { label: "200D SMA", data: hist.map((x) => isFin(x.sma200) ? convertAmt(x.sma200, nc) : null), borderColor: "#B45309", borderWidth: 1.4, pointRadius: 0, spanGaps: true },
           ],
@@ -6628,8 +6660,8 @@
             <div class="card-soft"><div class="muted" style="font-size:11.5px;">Current Price</div><div class="mono" style="font-size:22px;font-weight:700;margin-top:4px;">${formatCurrency(d.price, nc)}</div></div>
             <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="margin_of_safety">Margin of Safety</div><div class="mono ${dcf.margin_of_safety_pct >= 0 ? "up" : "dn"}" style="font-size:22px;font-weight:700;margin-top:4px;">${formatPercent(dcf.margin_of_safety_pct, 1, true)}</div><span class="pill ${dcf.verdict === "Undervalued" ? "pill-green" : dcf.verdict === "Overvalued" ? "pill-red" : "pill-gray"}">${esc(dcf.verdict)}</span></div>
           </div>
-          <div class="muted mono" style="font-size:11.5px;margin-top:8px;">2-Stage DCF Assumptions: 5Y FCF Growth ${dcf.assumptions.growth_5y_pct}% &middot; Discount Rate (WACC) ${dcf.assumptions.discount_rate_pct}% &middot; Terminal Growth ${dcf.assumptions.terminal_growth_pct}%</div>`
-        : `<div class="muted">2-Stage DCF Fair Value: N/A (requires positive Free Cash Flow &amp; equity share count).</div>`;
+          <div class="muted" style="font-size:11.5px;margin-top:8px;">2-Stage DCF Assumptions: 5Y FCF Growth ${dcf.assumptions.growth_5y_pct}% &middot; Discount Rate ${dcf.assumptions.discount_rate_pct}% &middot; Terminal Growth ${dcf.assumptions.terminal_growth_pct}%${dcf.assumptions.currency ? ` &middot; Currency ${esc(dcf.assumptions.currency)}` : ""}<br>${esc(dcf.assumptions.growth_basis || "")}<br>${esc(dcf.assumptions.discount_basis || "")}<br>${esc(dcf.assumptions.suppression_rule || "")}</div>`
+        : `<div class="muted">${esc(dcf.reason_label || "2-Stage DCF Fair Value: N/A (requires positive Free Cash Flow & equity share count).")}</div>`;
 
       const row = (lbl, val, ek) => `<div class="ks-row"><span data-eli5="${ek}">${lbl}</span><span>${val}</span></div>`;
 
@@ -6648,12 +6680,12 @@
           <div class="card">
             <div class="muted" style="font-size:12px;margin-bottom:6px;"><span data-eli5="altman_z">Altman Z-Score</span></div>
             <div class="mono" style="font-size:24px;font-weight:700;">${alt.available ? formatNumber(alt.score, 2) : "N/A"}</div>
-            <div style="margin-top:4px;">${alt.available ? `<span class="pill ${alt.zone === "Safe" ? "pill-green" : alt.zone === "Caution" ? "pill-amber" : "pill-red"}">${esc(alt.zone)}</span>` : `<span class="muted" style="font-size:12px;">Not applicable / N/A</span>`}</div>
+            <div style="margin-top:4px;">${alt.available ? `<span class="pill ${alt.zone === "Safe" ? "pill-green" : alt.zone === "Caution" ? "pill-amber" : "pill-red"}">${esc(alt.zone)}</span>` : `<span class="muted" style="font-size:12px;">${esc(alt.reason_label || "Not applicable / N/A")}</span>`}</div>
           </div>
           <div class="card">
             <div class="muted" style="font-size:12px;margin-bottom:6px;"><span data-eli5="dividend_safety">Dividend Safety Score</span></div>
             <div class="mono" style="font-size:24px;font-weight:700;">${ds.available ? `${ds.score} / 100` : "N/A"}</div>
-            <div class="muted" style="font-size:12px;margin-top:4px;">${ds.available ? `${esc(ds.label)}${isFin(ds.coverage_pct) ? ` &middot; ${ds.coverage_pct}% data coverage` : ""}${isFin(ds.fcf_payout_pct) ? ` &middot; FCF Payout ${ds.fcf_payout_pct}%` : ""}` : "N/A (non-dividend or insufficient payout data)"}</div>
+            <div class="muted" style="font-size:12px;margin-top:4px;">${ds.available ? `${esc(ds.label)}${isFin(ds.coverage_pct) ? ` &middot; ${ds.coverage_pct}% component coverage` : ""}${isFin(ds.fcf_payout_pct) ? ` &middot; FCF Payout ${ds.fcf_payout_pct}%` : ""}${ds.components_note ? `<br>${esc(ds.components_note)}` : ""}` : esc(ds.reason_label || "Dividend Safety N/A: insufficient payout data.")}</div>
           </div>
         </div>
 
@@ -6678,7 +6710,7 @@
             ${row("Free Cash Flow Margin", formatPercent(ex.fcf_margin_pct), "fcf_margin")}
             ${row("Return on Equity (ROE)", formatPercent(fh.roe_pct), "roe")}
             ${row("Return on Assets (ROA)", formatPercent(fh.roa_pct), "roa")}
-            ${row("Return on Invested Capital (ROIC)", formatPercent(ex.roic_pct), "roic")}
+            ${row("Return on Invested Capital (ROIC, 21% tax assumed)", formatPercent(ex.roic_pct), "roic")}
             ${row("Revenue Growth (YoY)", formatPercent(fh.revenue_growth_pct, 2, true), "earnings_surprise")}
           </div>
           <div class="card">
@@ -6687,7 +6719,7 @@
             ${row("Total Debt", formatCompact(fh.total_debt, nc), "debt_to_equity")}
             ${row("Debt / Equity", formatNumber(d.fundamentals?.debt_to_equity, 1, "%"), "debt_to_equity")}
             ${row("Current Ratio", formatNumber(fh.current_ratio, 2, "x"), "current_ratio")}
-            ${row("Interest Coverage", formatNumber(ex.interest_coverage, 2, "x"), "interest_coverage")}
+            ${row("Interest Coverage", isFin(ex.interest_coverage) ? formatNumber(ex.interest_coverage, 2, "x") : esc(ex.interest_coverage_note || "N/A"), "interest_coverage")}
             ${row("Free Cash Flow", formatCompact(fh.free_cash_flow, nc), "free_cash_flow")}
           </div>
           <div class="card">
@@ -6762,9 +6794,11 @@
 
           <div class="tbl-wrap">
             <table class="mp-tbl">
-              <thead><tr><th>Breakdown</th>${rows.map((r) => `<th class="num mono">${esc(r.date)}</th>`).join("")}<th class="num">YoY %</th></tr></thead>
+              <thead><tr><th>Breakdown</th>${rows.map((r) => `<th class="num mono">${esc(r.date)}</th>`).join("")}<th class="num">${st.finFreq === "quarterly" ? (rows.length >= 5 ? "YoY % (vs same qtr LY)" : "QoQ % (vs prev qtr)") : "YoY %"}</th></tr></thead>
               <tbody>${flds.map(([k, lbl]) => {
-                const v0 = rows[0]?.[k], v1 = rows[1]?.[k];
+                // Quarterly YoY compares with the same quarter last year
+                // (rows[4]); rows[1] is QoQ and is labelled as such.
+                const v0 = rows[0]?.[k], v1 = st.finFreq === "quarterly" && rows.length >= 5 ? rows[4]?.[k] : rows[1]?.[k];
                 const yoy = (isFin(v0) && isFin(v1) && Math.abs(v1) > 0) ? ((v0 - v1) / Math.abs(v1)) * 100 : null;
                 return `<tr>
                   <td style="font-weight:600;">${lbl}</td>
@@ -6894,7 +6928,7 @@
           apiFetch(`/api/options?symbol=${encodeURIComponent(d.symbol)}`).then((res) => {
             if (st.analyze && st.analyze.symbol === d.symbol) {
               st.analyze._optFallbackTried = true;
-              const sum = res?.options || res?.live_options_summary || ((res?.available || res?.ok) && (res.chain || res.put_call_vol_ratio != null) ? res : null);
+              const sum = res?.options || res?.live_options_summary || (res && (res.available === false || ((res.available || res.ok) && (res.chain || res.put_call_vol_ratio != null))) ? res : null);
               if (sum) st.analyze.live_options_summary = sum;
               optFallbackLoading = "";
               if (st.sub === "options") renderSubOptions();
@@ -6909,8 +6943,12 @@
         }
         return;
       }
-      if (!o) {
-        document.getElementById("sub-options").innerHTML = `<div class="card"><div class="muted">Options data unavailable from provider right now for ${esc(d?.symbol || "")}. This does not mean the stock has no listed options — try Refresh in a few minutes.</div></div>`;
+      if (!o || o.available === false) {
+        const proxyWarn = o?.warning || (/\.(TO|V|NE|CN)$/.test(String(d?.symbol || "")) ? `Proxy warning: ${esc(d.symbol)} is TSX-listed in CAD; any options chain shown here would be the US cross-listing in USD (US$), not CAD options on ${esc(d.symbol)} itself.` : "");
+        document.getElementById("sub-options").innerHTML = `<div class="card">
+          ${proxyWarn ? `<div class="card-soft" style="margin-bottom:12px;font-size:12.5px;"><strong>Proxy / currency warning:</strong> ${esc(proxyWarn)}</div>` : ""}
+          <div class="muted">${esc(o?.message || `Options data unavailable from provider right now for ${d?.symbol || ""}. This does not mean the stock has no listed options — try Refresh in a few minutes.`)}${o?.unavailable_reason ? ` <span class="mono">(reason: ${esc(o.unavailable_reason)})</span>` : ""}</div>
+        </div>`;
         return;
       }
       const chain = (o.chain || []).filter((c) => st.optFilter === "ALL" || c.cp === st.optFilter);

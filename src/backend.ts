@@ -773,7 +773,7 @@ function inferGeography(symbol: string, nativeCurrency: string): string {
 
 interface Bar {
   date: string; open: number; high: number; low: number; close: number; volume: number;
-  sma20?: number | null; sma50?: number | null; ema20?: number | null; vwap?: number | null;
+  sma20?: number | null; sma50?: number | null; sma200?: number | null; ema20?: number | null; vwap?: number | null;
   atr?: number | null; bb_upper?: number | null; bb_lower?: number | null; rsi?: number | null;
   macd?: number | null; macd_signal?: number | null; macd_hist?: number | null;
 }
@@ -861,6 +861,21 @@ async function fetchRealtimeTick(symbol: string, bypass = false) {
         ? `${kind} Closed (last price ${quoteDateEt || "date unavailable"})`
         : `${kind} Open (~24/5, delayed)`;
       isCurrentSession = !futuresShut;
+    } else if (normSym.startsWith("^")) {
+      // Index quotes (e.g. ^VIX) do not trade the equity regular session:
+      // never label a pre-market index quote "Market Open (Live)".
+      if (mh.code === "PRE") {
+        session = quoteIsToday ? "Pre-Market Hours (index quote — regular session not open)" : `Pre-Market Hours — Last Index Quote (${quoteDateEt || "prior session"})`;
+        isCurrentSession = quoteIsToday;
+      } else if (mh.code === "OPEN") {
+        session = quoteIsToday ? "Market Open (Live)" : `Market Open — Last Quote ${quoteDateEt || "stale"}`;
+        isCurrentSession = quoteIsToday;
+      } else if (mh.code === "POST") {
+        session = quoteIsToday ? "After-Hours (index quote)" : `Market Closed (Last Close ${quoteDateEt || "prior session"})`;
+        isCurrentSession = quoteIsToday;
+      } else {
+        session = `Market Closed (Last Close ${quoteDateEt || "prior session"})`;
+      }
     } else if (tp.pre && nowSec >= tp.pre.start && nowSec < tp.regular?.start) {
       // Pre-market window: only a quote timestamped inside it is a
       // pre-market price; otherwise the price shown is the last close.
@@ -1021,49 +1036,96 @@ async function fetchYahooHistory(symbol: string, range = "2y", bypass = false): 
   });
 }
 
+/**
+ * Wilder RSI(14): seeded with the simple average of the first 14 gains/
+ * losses, then Wilder smoothing ((prev*13)+current)/14. Null until 14
+ * price changes exist. Flat series (no gains, no losses) = 50; all gains
+ * = 100; all losses = 0. This is the single RSI used by analyze, macro,
+ * sector scan, multibagger and penny screens.
+ */
+function wilderRsi(closes: number[]): number | null {
+  if (!Array.isArray(closes) || closes.length < 15) return null;
+  let avgG = 0, avgL = 0;
+  for (let i = 1; i <= 14; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) avgG += d; else avgL -= d;
+  }
+  avgG /= 14; avgL /= 14;
+  for (let i = 15; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    avgG = (avgG * 13 + (d > 0 ? d : 0)) / 14;
+    avgL = (avgL * 13 + (d < 0 ? -d : 0)) / 14;
+  }
+  if (avgG === 0 && avgL === 0) return 50;
+  if (avgL === 0) return 100;
+  if (avgG === 0) return 0;
+  return Number((100 - 100 / (1 + avgG / avgL)).toFixed(2));
+}
+
 function computeTechnicals(bars: Bar[]): Bar[] {
   const out = bars.map((b) => ({ ...b }));
   if (!out.length) return out;
   const dec = out[out.length - 1].close < 2 ? 4 : 2;
-  let ema20 = out[0].close, ema12 = out[0].close, ema26 = out[0].close, macdSig = 0, avgG = 0, avgL = 0;
+  let ema20 = out[0].close, ema12 = out[0].close, ema26 = out[0].close, macdSig = 0;
+  let avgG = 0, avgL = 0;
   for (let i = 0; i < out.length; i++) {
     const c = out[i].close;
-    const s20 = out.slice(Math.max(0, i - 19), i + 1);
-    const sma20 = s20.reduce((s, x) => s + x.close, 0) / s20.length;
-    const std20 = Math.sqrt(s20.reduce((s, x) => s + (x.close - sma20) ** 2, 0) / s20.length);
-    let tpv = 0, vs = 0;
-    for (const x of s20) {
-      const v = x.volume > 0 ? x.volume : 1;
-      tpv += ((x.high + x.low + x.close) / 3) * v;
-      vs += v;
+    // Full windows only: a partial-window average is never labelled
+    // SMA20/SMA50/SMA200/Bollinger/20D-VWAP. Insufficient bars = null.
+    const win = (n: number) => (i + 1 >= n ? out.slice(i + 1 - n, i + 1) : null);
+    const s20 = win(20), s50 = win(50), s200 = win(200);
+    const smaOf = (w: Bar[] | null) => (w ? w.reduce((sum, x) => sum + x.close, 0) / w.length : null);
+    const sma20 = smaOf(s20), sma50 = smaOf(s50), sma200 = smaOf(s200);
+    const std20 = s20 && sma20 != null ? Math.sqrt(s20.reduce((sum, x) => sum + (x.close - sma20) ** 2, 0) / s20.length) : null;
+    // 20-day rolling VWAP (typical price x volume over the last 20 daily
+    // bars) — not an intraday/today VWAP. Null with zero total volume
+    // instead of silently substituting the close.
+    let vwap: number | null = null;
+    if (s20) {
+      let tpv = 0, vs = 0;
+      for (const x of s20) {
+        if (x.volume > 0) { tpv += ((x.high + x.low + x.close) / 3) * x.volume; vs += x.volume; }
+      }
+      vwap = vs > 0 ? tpv / vs : null;
     }
-    const s50 = out.slice(Math.max(0, i - 49), i + 1);
-    const sma50 = s50.reduce((s, x) => s + x.close, 0) / s50.length;
-    const st14 = Math.max(0, i - 13);
-    let trS = 0;
-    for (let j = st14; j <= i; j++) {
-      const pc = j > 0 ? out[j - 1].close : out[j].close;
-      trS += Math.max(out[j].high - out[j].low, Math.abs(out[j].high - pc), Math.abs(out[j].low - pc));
+    // ATR(14): simple mean of the last 14 true ranges; needs 14 prior
+    // closes, so null before bar 15 (index 14).
+    let atr: number | null = null;
+    if (i >= 14) {
+      let trS = 0;
+      for (let j = i - 13; j <= i; j++) {
+        const pc = out[j - 1].close;
+        trS += Math.max(out[j].high - out[j].low, Math.abs(out[j].high - pc), Math.abs(out[j].low - pc));
+      }
+      atr = trS / 14;
     }
     ema20 = i === 0 ? c : c * (2 / 21) + ema20 * (1 - 2 / 21);
     ema12 = i === 0 ? c : c * (2 / 13) + ema12 * (1 - 2 / 13);
     ema26 = i === 0 ? c : c * (2 / 27) + ema26 * (1 - 2 / 27);
     const macd = ema12 - ema26;
     macdSig = i === 0 ? macd : macd * (2 / 10) + macdSig * (1 - 2 / 10);
-    if (i > 0) {
+    // Wilder RSI, seeded at i=14 (see wilderRsi); null before that.
+    let rsi: number | null = null;
+    if (i >= 1 && i <= 14) {
+      const d = c - out[i - 1].close;
+      if (d > 0) avgG += d / 14; else avgL -= d / 14;
+    } else if (i > 14) {
       const d = c - out[i - 1].close;
       avgG = (avgG * 13 + (d > 0 ? d : 0)) / 14;
       avgL = (avgL * 13 + (d < 0 ? -d : 0)) / 14;
     }
-    const rsi = i < 2 ? 50 : 100 - 100 / (1 + (avgL === 0 ? 100 : avgG / avgL));
-    out[i].sma20 = cleanNum(sma20, dec);
-    out[i].sma50 = cleanNum(sma50, dec);
+    if (i >= 14) {
+      rsi = avgG === 0 && avgL === 0 ? 50 : avgL === 0 ? 100 : avgG === 0 ? 0 : 100 - 100 / (1 + avgG / avgL);
+    }
+    out[i].sma20 = sma20 != null ? cleanNum(sma20, dec) : null;
+    out[i].sma50 = sma50 != null ? cleanNum(sma50, dec) : null;
+    out[i].sma200 = sma200 != null ? cleanNum(sma200, dec) : null;
     out[i].ema20 = cleanNum(ema20, dec);
-    out[i].vwap = cleanNum(vs > 0 ? tpv / vs : c, dec);
-    out[i].atr = cleanNum(trS / (i - st14 + 1), dec);
-    out[i].bb_upper = cleanNum(sma20 + 2 * std20, dec);
-    out[i].bb_lower = cleanNum(sma20 - 2 * std20, dec);
-    out[i].rsi = cleanNum(rsi, 2);
+    out[i].vwap = vwap != null ? cleanNum(vwap, dec) : null;
+    out[i].atr = atr != null ? cleanNum(atr, dec) : null;
+    out[i].bb_upper = sma20 != null && std20 != null ? cleanNum(sma20 + 2 * std20, dec) : null;
+    out[i].bb_lower = sma20 != null && std20 != null ? cleanNum(sma20 - 2 * std20, dec) : null;
+    out[i].rsi = rsi != null ? cleanNum(rsi, 2) : null;
     out[i].macd = cleanNum(macd, 3);
     out[i].macd_signal = cleanNum(macdSig, 3);
     out[i].macd_hist = cleanNum(macd - macdSig, 3);
@@ -1402,6 +1464,7 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
           fifty_two_week_low: rawNum(sd.fiftyTwoWeekLow, 2),
           fifty_two_week_high: rawNum(sd.fiftyTwoWeekHigh, 2),
         },
+        financial_currency: String(fd.financialCurrency || "").toUpperCase() || null, // reporting currency of statements/FCF (may differ from listing, e.g. SHOP.TO reports USD)
         financial_health: {
           total_cash: fd.totalCash?.raw ?? null,
           total_cash_per_share: rawNum(fd.totalCashPerShare, 2),
@@ -1582,7 +1645,7 @@ async function fetchYahooFinancialsTimeseries(symbol: string, bypass = false) {
 }
 
 /** Paid-software-grade quantitative scores: 2-Stage DCF Fair Value, Piotroski F-Score (0-9), Altman Z-Score, Dividend Safety (0-100), ROIC, FCF Margin, Interest Coverage, Buyback Trend. Never fabricates numbers. */
-function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yfts: any, nqFin: any, fundamentals: any) {
+function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yfts: any, nqFin: any, fundamentals: any, nativeCurrency: string = "USD") {
   const isNonEq = symbol.endsWith("-USD") || symbol.endsWith("=F") || symbol.startsWith("^") || symbol.endsWith("=X") || Boolean(yq?.is_etf);
   if (isNonEq || !Number.isFinite(price) || price <= 0) {
     return { dcf: { available: false }, piotroski: { available: false }, altman: { available: false }, dividend_safety: { available: false }, extra: {} };
@@ -1592,20 +1655,32 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
   const ann0 = yfts?.annual?.[0] || null;
   const ann1 = yfts?.annual?.[1] || null;
 
-  const fcf = fh.free_cash_flow ?? ann0?.FreeCashFlow ?? nqFin?.free_cash_flow ?? null;
-  const rev = fh.total_revenue ?? ann0?.TotalRevenue ?? nqFin?.annual_revenue ?? null;
-  const shares = sd.shares_outstanding ?? ann0?.BasicAverageShares ?? (fundamentals?.market_cap && price > 0 ? fundamentals.market_cap / price : null);
-  const totalCash = fh.total_cash ?? ann0?.CashAndCashEquivalents ?? nqFin?.cash_and_st_inv ?? null;
-  const totalDebt = fh.total_debt ?? ann0?.TotalDebt ?? nqFin?.total_debt ?? null;
+  // No Nasdaq fallbacks here: fetchNasdaqFundamentals does not publish
+  // free_cash_flow/annual_revenue/cash_and_st_inv/total_debt fields, so
+  // those fallbacks were dead code implying a source that does not exist.
+  const fcf = fh.free_cash_flow ?? ann0?.FreeCashFlow ?? null;
+  const rev = fh.total_revenue ?? ann0?.TotalRevenue ?? null;
+  const shares = sd.shares_outstanding ?? ann0?.BasicAverageShares ?? null;
+  const totalCash = fh.total_cash ?? ann0?.CashAndCashEquivalents ?? null;
+  const totalDebt = fh.total_debt ?? ann0?.TotalDebt ?? null;
+  const reportingCurrency: string | null = yq?.financial_currency || null;
+  const currencyMismatch = reportingCurrency != null && nativeCurrency !== "PTS" && reportingCurrency !== nativeCurrency;
   const beta = fundamentals?.beta != null && Number.isFinite(Number(fundamentals.beta)) ? Number(fundamentals.beta) : null;
 
   // 1. 2-Stage Discounted Cash Flow (DCF) Fair Value
-  let dcf: any = { available: false };
-  // DCF only with every input present: no default beta/growth, no cash/debt = 0.
-  if (Number.isFinite(fcf) && fcf > 0 && Number.isFinite(shares) && shares > 0 && totalCash != null && totalDebt != null && beta != null && fundamentals?.revenue_growth_pct != null) {
+  let dcf: any = { available: false, reason: "insufficient_inputs", reason_label: "DCF N/A: needs positive free cash flow, share count, cash, debt, beta and revenue growth — at least one is unavailable (no defaults are substituted)." };
+  if (currencyMismatch) {
+    // FCF/cash/debt are in the reporting currency; fair value per share
+    // would be in that currency and must not be compared with a listing-
+    // currency price as if they matched (SHOP.TO: USD statements, CAD price).
+    dcf = { available: false, reason: "currency_mismatch", reason_label: `DCF N/A: statements are reported in ${reportingCurrency} but this listing trades in ${nativeCurrency}; a ${reportingCurrency} fair value is not shown beside the ${nativeCurrency} price without conversion.`, reporting_currency: reportingCurrency, listing_currency: nativeCurrency };
+  } else if (Number.isFinite(fcf) && fcf > 0 && Number.isFinite(shares) && shares > 0 && totalCash != null && totalDebt != null && beta != null && fundamentals?.revenue_growth_pct != null) {
     const rawG = Number(fundamentals.revenue_growth_pct);
-    const g5 = Math.max(-5, Math.min(15, rawG * 0.85)) / 100; // disclosed assumption bound, signed growth kept
-    const wacc = Math.max(8.5, Math.min(11.5, 4.2 + Math.max(0.6, Math.min(1.6, beta)) * 5.0)) / 100;
+    const g5Raw = rawG * 0.85;
+    const g5 = Math.max(-5, Math.min(15, g5Raw)) / 100;
+    const betaClamped = Math.max(0.6, Math.min(1.6, beta));
+    const waccRaw = 4.2 + betaClamped * 5.0;
+    const wacc = Math.max(8.5, Math.min(11.5, waccRaw)) / 100;
     const gTerm = 0.025;
     let pvFcf = 0;
     let cf = fcf;
@@ -1617,6 +1692,15 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
     const pvTerm = termVal / Math.pow(1 + wacc, 5);
     const equityVal = pvFcf + pvTerm + Number(totalCash) - Number(totalDebt);
     const fairVal = equityVal / shares;
+    const assumptions = {
+      growth_5y_pct: Number((g5 * 100).toFixed(1)),
+      growth_basis: `Latest revenue growth ${rawG}% x 0.85 = ${Number(g5Raw.toFixed(1))}%, clamped to [-5%, +15%]${g5Raw !== g5 * 100 ? " (clamp applied)" : ""}; held flat 5 years, no fade.`,
+      discount_rate_pct: Number((wacc * 100).toFixed(1)),
+      discount_basis: `CAPM-style cost of equity only (not a debt-weighted WACC): 4.2% + beta ${beta} clamped to [0.6, 1.6] (${betaClamped}) x 5.0% = ${Number(waccRaw.toFixed(1))}%, clamped to [8.5%, 11.5%]${waccRaw !== wacc * 100 ? " (clamp applied)" : ""}.`,
+      terminal_growth_pct: 2.5,
+      currency: reportingCurrency || nativeCurrency,
+      suppression_rule: "Fair values <= 0 or >= 12x the current price are suppressed as implausible rather than shown.",
+    };
     if (Number.isFinite(fairVal) && fairVal > 0 && fairVal < price * 12) {
       const mos = Number((((fairVal - price) / fairVal) * 100).toFixed(1));
       const upside = Number((((fairVal - price) / price) * 100).toFixed(1));
@@ -1624,16 +1708,15 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
       dcf = {
         available: true,
         fair_value: Number(fairVal.toFixed(2)),
+        fair_value_currency: reportingCurrency || nativeCurrency,
         current_price: Number(price.toFixed(2)),
         margin_of_safety_pct: mos,
         upside_pct: upside,
         verdict,
-        assumptions: {
-          growth_5y_pct: Number((g5 * 100).toFixed(1)),
-          discount_rate_pct: Number((wacc * 100).toFixed(1)),
-          terminal_growth_pct: 2.5,
-        },
+        assumptions,
       };
+    } else {
+      dcf = { available: false, reason: "suppressed_implausible", reason_label: "DCF suppressed: the model output was <= 0 or >= 12x the current price, which is treated as implausible for these inputs/assumptions rather than shown as fair value.", assumptions };
     }
   }
 
@@ -1681,10 +1764,21 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
     }
   }
 
-  // 3. Altman Z-Score (skip Financials/Banks where Z-Score is not applicable)
-  let altman: any = { available: false };
-  const isFinancial = /financial|bank|insurance/i.test(String(fundamentals?.sector || ""));
-  if (!isFinancial && ann0 && ann0.TotalAssets > 0) {
+  // 3. Altman Z-Score — not applicable to financials/banks/insurers or
+  // REITs/real-estate (balance-sheet structure breaks the model), and
+  // suppressed when statement currency != listing currency because X4
+  // mixes current market cap (listing) with statement liabilities.
+  const sectorIndustry = `${fundamentals?.sector || ""} ${fundamentals?.industry || ""}`;
+  const isFinancial = /financial|bank|insurance/i.test(sectorIndustry);
+  const isReit = /reit|real estate/i.test(sectorIndustry);
+  let altman: any = isFinancial
+    ? { available: false, reason: "not_applicable_financial", reason_label: "Altman Z not applicable to banks/insurers/financials." }
+    : isReit
+      ? { available: false, reason: "not_applicable_reit", reason_label: "Altman Z not applicable to REITs/real estate — property debt and depreciation break the model; no score is shown." }
+      : currencyMismatch
+        ? { available: false, reason: "currency_mismatch", reason_label: `Altman Z N/A: market cap is in ${nativeCurrency} but statement liabilities are in ${reportingCurrency}.` }
+        : { available: false, reason: "insufficient_data", reason_label: "Altman Z N/A: insufficient annual statement inputs." };
+  if (!isFinancial && !isReit && !currencyMismatch && ann0 && ann0.TotalAssets > 0) {
     const ta = ann0.TotalAssets;
     const wc = (ann0.CurrentAssets != null && ann0.CurrentLiabilities != null) ? (ann0.CurrentAssets - ann0.CurrentLiabilities) : null;
     const re = ann0.RetainedEarnings ?? null;
@@ -1700,60 +1794,83 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
           available: true,
           score: zVal,
           zone: zVal >= 2.99 ? "Safe" : zVal >= 1.81 ? "Caution" : "Distress",
+          note: "Original Altman Z (manufacturing calibration); X4 uses current market cap over latest statement liabilities.",
         };
       }
     }
   }
 
   // 4. Dividend Safety Score (0-100): weighted components, no free base.
-  // Coverage must reach 70% of component weight or it is unavailable.
-  let dividend_safety: any = { available: false, reason: "insufficient_data" };
+  // Applicable components only: debt/equity is excluded for financials
+  // (bank leverage is not comparable) and the streak component is excluded
+  // when there is no dated streak source (it is not counted as missing
+  // data the company failed to provide). Coverage = available/applicable
+  // weight; below 70% the score is unavailable with the exact reason —
+  // a dividend payer is never described as "non-dividend".
   const dy = fundamentals?.dividend_yield_pct != null ? Number(fundamentals.dividend_yield_pct) : null;
+  let dividend_safety: any = dy != null && dy > 0
+    ? { available: false, reason: "insufficient_components", reason_label: "Dividend payer, but safety components are insufficient." }
+    : { available: false, reason: "no_dividend_yield_data", reason_label: "Dividend Safety N/A: no dividend yield data for this listing (this does not prove the company pays no dividend)." };
   if (dy != null && dy > 0) {
     const earnPayout = sd.payout_ratio_pct != null ? Number(sd.payout_ratio_pct) : null;
-    const divPaid = ann0?.CashDividendsPaid != null ? Math.abs(Number(ann0.CashDividendsPaid)) : (fundamentals?.dividend_annual && shares ? fundamentals.dividend_annual * shares : null);
+    // CashDividendsPaid and FCF are both statement-currency, so their
+    // ratio is currency-safe. The dividend_annual x shares fallback mixes
+    // listing currency with statement FCF, so it is only used when the
+    // currencies are known to match.
+    const divPaid = ann0?.CashDividendsPaid != null ? Math.abs(Number(ann0.CashDividendsPaid))
+      : (!currencyMismatch && fundamentals?.dividend_annual && shares ? fundamentals.dividend_annual * shares : null);
     const fcfPayout = (divPaid != null && divPaid > 0 && fcf != null && fcf > 0) ? Number(((divPaid / fcf) * 100).toFixed(1)) : null;
     const streakRaw = fundamentals?.dividend_streak;
-    // Only an explicit "N yrs/years" streak counts. Text like
-    // "100+ Dividend Growers" is a count of companies, not a 100-year
-    // streak, and must not be parsed as one.
     const streakMatch = typeof streakRaw === "string"
       ? String(streakRaw).match(/([0-9]+)\+?\s*(?:yrs?|years?)\b/i) : null;
     const streakYrs = typeof streakRaw === "number" && Number.isFinite(streakRaw)
       ? streakRaw : (streakMatch ? Number(streakMatch[1]) : NaN);
-    // Negative payout (negative earnings) is a red flag, never a perfect
-    // score; likewise negative debt/equity (negative book equity) below.
     const payoutScore = (v: number) => v < 0 ? 0 : v <= 50 ? 100 : v <= 75 ? 75 : v <= 100 ? 40 : 0;
-    const comps: { w: number; v: number | null }[] = [
-      { w: 40, v: fcfPayout != null ? payoutScore(fcfPayout) : null },
-      { w: 30, v: earnPayout != null ? payoutScore(earnPayout) : null },
-      { w: 15, v: fundamentals?.debt_to_equity != null ? (fundamentals.debt_to_equity < 0 ? 0 : fundamentals.debt_to_equity < 60 ? 100 : fundamentals.debt_to_equity < 150 ? 60 : 0) : null },
-      { w: 15, v: Number.isFinite(streakYrs) ? (streakYrs >= 10 ? 100 : streakYrs >= 5 ? 70 : 40) : null },
+    const comps: { name: string; w: number; v: number | null; applicable: boolean }[] = [
+      { name: "FCF payout", w: 40, v: fcfPayout != null ? payoutScore(fcfPayout) : null, applicable: true },
+      { name: "earnings payout", w: 30, v: earnPayout != null ? payoutScore(earnPayout) : null, applicable: true },
+      { name: "debt/equity", w: 15, v: fundamentals?.debt_to_equity != null ? (fundamentals.debt_to_equity < 0 ? 0 : fundamentals.debt_to_equity < 60 ? 100 : fundamentals.debt_to_equity < 150 ? 60 : 0) : null, applicable: !isFinancial },
+      { name: "dividend streak", w: 15, v: Number.isFinite(streakYrs) ? (streakYrs >= 10 ? 100 : streakYrs >= 5 ? 70 : 40) : null, applicable: Number.isFinite(streakYrs) },
     ];
-    const availW = comps.filter((c) => c.v != null).reduce((a, c) => a + c.w, 0);
-    if (availW >= 70) {
-      // Renormalize by available weight: dividing by 100 capped a
-      // 70%-coverage score at 70 even when every tested component was 100.
-      const dScore = Math.round(comps.reduce((a, c) => a + (c.v != null ? c.w * c.v : 0), 0) / availW);
+    const applicableW = comps.filter((c) => c.applicable).reduce((a, c) => a + c.w, 0);
+    const availW = comps.filter((c) => c.applicable && c.v != null).reduce((a, c) => a + c.w, 0);
+    const coveragePct = applicableW > 0 ? Math.round((availW / applicableW) * 100) : 0;
+    const missing = comps.filter((c) => c.applicable && c.v == null).map((c) => c.name);
+    if (coveragePct >= 70 && availW > 0) {
+      const dScore = Math.round(comps.reduce((a, c) => a + (c.applicable && c.v != null ? c.w * c.v : 0), 0) / availW);
       dividend_safety = {
         available: true,
         score: dScore,
-        coverage_pct: availW,
+        coverage_pct: coveragePct,
         streak_years: Number.isFinite(streakYrs) ? streakYrs : null,
         label: dScore >= 80 ? "Very Safe" : dScore >= 60 ? "Safe" : dScore >= 40 ? "Borderline" : "At Risk",
         fcf_payout_pct: fcfPayout,
         earnings_payout_pct: earnPayout,
+        components_note: `Weighted FCF payout 40 / earnings payout 30${isFinancial ? " (debt/equity excluded for financials)" : " / debt-equity 15"}${Number.isFinite(streakYrs) ? " / streak 15" : " (no dated streak source, streak excluded)"}; renormalized over available applicable weight (${coveragePct}% coverage).`,
       };
     } else {
-      dividend_safety = { available: false, reason: "insufficient_data", coverage_pct: availW, fcf_payout_pct: fcfPayout, earnings_payout_pct: earnPayout };
+      dividend_safety = {
+        available: false,
+        reason: "insufficient_components",
+        reason_label: `Dividend payer (${dy}% yield), but only ${coveragePct}% of applicable safety components are available${missing.length ? ` (missing: ${missing.join(", ")})` : ""} — below the 70% gate, so no safety score is shown rather than guessed.`,
+        coverage_pct: coveragePct,
+        fcf_payout_pct: fcfPayout,
+        earnings_payout_pct: earnPayout,
+      };
     }
   }
 
   // 5. Extra institutional ratios
   const fcfMarginPct = (fcf != null && rev != null && rev > 0) ? Number(((fcf / rev) * 100).toFixed(2)) : null;
   const ebit0 = ann0?.EBIT ?? ann0?.OperatingIncome ?? null;
-  const intExp0 = ann0?.InterestExpense != null ? Math.abs(Number(ann0.InterestExpense)) : null;
-  const interestCoverage = (ebit0 != null && intExp0 != null && intExp0 > 0) ? Number((ebit0 / intExp0).toFixed(2)) : null;
+  // Interest expense must be a positive expense as reported. A negative
+  // value is net interest income; abs() would fabricate a coverage ratio.
+  const intExpRaw = ann0?.InterestExpense != null ? Number(ann0.InterestExpense) : null;
+  const intExp0 = intExpRaw != null && intExpRaw > 0 ? intExpRaw : null;
+  const interestCoverage = (ebit0 != null && intExp0 != null) ? Number((ebit0 / intExp0).toFixed(2)) : null;
+  const interestCoverageNote = intExpRaw != null && intExpRaw <= 0
+    ? "Interest coverage N/A: reported interest is zero/negative (net interest income), so no coverage ratio is computed."
+    : null;
   const eq0 = ann0?.StockholdersEquity ?? null;
   const investedCap = (eq0 != null && totalDebt != null && totalCash != null) ? (eq0 + totalDebt - Number(totalCash)) : null;
   const roicPct = (ebit0 != null && investedCap != null && investedCap > 0) ? Number((((ebit0 * 0.79) / investedCap) * 100).toFixed(2)) : null;
@@ -1769,7 +1886,10 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
     extra: {
       fcf_margin_pct: fcfMarginPct,
       roic_pct: roicPct,
+      roic_tax_assumption_pct: 21,
+      roic_note: "ROIC = EBIT x (1 - 21% assumed tax) / (equity + total debt - cash). The 21% tax rate is an assumption applied to all countries, not the company's actual tax rate.",
       interest_coverage: interestCoverage,
+      interest_coverage_note: interestCoverageNote,
       buyback_trend_pct: buybackTrendPct,
     },
   };
@@ -2503,18 +2623,25 @@ async function fetchMarketEventsNews(bypass = false) {
   return setCached(ck, summarizeArticles([...spyNews, ...fedNews, ...oilNews, ...btcNews]));
 }
 
-async function fetchCboeOptions(optSym: string) {
+async function fetchCboeOptions(optSym: string): Promise<any> {
   const candidates = Array.from(new Set([optSym, optSym.replace("-", ".")]));
+  let failReason = "no_chain";
+  let failDetail = "CBOE returned no options chain for this symbol";
   for (const sym of candidates) {
     try {
       const res = await fetch(`https://cdn.cboe.com/api/global/delayed_quotes/options/${encodeURIComponent(sym)}.json`, {
         headers: { "User-Agent": "Mozilla/5.0" },
         signal: AbortSignal.timeout(7000),
       });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        if (res.status === 429) { failReason = "rate_limited"; failDetail = "CBOE rate-limited the request (HTTP 429)"; }
+        else if (res.status === 404) { failReason = "no_chain"; failDetail = "CBOE has no listed chain for this symbol (HTTP 404)"; }
+        else { failReason = "provider_error"; failDetail = `CBOE returned HTTP ${res.status}`; }
+        continue;
+      }
       const json: any = await res.json();
       const opts: any[] = json?.data?.options || [];
-      if (!opts.length) continue;
+      if (!opts.length) { failReason = "no_chain"; failDetail = "CBOE returned an empty options chain for this symbol"; continue; }
 
       const parsedAll: any[] = [];
       let stdCount = 0;
@@ -2534,7 +2661,7 @@ async function fetchCboeOptions(optSym: string) {
       const todayYmd = etDateYmd().slice(2).replace(/-/g, "");
       const filtered = rootFiltered.filter((x) => x.exp >= todayYmd);
       const expiredExcluded = rootFiltered.length - filtered.length;
-      if (!filtered.length) continue;
+      if (!filtered.length) { failReason = "no_chain"; failDetail = "CBOE chain contained only expired contracts"; continue; }
 
       const spot = Number(json?.data?.current_price || 0);
       let cOI = 0, pOI = 0, cVol = 0, pVol = 0;
@@ -2717,21 +2844,27 @@ async function fetchCboeOptions(optSym: string) {
         chain_pool_count: chainPool.length,
         chain_note: `Showing ${chain.length} of ${chainPool.length} contracts within ±20% of spot in the nearest 2 expiries — the calls/puts with strikes closest to spot (symmetric sample, not lowest strikes). Strikes/premiums in USD.`,
       };
-    } catch (_) {}
+    } catch (e: any) {
+      failReason = "provider_unavailable";
+      failDetail = `CBOE request failed (${e?.name === "TimeoutError" ? "timeout" : "network error"})`;
+    }
   }
-  return null;
+  return { __unavailable_reason: failReason, __unavailable_detail: failDetail };
 }
 
-async function fetchNasdaqOptions(optSym: string) {
+async function fetchNasdaqOptions(optSym: string): Promise<any> {
   try {
     const res = await fetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(optSym)}/option-chain?assetclass=stocks&limit=600&money=all`, {
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
       signal: AbortSignal.timeout(7000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return { __unavailable_reason: res.status === 429 ? "rate_limited" : res.status === 404 ? "no_chain" : "provider_error",
+        __unavailable_detail: res.status === 429 ? "Nasdaq rate-limited the request (HTTP 429)" : res.status === 404 ? "Nasdaq has no listed chain for this symbol (HTTP 404)" : `Nasdaq returned HTTP ${res.status}` };
+    }
     const j: any = await res.json();
     const rows: any[] = j?.data?.table?.rows || [];
-    if (!rows.length) return null;
+    if (!rows.length) return { __unavailable_reason: "no_chain", __unavailable_detail: "Nasdaq returned an empty options chain for this symbol" };
     let cOI = 0, pOI = 0, cVol = 0, pVol = 0, count = 0, expiredExcluded = 0;
     const callStrikes = new Map<number, { oi: number; vol: number }>();
     const putStrikes = new Map<number, { oi: number; vol: number }>();
@@ -2751,7 +2884,7 @@ async function fetchNasdaqOptions(optSym: string) {
       callStrikes.set(strike, { oi: (callStrikes.get(strike)?.oi || 0) + co, vol: (callStrikes.get(strike)?.vol || 0) + cv });
       putStrikes.set(strike, { oi: (putStrikes.get(strike)?.oi || 0) + po, vol: (putStrikes.get(strike)?.vol || 0) + pv });
     }
-    if (!count) return null;
+    if (!count) return { __unavailable_reason: "no_chain", __unavailable_detail: "Nasdaq chain contained only expired/unparseable rows" };
     return {
       source: "Nasdaq Option Chain (delayed)",
       delay_notice: "Delayed (Nasdaq option chain; provider does not state the delay — not labelled 15-min)",
@@ -2788,8 +2921,8 @@ async function fetchNasdaqOptions(optSym: string) {
       chain_pool_count: count,
       chain_note: "Contract-level chain unavailable from the Nasdaq fallback; totals are for the returned sample rows. Strikes in USD.",
     };
-  } catch (_) {
-    return null;
+  } catch (e: any) {
+    return { __unavailable_reason: "provider_unavailable", __unavailable_detail: `Nasdaq request failed (${e?.name === "TimeoutError" ? "timeout" : "network error"})` };
   }
 }
 
@@ -2803,19 +2936,37 @@ async function handleOptions(symbol: string, bypass = false) {
     ? { proxy: normSym.replace(/\.(TO|V|NE|CN)$/, ""), label: `${normSym.replace(/\.(TO|V|NE|CN)$/, "")} (US Cross-Listed Options Proxy — strikes in USD)` }
     : null);
   const optSym = proxyInfo ? proxyInfo.proxy : normSym.replace("=F", "").replace("-USD", "");
-  const raw = (await fetchCboeOptions(optSym)) || (await fetchNasdaqOptions(optSym));
+  const cboe = await fetchCboeOptions(optSym);
+  const nasdaq = cboe?.__unavailable_reason ? await fetchNasdaqOptions(optSym) : null;
+  const raw = !cboe?.__unavailable_reason ? cboe : nasdaq && !nasdaq.__unavailable_reason ? nasdaq : null;
   if (!raw || (raw.total_call_oi + raw.total_put_oi === 0 && raw.total_call_vol + raw.total_put_vol === 0)) {
+    const reasons = [cboe, nasdaq].filter((x) => x?.__unavailable_reason);
+    const reason = raw ? "no_chain"
+      : reasons.some((x) => x.__unavailable_reason === "rate_limited") ? "rate_limited"
+      : reasons.length && reasons.every((x) => x.__unavailable_reason === "no_chain") ? "no_chain"
+      : "provider_unavailable";
+    const detail = reasons.map((x) => x.__unavailable_detail).filter(Boolean).join("; ");
+    const message = reason === "rate_limited"
+      ? `Options provider rate-limited right now for ${normSym} (${detail}). This does not mean the stock has no listed options — try Refresh in a few minutes.`
+      : reason === "no_chain"
+        ? `No listed options chain found for ${optSym} from CBOE/Nasdaq (${detail}).`
+        : `Options data unavailable from provider right now for ${normSym} (${detail || "provider error"}). This does not mean the stock has no listed options — try Refresh in a few minutes.`;
     return setCached(ck, {
       symbol: normSym,
+      requested_symbol: normSym,
       options_symbol: optSym,
       is_proxy: Boolean(proxyInfo),
       proxy_label: proxyInfo ? proxyInfo.label : null,
+      // Proxy warning is shown even when the chain is unavailable, so a
+      // .TO user knows any chain that does load is the USD US listing.
       warning: proxyInfo ? (isCaListedSym(normSym)
         ? `Proxy warning: ${normSym} is TSX-listed in CAD, but ${optSym} options are US-listed in USD (US$) — strikes/premiums are not CAD.`
         : `Proxy warning: ${proxyInfo.label} options are in USD (US$), not options on ${normSym} itself.`) : null,
       currency: "USD",
       available: false,
-      message: `Options data unavailable from provider right now for ${normSym}.`,
+      unavailable_reason: reason,
+      unavailable_detail: detail || null,
+      message,
     });
   }
 
@@ -2891,16 +3042,7 @@ async function handleFutures(bypass = false) {
             fetchRealtimeTick(item.symbol, bypass),
           ]);
           const closes = bars.map((b) => b.close), dates = bars.map((b) => b.date);
-          let futRsi: number | null = null;
-          if (closes.length >= 15) {
-            let gSum = 0, lSum = 0;
-            for (let ri = closes.length - 14; ri < closes.length; ri++) {
-              const diff = closes[ri] - closes[ri - 1];
-              if (diff > 0) gSum += diff; else lSum -= diff;
-            }
-            const avgG = gSum / 14, avgL = lSum / 14;
-            futRsi = avgL === 0 ? 100 : cleanNum(100 - 100 / (1 + avgG / avgL), 1);
-          }
+          const futRsi: number | null = wilderRsi(closes); // same Wilder RSI as analyze
           const price = tick.livePrice;
           // Previous close/settle from the quote itself. bars[-2] is the
           // wrong base before today's bar exists (pre-open/weekend), which
@@ -2981,15 +3123,17 @@ function buildTradePlan(
   const dec = price < 2 ? 4 : 2;
   const pSym = nativeCurrency === "CAD" ? "CA$" : nativeCurrency === "PTS" ? "" : "$";
   const pxF = (v: number) => Number(v.toFixed(dec));
-  const rsi = latest.rsi ?? 50;
-  const sma20 = latest.sma20 ?? price;
-  const sma50 = latest.sma50 ?? price;
-  const vwap = latest.vwap ?? price;
-  const atr = latest.atr ?? Math.max(0.01, pxF(price * 0.022));
-  const bbUpper = latest.bb_upper ?? sma20 * 1.04;
-  const bbLower = latest.bb_lower ?? sma20 * 0.96;
-  const macdHist = latest.macd_hist ?? 0;
-  const prevMacdHist = prev.macd_hist ?? 0;
+  // Missing indicators stay null/unavailable — never RSI 50, SMA = price,
+  // VWAP = price, or ATR = 2.2% of price (audit P1-15).
+  const rsi: number | null = latest.rsi ?? null;
+  const sma20: number | null = latest.sma20 ?? null;
+  const sma50: number | null = latest.sma50 ?? null;
+  const vwap: number | null = latest.vwap ?? null; // 20-day rolling VWAP
+  const atr: number | null = latest.atr ?? null;
+  const bbUpper: number | null = latest.bb_upper ?? null;
+  const macdHist: number | null = latest.macd_hist ?? null;
+  const prevMacdHist: number | null = prev.macd_hist ?? null;
+  const fmt = (v: number | null) => (v != null ? `${pSym}${v.toFixed(dec)}` : "unavailable");
   const isCrypto = symbol.endsWith("-USD") || ["BTC", "ETH", "SOL", "LINK", "AVAX"].some((k) => symbol.includes(k));
   const topNews = newsSummary?.top_headline;
   const extPct = Number(tick?.extDiffPct || 0);
@@ -2999,108 +3143,145 @@ function buildTradePlan(
     || (newsSummary?.recent_bear_pct || 0) >= 45
   );
   const optTone = optionsSummary?.available ? optionsSummary.tone : null;
-  const optPcVol = optionsSummary?.available ? optionsSummary.put_call_vol_ratio : null;
   const optIv = optionsSummary?.available ? optionsSummary.avg_atm_iv_pct : null;
   const optNote = optionsSummary?.available
     ? `${optionsSummary.vol_winner === "CALLS" ? "More UP Bets (Calls)" : "More Drop Protection (Puts)"} (${optionsSummary.call_vol_pct}% Calls / ${optionsSummary.put_vol_pct}% Puts${optIv ? `, ATM IV ${optIv}%` : ""}${optionsSummary.is_proxy ? `; ${optionsSummary.options_symbol} US proxy options in USD` : ""})`
-    : "Options data unavailable from provider right now";
+    : optionsSummary?.message || "Options data unavailable from provider right now";
+  const esChg: number | null = macroRegime?.esChg != null && Number.isFinite(Number(macroRegime.esChg)) ? Number(macroRegime.esChg) : null;
+  const esTxt = esChg != null ? `S&P Futures ${esChg >= 0 ? "+" : ""}${esChg}%` : "S&P Futures unavailable";
 
   const indicators_explained = [
     {
       name: "1. Is Price On Sale? (RSI 14 Meter)",
-      value: `RSI ${rsi} (0–100 scale)`,
-      verdict: rsi <= 35 ? (isCrypto ? "RARE BARGAIN DIP" : "STRONG BUY DIP") : rsi >= 68 ? "HOLD / TOO HOT NOW" : rsi >= 50 ? "BUY STEADILY" : "WAIT FOR DIP",
-      simple_explanation: rsi <= 35
-        ? `Score is ${rsi} (under 35 means the stock is on sale vs recent months — often a good entry spot).`
-        : rsi >= 68
-          ? `Score is ${rsi} (over 68 means price jumped quickly and may cool off — hold what you own, wait for a dip before adding more).`
-          : `Score is ${rsi} (normal healthy zone — not overheated, fine for steady buying).`,
+      value: rsi != null ? `RSI ${rsi} (0–100 scale, Wilder)` : "RSI unavailable (needs 15+ daily bars)",
+      verdict: rsi == null ? "NO DATA" : rsi <= 35 ? (isCrypto ? "RARE BARGAIN DIP" : "STRONG BUY DIP") : rsi >= 68 ? "HOLD / TOO HOT NOW" : rsi >= 50 ? "BUY STEADILY" : "WAIT FOR DIP",
+      simple_explanation: rsi == null
+        ? "Not enough price history for a Wilder RSI(14) — no RSI is shown rather than a default 50."
+        : rsi <= 35
+          ? `Score is ${rsi} (under 35 means the stock is on sale vs recent months — often a good entry spot).`
+          : rsi >= 68
+            ? `Score is ${rsi} (over 68 means price jumped quickly and may cool off — hold what you own, wait for a dip before adding more).`
+            : `Score is ${rsi} (normal healthy zone — not overheated, fine for steady buying).`,
     },
     {
       name: "2. Price Trend Direction (20 & 50-Day Avg)",
-      value: `20-Day Avg ${pSym}${sma20.toFixed(dec)} / 50-Day Avg ${pSym}${sma50.toFixed(dec)}`,
-      verdict: price > sma20 && sma20 > sma50 ? "HEALTHY UPTREND" : price > sma50 || price > sma20 ? "BUY STEADILY" : rsi <= 35 ? "BUY DIP" : "HOLD",
-      simple_explanation: price > sma20 && sma20 > sma50
-        ? `Price (${pSym}${price.toFixed(dec)}) is above both its 1-month (${pSym}${sma20.toFixed(dec)}) and ~2.5-month (${pSym}${sma50.toFixed(dec)}) averages — buyers are in control.`
-        : `Price is resting near recent averages (${pSym}${sma20.toFixed(dec)} / ${pSym}${sma50.toFixed(dec)}) — ${rsi <= 35 ? "selling has cooled into a discount zone." : "normal sideways breather."}`,
+      value: sma20 != null || sma50 != null ? `20-Day Avg ${fmt(sma20)} / 50-Day Avg ${fmt(sma50)}` : "Moving averages unavailable (insufficient bars)",
+      verdict: sma20 == null || sma50 == null ? "NO DATA" : price > sma20 && sma20 > sma50 ? "HEALTHY UPTREND" : price > sma50 || price > sma20 ? "BUY STEADILY" : rsi != null && rsi <= 35 ? "BUY DIP" : "HOLD",
+      simple_explanation: sma20 == null || sma50 == null
+        ? "Not enough bars for full 20/50-day averages — partial-window averages are not labelled as 20D/50D."
+        : price > sma20 && sma20 > sma50
+          ? `Price (${pSym}${price.toFixed(dec)}) is above both its 1-month (${fmt(sma20)}) and ~2.5-month (${fmt(sma50)}) averages — buyers are in control.`
+          : `Price is resting near recent averages (${fmt(sma20)} / ${fmt(sma50)}) — ${rsi != null && rsi <= 35 ? "selling has cooled into a discount zone." : "normal sideways breather."}`,
     },
     {
-      name: "3. Big-Buyer Fair Price (20D VWAP)",
-      value: `${pSym}${vwap.toFixed(dec)}`,
-      verdict: price >= vwap * 1.065 ? "HOLD SHARES" : price >= vwap ? "BUY STEADILY" : rsi <= 35 ? "BELOW BIG-BUYER AVG" : "HOLD",
-      simple_explanation: price >= vwap
-        ? `Staying above ${pSym}${vwap.toFixed(dec)} (average price big funds paid this past month) — big buyers are still in profit.`
-        : `Trading below the recent big-buyer average (${pSym}${vwap.toFixed(dec)}) — cheaper than what funds paid lately.`,
+      name: "3. Big-Buyer Fair Price (20D Rolling VWAP)",
+      value: vwap != null ? `${fmt(vwap)} (20-day rolling VWAP, not today's intraday VWAP)` : "20D rolling VWAP unavailable",
+      verdict: vwap == null ? "NO DATA" : price >= vwap * 1.065 ? "HOLD SHARES" : price >= vwap ? "BUY STEADILY" : rsi != null && rsi <= 35 ? "BELOW BIG-BUYER AVG" : "HOLD",
+      simple_explanation: vwap == null
+        ? "Not enough bars/volume for a 20-day rolling VWAP — none is shown rather than substituting the current price."
+        : price >= vwap
+          ? `Staying above ${fmt(vwap)} (volume-weighted average price over the last 20 trading days) — recent buyers are still in profit on average.`
+          : `Trading below the 20-day rolling VWAP (${fmt(vwap)}) — cheaper than the volume-weighted average of the last 20 trading days.`,
     },
     {
       name: "4. Buying Energy (MACD Momentum)",
-      value: `Strength ${macdHist >= 0 ? "+" : ""}${macdHist.toFixed(2)}`,
-      verdict: macdHist > 0 && prevMacdHist <= 0 ? "TURNING UP" : macdHist > 0 ? "POSITIVE ENERGY" : "COOLING DOWN",
-      simple_explanation: macdHist > 0 ? "Upward buying energy is positive (+), meaning buyers are pushing price higher." : "Short-term buying momentum is cooling (-), often giving patient buyers better prices.",
+      value: macdHist != null ? `Strength ${macdHist >= 0 ? "+" : ""}${macdHist.toFixed(2)}` : "MACD unavailable",
+      verdict: macdHist == null ? "NO DATA" : macdHist > 0 && prevMacdHist != null && prevMacdHist <= 0 ? "TURNING UP" : macdHist > 0 ? "POSITIVE ENERGY" : "COOLING DOWN",
+      simple_explanation: macdHist == null ? "MACD unavailable for this history." : macdHist > 0 ? "Upward buying energy is positive (+), meaning buyers are pushing price higher." : "Short-term buying momentum is cooling (-), often giving patient buyers better prices.",
     },
     {
       name: "5. Live News, Options & Market Mood",
       value: optionsSummary?.available ? `${optTone === "bullish" ? "MORE BETS UP" : optTone === "bearish" ? "MORE DROP PROTECTION" : "MIXED BETS"} • ${newsSummary?.overall_mood || "Active"}` : `${newsSummary?.overall_mood || "Active"} • Fear Meter ${macroRegime?.vix ?? "unavailable"}`,
       verdict: hasShock ? "BIG NEWS WATCH" : optTone === "bullish" ? "TRADERS BETTING UP" : optTone === "bearish" ? "TRADERS BUYING SAFETY" : "BALANCED",
-      simple_explanation: `Latest news (${topNews?.age || "today"}): "${topNews?.title || "Quiet normal news"}" • Options: ${optNote}. S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}%.`,
+      simple_explanation: `Latest news (${topNews?.age || "today"}): "${topNews?.title || "Quiet normal news"}" • Options: ${optNote}. ${esTxt}.`,
     },
   ];
 
-  const vwapDiffPct = vwap ? ((price - vwap) / vwap) * 100 : 0;
-  const nearCeiling = price >= Math.min(resistance_20d * 0.985, bbUpper * 0.995);
-  let action = "ACCUMULATE", confidence = 80, headline = "", plain_summary = "", if_new_buyer = "", if_holder = "";
-  const liveCtx = `Options show ${optNote}; S&P Futures ${macroRegime?.esChg >= 0 ? "+" : ""}${macroRegime?.esChg ?? 0}% (Fear gauge VIX ${macroRegime?.vix ?? "unavailable"}).`;
+  const vwapDiffPct = vwap ? ((price - vwap) / vwap) * 100 : null;
+  const nearCeiling = price >= resistance_20d * 0.985 || (bbUpper != null && price >= bbUpper * 0.995);
+  // No fixed confidence (74/80/84/88/91): confidence is the checklist
+  // score itself when it exists, otherwise null. The basis is stated.
+  const confidence: number | null = checklistScore != null ? Math.round(checklistScore) : null;
+  const confidence_basis = checklistScore != null
+    ? "Checklist score (passed/applicable pillars); no separate fixed confidence is invented."
+    : "Unavailable — checklist has insufficient data, so no confidence number is shown.";
+  let action = "INSUFFICIENT DATA", headline = "", plain_summary = "", if_new_buyer = "", if_holder = "";
+  const liveCtx = `Options show ${optNote}; ${esTxt} (Fear gauge VIX ${macroRegime?.vix ?? "unavailable"}).`;
 
   if (hasShock) {
     action = newsSummary?.has_leadership_event || newsSummary?.has_downgrade ? "WATCH NEWS / SCALE SLOWLY" : "HOLD / MONITOR NEWS";
-    confidence = 74;
     headline = `Breaking News Alert: ${topNews?.title || "Big news is moving the price right now"}`;
     plain_summary = `${symbol} is moving fast on fresh news (${topNews?.publisher || "Live News"} • ${topNews?.age || "today"}${newsSummary?.latest_street_pt && nativeCurrency === "USD" ? `, Wall St. headline target US$${newsSummary.latest_street_pt}` : ""}). ${extPct ? `${tick?.session || "After-hours"} price is ${extPct > 0 ? "+" : ""}${extPct}%. ` : ""}${liveCtx}`;
     if_new_buyer = `GO SLOW — Wait for the price to calm down above its ${pSym}${support_20d.toFixed(dec)} floor, or only buy a small 25%–33% starter piece at a time.`;
-    if_holder = `STAY CALM & CHECK THE NEWS — Do not panic-sell if the company is still strong. Watch the safety floor at ${pSym}${support_20d.toFixed(dec)} and average daily price ${pSym}${vwap.toFixed(dec)}.`;
-  } else if (rsi >= 69 || (nearCeiling && rsi >= 62) || vwapDiffPct >= 8.0) {
+    if_holder = `STAY CALM & CHECK THE NEWS — Do not panic-sell if the company is still strong. Watch the safety floor at ${pSym}${support_20d.toFixed(dec)}${vwap != null ? ` and 20D rolling VWAP ${fmt(vwap)}` : ""}.`;
+  } else if ((rsi != null && rsi >= 69) || (nearCeiling && rsi != null && rsi >= 62) || (vwapDiffPct != null && vwapDiffPct >= 8.0)) {
     action = "HOLD / WAIT FOR DIP";
-    confidence = 84;
     headline = "Price Stretched Too High Right Now — Keep What You Own & Wait for a Sale";
-    plain_summary = `${symbol} jumped to ${pSym}${price.toFixed(dec)}, very close to its 20-day ceiling (${pSym}${resistance_20d.toFixed(dec)}), with a hot speed score (RSI ${rsi}). ${liveCtx}`;
-    if_new_buyer = `WAIT FOR A BETTER PRICE — Instead of chasing today's jump, wait for a dip closer to ${pSym}${vwap.toFixed(dec)}–${pSym}${sma20.toFixed(dec)}.`;
+    plain_summary = `${symbol} jumped to ${pSym}${price.toFixed(dec)}, very close to its 20-day ceiling (${pSym}${resistance_20d.toFixed(dec)})${rsi != null ? `, with a hot speed score (RSI ${rsi})` : ""}. ${liveCtx}`;
+    if_new_buyer = `WAIT FOR A BETTER PRICE — Instead of chasing today's jump, wait for a dip${vwap != null && sma20 != null ? ` closer to ${fmt(vwap)}–${fmt(sma20)}` : ""}.`;
     if_holder = `KEEP YOUR SHARES — Good company, just a bit pricey right now. Let it grow without adding extra at the top.`;
-  } else if ((rsi <= 36 && checklistScore != null && checklistScore >= 60) || (checklistScore != null && price > sma20 && sma20 > sma50 && price >= vwap && macdHist > 0 && rsi >= 44 && rsi <= 65 && optTone !== "bearish")) {
+  } else if (checklistScore != null && ((rsi != null && rsi <= 36 && checklistScore >= 60) || (sma20 != null && sma50 != null && vwap != null && macdHist != null && price > sma20 && sma20 > sma50 && price >= vwap && macdHist > 0 && rsi != null && rsi >= 44 && rsi <= 65 && optTone !== "bearish"))) {
     action = "STRONG BUY";
-    confidence = optTone === "bullish" ? 91 : 88;
-    headline = rsi <= 36
+    headline = rsi != null && rsi <= 36
       ? `On Sale Now (Speed Score RSI ${rsi}) — Great Time for Long-Term Buyers`
       : `Healthy Uptrend + Good Live Signals (${topNews?.age || "live"} news) — Good Time to Buy & Hold`;
-    plain_summary = `${rsi <= 36 ? `Price cooled down to an oversold bargain (RSI ${rsi}) near its ${pSym}${support_20d.toFixed(dec)} safety floor` : `Price is climbing steadily above its 20-day (${pSym}${sma20.toFixed(dec)}) and 50-day (${pSym}${sma50.toFixed(dec)}) averages`}. ${extPct ? `After-hours move ${extPct > 0 ? "+" : ""}${extPct}%. ` : ""}${liveCtx}`;
+    plain_summary = `${rsi != null && rsi <= 36 ? `Price cooled down to an oversold bargain (RSI ${rsi}) near its ${pSym}${support_20d.toFixed(dec)} safety floor` : `Price is climbing steadily above its 20-day (${fmt(sma20)}) and 50-day (${fmt(sma50)}) averages`}. ${extPct ? `After-hours move ${extPct > 0 ? "+" : ""}${extPct}%. ` : ""}${liveCtx}`;
     if_new_buyer = `BUY FOR THE LONG TERM — Good entry zone between ${pSym}${support_20d.toFixed(dec)} and ${pSym}${price.toFixed(dec)} if you plan to hold 3–5+ years.`;
     if_holder = `KEEP & ADD ON RED DAYS — Both the chart trend and live trader bets look healthy.`;
+  } else if (checklistScore == null) {
+    // Never default to ACCUMULATE when the checklist could not be scored.
+    action = "INSUFFICIENT DATA";
+    headline = "Not Enough Verified Data to Score — No Buy/Accumulate Call";
+    plain_summary = `${symbol} could not be checklist-scored (insufficient verified fundamentals), so no accumulate/buy action or confidence is shown. Price ${pSym}${price.toFixed(dec)} sits between its ${pSym}${support_20d.toFixed(dec)} 20-day floor and ${pSym}${resistance_20d.toFixed(dec)} ceiling${rsi != null ? ` (RSI ${rsi})` : " (RSI unavailable)"}. ${liveCtx}`;
+    if_new_buyer = `WAIT FOR DATA — Do not treat this as an accumulate signal; check the checklist inputs that are missing first.`;
+    if_holder = `HOLD & MONITOR — Watch breaking news and upcoming quarterly profit reports; no scored signal is available.`;
   } else {
     action = optTone === "bearish" || (macroRegime?.riskAdj || 0) < 0 ? "ACCUMULATE (PHASED DCA)" : "ACCUMULATE";
-    confidence = 80;
     headline = `Solid Long-Term Pick — ${optTone === "bearish" ? "Some Traders Are Buying Safety Puts, So Buy Slowly in Small Pieces" : "Good to Buy a Little Each Month"}`;
-    plain_summary = `${symbol} is trading calmly between its ${pSym}${support_20d.toFixed(dec)} floor and ${pSym}${resistance_20d.toFixed(dec)} ceiling (RSI ${rsi}). ${liveCtx}`;
+    plain_summary = `${symbol} is trading calmly between its ${pSym}${support_20d.toFixed(dec)} floor and ${pSym}${resistance_20d.toFixed(dec)} ceiling${rsi != null ? ` (RSI ${rsi})` : " (RSI unavailable)"}. ${liveCtx}`;
     if_new_buyer = `SPLIT YOUR BUY IN TWO — Put half in around ${pSym}${price.toFixed(dec)} and save the other half in case it dips toward ${pSym}${support_20d.toFixed(dec)}.`;
     if_holder = `HOLD & LET IT GROW — Watch breaking news and upcoming quarterly profit reports.`;
   }
 
-  let buyLow = pxF(Math.max(support_20d, price - 0.85 * atr));
   const buyHigh = pxF(price);
-  if (buyLow > buyHigh) buyLow = pxF(price * 0.985);
+  let buyLow: number | null = atr != null ? pxF(Math.max(support_20d, price - 0.85 * atr)) : pxF(support_20d);
+  if (buyLow != null && buyLow > buyHigh) buyLow = null; // support above price: no honest buy zone
+  // Stop = lower of 20D support and 8% below price; label says which one
+  // it actually is, and stop_loss_pct is computed from that same price.
   const stopLoss = pxF(Math.min(support_20d, price * 0.92));
-  const tp1 = targetMeanPrice ? pxF(targetMeanPrice) : null;
-  const tp2 = null;
-  const tp5y = null;
+  const stop_loss_label = support_20d <= price * 0.92
+    ? "20-day support floor"
+    : "8% below current price (20-day support is closer than 8%, so the -8% rule sets this stop — it is not the support floor)";
+  // A target at/below price is not a take-profit: suppress it as TP and
+  // disclose it as an analyst target below price instead.
+  const analystTarget = targetMeanPrice != null && targetMeanPrice > 0 ? pxF(targetMeanPrice) : null;
+  const tp1 = analystTarget != null && analystTarget > price ? analystTarget : null;
+  const take_profit_note = analystTarget == null
+    ? "No analyst target available — no take-profit shown."
+    : tp1 == null
+      ? `Analyst target ${fmt(analystTarget)} is at/below the current price ${fmt(pxF(price))} (${Number((((analystTarget - price) / price) * 100).toFixed(1))}%) — not shown as a take-profit.`
+      : `Analyst consensus target ${fmt(tp1)} (+${Number((((tp1 - price) / price) * 100).toFixed(1))}% vs price).`;
+  const riskReward = tp1 != null && stopLoss < price
+    ? Number(((tp1 - price) / (price - stopLoss)).toFixed(2))
+    : null;
 
   return {
-    action, confidence, headline, plain_summary, if_new_buyer, if_holder,
-    buy_zone: `${pSym}${buyLow.toFixed(dec)} – ${pSym}${buyHigh.toFixed(dec)}`,
+    action, confidence, confidence_basis, headline, plain_summary, if_new_buyer, if_holder,
+    buy_zone: buyLow != null ? `${pSym}${buyLow.toFixed(dec)} – ${pSym}${buyHigh.toFixed(dec)}` : "Unavailable (20-day support is above current price)",
     buy_low: buyLow, buy_high: buyHigh,
-    sma20: pxF(sma20), sma50: pxF(sma50), vwap: pxF(vwap),
+    sma20: sma20 != null ? pxF(sma20) : null, sma50: sma50 != null ? pxF(sma50) : null,
+    vwap: vwap != null ? pxF(vwap) : null, vwap_label: "20-day rolling VWAP (not intraday/today VWAP)",
+    rsi, atr: atr != null ? pxF(atr) : null,
+    analyst_target: analystTarget,
     take_profit_1: tp1, take_profit_1_pct: tp1 != null && price > 0 ? Number((((tp1 - price) / price) * 100).toFixed(1)) : null,
-    take_profit_2: tp2, take_profit_2_pct: tp2 != null && price > 0 ? Number((((tp2 - price) / price) * 100).toFixed(1)) : null,
-    target_5y: tp5y,
-    stop_loss: stopLoss, stop_loss_pct: Number((((stopLoss - price) / price) * 100).toFixed(1)),
-    risk_reward_ratio: realizedCagrPct != null ? `${realizedCagrPct}% realized yearly growth (chart history)` : "Growth data unavailable",
+    take_profit_note,
+    take_profit_2: null, take_profit_2_pct: null,
+    target_5y: null,
+    stop_loss: stopLoss, stop_loss_pct: Number((((stopLoss - price) / price) * 100).toFixed(1)), stop_loss_label,
+    // Real risk/reward from TP and stop, or null — never CAGR text.
+    risk_reward_ratio: riskReward,
+    risk_reward_label: riskReward != null ? `${riskReward}x (target upside / stop distance)` : "Unavailable (needs an analyst target above price and a stop below price)",
+    realized_cagr_pct: realizedCagrPct,
     indicators_explained,
   };
 }
@@ -3117,16 +3298,7 @@ async function handleMacro(bypass = false) {
             fetchRealtimeTick(item.symbol, bypass),
           ]);
           const closes = bars.map((b) => b.close), dates = bars.map((b) => b.date);
-          let futRsi: number | null = null;
-          if (closes.length >= 15) {
-            let gSum = 0, lSum = 0;
-            for (let ri = closes.length - 14; ri < closes.length; ri++) {
-              const diff = closes[ri] - closes[ri - 1];
-              if (diff > 0) gSum += diff; else lSum -= diff;
-            }
-            const avgG = gSum / 14, avgL = lSum / 14;
-            futRsi = avgL === 0 ? 100 : cleanNum(100 - 100 / (1 + avgG / avgL), 1);
-          }
+          const futRsi: number | null = wilderRsi(closes); // same Wilder RSI as analyze
           const price = tick.livePrice;
           // Quote previous close is the base; bars[-2] mislabels the last
           // completed session's change as a current (e.g. pre-market) move
@@ -3265,6 +3437,8 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     market_cap: yq?.market_cap ?? nqFin?.market_cap ?? null,
     dividend_yield_pct: liveDivYield,
     dividend_annual: divInfo?.annual_div ?? null,
+    dividend_currency: divInfo?.annual_div != null ? nativeCurrency : null,
+    dividend_source: divInfo?.annual_div != null ? "Yahoo dividend events for this listing (annualized last payment x frequency, listing currency)" : null,
     dividend_freq: divInfo?.freq_label ?? null,
     dividend_last_date: divInfo?.last_ex_date ?? null,
     dividend_last_amt: divInfo?.last_amt ?? null,
@@ -3314,8 +3488,8 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     checks.push({ pillar: "What Makes It Strong", status: "INFO", detail: fundamentals.moat_rating });
     pillar("1. 50-Day Avg Trend", latest.sma50 != null ? price >= latest.sma50 * 0.96 : null, "PASS", "PULLBACK", `${cSym}${price} vs 50D avg ${latest.sma50 != null ? cSym + latest.sma50 : "unavailable"}`);
     pillar("2. Multi-Month Move", period_return_pct >= 0, "PASS", "DIP", `${period.toUpperCase()} move: ${period_return_pct >= 0 ? "+" : ""}${period_return_pct}%`);
-    pillar("3. Live News Mood", newsAvail ? (newsSummary.recent_bull_pct >= newsSummary.recent_bear_pct && !newsShock) : null, "PASS", "ALERT", newsAvail ? `${newsSummary.overall_mood} (${newsSummary.top_headline?.age || "live"})` : "No classified news in last 24h");
-    pillar("4. Options / Fear Check", optionsSummary?.available ? optionsSummary.tone === "bullish" : null, "MORE BETS UP", "MIXED / PROTECTION", optionsSummary?.available ? `${optionsSummary.call_vol_pct}% Bets Up (Calls) • Ratio ${optionsSummary.put_call_vol_ratio}` : "Options data unavailable");
+    pillar("3. Live News Mood (last 48h)", newsAvail ? (newsSummary.recent_bull_pct >= newsSummary.recent_bear_pct && !newsShock) : null, "PASS", "ALERT", newsAvail ? `${newsSummary.overall_mood} — bull ${newsSummary.recent_bull_pct}% vs bear ${newsSummary.recent_bear_pct}% in last 48h (tie passes) (${newsSummary.top_headline?.age || "live"})` : "No classified news in last 48h");
+    pillar("4. Options / Fear Check (crypto/futures only)", optionsSummary?.available ? optionsSummary.tone === "bullish" : null, "MORE BETS UP", "MIXED / PROTECTION", optionsSummary?.available ? `${optionsSummary.call_vol_pct}% Bets Up (Calls) • Ratio ${optionsSummary.put_call_vol_ratio}` : "Options data unavailable");
   } else {
     const fpe = fundamentals.forward_pe ?? fundamentals.trailing_pe;
     pillar("1. Fair Price vs Profit (P/E)", fpe != null ? (fpe > 0 && fpe <= 28) : null, "GOOD VALUE", "PRICEY", fpe != null ? `P/E ${fpe}x (0-28x = reasonably priced; negative = loss-making)` : "P/E unavailable");
@@ -3324,15 +3498,18 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     pillar("4. Money Efficiency (ROE)", fundamentals.roe_pct != null ? fundamentals.roe_pct >= 12 : null, "STRONG", "WATCH", fundamentals.roe_pct != null ? `${fundamentals.roe_pct}% return on capital` : "ROE unavailable");
     const isFinancialSector = /financial|bank|insurance/i.test(String(fundamentals.sector || ""));
     if (isFinancialSector) {
-      checks.push({ pillar: "5. Debt Safety Check", status: "N/A", detail: "Debt/equity not applicable to banks/insurers — excluded from denominator" });
+      checks.push({ pillar: "Debt Safety Check (not scored)", status: "N/A", detail: "Debt/equity not applicable to banks/insurers — excluded from denominator, so scored pillars renumber without a gap" });
     } else {
       pillar("5. Debt Safety Check", fundamentals.debt_to_equity != null ? fundamentals.debt_to_equity < 80 : null, "SAFE", "WATCH", fundamentals.debt_to_equity != null ? `Debt ratio ${fundamentals.debt_to_equity}% (under 80% = healthy)` : "Debt/equity unavailable");
     }
     if ((liveDivYield || 0) >= 2.5) {
       checks.push({ pillar: "Cash Dividend Payout", status: `${liveDivYield}%/YR`, detail: `${divInfo?.annual_div ? `${cSym}${divInfo.annual_div}/sh yr` : `${liveDivYield}% yield`} • ${divInfo?.freq_label || "Cash payer"} (info only, not scored)` });
     }
-    pillar(`${checks.length + 1}. Is It On Sale? (RSI)`, rsiVal != null ? rsiVal <= 65 : null, rsiVal != null && rsiVal < 35 ? "ON SALE NOW" : "GOOD PRICE", "RAN UP FAST", rsiVal != null ? `RSI ${rsiVal} • Fair Avg ${cSym}${latest.vwap}` : "RSI unavailable");
-    pillar(`${checks.length + 1}. Live News Mood`, newsAvail ? (!newsShock && newsSummary.recent_bull_pct >= newsSummary.recent_bear_pct) : null, "POSITIVE", newsShock ? "BIG NEWS WATCH" : "CAUTIOUS", newsAvail ? `${newsSummary.overall_mood} (${newsSummary.top_headline?.age || "live"})` : "No classified news in last 24h");
+    // Scored-pillar numbering only: info/N/A rows above (dividend, bank
+    // debt) must not inflate the numbers (TD.TO showed 1-8 for 6 pillars).
+    const rsiPillarNo = isFinancialSector ? 5 : 6;
+    pillar(`${rsiPillarNo}. Is It On Sale? (RSI)`, rsiVal != null ? rsiVal <= 65 : null, rsiVal != null && rsiVal < 35 ? "ON SALE NOW" : "GOOD PRICE", "RAN UP FAST", rsiVal != null ? `RSI ${rsiVal} (Wilder 14; pass <= 65, on-sale < 35)${latest.vwap != null ? ` • 20D rolling VWAP ${cSym}${latest.vwap}` : " • 20D rolling VWAP unavailable"}` : "RSI unavailable (needs 15+ daily bars)");
+    pillar(`${rsiPillarNo + 1}. Live News Mood (last 48h)`, newsAvail ? (!newsShock && newsSummary.recent_bull_pct >= newsSummary.recent_bear_pct) : null, "POSITIVE", newsShock ? "BIG NEWS WATCH" : "CAUTIOUS", newsAvail ? `${newsSummary.overall_mood} — bull ${newsSummary.recent_bull_pct}% vs bear ${newsSummary.recent_bear_pct}% of classified stories in last 48h (tie passes; leadership/downgrade shock fails) (${newsSummary.top_headline?.age || "live"})` : "No classified news in last 48h");
   }
   const coveragePct = applicable ? Math.round((available / applicable) * 100) : 0;
   const score: number | null = coveragePct >= 70 ? Math.round((passed / applicable) * 100) : null;
@@ -3392,7 +3569,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     quote_time: tick?.quoteTimeIso || null,
     change, change_pct, period_return_pct, high_52w, low_52w,
     ann_volatility_pct, max_drawdown_pct, support_20d, resistance_20d,
-    latest_rsi: latest.rsi, latest_macd: latest.macd, latest_sma20: latest.sma20, latest_sma50: latest.sma50,
+    latest_rsi: latest.rsi, latest_macd: latest.macd, latest_sma20: latest.sma20, latest_sma50: latest.sma50, latest_sma200: latest.sma200 ?? null,
     latest_vwap: latest.vwap, latest_atr: latest.atr, fibonacci_levels,
     sale_meter: { label: saleMeterLabel, tone: saleMeterTone, rsi: rsiVal },
     bottom_line: bottomLine,
@@ -3404,7 +3581,19 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       has_leadership_event: newsSummary.has_leadership_event, latest_street_pt: newsSummary.latest_street_pt,
       latest_rating_note: newsSummary.latest_rating_note, top_headline: newsSummary.top_headline,
     } : null,
-    live_options_summary: optionsSummary?.available ? {
+    live_options_summary: optionsSummary && !optionsSummary.available ? {
+      // Unavailable chain still carries reason + proxy warning so the UI
+      // can distinguish rate-limited vs no chain and warn .TO users.
+      available: false,
+      symbol: optionsSummary.symbol || symbol, options_symbol: optionsSummary.options_symbol || null,
+      is_proxy: Boolean(optionsSummary.is_proxy), proxy_label: optionsSummary.proxy_label || null,
+      warning: optionsSummary.warning || null,
+      currency: optionsSummary.currency || "USD",
+      unavailable_reason: optionsSummary.unavailable_reason || "provider_unavailable",
+      unavailable_detail: optionsSummary.unavailable_detail || null,
+      message: optionsSummary.message || "Options data unavailable from provider right now.",
+    } : optionsSummary?.available ? {
+      available: true,
       source: optionsSummary.source || "Delayed Options Chain",
       delay_notice: optionsSummary.delay_notice || "Delayed options chain",
       as_of: optionsSummary.feed_time || new Date().toISOString(),
@@ -3471,7 +3660,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         recent: txList,
       };
     })(),
-    paid_analytics: computePaidSoftwareAnalytics(symbol, price, yq, yfts, nqFin, fundamentals),
+    paid_analytics: computePaidSoftwareAnalytics(symbol, price, yq, yfts, nqFin, fundamentals, nativeCurrency),
     is_etf: Boolean(yq?.is_etf || ETF_LOOKTHROUGH_REF[symbol] || /^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol)),
     etf_xray: (() => {
       const ref = ETF_LOOKTHROUGH_REF[symbol];
@@ -3540,7 +3729,16 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         revenue_growth_pct: fundamentals?.revenue_growth_pct ?? null,
         earnings_growth_pct: null,
       } : null),
-      short_and_div: yq?.short_and_div || {
+      // Dividend amount unified to the dividend-events source in listing
+      // currency: Yahoo summaryDetail dividendRate for TD.TO is the USD
+      // ADR rate (~$3.10) and must not be shown as CA$ beside the CA$4.48
+      // events-based annual dividend.
+      short_and_div: yq?.short_and_div ? {
+        ...yq.short_and_div,
+        dividend_rate: fundamentals?.dividend_annual ?? null,
+        dividend_rate_currency: fundamentals?.dividend_currency ?? null,
+        dividend_rate_source: fundamentals?.dividend_source ?? null,
+      } : {
         shares_outstanding: null, float_shares: null, shares_short: null,
         short_ratio: null, short_pct_float: null,
         dividend_rate: fundamentals?.dividend_annual ?? null,
@@ -3606,7 +3804,7 @@ async function scanSymbols(syms: string[], bypass = false) {
   const list = await Promise.all(syms.map(async (sym) => {
     try {
       const d = await handleAnalyze(sym, "6mo", bypass, false);
-      const f = TICKER_PROFILE_DB[sym] || {}, tp = d.trade_plan, rsi = d.latest_rsi ?? null, vwap = d.latest_vwap ?? d.price, sma50 = d.latest_sma50 ?? d.price;
+      const f = TICKER_PROFILE_DB[sym] || {}, tp = d.trade_plan, rsi = d.latest_rsi ?? null, vwap = d.latest_vwap ?? null, sma50 = d.latest_sma50 ?? null; // missing stays null, never = price
       const score = d.checklist?.score ?? null;
       const effT = d.fundamentals.target_mean_price ?? null;
       const upPct = effT != null && d.price > 0 ? Number((((effT - d.price) / d.price) * 100).toFixed(1)) : null;
@@ -3630,13 +3828,13 @@ async function scanSymbols(syms: string[], bypass = false) {
         why_buy_today = `${topNews?.title || `${d.fundamentals.name} moving on fresh news`} (${topNews?.age || "recent"}${rsi != null ? ` • RSI ${rsi}` : ""}). Let price steady above ${pSym}${d.support_20d.toFixed(2)}.`;
       } else if (rsi != null && rsi >= 68) {
         conv = score - 12; setup_tag = "Hold Shares — Wait for Dip";
-        why_buy_today = `Ran up fast to ${pSym}${d.price.toFixed(2)} near its recent high (${pSym}${d.resistance_20d.toFixed(2)}). Own it? Hold. Buying? Wait for ~${pSym}${vwap.toFixed(2)}.`;
+        why_buy_today = `Ran up fast to ${pSym}${d.price.toFixed(2)} near its recent high (${pSym}${d.resistance_20d.toFixed(2)}). Own it? Hold.${vwap != null ? ` Buying? Wait for ~${pSym}${vwap.toFixed(2)} (20D rolling VWAP).` : " Buying? Wait for a dip (20D rolling VWAP unavailable)."}`;
       } else if (rsi != null && rsi <= 36 && score >= 60) {
         conv = score + 8;
         why_buy_today = `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 62)} — ` : ""}On sale right now (RSI ${rsi}) near its ${pSym}${d.support_20d.toFixed(2)} safety floor.`;
-      } else if (d.price >= vwap && d.price >= sma50 && rsi != null && rsi >= 44 && rsi <= 65) {
+      } else if (vwap != null && sma50 != null && d.price >= vwap && d.price >= sma50 && rsi != null && rsi >= 44 && rsi <= 65) {
         conv = score + 5;
-        why_buy_today = `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 62)} — ` : ""}Steady uptrend above its recent big-buyer avg (${pSym}${vwap.toFixed(2)}) & 50-day avg (${pSym}${sma50.toFixed(2)}).`;
+        why_buy_today = `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 62)} — ` : ""}Steady uptrend above its 20D rolling VWAP (${pSym}${vwap.toFixed(2)}) & 50-day avg (${pSym}${sma50.toFixed(2)}).`;
       } else {
         why_buy_today = effT != null && upPct != null
           ? `${topNews ? `News (${topNews.age}): ${topNews.title.slice(0, 65)} — ` : ""}${upPct >= 0 ? "+" : ""}${upPct}% to average analyst 1-year target (${pSym}${effT.toFixed(2)}).`
@@ -3697,9 +3895,8 @@ async function scanSymbols(syms: string[], bypass = false) {
         top_headline: topNews || null,
         buy_low: tp.buy_low, buy_high: tp.buy_high, buy_zone: tp.buy_zone,
         support_20d: d.support_20d,
-        analyst_target: effT, analyst_upside_pct: upPct,
-        take_profit_1: effT, take_profit_1_pct: upPct,
-        stop_loss: d.support_20d, stop_loss_pct: tp.stop_loss_pct, risk_reward_ratio: cagr != null ? `${cagr}% realized yearly growth (chart history)` : "Growth data unavailable",
+        take_profit_1: tp.take_profit_1 ?? null, take_profit_1_pct: tp.take_profit_1_pct ?? null, analyst_target: effT, analyst_upside_pct: upPct,
+        stop_loss: tp.stop_loss, stop_loss_pct: tp.stop_loss_pct, stop_loss_label: tp.stop_loss_label, risk_reward_ratio: tp.risk_reward_ratio ?? null, risk_reward_label: tp.risk_reward_label ?? null, take_profit_note: tp.take_profit_note ?? null,
       };
     } catch (_) { return null; }
   }));
@@ -3898,18 +4095,23 @@ const SCORING_METHODOLOGIES = {
   factor: {
     id: "factor",
     title: "Quantitative Factor & Safety Score (0-100)",
-    summary: "Rule-based composite screening score combining valuation, growth, profitability, capital efficiency, balance-sheet leverage, technical momentum, news sentiment, and options skew. Outputs are informational quantitative screens only.",
-    formula: "Score = round((Passed Pillars / Applicable Pillars) * 100). Missing inputs earn 0 and lower coverage; below 70% coverage the score is null (insufficient data). No free passes or news/macro adjustments.",
+    summary: "Rule-based checklist score for equities: valuation, growth, profitability, capital efficiency, leverage, RSI timing and 48h news mood. Options skew is NOT part of the equity checklist (options tone is only a pillar for crypto/futures, whose 4 pillars are listed below). Outputs are informational quantitative screens only.",
+    formula: "Equity score = round((Passed Pillars / Applicable Pillars) * 100); 7 pillars, or 6 for banks/insurers (debt/equity excluded). Missing inputs earn 0 and lower coverage; below 70% coverage the score is null (insufficient data). Dividend yield >=2.5% is an info row, not scored. Conviction (briefing) = checklist + timing adjustment only: -14 breaking shakeup, -12 RSI>=68, +8 RSI<=36 & score>=60, +5 uptrend (price>=20D rolling VWAP & 50D SMA, RSI 44-65), +3 analyst upside >20% with >=3 analysts; clamped 0-100; null checklist = null conviction. Dividend-payer rank = yield*9 + conviction*0.55 - 12 if WAIT/WATCH. Sector score is a different formula (trend 50 + RSI timing 30 + yield 10 + near-support 10) and is not the Safety/checklist score. Quant report-card grades average fixed-denominator pillars (missing inputs count 0, overall needs >=4/5 pillars) \u2014 see the report card.",
     components: [
-      { metric: "Valuation (Forward / Trailing P/E)", threshold: "<= 28x", weight: "1 Pillar (~11-14%)" },
-      { metric: "YoY Revenue Growth", threshold: ">= 8%", weight: "1 Pillar (~11-14%)" },
-      { metric: "Net Profit Margin", threshold: ">= 12%", weight: "1 Pillar (~11-14%)" },
-      { metric: "Return on Equity (ROE)", threshold: ">= 12%", weight: "1 Pillar (~11-14%)" },
-      { metric: "Debt-to-Equity Leverage", threshold: "< 80%", weight: "1 Pillar (~11-14%)" },
-      { metric: "Dividend Yield (info only)", threshold: ">= 2.5%", weight: "Not scored" },
-      { metric: "Technical RSI(14) & Support Floor", threshold: "RSI <= 65 (Support < 35)", weight: "1 Pillar" },
-      { metric: "News Sentiment", threshold: "Net positive wire (dated, last 48h)", weight: "1 Pillar" },
+      { metric: "Valuation (Forward / Trailing P/E)", threshold: "0 < P/E <= 28x", weight: "1 Pillar" },
+      { metric: "YoY Revenue Growth", threshold: ">= 8%", weight: "1 Pillar" },
+      { metric: "Net Profit Margin", threshold: ">= 12%", weight: "1 Pillar" },
+      { metric: "Return on Equity (ROE)", threshold: ">= 12%", weight: "1 Pillar" },
+      { metric: "Debt-to-Equity Leverage", threshold: "< 80% (excluded for banks/insurers)", weight: "1 Pillar or excluded" },
+      { metric: "Dividend Yield (info only)", threshold: ">= 2.5% shown, not scored", weight: "Not scored" },
+      { metric: "Technical RSI(14, Wilder)", threshold: "Pass RSI <= 65; 'on sale' label < 35 (no support-floor test in this pillar)", weight: "1 Pillar" },
+      { metric: "News Sentiment (last 48h)", threshold: "Bull % >= bear % of classified dated stories in last 48h (tie passes); leadership/downgrade shock fails", weight: "1 Pillar" },
+      { metric: "Crypto/Futures Pillars (instead of equity pillars)", threshold: "1) Price >= 50D SMA x 0.96  2) Period return >= 0  3) 48h news bull% >= bear%, no shock  4) Options tone bullish (unavailable = no points)", weight: "4 Pillars" },
       { metric: "Coverage Gate", threshold: ">= 70% of applicable pillars have data", weight: "Below: score null (insufficient data)" },
+      { metric: "Conviction (briefing lists)", threshold: "Checklist -14 shakeup / -12 RSI>=68 / +8 RSI<=36 & score>=60 / +5 uptrend / +3 upside>20% (>=3 analysts), clamp 0-100", weight: "Derived; null if checklist null" },
+      { metric: "Dividend-Payer Rank", threshold: "Yield x 9 + conviction x 0.55 - 12 if WAIT/WATCH", weight: "Ranking only" },
+      { metric: "Sector Score (screener, not Safety)", threshold: "Trend 50 (price>50D 30 + price>20D 20) + RSI timing 30 + yield 10 + near 20D support 10", weight: "0-100, separate formula" },
+      { metric: "Quant Report Card (quote page)", threshold: "Value/Growth/Profit/Momentum/Safety pillars, fixed denominators (missing = 0), overall = mean over 5 pillars, needs >=4 pillars present", weight: "Grades A+..F; snowflake plots the same scores with no floor" },
     ],
   },
   compounder: {
@@ -4378,9 +4580,7 @@ async function scanSectorSym(sym: string, ex: string, sec: string, bypass = fals
     const chg = typeof m.regularMarketChangePercent === "number" && isFinite(m.regularMarketChangePercent) ? m.regularMarketChangePercent : (prev > 0 ? ((px - prev) / prev) * 100 : 0);
     const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
     const sma20 = avg(cl.slice(-20)), sma50 = avg(cl.slice(-Math.min(50, cl.length)));
-    let g = 0, l = 0;
-    for (let i = Math.max(1, cl.length - 14); i < cl.length; i++) { const d = cl[i] - cl[i - 1]; if (d > 0) g += d; else l -= d; }
-    const rsi = l === 0 ? 100 : Math.max(0, Math.min(100, 100 - 100 / (1 + g / l)));
+    const rsi = wilderRsi(cl); // same Wilder RSI as analyze; cl>=20 so non-null
     const sup = Math.min(...(lo.length >= 20 ? lo : cl).slice(-20));
     const dSum = Object.values(row?.events?.dividends || {}).filter((d: any) => d?.amount > 0 && d.date >= Date.now() / 1000 - 31536000).reduce((s: number, d: any) => s + Number(d.amount || 0), 0);
     const dy = px > 0 && dSum > 0 ? Math.min(25, r2((dSum / px) * 100)) : 0;
@@ -4388,19 +4588,21 @@ async function scanSectorSym(sym: string, ex: string, sec: string, bypass = fals
     // No free base: trend 50 + RSI timing 30 + dividend 10 + support 10 = 100.
     const sc = Math.round(
       (px > sma50 ? 30 : 0) + (px > sma20 ? 20 : 0) +
-      (rsi < 33 ? 30 : rsi <= 54 ? 22 : rsi <= 72 ? 12 : 0) +
+      (rsi != null && rsi < 33 ? 30 : rsi != null && rsi <= 54 ? 22 : rsi != null && rsi <= 72 ? 12 : 0) +
       (dy >= 3.5 ? 10 : dy >= 1.5 ? 5 : 0) +
       (sup > 0 && (px - sup) / sup < 0.045 ? 10 : 0)
     );
-    const sig = risky ? "HIGH RISK" : rsi > 72 ? "WAIT FOR DIP" : sc >= 70 ? "BUY NOW" : sc >= 50 ? "BUY SLOWLY" : "HOLD";
+    const sig = risky ? "HIGH RISK" : rsi != null && rsi > 72 ? "WAIT FOR DIP" : sc >= 70 ? "BUY NOW" : sc >= 50 ? "BUY SLOWLY" : "HOLD";
     const bLo = r2(Math.min(px * 0.99, sup)), secObj = SECTOR_DEFS.find((s) => s.key === sec) || SECTOR_DEFS[0];
     const out = {
       symbol: sym, name: String(m.shortName || m.longName || sym), exchange: ex, sector: sec, sector_label: secObj.label,
       native_currency: sym.endsWith(".TO") || m.currency === "CAD" ? "CAD" : "USD",
-      price: r2(px), change_pct: r2(chg), rsi: Math.round(rsi), support_20d: r2(sup), buy_low: bLo,
+      price: r2(px), change_pct: r2(chg), rsi: rsi != null ? Math.round(rsi) : null, support_20d: r2(sup), buy_low: bLo,
       buy_high: Math.max(bLo, r2(Math.min(px, Math.max(bLo * 1.02, sma20 * 0.995)))),
-      div_yield: dy, conviction_score: sc, signal: sig,
-      reason_plain: risky ? "Leveraged fund. Very risky, not for beginners." : `${secObj.short}: ${px > sma50 ? "uptrend" : "below 50D avg"}, ${rsi < 35 ? "on sale (low RSI)" : rsi > 70 ? "running hot" : "steady"}${dy >= 2 ? ` + ${dy}%/yr` : ""}.`,
+      div_yield: dy, conviction_score: sc, sector_score: sc,
+      sector_score_methodology: "Sector score (not the checklist Safety Score): trend 50 (price>50D SMA 30 + price>20D SMA 20) + RSI timing 30 (<33:30, <=54:22, <=72:12) + dividend yield 10 (>=3.5%:10, >=1.5%:5) + near 20D support 10 (within 4.5%).",
+      signal: sig,
+      reason_plain: risky ? "Leveraged fund. Very risky, not for beginners." : `${secObj.short}: ${px > sma50 ? "uptrend" : "below 50D avg"}, ${rsi != null && rsi < 35 ? "on sale (low RSI)" : rsi != null && rsi > 70 ? "running hot" : "steady"}${dy >= 2 ? ` + ${dy}%/yr` : ""}.`,
     };
     secCache.set(ck, { ts: Date.now(), data: out });
     return out;
@@ -4430,6 +4632,7 @@ async function handleSectorTop(exchange = "NASDAQ", sector = "TECH", sort = "sco
   const maxOut = Math.max(1, Math.min(30, Number(limit) || (exKeys.length === 1 && secKeys.length === 1 ? 10 : 24)));
   return {
     updated_at: new Date().toISOString(), fx, exchange: exP, sector: secP, sort: sortP,
+    score_methodology: "Sector score (not the checklist Safety Score): trend 50 (price>50D SMA 30 + price>20D SMA 20) + Wilder RSI timing 30 (<33:30, <=54:22, <=72:12) + dividend yield 10 (>=3.5%:10, >=1.5%:5) + near 20D support 10 (within 4.5%).",
     categories: SECTOR_DEFS.map((s) => ({ ...s, count: exKeys.reduce((sum, ek) => sum + (EXCH_UNIVERSE[ek].sectors[s.key]?.split(",").filter(Boolean).length || 0), 0) })),
     items: filtered.slice(0, maxOut),
   };
@@ -4718,12 +4921,7 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
     const sma50 = avg(cl.slice(-Math.min(50, cl.length)));
     const sma200 = avg(cl.slice(-Math.min(200, cl.length)));
 
-    let g = 0, l = 0;
-    for (let i = Math.max(1, cl.length - 14); i < cl.length; i++) {
-      const d = cl[i] - cl[i - 1];
-      if (d > 0) g += d; else l -= d;
-    }
-    const rsi = l === 0 ? 75 : Math.max(5, Math.min(95, 100 - 100 / (1 + g / l)));
+    const rsi = wilderRsi(cl); // same Wilder RSI as analyze, unclamped (flat=50, all-gains=100)
     const sup = Math.min(...(lo.length >= 20 ? lo : cl).slice(-20));
     const slice1y = cl.slice(-Math.min(252, cl.length));
     const high52w = Math.max(...(hi.length >= 20 ? hi.slice(-Math.min(252, hi.length)) : slice1y), px);
@@ -4786,7 +4984,7 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
       native_currency: sym.endsWith(".TO") || m.currency === "CAD" ? "CAD" : "USD",
       price: Number(px.toFixed(dec)),
       change_pct: r2(chg),
-      rsi: Math.round(rsi),
+      rsi: rsi != null ? Math.round(rsi) : null,
       high_52w: Number(high52w.toFixed(dec)),
       low_52w: Number(low52w.toFixed(dec)),
       discount_from_high_pct: discountFromHighPct,
@@ -4991,12 +5189,7 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
     const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
     const sma20 = avg(cl.slice(-20));
     const sma50 = avg(cl.slice(-Math.min(50, cl.length)));
-    let g = 0, l = 0;
-    for (let i = Math.max(1, cl.length - 14); i < cl.length; i++) {
-      const d = cl[i] - cl[i - 1];
-      if (d > 0) g += d; else l -= d;
-    }
-    const rsi = l === 0 ? 75 : Math.max(5, Math.min(95, 100 - 100 / (1 + g / l)));
+    const rsi = wilderRsi(cl); // same Wilder RSI as analyze, unclamped (flat=50, all-gains=100)
     const sup = Math.min(...(lo.length >= 20 ? lo : cl).slice(-20));
     const slice1y = cl.slice(-Math.min(252, cl.length));
     const high52w = Math.max(...(hi.length >= 20 ? hi.slice(-Math.min(252, hi.length)) : slice1y), px);
@@ -5108,7 +5301,7 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
       market_cap_m: mcapM,
       avg_dollar_vol_m: avgDollarVolM,
       liquidity_label: liquidityLabel,
-      rsi: Math.round(rsi),
+      rsi: rsi != null ? Math.round(rsi) : null,
       high_52w: Number(high52w.toFixed(dec)),
       low_52w: Number(low52w.toFixed(dec)),
       discount_from_high_pct: discountFromHighPct,
@@ -5944,13 +6137,19 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
     balanced: "Balanced All-Rounder",
   };
 
-  const strategySummary =
+  const insufficient = picks.length < 5;
+  const insufficientReason = picks.length === 0
+    ? `No candidates met the ${styleLabels[style] || style} (${horizon}, ${risk} risk) criteria with verified data right now, so no allocation is shown rather than filling the plan with mismatched picks. Try a different style/risk or refresh later.`
+    : insufficient
+      ? `Only ${picks.length} of 5 slots could be filled with candidates meeting the ${styleLabels[style] || style} criteria with verified data; weights are normalized over those ${picks.length} and the shortfall is disclosed rather than padded with mismatched picks.`
+      : null;
+  const strategySummary = picks.length === 0 ? insufficientReason :
     style === "income"
       ? `Income Style (${horizon}, ${risk} risk): Targets monthly & quarterly cash flow (${portYieldPct != null ? `~${portYieldPct}% portfolio yield` : "portfolio yield unavailable"}${monthlyDiv != null ? `, ~${currency === "CAD" ? "CA$" : "$"}${monthlyDiv.toFixed(2)}/mo` : ""}) from dividend ETFs, REITs, pipelines & blue chips.`
       : style === "growth"
-        ? `Growth Style (${horizon}, ${risk} risk): Maximizes long-term compounding & upside across Nasdaq/semiconductor ETFs and high-CAGR AI/cloud leaders (Portfolio Beta ${portBeta}x).`
+        ? `Growth Style (${horizon}, ${risk} risk): Maximizes long-term compounding & upside across Nasdaq/semiconductor ETFs and high-CAGR AI/cloud leaders (Portfolio Beta ${portBeta != null ? `${portBeta}x` : "unavailable"}).`
         : style === "preservation"
-          ? `Wealth Preservation Style (${horizon}, ${risk} risk): Aims to protect principal using US T-Bills (SGOV), Bonds (BND), Gold (GLD) & blue chips (Beta ${portBeta}x • weighted-avg max dip ${portMaxDdPct}%, ignoring correlation).`
+          ? `Wealth Preservation Style (${horizon}, ${risk} risk): Aims to protect principal using US T-Bills (SGOV), Bonds (BND), Gold (GLD) & blue chips (Beta ${portBeta != null ? `${portBeta}x` : "unavailable"} • weighted-avg max dip ${portMaxDdPct != null ? `${portMaxDdPct}%` : "unavailable"}, ignoring correlation).`
           : horizon === "short"
             ? `Balanced Blend — Short-Term ROI (${risk} risk): Prioritizes buy-zone entries, analyst 1-year upside, and tight stop-loss risk/reward ratios.`
             : horizon === "blend"
@@ -5965,7 +6164,12 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
     currency,
     usd_cad: usdCad,
     style,
+    requested_style: styleParam,
     style_label: styleLabels[style] || styleLabels.balanced,
+    insufficient_data: insufficient,
+    insufficient_reason: insufficientReason,
+    picks_count: picks.length,
+    picks_target: 5,
     horizon,
     risk,
     strategy_summary: strategySummary,
