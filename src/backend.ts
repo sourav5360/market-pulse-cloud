@@ -12,15 +12,38 @@ const getStaleCached = (k: string) => {
   const s = STALE_CACHE.get(k) || CACHE.get(k);
   return s ? s : null;
 };
+/** Stamp a cached payload as stale so it is never presented as live.
+ * data_as_of/cached_at are when this payload was fetched, not now. */
+function flagStalePayload(d: any, ts: number, kind: "stale_fallback" | "stale_revalidating") {
+  if (d == null || typeof d !== "object" || Array.isArray(d)) return d;
+  const cachedAt = new Date(ts).toISOString();
+  return {
+    ...d,
+    stale: true,
+    [kind]: true,
+    cached_at: cachedAt,
+    fetched_at: d.fetched_at || cachedAt,
+    data_as_of: d.data_as_of || cachedAt,
+    stale_age_ms: Math.max(0, Date.now() - ts),
+  };
+}
 const setCached = (k: string, d: any) => {
   const now = Date.now();
   if (d != null && d !== false) {
-    CACHE.set(k, { ts: now, data: d });
-    STALE_CACHE.set(k, { ts: now, data: d });
-    return d;
+    // fetched_at (assembly/fetch time) is kept distinct from updated_at,
+    // which handlers set to the underlying data-as-of time where known.
+    const stored = (typeof d === "object" && !Array.isArray(d) && !d.fetched_at)
+      ? { ...d, fetched_at: new Date(now).toISOString() } : d;
+    CACHE.set(k, { ts: now, data: stored });
+    STALE_CACHE.set(k, { ts: now, data: stored });
+    return stored;
   }
+  // A failed refresh must not silently resurrect an ancient payload as if
+  // it were current: return it only flagged stale, and only within 24h.
   const stale = STALE_CACHE.get(k);
-  if (stale) return stale.data;
+  if (stale && stale.data != null && now - stale.ts <= 24 * 3600_000) {
+    return flagStalePayload(stale.data, stale.ts, "stale_fallback");
+  }
   CACHE.set(k, { ts: now, data: d });
   return d;
 };
@@ -31,7 +54,8 @@ async function withSWR<T>(k: string, ttl: number, bypass: boolean, loader: () =>
     const fresh = getCached(k, ttl, false);
     if (fresh !== null) return fresh;
     const stale = getStaleCached(k);
-    if (stale && Date.now() - stale.ts < ttl * 6) {
+    // Revalidate window capped at 2x TTL (was 6x: e.g. 36h for 6h peers).
+    if (stale && Date.now() - stale.ts < ttl * 2) {
       if (!INFLIGHT_SWR.has(k)) {
         const p = loader()
           .then((res) => setCached(k, res))
@@ -39,9 +63,7 @@ async function withSWR<T>(k: string, ttl: number, bypass: boolean, loader: () =>
           .finally(() => INFLIGHT_SWR.delete(k));
         INFLIGHT_SWR.set(k, p);
       }
-      return typeof stale.data === "object" && stale.data !== null && !Array.isArray(stale.data)
-        ? { ...stale.data, cached_at: new Date(stale.ts).toISOString(), stale_revalidating: true }
-        : stale.data;
+      return flagStalePayload(stale.data, stale.ts, "stale_revalidating");
     }
   }
   try {
@@ -49,17 +71,73 @@ async function withSWR<T>(k: string, ttl: number, bypass: boolean, loader: () =>
     return setCached(k, res);
   } catch (err) {
     const stale = getStaleCached(k);
-    if (stale && stale.data != null) {
-      return typeof stale.data === "object" && stale.data !== null && !Array.isArray(stale.data)
-        ? { ...stale.data, cached_at: new Date(stale.ts).toISOString(), stale_fallback: true }
-        : stale.data;
+    // Flagged stale fallback only within 24h; older payloads are not
+    // served at all rather than dressed up as current data.
+    if (stale && stale.data != null && Date.now() - stale.ts <= 24 * 3600_000) {
+      return flagStalePayload(stale.data, stale.ts, "stale_fallback");
     }
     throw err;
   }
 }
 
-function getMarketHoursET() {
-  const now = new Date();
+/** NYSE full-day holidays (observed) + early closes, rule-based so it does
+ * not expire. TSX holidays differ; this calendar is NYSE only and is
+ * labelled as such. Returns {name, earlyClose} or null. */
+function nyseHolidayEt(year: number, month: number, day: number): { name: string; earlyClose: boolean } | null {
+  const dow = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const nthWeekday = (y: number, m: number, wd: number, n: number) => {
+    const first = dow(y, m, 1);
+    return 1 + ((wd - first + 7) % 7) + (n - 1) * 7;
+  };
+  const lastWeekday = (y: number, m: number, wd: number) => {
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return lastDay - ((dow(y, m, lastDay) - wd + 7) % 7);
+  };
+  // Fixed-date holiday observed Fri before / Mon after when on a weekend.
+  const observed = (m: number, d: number): [number, number] => {
+    const w = dow(year, m, d);
+    if (w === 6) { const t = new Date(Date.UTC(year, m - 1, d - 1)); return [t.getUTCMonth() + 1, t.getUTCDate()]; }
+    if (w === 0) { const t = new Date(Date.UTC(year, m - 1, d + 1)); return [t.getUTCMonth() + 1, t.getUTCDate()]; }
+    return [m, d];
+  };
+  const is = (m: number, d: number) => month === m && day === d;
+  const fixed: [string, number, number][] = [
+    ["New Year's Day", 1, 1], ["Juneteenth", 6, 19],
+    ["Independence Day", 7, 4], ["Christmas Day", 12, 25],
+  ];
+  for (const [name, m, d] of fixed) {
+    const [om, od] = observed(m, d);
+    if (is(om, od)) return { name, earlyClose: false };
+    // Jan 1 on Saturday is observed Dec 31 of the prior year.
+    if (m === 1 && d === 1 && is(12, 31) && dow(year + 1, 1, 1) === 6) return { name, earlyClose: false };
+  }
+  if (is(1, nthWeekday(year, 1, 1, 3))) return { name: "Martin Luther King Jr. Day", earlyClose: false };
+  if (is(2, nthWeekday(year, 2, 1, 3))) return { name: "Washington's Birthday", earlyClose: false };
+  // Good Friday via Easter computus (Anonymous Gregorian algorithm).
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const dd = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30;
+  const i = Math.floor(c / 4), kk = c % 4, l = (32 + 2 * e + 2 * i - h - kk) % 7;
+  const mm = Math.floor((a + 11 * h + 22 * l) / 451);
+  const easterMonth = Math.floor((h + l - 7 * mm + 114) / 31);
+  const easterDay = ((h + l - 7 * mm + 114) % 31) + 1;
+  const gf = new Date(Date.UTC(year, easterMonth - 1, easterDay - 2));
+  if (is(gf.getUTCMonth() + 1, gf.getUTCDate())) return { name: "Good Friday", earlyClose: false };
+  if (is(5, lastWeekday(year, 5, 1))) return { name: "Memorial Day", earlyClose: false };
+  if (is(9, nthWeekday(year, 9, 1, 1))) return { name: "Labor Day", earlyClose: false };
+  if (is(11, nthWeekday(year, 11, 4, 4))) return { name: "Thanksgiving Day", earlyClose: false };
+  // Early closes (13:00 ET): day after Thanksgiving, Dec 24, Jul 3 (weekdays).
+  const wd = dow(year, month, day);
+  if (wd >= 1 && wd <= 5) {
+    if (is(11, nthWeekday(year, 11, 4, 4) + 1)) return { name: "Day after Thanksgiving", earlyClose: true };
+    if (is(12, 24)) return { name: "Christmas Eve", earlyClose: true };
+    if (is(7, 3)) return { name: "Independence Day (early close)", earlyClose: true };
+  }
+  return null;
+}
+
+function getMarketHoursET(nowIn?: Date) {
+  const now = nowIn || new Date();
   const parts: Record<string, string> = {};
   try {
     new Intl.DateTimeFormat("en-US", {
@@ -67,6 +145,7 @@ function getMarketHoursET() {
       weekday: "short",
       month: "short",
       day: "numeric",
+      // numeric month via a second format below (month:"short" is display)
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
@@ -78,27 +157,41 @@ function getMarketHoursET() {
       });
   } catch {}
   const wk = parts.weekday || "Mon";
+  let etMonth = 0, etDay = 0, etYear = 0;
+  try {
+    const np: Record<string, string> = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric" })
+      .formatToParts(now).forEach((p) => { np[p.type] = p.value; });
+    etMonth = Number(np.month) || 0; etDay = Number(np.day) || 0; etYear = Number(np.year) || 0;
+  } catch {}
+  const holiday = etYear ? nyseHolidayEt(etYear, etMonth, etDay) : null;
   const hr = Number(parts.hour ?? now.getUTCHours()) % 24;
   const min = Number(parts.minute ?? now.getUTCMinutes());
   const mins = hr * 60 + min;
   const isWeekend = wk === "Sat" || wk === "Sun";
   let status = "Market Closed (Last Close)";
   let code = "CLOSED";
-  if (!isWeekend) {
-    if (mins >= 570 && mins < 960) {
-      status = "Market Open (Live)";
+  const closeMins = holiday?.earlyClose ? 780 : 960; // 13:00 ET early close
+  if (holiday && !holiday.earlyClose && !isWeekend) {
+    status = `Market Closed (NYSE Holiday — ${holiday.name})`;
+    code = "HOLIDAY";
+  } else if (!isWeekend) {
+    if (mins >= 570 && mins < closeMins) {
+      status = holiday?.earlyClose ? `Market Open (Live, NYSE early close 1:00 PM ET — ${holiday.name})` : "Market Open (Live)";
       code = "OPEN";
     } else if (mins >= 240 && mins < 570) {
       status = "Pre-Market";
       code = "PRE";
-    } else if (mins >= 960 && mins < 1200) {
-      status = "After-Hours";
+    } else if (mins >= closeMins && mins < 1200) {
+      status = holiday?.earlyClose ? "After-Hours (NYSE early close was 1:00 PM ET)" : "After-Hours";
       code = "POST";
     }
   }
   const hhmm = `${String(hr).padStart(2, "0")}:${String(min).padStart(2, "0")} ET`;
   const dateEt = parts.month && parts.day && parts.year ? `${parts.month} ${parts.day}, ${parts.year} ` : "";
-  return { status, code, updated_et: `Updated ${dateEt}${hhmm}`, time_et: hhmm, date_et: dateEt.trim(), weekday: wk, is_open: code === "OPEN" };
+  // updated_et is the wall clock when this was computed, NOT a quote time;
+  // quote/data-as-of times are carried separately (quote_time/data_as_of).
+  return { status, code, clock_et: `${dateEt}${hhmm}`, updated_et: `Updated ${dateEt}${hhmm}`, time_et: hhmm, date_et: dateEt.trim(), weekday: wk, is_open: code === "OPEN", holiday: holiday ? { name: holiday.name, early_close: holiday.earlyClose, calendar: "NYSE (TSX holidays differ)" } : null };
 }
 
 const cleanNum = (v: any, d = 2): number | null => {
@@ -1124,7 +1217,11 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
       const divRaw = sd.yield?.raw ?? ks.yield?.raw ?? sd.dividendYield?.raw ?? sd.trailingAnnualDividendYield?.raw;
       const out = {
         source: "Yahoo Finance QuoteSummary",
+        // Fetch time of this snapshot; cached up to 6h, so consumers must
+        // label key stats with this as-of, never as live/current.
         as_of: new Date().toISOString(),
+        fetched_at: new Date().toISOString(),
+        cache_ttl_hours: 6,
         sector: ap.sector || null,
         industry: ap.industry || null,
         trailing_pe: rawNum(sd.trailingPE, 2),
@@ -1576,6 +1673,8 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
         score: pts,
         raw_score: pts,
         tested,
+        max_tested: 9,
+        display: `${pts} / ${tested} tested`,
         label: pts / tested >= 7 / 9 ? "Strong Financial Health" : pts / tested >= 4 / 9 ? "Moderate Health" : "Weak Financial Health",
         details,
       };
@@ -1615,21 +1714,32 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
     const divPaid = ann0?.CashDividendsPaid != null ? Math.abs(Number(ann0.CashDividendsPaid)) : (fundamentals?.dividend_annual && shares ? fundamentals.dividend_annual * shares : null);
     const fcfPayout = (divPaid != null && divPaid > 0 && fcf != null && fcf > 0) ? Number(((divPaid / fcf) * 100).toFixed(1)) : null;
     const streakRaw = fundamentals?.dividend_streak;
-    const streakYrs = typeof streakRaw === "number" ? streakRaw : (streakRaw ? Number(String(streakRaw).match(/[0-9]+/)?.[0]) : NaN);
-    const payoutScore = (v: number) => v <= 50 ? 100 : v <= 75 ? 75 : v <= 100 ? 40 : 0;
+    // Only an explicit "N yrs/years" streak counts. Text like
+    // "100+ Dividend Growers" is a count of companies, not a 100-year
+    // streak, and must not be parsed as one.
+    const streakMatch = typeof streakRaw === "string"
+      ? String(streakRaw).match(/([0-9]+)\+?\s*(?:yrs?|years?)\b/i) : null;
+    const streakYrs = typeof streakRaw === "number" && Number.isFinite(streakRaw)
+      ? streakRaw : (streakMatch ? Number(streakMatch[1]) : NaN);
+    // Negative payout (negative earnings) is a red flag, never a perfect
+    // score; likewise negative debt/equity (negative book equity) below.
+    const payoutScore = (v: number) => v < 0 ? 0 : v <= 50 ? 100 : v <= 75 ? 75 : v <= 100 ? 40 : 0;
     const comps: { w: number; v: number | null }[] = [
       { w: 40, v: fcfPayout != null ? payoutScore(fcfPayout) : null },
       { w: 30, v: earnPayout != null ? payoutScore(earnPayout) : null },
-      { w: 15, v: fundamentals?.debt_to_equity != null ? (fundamentals.debt_to_equity < 60 ? 100 : fundamentals.debt_to_equity < 150 ? 60 : 0) : null },
+      { w: 15, v: fundamentals?.debt_to_equity != null ? (fundamentals.debt_to_equity < 0 ? 0 : fundamentals.debt_to_equity < 60 ? 100 : fundamentals.debt_to_equity < 150 ? 60 : 0) : null },
       { w: 15, v: Number.isFinite(streakYrs) ? (streakYrs >= 10 ? 100 : streakYrs >= 5 ? 70 : 40) : null },
     ];
     const availW = comps.filter((c) => c.v != null).reduce((a, c) => a + c.w, 0);
     if (availW >= 70) {
-      const dScore = Math.round(comps.reduce((a, c) => a + (c.v != null ? c.w * c.v : 0), 0) / 100);
+      // Renormalize by available weight: dividing by 100 capped a
+      // 70%-coverage score at 70 even when every tested component was 100.
+      const dScore = Math.round(comps.reduce((a, c) => a + (c.v != null ? c.w * c.v : 0), 0) / availW);
       dividend_safety = {
         available: true,
         score: dScore,
         coverage_pct: availW,
+        streak_years: Number.isFinite(streakYrs) ? streakYrs : null,
         label: dScore >= 80 ? "Very Safe" : dScore >= 60 ? "Safe" : dScore >= 40 ? "Borderline" : "At Risk",
         fcf_payout_pct: fcfPayout,
         earnings_payout_pct: earnPayout,
@@ -2830,12 +2940,15 @@ async function handleFutures(bypass = false) {
     if (eqAvg >= 0.2 && vix.price < 24) { tone = "Markets Calm — Futures Pointing Up"; badge_cls = "bull"; }
     else if (eqAvg <= -0.2 || vix.price >= 25) { tone = "Cautious Session — Futures Pulling Back"; badge_cls = "bear"; }
     const mh = getMarketHoursET();
+    const quoteTimes = contracts.map((c: any) => c.quote_time).filter(Boolean).sort();
+    const dataAsOf = quoteTimes.length ? quoteTimes[quoteTimes.length - 1] : null;
     return {
-      updated_at: new Date().toISOString(),
+      updated_at: dataAsOf,
+      data_as_of: dataAsOf,
       updated_et: mh.updated_et,
       market_hours: mh,
       data_freshness: {
-        as_of: new Date().toISOString(),
+        as_of: dataAsOf,
         updated_et: mh.updated_et,
         delay_notice: "Futures ~10-15 min delayed (Yahoo Finance CME/COMEX/CBOE)",
         source: "Yahoo Finance Futures & Volatility Feed",
@@ -3049,7 +3162,9 @@ async function handleMacro(bypass = false) {
     if (brent && wti) ratios.push({ id: "brent_wti", name: "Global vs. US Oil Gap", value: Number((brent - wti).toFixed(2)), unit: "$/bbl", benchmark: "$3–$6", signal: brent - wti > 6 ? "Big Global Gap" : "Normal Shipping Gap", description: "Extra price global oil costs over US oil — widens during overseas supply scares." });
     if (sp && gold) ratios.push({ id: "sp500_gold", name: "Stocks vs. Gold", value: Number((sp / gold).toFixed(2)), unit: "x", benchmark: "1.8x–2.5x", signal: sp / gold > 2.2 ? "Stocks Ahead" : "Gold Keeping Pace", description: "S&P 500 stock market measured in gold ounces instead of paper dollars." });
     const mh = getMarketHoursET();
-    return { updated_at: new Date().toISOString(), updated_et: mh.updated_et, market_hours: mh, fx, assets, ratios, upcoming_events: getUpcomingMacroEvents() };
+    const mQuoteTimes = assets.map((a: any) => a.quote_time).filter(Boolean).sort();
+    const mDataAsOf = mQuoteTimes.length ? mQuoteTimes[mQuoteTimes.length - 1] : null;
+    return { updated_at: mDataAsOf, data_as_of: mDataAsOf, updated_et: mh.updated_et, market_hours: mh, fx, assets, ratios, upcoming_events: getUpcomingMacroEvents() };
   });
 }
 
@@ -3173,7 +3288,8 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     analyst_count: analyst.analyst_count,
     analyst_consensus: analyst.consensus_label,
     target_source: targetSource,
-    fundamentals_source: yq ? "Yahoo Finance Live QuoteSummary" : nqFin ? "Nasdaq SEC Financials & Summary" : "Chart Technicals & Dividend Events",
+    fundamentals_source: yq ? `Yahoo Finance QuoteSummary (key stats as of ${yq.as_of || "unknown"}, cached up to 6h — not live)` : nqFin ? "Nasdaq SEC Financials & Summary" : "Chart Technicals & Dividend Events",
+    quote_summary_as_of: yq?.as_of || null,
     recommendation: yq?.recommendation_key ?? null,
   };
 
@@ -3236,7 +3352,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   const verified_sources: { name: string; detail: string; url?: string }[] = [
     { name: "Yahoo Finance Live Chart & FX", detail: `Live quote & technicals (${tick?.quoteTimeIso?.slice(0, 16).replace("T", " ") || "real-time"})` },
   ];
-  if (yq) verified_sources.push({ name: "Yahoo Finance QuoteSummary", detail: "Live P/E, margins, ROE, Beta, analyst target & ownership" });
+  if (yq) verified_sources.push({ name: "Yahoo Finance QuoteSummary", detail: `P/E, margins, ROE, Beta, analyst target & ownership as of ${yq.as_of || "unknown"} (cached up to 6h)` });
   if (nqFin) verified_sources.push({ name: "Nasdaq SEC Financials & Summary", detail: "Live Market Cap, P/E, Revenue YoY, Margins, ROE & Debt/Equity" });
   if (analyst.target_mean != null) verified_sources.push({ name: analyst.source, detail: `${analyst.currency} ${analyst.target_mean} avg target${analyst.analyst_count != null ? ` (${analyst.analyst_count} analysts)` : ""}` });
   if (earningsInfo) verified_sources.push({ name: "Nasdaq Earnings Calendar", detail: `${earningsInfo.date_label}` });
@@ -3269,8 +3385,11 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     is_current_session: tick?.is_current_session ?? null, quote_date_et: tick?.quote_date_et ?? null,
     change_basis: tick?.change_basis ?? null,
     market_hours: mh,
+    // updated_at/data_as_of are the quote time, not response time.
+    updated_at: tick?.quoteTimeIso || null,
+    data_as_of: tick?.quoteTimeIso || null,
     updated_et: mh.updated_et,
-    quote_time: tick?.quoteTimeIso || new Date().toISOString(),
+    quote_time: tick?.quoteTimeIso || null,
     change, change_pct, period_return_pct, high_52w, low_52w,
     ann_volatility_pct, max_drawdown_pct, support_20d, resistance_20d,
     latest_rsi: latest.rsi, latest_macd: latest.macd, latest_sma20: latest.sma20, latest_sma50: latest.sma50,
@@ -3464,7 +3583,10 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     geography: inferGeography(symbol, nativeCurrency),
     exchange_name: yq?.quote_summary?.exchange || (nativeCurrency === "CAD" ? "TSX" : isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : "US"),
     data_freshness: {
-      as_of: tick?.quoteTimeIso || new Date().toISOString(),
+      as_of: tick?.quoteTimeIso || null,
+      quote_as_of: tick?.quoteTimeIso || null,
+      quote_summary_as_of: yq?.as_of || null,
+      quote_summary_note: yq ? "Key stats (P/E, beta, yield, targets) are a QuoteSummary snapshot cached up to 6h; see quote_summary_as_of." : null,
       updated_et: mh.updated_et,
       delay_notice: isCrypto ? "24/7 Real-Time Feed" : isFuture ? "Delayed Futures Feed (~10-15m)" : (nativeCurrency === "CAD" ? "15-min delayed (TSX)" : "Real-time / 15-min delayed (Yahoo Finance)"),
       source: yq ? "Yahoo Finance Quote & QuoteSummary" : "Yahoo Finance Chart Feed",
@@ -3549,6 +3671,9 @@ async function scanSymbols(syms: string[], bypass = false) {
         div_last_date: d.fundamentals.dividend_last_date || null,
         div_growth_1y: d.fundamentals.dividend_growth_1y_pct ?? null,
         cagr_5y: cagr,
+        realized_cagr_pct: d.fundamentals.realized_cagr_pct ?? cagr,
+        realized_cagr_years: d.fundamentals.realized_cagr_years ?? null,
+        quote_time: d.quote_time || null,
         forward_pe: d.fundamentals.forward_pe ?? d.fundamentals.trailing_pe ?? "—",
         trailing_pe: d.fundamentals.trailing_pe ?? null,
         beta: d.fundamentals.beta ?? null,
@@ -3654,12 +3779,14 @@ async function handleDailyBriefing(bypass = false) {
       }))
     ).catch(() => {});
 
+    const bDataAsOf = [macro.data_as_of, futures.data_as_of].filter(Boolean).sort().pop() || null;
     return {
-      updated_at: new Date().toISOString(),
+      updated_at: bDataAsOf,
+      data_as_of: bDataAsOf,
       updated_et: mh.updated_et,
       market_hours: mh,
       data_freshness: {
-        as_of: new Date().toISOString(),
+        as_of: bDataAsOf,
         updated_et: mh.updated_et,
         delay_notice: "Equities: Real-time / 15-min delayed (TSX 15m) | Crypto: 24/7 Real-time",
         source: "Yahoo Finance, Nasdaq & Google News RSS",
@@ -5528,7 +5655,14 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       // and the candidate is excluded below rather than scored on invented data.
       const upside = x.analyst_upside_pct != null ? Number(x.analyst_upside_pct) : null;
       const cagr = x.cagr_5y != null ? Number(x.cagr_5y) : null; // realized chart CAGR, signed
-      const divY = x.div_yield != null ? Number(x.div_yield) : null;
+      const cagrYears = x.realized_cagr_years != null ? Number(x.realized_cagr_years) : null;
+      const isCryptoSym = x.asset_class === "Crypto" || String(x.symbol).endsWith("-USD");
+      // Crypto staking yield is not a dividend and is never counted as one;
+      // a missing yield stays null (unknown), never 0.
+      const divY = isCryptoSym ? null : (x.div_yield != null ? Number(x.div_yield) : null);
+      // For scoring only: crypto's dividend term is genuinely nil, while a
+      // stock/ETF with unknown yield cannot be scored on yield at all.
+      const yieldForScore = isCryptoSym ? 0 : divY;
       const conv = x.conviction_score != null ? Number(x.conviction_score) : null;
       const chk = x.checklist_score != null ? Number(x.checklist_score) : null;
       const beta = x.beta != null ? Number(x.beta) : null;
@@ -5542,10 +5676,13 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       const isAnyEtf = x.asset_class.includes("ETF");
       const isIncomeEtf = x.asset_class === "Income ETF";
       const isDiv = x.asset_class === "Dividend" || isIncomeEtf || (divY != null && divY >= 2.5);
-      const isCrypto = x.asset_class === "Crypto";
+      const isCrypto = isCryptoSym;
       const rrRatio = upside != null && stopPct != null ? Number((Math.max(0, upside) / stopPct).toFixed(2)) : null;
       const cadBonus = currency === "CAD" && x.native_currency === "CAD" ? 7 : 0;
-      const eligible = conv != null && chk != null && beta != null && annVol != null && maxDd != null && divY != null
+      const needsYield = style === "income" || style === "preservation" || horizon !== "short";
+      const eligible = conv != null && chk != null && beta != null && annVol != null && maxDd != null
+        && (!needsYield || yieldForScore != null)
+        && (style !== "income" || divY != null)
         && (horizon === "short" && style === "balanced" ? upside != null : cagr != null)
         && (style !== "growth" || revGrowth != null);
 
@@ -5553,15 +5690,15 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
         upside * 1.45 + conv * 0.65 + (rrRatio ?? 0) * 6 +
         (inBuyZone ? 14 : 0) + (isStrongBuy ? 10 : 0) - (isWait ? 14 : 0) + cadBonus;
 
-      const longScore = !eligible || cagr == null ? null :
-        cagr * 2.2 + divY * 2.4 + chk * 0.55 + conv * 0.4 +
+      const longScore = !eligible || cagr == null || yieldForScore == null ? null :
+        cagr * 2.2 + yieldForScore * 2.4 + chk * 0.55 + conv * 0.4 +
         (isAnyEtf ? (risk === "conservative" ? 24 : risk === "balanced" ? 14 : 6) : 0) +
         (isDiv && risk !== "aggressive" ? 8 : 0) -
         (BOND_SYMS.has(x.symbol) && style !== "preservation" ? 35 : 0) -
         (isCrypto && risk === "conservative" ? 999 : isCrypto && risk === "balanced" ? 12 : 0) + cadBonus;
 
-      const effDiv = divY == null ? 0 : Math.min(8.5, divY) + Math.max(0, divY - 8.5) * 0.3;
-      const incomeScore = !eligible || cagr == null ? null :
+      const effDiv = divY == null ? null : Math.min(8.5, divY) + Math.max(0, divY - 8.5) * 0.3;
+      const incomeScore = !eligible || cagr == null || effDiv == null ? null :
         effDiv * 11.5 + chk * 0.55 + conv * 0.4 +
         Math.max(-18, (1.15 - beta) * 16) +
         Math.max(-12, (26 - annVol) * 0.45) +
@@ -5574,12 +5711,12 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
         (horizon === "short" ? (upside ?? 0) * 0.85 : cagr * 0.6) -
         (isCrypto && risk !== "aggressive" ? 999 : 0) + cadBonus;
 
-      const preservationScore = !eligible ? null :
+      const preservationScore = !eligible || yieldForScore == null ? null :
         chk * 0.6 +
         Math.max(-25, (1.0 - beta) * 32) +
         Math.max(-20, (24 - annVol) * 0.85) +
         Math.max(-20, (20 + maxDd) * 0.75) +
-        divY * 3.8 +
+        yieldForScore * 3.8 +
         (BOND_SYMS.has(x.symbol) ? (risk === "conservative" ? 34 : 22) : 0) +
         (horizon === "long" && cagr != null ? cagr * 0.9 : 0) + cadBonus;
 
@@ -5594,6 +5731,7 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
         eligible,
         upside_clamped: upside != null ? Number(upside.toFixed(1)) : null,
         cagr_clamped: cagr != null ? Number(cagr.toFixed(1)) : null,
+        realized_cagr_years: cagrYears,
         div_yield_clamped: divY != null ? Number(divY.toFixed(2)) : null,
         beta: beta != null ? Number(beta.toFixed(2)) : null,
         ann_volatility_pct: annVol != null ? Number(annVol.toFixed(1)) : null,
@@ -5612,7 +5750,7 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       if (!c.eligible || c.active_score == null) return false;
       if (style === "income") {
         if (c.asset_class === "Crypto" || c.is_bond || c.symbol === "GLD") return false;
-        return c.div_yield_clamped >= 2.2;
+        return c.div_yield_clamped != null && c.div_yield_clamped >= 2.2;
       }
       if (style === "growth") {
         if (c.is_bond || c.symbol === "GLD" || c.symbol === "JEPI" || c.symbol === "VZ" || c.symbol === "O" || c.symbol === "EMA.TO") return false;
@@ -5649,7 +5787,7 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
         style === "income"
           ? c.native_currency === "CAD"
             ? "Canadian TFSA Cash Payer"
-            : c.div_yield_clamped >= 5
+            : (c.div_yield_clamped ?? 0) >= 5
               ? "High-Yield Cash Engine"
               : "Dividend King Compounder"
           : style === "growth"
@@ -5668,7 +5806,7 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
                   ? c.long_score >= c.short_score
                     ? "Long-Term Compounder"
                     : "Tactical Upside"
-                  : c.div_yield_clamped >= 3
+                  : (c.div_yield_clamped ?? 0) >= 3
                     ? "Dividend Compounder"
                     : "High-CAGR Growth";
       addPick(c, role);
@@ -5701,8 +5839,10 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       if (pcts.length) pcts[0] += diff;
     }
 
+    const pickQuoteTimes = picks.map((pk: any) => pk.quote_time).filter(Boolean).sort();
     base = {
-      updated_at: new Date().toISOString(),
+      updated_at: pickQuoteTimes.length ? pickQuoteTimes[0] : null,
+      data_as_of: pickQuoteTimes.length ? pickQuoteTimes[0] : null,
       usd_cad: usdCad,
       picks: picks.map((p, i) => ({ ...p, weight_pct: pcts[i] })),
     };
@@ -5717,27 +5857,35 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
     if (currency !== nativeCurr) allocInNative = usdCad != null && usdCad > 0 ? (currency === "USD" ? allocUser * usdCad : allocUser / usdCad) : null;
 
     const estShares = allocInNative != null && p.price > 0 ? Number((allocInNative / p.price).toFixed(3)) : null;
-    // Projections from realized CAGR + yield only; no positive floors.
-    const est1yPct = p.upside_clamped != null
-      ? Number(((horizon === "short" ? p.upside_clamped * 0.75 : (p.cagr_clamped ?? 0) * 0.6 + p.upside_clamped * 0.4) + p.div_yield_clamped).toFixed(1))
-      : null;
-    const estAnnualCagr = p.cagr_clamped != null ? Number((p.cagr_clamped + p.div_yield_clamped * 0.5).toFixed(1)) : null;
-
-    const proj1y = est1yPct != null ? Number((allocUser * (1 + est1yPct / 100)).toFixed(2)) : null;
-    const proj5y = estAnnualCagr != null ? Number((allocUser * Math.pow(1 + estAnnualCagr / 100, 5)).toFixed(2)) : null;
-    const proj10y = estAnnualCagr != null ? Number((allocUser * Math.pow(1 + estAnnualCagr / 100, 10)).toFixed(2)) : null;
-    const annualDiv = Number(((allocUser * p.div_yield_clamped) / 100).toFixed(2));
+    // Hypothetical scenario only, never a forecast: the realized CAGR over
+    // its actual (~2y) chart span is repeated unchanged. Yield is NOT
+    // added (price CAGR already reflects reinvestment in adj. terms and
+    // adding yield/2 double-counted); dividend income is shown separately.
+    // Short horizon uses the analyst-target upside as-is, no haircut blend.
+    const cagrPct = p.cagr_clamped != null && p.cagr_clamped > -100 ? p.cagr_clamped : null;
+    const est1yPct = horizon === "short"
+      ? (p.upside_clamped != null && p.upside_clamped > -100 ? p.upside_clamped : null)
+      : cagrPct;
+    const estAnnualCagr = cagrPct;
+    const compound = (pct: number | null, years: number) =>
+      pct != null && 1 + pct / 100 > 0 ? Number((allocUser * Math.pow(1 + pct / 100, years)).toFixed(2)) : null;
+    const proj1y = compound(est1yPct, 1);
+    const proj5y = compound(estAnnualCagr, 5);
+    const proj10y = compound(estAnnualCagr, 10);
+    const isCryptoPick = p.asset_class === "Crypto" || String(p.symbol).endsWith("-USD");
+    const annualDiv = isCryptoPick ? 0
+      : p.div_yield_clamped != null ? Number(((allocUser * p.div_yield_clamped) / 100).toFixed(2)) : null;
 
     const whyHere =
       style === "income"
-        ? `${p.role}: Pays ~${p.div_yield_clamped}% annual cash yield (est. ${currency === "CAD" ? "CA$" : "$"}${annualDiv.toFixed(2)}/yr on this slice) • Beta ${p.beta}x • Quality ${p.checklist_score}/100.`
+        ? `${p.role}: Pays ~${p.div_yield_clamped}% annual cash yield (est. ${currency === "CAD" ? "CA$" : "$"}${(annualDiv ?? 0).toFixed(2)}/yr on this slice) • Beta ${p.beta}x • Quality ${p.checklist_score}/100.`
         : style === "preservation"
-          ? `${p.role}: Ultra-defensive Beta ${p.beta}x with ~${p.ann_volatility_pct}% volatility (6M max dip ${p.max_drawdown_pct}%)${p.div_yield_clamped > 0 ? ` + ${p.div_yield_clamped}% cash yield` : ""}.`
+          ? `${p.role}: Defensive Beta ${p.beta}x with ~${p.ann_volatility_pct}% volatility (max dip ${p.max_drawdown_pct}%)${(p.div_yield_clamped ?? 0) > 0 ? ` + ${p.div_yield_clamped}% cash yield` : ""}.`
           : style === "growth"
-            ? `${p.role}: ~${p.cagr_clamped}% 5Y growth pace${p.upside_clamped > 0 ? ` + ${p.upside_clamped}% 1Y analyst upside` : ""}${p.in_buy_zone ? " • Inside Buy Zone!" : ""} • Conviction ${p.conviction_score}/100.`
+            ? `${p.role}: ${p.cagr_clamped}%/yr realized over ~${p.realized_cagr_years ?? "?"}y chart history (past growth, not a forecast)${(p.upside_clamped ?? 0) > 0 ? ` + ${p.upside_clamped}% 1Y analyst upside` : ""}${p.in_buy_zone ? " • Inside Buy Zone!" : ""} • Conviction ${p.conviction_score}/100.`
             : horizon === "short"
-              ? `${p.role}: ${p.in_buy_zone ? "Currently inside its Buy Zone" : `${p.upside_clamped >= 0 ? "+" : ""}${p.upside_clamped}% est. 1Y analyst upside`} • Conviction ${p.conviction_score}/100 • Risk/Reward ${p.rr_ratio ?? "N/A"}x.`
-              : `${p.role}: ~${p.cagr_clamped}% historical 5Y growth${p.div_yield_clamped > 0 ? ` + ${p.div_yield_clamped}% dividend yield` : ""} • Quality score ${p.checklist_score}/100.`;
+              ? `${p.role}: ${p.in_buy_zone ? "Currently inside its Buy Zone" : `${(p.upside_clamped ?? 0) >= 0 ? "+" : ""}${p.upside_clamped ?? "N/A"}% 1Y analyst-target upside`} • Conviction ${p.conviction_score}/100 • Risk/Reward ${p.rr_ratio ?? "N/A"}x.`
+              : `${p.role}: ${p.cagr_clamped}%/yr realized over ~${p.realized_cagr_years ?? "?"}y chart history (past growth, not a forecast)${(p.div_yield_clamped ?? 0) > 0 ? ` + ${p.div_yield_clamped}% dividend yield` : isCryptoPick ? " • No dividend (staking yield not counted)" : ""} • Quality score ${p.checklist_score}/100.`;
 
     return {
       symbol: p.symbol,
@@ -5758,6 +5906,11 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       conviction_score: p.conviction_score,
       checklist_score: p.checklist_score,
       div_yield: p.div_yield_clamped,
+      realized_cagr_pct: p.cagr_clamped,
+      realized_cagr_years: p.realized_cagr_years ?? null,
+      scenario_basis: horizon === "short"
+        ? "1Y value repeats analyst-target upside; 5Y/10Y repeat realized chart CAGR — hypothetical, not a forecast"
+        : `Repeats ${p.cagr_clamped}%/yr realized over ~${p.realized_cagr_years ?? "?"}y chart history — hypothetical, not a forecast`,
       beta: p.beta,
       ann_volatility_pct: p.ann_volatility_pct,
       max_drawdown_pct: p.max_drawdown_pct,
@@ -5775,9 +5928,11 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
   const tot1y = sumOrNull("projected_1y");
   const tot5y = sumOrNull("projected_5y");
   const tot10y = sumOrNull("projected_10y");
-  const totDiv = Number(picks.reduce((s: number, x: any) => s + x.annual_dividend, 0).toFixed(2));
-  const monthlyDiv = Number((totDiv / 12).toFixed(2));
-  const portYieldPct = Number(picks.reduce((s: number, x: any) => s + (x.div_yield * x.weight_pct) / 100, 0).toFixed(2));
+  const totDiv = picks.length && picks.every((x: any) => x.annual_dividend != null)
+    ? Number(picks.reduce((s: number, x: any) => s + x.annual_dividend, 0).toFixed(2)) : null;
+  const monthlyDiv = totDiv != null ? Number((totDiv / 12).toFixed(2)) : null;
+  const portYieldPct = picks.length && picks.every((x: any) => x.annual_dividend != null)
+    ? Number(picks.reduce((s: number, x: any) => s + ((x.div_yield ?? 0) * x.weight_pct) / 100, 0).toFixed(2)) : null;
   const portBeta = picks.length && picks.every((x: any) => x.beta != null) ? Number(picks.reduce((s: number, x: any) => s + (x.beta * x.weight_pct) / 100, 0).toFixed(2)) : null;
   const portVolPct = picks.length && picks.every((x: any) => x.ann_volatility_pct != null) ? Number(picks.reduce((s: number, x: any) => s + (x.ann_volatility_pct * x.weight_pct) / 100, 0).toFixed(1)) : null;
   const portMaxDdPct = picks.length && picks.every((x: any) => x.max_drawdown_pct != null) ? Number(picks.reduce((s: number, x: any) => s + (x.max_drawdown_pct * x.weight_pct) / 100, 0).toFixed(1)) : null;
@@ -5791,20 +5946,21 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
 
   const strategySummary =
     style === "income"
-      ? `Income Style (${horizon}, ${risk} risk): Targets reliable monthly & quarterly cash flow (~${portYieldPct}% portfolio yield, ~${currency === "CAD" ? "CA$" : "$"}${monthlyDiv.toFixed(2)}/mo) from dividend ETFs, REITs, pipelines & blue chips.`
+      ? `Income Style (${horizon}, ${risk} risk): Targets monthly & quarterly cash flow (${portYieldPct != null ? `~${portYieldPct}% portfolio yield` : "portfolio yield unavailable"}${monthlyDiv != null ? `, ~${currency === "CAD" ? "CA$" : "$"}${monthlyDiv.toFixed(2)}/mo` : ""}) from dividend ETFs, REITs, pipelines & blue chips.`
       : style === "growth"
         ? `Growth Style (${horizon}, ${risk} risk): Maximizes long-term compounding & upside across Nasdaq/semiconductor ETFs and high-CAGR AI/cloud leaders (Portfolio Beta ${portBeta}x).`
         : style === "preservation"
-          ? `Wealth Preservation Style (${horizon}, ${risk} risk): Protects principal and softens market crashes using US T-Bills (SGOV), Bonds (BND), Gold (GLD) & fortress blue chips (Beta ${portBeta}x • 6M Max Dip ${portMaxDdPct}%).`
+          ? `Wealth Preservation Style (${horizon}, ${risk} risk): Aims to protect principal using US T-Bills (SGOV), Bonds (BND), Gold (GLD) & blue chips (Beta ${portBeta}x • weighted-avg max dip ${portMaxDdPct}%, ignoring correlation).`
           : horizon === "short"
             ? `Balanced Blend — Short-Term ROI (${risk} risk): Prioritizes buy-zone entries, analyst 1-year upside, and tight stop-loss risk/reward ratios.`
             : horizon === "blend"
               ? `Balanced Blend — Short + Long ROI (${risk} risk): Pairs a core long-term compounding sleeve with high-conviction 1–12 month upside setups.`
-              : `Balanced Blend — Long-Term ROI (${risk} risk): Optimizes for multi-year compounding (5Y CAGR + dividend yield + quality moat) with ETF diversification.`;
+              : `Balanced Blend — Long-Term (${risk} risk): Multi-year scenario repeating realized ~2y chart CAGR (not a forecast), plus quality/moat and ETF diversification.`;
 
   return {
     ok: true,
-    updated_at: base.updated_at,
+    updated_at: base.updated_at ?? null,
+    data_as_of: base.data_as_of ?? null,
     amount,
     currency,
     usd_cad: usdCad,
@@ -5826,10 +5982,14 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       portfolio_yield_pct: portYieldPct,
       portfolio_beta: portBeta,
       est_volatility_pct: portVolPct,
+      weighted_avg_volatility_pct: portVolPct,
       weighted_6m_max_dd_pct: portMaxDdPct,
+      weighted_avg_max_dd_pct: portMaxDdPct,
+      risk_note: "Volatility and max drawdown are simple weight-averages of each pick's own figures, ignoring correlation between holdings — they are NOT the portfolio's actual volatility or drawdown (diversification usually makes the real figures lower, and in a crash correlations rise).",
     },
     picks,
-    disclaimer: "Educational planning estimates based on live prices, historical 5Y growth, analyst targets, volatility/beta, and dividend yields. Not personalized financial advice.",
+    scenario_note: "1Y/5Y/10Y values are hypothetical scenarios that repeat each pick's realized CAGR over its actual ~2y chart span (short horizon: analyst-target upside). Past growth repeating is not a forecast; yield is shown separately and is not compounded into the scenario. Crypto staking yield is not counted as a dividend.",
+    disclaimer: "Educational planning scenarios based on current prices, realized ~2y chart growth, analyst targets, volatility/beta, and dividend yields. Not a forecast and not personalized financial advice.",
   };
 }
 
@@ -7834,5 +7994,5 @@ async function handleRuleBreakers(bypass = false) {
   });
 }
 
-export { handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers };
+export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers };
 export { resolveAnalystConsensus, insiderPeriodCounts, dedupeForm4Txns, resolveInsiderCounts, parseForm4Xml, fetchCboeOptions };
