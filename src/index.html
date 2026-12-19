@@ -2168,7 +2168,7 @@
       insRadarData: null,
       allocData: null,
       mode: lsGet("mp_v27_mode", "simple") === "pro" ? "pro" : "simple",
-      currency: lsGet("mp_v27_cur", "USD") === "CAD" ? "CAD" : "USD",
+      currency: lsGet("mp_v27_cur", "CAD") === "USD" ? "USD" : "CAD", // first visit defaults CAD; stored choice preserved
       fx: null, // USD/CAD from live feed only; null = unavailable, never a seed rate
       sym: "NVDA",
       period: "6mo",
@@ -2576,7 +2576,7 @@
               <div style="font-size:12px;color:var(--text);line-height:1.4;">${esc(p.why_buy_today || p.bottom_line || p.setup_tag || "")}</div>
             </div>
             <div style="border-top:1px solid var(--border);padding-top:6px;display:flex;justify-content:space-between;font-size:11.5px;" class="mono">
-              <span class="muted">1Y Target: <strong style="color:var(--text);">${formatCurrency(p.analyst_target, nc)}</strong></span>
+              <span class="muted">1Y Target: <strong style="color:var(--text);">${formatCurrency(p.analyst_target, nc)}</strong>${p.analyst_target_note ? `<div style="font-size:10px;">${esc(p.analyst_target_note)}</div>` : ""}</span>
               <span class="${isFin(p.analyst_upside_pct) && Number(p.analyst_upside_pct) < 0 ? "dn" : "up"}" style="font-weight:700;">${isFin(p.analyst_upside_pct) ? `${Number(p.analyst_upside_pct) >= 0 ? "+" : ""}${Number(p.analyst_upside_pct).toFixed(1)}%` : "N/A"}</span>
             </div>
           </div>`;
@@ -5443,7 +5443,7 @@
     const FALLBACK_METHODOLOGIES = {
       factor: {
         title: "Quantitative Factor & Safety Score (0-100)",
-        summary: "Rule-based checklist score for equities: valuation, growth, profitability, capital efficiency, leverage, RSI timing and 48h news mood. Options skew is NOT part of the equity checklist (options tone is only a pillar for crypto/futures, whose 4 pillars are listed below). Outputs are informational quantitative screens only.",
+        summary: "Rule-based checklist score for equities: valuation, growth, profitability, capital efficiency, leverage, RSI timing and 48h news mood. Options skew is NOT part of the equity checklist (options tone is only a pillar for crypto/futures, whose 7 pillars are listed below). Outputs are informational quantitative screens only.",
         formula: "Equity score = round((Passed Pillars / Applicable Pillars) * 100); 7 pillars, or 6 for banks/insurers (debt/equity excluded). Missing inputs earn 0 and lower coverage; below 70% coverage the score is null (insufficient data). Dividend yield >=2.5% is an info row, not scored. Conviction (briefing) = checklist + timing adjustment only: -14 breaking shakeup, -12 RSI>=68, +8 RSI<=36 & score>=60, +5 uptrend (price>=20D rolling VWAP & 50D SMA, RSI 44-65), +3 analyst upside >20% with >=3 analysts; clamped 0-100; null checklist = null conviction. Dividend-payer rank = yield*9 + conviction*0.55 - 12 if WAIT/WATCH. Sector score is a different formula (trend 50 + RSI timing 30 + yield 10 + near-support 10) and is not the Safety/checklist score. Quant report-card grades average fixed-denominator pillars (missing inputs count 0, overall needs >=4/5 pillars) \u2014 see the report card.",
         components: [
           { metric: "Valuation (Forward / Trailing P/E)", threshold: "0 < P/E <= 28x", weight: "1 Pillar" },
@@ -5454,7 +5454,7 @@
       { metric: "Dividend Yield (info only)", threshold: ">= 2.5% shown, not scored", weight: "Not scored" },
       { metric: "Technical RSI(14, Wilder)", threshold: "Pass RSI <= 65; 'on sale' label < 35 (no support-floor test in this pillar)", weight: "1 Pillar" },
       { metric: "News Sentiment (last 48h)", threshold: "Bull % >= bear % of classified dated stories in last 48h (tie passes); leadership/downgrade shock fails", weight: "1 Pillar" },
-      { metric: "Crypto/Futures Pillars (instead of equity pillars)", threshold: "1) Price >= 50D SMA x 0.96  2) Period return >= 0  3) 48h news bull% >= bear%, no shock  4) Options tone bullish (unavailable = no points)", weight: "4 Pillars" },
+      { metric: "Crypto/Futures Pillars (instead of equity pillars)", threshold: "1) Price >= 50D SMA x 0.96  2) Period return >= 0  3) 48h news bull% >= bear%, no shock  4) RSI <= 65  5) Price >= 20D SMA  6) MACD histogram >= 0  7) Options tone bullish (unavailable = no points)", weight: "7 Pillars" },
       { metric: "Coverage Gate", threshold: ">= 70% of applicable pillars have data", weight: "Below: score null (insufficient data)" },
       { metric: "Conviction (briefing lists)", threshold: "Checklist -14 shakeup / -12 RSI>=68 / +8 RSI<=36 & score>=60 / +5 uptrend / +3 upside>20% (>=3 analysts), clamp 0-100", weight: "Derived; null if checklist null" },
       { metric: "Dividend-Payer Rank", threshold: "Yield x 9 + conviction x 0.55 - 12 if WAIT/WATCH", weight: "Ranking only" },

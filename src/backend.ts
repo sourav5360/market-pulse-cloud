@@ -1067,6 +1067,21 @@ async function fetchRealtimeTick(symbol: string, bypass = false) {
       ? extPrice
       : regPrice;
 
+    // Previous close: meta.previousClose only. chartPreviousClose is the
+    // close before the whole 2d chart range (~2-day change, the Netlify vs
+    // Render ES/NQ divergence); never use it. Fallback: last intraday close
+    // from an earlier ET date than the quote; else null (honest unavailable).
+    let prevCloseRaw: number | null = Number(meta.previousClose) > 0 ? Number(meta.previousClose) : null;
+    let prevCloseBasis: string | null = prevCloseRaw != null ? "Yahoo meta.previousClose (previous trading day close)" : null;
+    if (prevCloseRaw == null && quoteDateEt) {
+      for (let i = closes.length - 1; i >= 0; i--) {
+        if (closes[i] != null && Number.isFinite(Number(closes[i])) && ts[i] && etDateYmd(Number(ts[i]) * 1000) < quoteDateEt) {
+          prevCloseRaw = Number(closes[i]);
+          prevCloseBasis = `Last intraday close of the previous trading day in the fetched range (${etDateYmd(Number(ts[i]) * 1000)})`;
+          break;
+        }
+      }
+    }
     const nativeCurrency = String(meta.currency || (normSym.endsWith(".TO") || normSym.endsWith(".V") || normSym.endsWith(".NE") || normSym.endsWith(".CN") ? "CAD" : "USD")).toUpperCase();
 
     return {
@@ -1086,7 +1101,8 @@ async function fetchRealtimeTick(symbol: string, bypass = false) {
         ? "vs previous close"
         : `last completed session (${quoteDateEt || "prior session"}) vs its previous close — not a current-session move`,
       updated_et: mh.updated_et,
-      prevClose: cleanNum(meta.previousClose ?? meta.chartPreviousClose, dec),
+      prevClose: prevCloseRaw != null ? cleanNum(prevCloseRaw, dec) : null,
+      prev_close_basis: prevCloseBasis || "Unavailable — no previous-day close in meta or fetched bars (chartPreviousClose is range-start, not previous close)",
       fiftyTwoWeekHigh: cleanNum(meta.fiftyTwoWeekHigh, dec),
       fiftyTwoWeekLow: cleanNum(meta.fiftyTwoWeekLow, dec),
       quoteTimeIso: lastTs ? new Date(lastTs * 1000).toISOString() : new Date().toISOString(),
@@ -1204,7 +1220,7 @@ async function fetchYahooHistory(symbol: string, range = "2y", bypass = false): 
 /**
  * Wilder RSI(14): seeded with the simple average of the first 14 gains/
  * losses, then Wilder smoothing ((prev*13)+current)/14. Null until 14
- * price changes exist. Flat series (no gains, no losses) = 50; all gains
+ * price changes exist. Flat series (no gains, no losses) = null (no signal, not a fake 50); all gains
  * = 100; all losses = 0. This is the single RSI used by analyze, macro,
  * sector scan, multibagger and penny screens.
  */
@@ -1221,7 +1237,7 @@ function wilderRsi(closes: number[]): number | null {
     avgG = (avgG * 13 + (d > 0 ? d : 0)) / 14;
     avgL = (avgL * 13 + (d < 0 ? -d : 0)) / 14;
   }
-  if (avgG === 0 && avgL === 0) return 50;
+  if (avgG === 0 && avgL === 0) return null;
   if (avgL === 0) return 100;
   if (avgG === 0) return 0;
   return Number((100 - 100 / (1 + avgG / avgL)).toFixed(2));
@@ -1280,7 +1296,7 @@ function computeTechnicals(bars: Bar[]): Bar[] {
       avgL = (avgL * 13 + (d < 0 ? -d : 0)) / 14;
     }
     if (i >= 14) {
-      rsi = avgG === 0 && avgL === 0 ? 50 : avgL === 0 ? 100 : avgG === 0 ? 0 : 100 - 100 / (1 + avgG / avgL);
+      rsi = avgG === 0 && avgL === 0 ? null : avgL === 0 ? 100 : avgG === 0 ? 0 : 100 - 100 / (1 + avgG / avgL);
     }
     out[i].sma20 = sma20 != null ? cleanNum(sma20, dec) : null;
     out[i].sma50 = sma50 != null ? cleanNum(sma50, dec) : null;
@@ -3451,9 +3467,9 @@ async function handleFutures(bypass = false) {
           // wrong base before today's bar exists (pre-open/weekend), which
           // turned the last completed session's move into a fake current
           // move (audit P0-12).
-          const prevSettle = tick.prevClose && tick.prevClose > 0 ? tick.prevClose : (bars.length > 1 ? bars[bars.length - 2].close : price);
+          const prevSettle = tick.prevClose && tick.prevClose > 0 ? tick.prevClose : null; // no bars[-2] substitute: wrong base pre-open/weekend
           const dec = priceDecimals(price);
-          const change = cleanNum(price - prevSettle, dec);
+          const change = prevSettle != null ? cleanNum(price - prevSettle, dec) : null;
           const change_pct = prevSettle ? cleanNum(((price - prevSettle) / prevSettle) * 100, 2) : null;
           const month = monthChangeFromBars(bars, price);
           let signal = change_pct == null ? "Unavailable" : change_pct > 0.25 ? "Rising (Positive)" : change_pct < -0.25 ? "Slipping (Dip)" : "Quiet / Flat";
@@ -3713,9 +3729,9 @@ async function handleMacro(bypass = false) {
           // Quote previous close is the base; bars[-2] mislabels the last
           // completed session's change as a current (e.g. pre-market) move
           // when today's bar does not exist yet (audit P0-12, ^GSPC case).
-          const prev = tick.prevClose && tick.prevClose > 0 ? tick.prevClose : (bars.length > 1 ? bars[bars.length - 2].close : price);
+          const prev = tick.prevClose && tick.prevClose > 0 ? tick.prevClose : null; // no bars[-2] substitute: wrong base pre-open/weekend
           const dec = item.symbol === "CAD=X" ? 4 : priceDecimals(price);
-          const change = cleanNum(price - prev, dec);
+          const change = prev != null ? cleanNum(price - prev, dec) : null;
           const change_pct = prev ? cleanNum(((price - prev) / prev) * 100, 2) : null;
           lp[item.symbol] = price;
           return {
@@ -3924,7 +3940,10 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     pillar("1. 50-Day Avg Trend", latest.sma50 != null ? price >= latest.sma50 * 0.96 : null, "PASS", "PULLBACK", `${cSym}${price} vs 50D avg ${latest.sma50 != null ? cSym + latest.sma50 : "unavailable"}`);
     pillar("2. Multi-Month Move", period_return_pct >= 0, "PASS", "DIP", `${period.toUpperCase()} move: ${period_return_pct >= 0 ? "+" : ""}${period_return_pct}%`);
     pillar("3. Live News Mood (last 48h)", newsAvail ? (newsSummary.recent_bull_pct >= newsSummary.recent_bear_pct && !newsShock) : null, "PASS", "ALERT", newsAvail ? `${newsSummary.overall_mood} — bull ${newsSummary.recent_bull_pct}% vs bear ${newsSummary.recent_bear_pct}% in last 48h (tie passes) (${newsSummary.top_headline?.age || "live"})` : "No classified news in last 48h");
-    pillar("4. Options / Fear Check (crypto/futures only)", optionsSummary?.available ? optionsSummary.tone === "bullish" : null, "MORE BETS UP", "MIXED / PROTECTION", optionsSummary?.available ? `${optionsSummary.call_vol_pct}% Bets Up (Calls) • Ratio ${optionsSummary.put_call_vol_ratio}` : "Options data unavailable");
+    pillar("4. Is It On Sale? (RSI)", rsiVal != null ? rsiVal <= 65 : null, rsiVal != null && rsiVal < 35 ? "ON SALE NOW" : "GOOD PRICE", "RAN UP FAST", rsiVal != null ? `RSI ${rsiVal} (Wilder 14; pass <= 65, on-sale < 35)` : "RSI unavailable (needs 15+ non-flat daily bars)");
+    pillar("5. 20-Day Avg Trend", latest.sma20 != null ? price >= latest.sma20 : null, "PASS", "PULLBACK", `${cSym}${price} vs 20D avg ${latest.sma20 != null ? cSym + latest.sma20 : "unavailable"}`);
+    pillar("6. Momentum (MACD)", latest.macd_hist != null ? latest.macd_hist >= 0 : null, "PASS", "COOLING", latest.macd_hist != null ? `MACD histogram ${latest.macd_hist >= 0 ? "+" : ""}${latest.macd_hist} (pass >= 0)` : "MACD unavailable");
+    pillar("7. Options / Fear Check (crypto/futures only)", optionsSummary?.available ? optionsSummary.tone === "bullish" : null, "MORE BETS UP", "MIXED / PROTECTION", optionsSummary?.available ? `${optionsSummary.call_vol_pct}% Bets Up (Calls) • Ratio ${optionsSummary.put_call_vol_ratio}` : "Options data unavailable");
   } else {
     const fpe = fundamentals.forward_pe ?? fundamentals.trailing_pe;
     pillar("1. Fair Price vs Profit (P/E)", fpe != null ? (fpe > 0 && fpe <= 28) : null, "GOOD VALUE", "PRICEY", fpe != null ? `P/E ${fpe}x (0-28x = reasonably priced; negative = loss-making)` : "P/E unavailable");
@@ -3977,9 +3996,9 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     ? spyRaw.slice(-(pMap[period] || 126)).map((b) => ({ date: b.date, close: b.close }))
     : records.map((b) => ({ date: b.date, close: b.close }));
 
-  const saleMeterLabel = (rsiVal <= 38 || price <= support_20d * 1.02)
+  const saleMeterLabel = ((rsiVal != null && rsiVal <= 38) || price <= support_20d * 1.02)
     ? "On Sale"
-    : (rsiVal >= 68 || price >= resistance_20d * 0.985)
+    : ((rsiVal != null && rsiVal >= 68) || price >= resistance_20d * 0.985)
       ? "Pricey"
       : "Fair Price";
   const saleMeterTone = saleMeterLabel === "On Sale" ? "up" : saleMeterLabel === "Pricey" ? "dn" : "bl";
@@ -4303,7 +4322,7 @@ async function scanSymbols(syms: string[], bypass = false) {
         market_session: d.market_session, change: d.change, change_pct: d.change_pct,
         conviction_score, checklist_score: score,
         rsi: d.latest_rsi ?? null,
-        sale_meter: d.sale_meter || { label: rsi <= 38 ? "On Sale" : rsi >= 68 ? "Pricey" : "Fair Price", tone: rsi <= 38 ? "up" : rsi >= 68 ? "dn" : "bl", rsi },
+        sale_meter: d.sale_meter || { label: rsi != null && rsi <= 38 ? "On Sale" : rsi != null && rsi >= 68 ? "Pricey" : "Fair Price", tone: rsi != null && rsi <= 38 ? "up" : rsi != null && rsi >= 68 ? "dn" : "bl", rsi },
         bottom_line: d.bottom_line || why_buy_today,
         setup_tag, moat_rating: f.moat_rating || null,
         div_yield: d.fundamentals.dividend_yield_pct ?? null,
@@ -4339,7 +4358,7 @@ async function scanSymbols(syms: string[], bypass = false) {
         top_headline: topNews || null,
         buy_low: tp.buy_low, buy_high: tp.buy_high, buy_zone: tp.buy_zone,
         support_20d: d.support_20d,
-        take_profit_1: tp.take_profit_1 ?? null, take_profit_1_pct: tp.take_profit_1_pct ?? null, analyst_target: effT, analyst_upside_pct: upPct,
+        take_profit_1: tp.take_profit_1 ?? null, take_profit_1_pct: tp.take_profit_1_pct ?? null, analyst_target: effT, analyst_upside_pct: upPct, analyst_target_source: d.fundamentals.target_source ?? null, analyst_target_note: effT != null ? (d.fundamentals.target_source ?? null) : "No analyst target from Yahoo QuoteSummary, Nasdaq consensus/summary, or wire PT right now — shown N/A, never invented",
         stop_loss: tp.stop_loss, stop_loss_pct: tp.stop_loss_pct, stop_loss_label: tp.stop_loss_label, risk_reward_ratio: tp.risk_reward_ratio ?? null, risk_reward_label: tp.risk_reward_label ?? null, take_profit_note: tp.take_profit_note ?? null,
       };
     } catch (_) { return null; }
@@ -4368,10 +4387,12 @@ async function handleDailyBriefing(bypass = false) {
     for (const a of macro.assets || []) mMap[a.symbol] = a;
     for (const c of futures.contracts || []) mMap[c.symbol] = c;
 
+    // Conviction first (monotonic with displayed score); WAIT/WATCH only
+    // breaks ties at equal conviction, as rank_basis states.
     const rankByAction = (a: any, b: any) =>
       Number(a.conviction_score == null) - Number(b.conviction_score == null) ||
-      Number(a.action.includes("WAIT") || a.action.includes("WATCH")) - Number(b.action.includes("WAIT") || b.action.includes("WATCH")) ||
-      (b.conviction_score ?? -1) - (a.conviction_score ?? -1);
+      (b.conviction_score ?? -1) - (a.conviction_score ?? -1) ||
+      Number(a.action.includes("WAIT") || a.action.includes("WATCH")) - Number(b.action.includes("WAIT") || b.action.includes("WATCH"));
 
     // Rank score is exposed and is the score the UI displays, so rank and
     // displayed score can never disagree (P1-14 sweep): conviction lists
@@ -4387,9 +4408,9 @@ async function handleDailyBriefing(bypass = false) {
       .slice(0, 5)
       .map((x, i) => ({ ...x, rank: i + 1, rank_score: divRankScore(x), rank_basis: "Dividend rank score = yield x9 + conviction x0.55 - 12 if WAIT (not the checklist/conviction score)" }));
     const top_5_crypto = cryptoList.filter((x) => x.conviction_score != null)
-      .sort((a, b) => Number(a.action.includes("WAIT")) - Number(b.action.includes("WAIT")) || (b.conviction_score ?? -1) - (a.conviction_score ?? -1))
+      .sort(rankByAction)
       .slice(0, 5)
-      .map((x, i) => ({ ...x, rank: i + 1, rank_score: x.conviction_score, rank_basis: "Conviction score (checklist + timing adjustment); WAIT demoted" }));
+      .map((x, i) => ({ ...x, rank: i + 1, rank_score: x.conviction_score, rank_basis: "Conviction score (checklist + timing adjustment); WAIT/WATCH demoted below non-WAIT at equal conviction" }));
     const topStockSet = new Set(top_5_must_buys.map((x) => x.symbol));
     const wait_or_watch_list = stocksList.filter((x) => !topStockSet.has(x.symbol)).slice(0, 6);
 
@@ -4579,7 +4600,7 @@ const SCORING_METHODOLOGIES = {
   factor: {
     id: "factor",
     title: "Quantitative Factor & Safety Score (0-100)",
-    summary: "Rule-based checklist score for equities: valuation, growth, profitability, capital efficiency, leverage, RSI timing and 48h news mood. Options skew is NOT part of the equity checklist (options tone is only a pillar for crypto/futures, whose 4 pillars are listed below). Outputs are informational quantitative screens only.",
+    summary: "Rule-based checklist score for equities: valuation, growth, profitability, capital efficiency, leverage, RSI timing and 48h news mood. Options skew is NOT part of the equity checklist (options tone is only a pillar for crypto/futures, whose 7 pillars are listed below). Outputs are informational quantitative screens only.",
     formula: "Equity score = round((Passed Pillars / Applicable Pillars) * 100); 7 pillars, or 6 for banks/insurers (debt/equity excluded). Missing inputs earn 0 and lower coverage; below 70% coverage the score is null (insufficient data). Dividend yield >=2.5% is an info row, not scored. Conviction (briefing) = checklist + timing adjustment only: -14 breaking shakeup, -12 RSI>=68, +8 RSI<=36 & score>=60, +5 uptrend (price>=20D rolling VWAP & 50D SMA, RSI 44-65), +3 analyst upside >20% with >=3 analysts; clamped 0-100; null checklist = null conviction. Dividend-payer rank = yield*9 + conviction*0.55 - 12 if WAIT/WATCH. Sector score is a different formula (trend 50 + RSI timing 30 + yield 10 + near-support 10) and is not the Safety/checklist score. Quant report-card grades average fixed-denominator pillars (missing inputs count 0, overall needs >=4/5 pillars) \u2014 see the report card.",
     components: [
       { metric: "Valuation (Forward / Trailing P/E)", threshold: "0 < P/E <= 28x", weight: "1 Pillar" },
@@ -4590,7 +4611,7 @@ const SCORING_METHODOLOGIES = {
       { metric: "Dividend Yield (info only)", threshold: ">= 2.5% shown, not scored", weight: "Not scored" },
       { metric: "Technical RSI(14, Wilder)", threshold: "Pass RSI <= 65; 'on sale' label < 35 (no support-floor test in this pillar)", weight: "1 Pillar" },
       { metric: "News Sentiment (last 48h)", threshold: "Bull % >= bear % of classified dated stories in last 48h (tie passes); leadership/downgrade shock fails", weight: "1 Pillar" },
-      { metric: "Crypto/Futures Pillars (instead of equity pillars)", threshold: "1) Price >= 50D SMA x 0.96  2) Period return >= 0  3) 48h news bull% >= bear%, no shock  4) Options tone bullish (unavailable = no points)", weight: "4 Pillars" },
+      { metric: "Crypto/Futures Pillars (instead of equity pillars)", threshold: "1) Price >= 50D SMA x 0.96  2) Period return >= 0  3) 48h news bull% >= bear%, no shock  4) RSI <= 65  5) Price >= 20D SMA  6) MACD histogram >= 0  7) Options tone bullish (unavailable = no points)", weight: "7 Pillars" },
       { metric: "Coverage Gate", threshold: ">= 70% of applicable pillars have data", weight: "Below: score null (insufficient data)" },
       { metric: "Conviction (briefing lists)", threshold: "Checklist -14 shakeup / -12 RSI>=68 / +8 RSI<=36 & score>=60 / +5 uptrend / +3 upside>20% (>=3 analysts), clamp 0-100", weight: "Derived; null if checklist null" },
       { metric: "Dividend-Payer Rank", threshold: "Yield x 9 + conviction x 0.55 - 12 if WAIT/WATCH", weight: "Ranking only" },
