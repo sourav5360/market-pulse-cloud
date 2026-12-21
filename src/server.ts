@@ -22,7 +22,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v47-real-data-audit";
+const BUILD_TAG = "v48-line-audit-fixes";
 
 function verifyCronSecret(req: Request): { ok: boolean; status: number; error?: string } {
   const expected = String(Bun.env.CRON_SECRET || "").trim();
@@ -196,6 +196,7 @@ const srv = Bun.serve({
       };
 
       if (routes[p]) return j(await routes[p]());
+      if (p.startsWith("/api/")) return j({ error: `Unknown endpoint: ${p}` }, 404);
       return new Response(HTML_STR, {
         headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
       });
@@ -204,6 +205,9 @@ const srv = Bun.serve({
       if (m.startsWith("RATE_LIMITED:")) return j({ error: m.slice(13) }, 429);
       if (m.startsWith("SYNC_NOT_FOUND:")) return j({ error: "Sync token invalid or unavailable." }, 404);
       if (m.startsWith("SYNC_ERROR:")) return j({ error: m.slice(11) }, 400);
+      if (m.startsWith("ALERT_ERROR:")) return j({ error: m.slice(12) }, 400);
+      if (m.startsWith("DIGEST_ERROR:")) return j({ error: m.slice(13) }, 400);
+      if (m.startsWith("XRAY_ERROR:") || m === "Invalid portfolio X-Ray payload") return j({ error: m.startsWith("XRAY_ERROR:") ? m.slice(11) : m }, 400);
       return j({ error: m }, m.startsWith("NOT_FOUND:") || m.includes("No data") ? 404 : 500);
     }
   },

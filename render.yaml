@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v47-real-data-audit
+        value: v48-line-audit-fixes
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

@@ -29,8 +29,8 @@ if (srvTag !== renTag || !netTag.startsWith(srvTag)) {
 
 // 2. API route parity between Bun server.ts and Netlify api.mts
 const extractRoutes = (src) =>
-  Array.from(new Set((src.match(/"\/api\/[a-z0-9-]+"/g) || []).map((s) => s.slice(1, -1)))).sort();
-const srvRoutes = extractRoutes(server).filter((r) => r !== "/api/cron/run-alerts");
+  Array.from(new Set((src.match(/"\/api\/[a-z0-9/-]+"/g) || []).map((s) => s.slice(1, -1)))).sort();
+const srvRoutes = extractRoutes(server);
 const netRoutes = extractRoutes(netlifyApi);
 const missingInNetlify = srvRoutes.filter((r) => !netRoutes.includes(r));
 const missingInServer = netRoutes.filter((r) => !srvRoutes.includes(r));
@@ -77,13 +77,21 @@ const spyFallback = /\[\s*"AAPL",\s*"MSFT",\s*"NVDA",\s*"AMZN",\s*"GOOGL",\s*"ME
 const vixFallback = /fMap\["\^VIX"\]\s*\|\|\s*\{\s*price\s*:/.test(backend);
 const thetaHeuristic = /prem\s*\*\s*mult\s*\*\s*0\.45/.test(html);
 const divModuloFake = /const\s+cycle\s*=\s*idx\s*%\s*3/.test(html);
+const sriOk = /chart\.umd\.min\.js[^>]*integrity="sha384-/.test(html);
+const bucketOver100 = /REB_BUCKETS\.forEach\(\(b\)\s*=>\s*\{\s*r\.bucketWeights\[b\]\s*=\s*25/.test(html);
+const corrNullZero = /corrEl\.innerHTML[\s\S]{0,400}\$\{Number\(v\)\.toFixed\(2\)\}/.test(html);
+const badErrorParity = !/ALERT_ERROR:/.test(server) || !/ALERT_ERROR:/.test(netlifyApi);
 if (staticFundNums) issues.push("Static numeric P/E/beta/target/CAGR/yield found inside FUNDAMENTALS_DB");
 if (fxFallback) issues.push("Static FX rate fallback (1.39/1.42) found in source");
 if (spyFallback) issues.push("Hardcoded SPY benchmark fallback found in Rule Breakers");
 if (vixFallback) issues.push("Hardcoded VIX fallback found in handleFutures");
 if (thetaHeuristic) issues.push("Fake linear Theta heuristic (prem*mult*0.45) found in Options Calculator");
 if (divModuloFake) issues.push("Artificial modulo-3 dividend month distribution found in Portfolio");
-const honestyOk = !(staticFundNums || fxFallback || spyFallback || vixFallback || thetaHeuristic || divModuloFake);
+if (!sriOk) issues.push("Chart.js script tag missing SHA-384 integrity attribute");
+if (bucketOver100) issues.push("Bucket equal-weight assigns 25% to all 6 buckets (150% bug)");
+if (corrNullZero) issues.push("Correlation matrix formats null overlap with Number(v).toFixed(2) -> 0.00");
+if (badErrorParity) issues.push("server.ts or netlify api.mts missing ALERT_ERROR 400 mapping");
+const honestyOk = !(staticFundNums || fxFallback || spyFallback || vixFallback || thetaHeuristic || divModuloFake || !sriOk || bucketOver100 || corrNullZero || badErrorParity);
 
 // 6. ELI5 dictionary count & Gov Signals JSON freshness
 const eli5Block = html.match(/const ELI5_DICTIONARY = \{([\s\S]*?)\n    \};/)?.[1] || "";

@@ -574,12 +574,19 @@ async function fetchCanadaSignals() {
   const y = TODAY.getUTCFullYear();
   const mo = TODAY.getUTCMonth() + 1;
   const fyStart = mo >= 4 ? y : y - 1;
-  const recentQuarters = [
-    `${fyStart}-${fyStart + 1}-Q3`,
-    `${fyStart}-${fyStart + 1}-Q2`,
-    `${fyStart}-${fyStart + 1}-Q1`,
-    `${fyStart - 1}-${fyStart}-Q4`,
-  ];
+  const recentQuarters = mo >= 4
+    ? [
+        `${fyStart}-${fyStart + 1}-Q3`,
+        `${fyStart}-${fyStart + 1}-Q2`,
+        `${fyStart}-${fyStart + 1}-Q1`,
+        `${fyStart - 1}-${fyStart}-Q4`,
+      ]
+    : [
+        `${fyStart}-${fyStart + 1}-Q4`,
+        `${fyStart}-${fyStart + 1}-Q3`,
+        `${fyStart}-${fyStart + 1}-Q2`,
+        `${fyStart}-${fyStart + 1}-Q1`,
+      ];
 
   // Fetch up to 3,000 recent contracts per active quarter (fast indexed filter)
   for (const qtr of recentQuarters) {
