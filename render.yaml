@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v49-bank-dcf-guard
+        value: v50-zero-hallucination-audit
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

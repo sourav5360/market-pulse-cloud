@@ -13,6 +13,7 @@
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -103,6 +104,10 @@ function cleanAgency(raw) {
 function clampDate(d) {
   const s = String(d || "").trim().slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : END_DATE;
+}
+
+function stableShortHash(parts) {
+  return createHash("sha256").update(parts.map((p) => String(p ?? "")).join("|")).digest("hex").slice(0, 12);
 }
 
 /**
@@ -229,7 +234,7 @@ async function fetchSamGovFastNotices() {
         const agency = cleanAgency(r?.fullParentPathName?.split(".")?.[0] || "US Federal Agency");
         const subAgency = cleanAgency(r?.fullParentPathName?.split(".")?.[1] || agency);
         return {
-          id: `SAM-${r.noticeId || Math.random().toString(36).slice(2, 10)}`,
+          id: `SAM-${r.noticeId || stableShortHash([recip, r?.award?.number, r?.award?.amount, r?.postedDate])}`,
           award_id: String(r?.award?.number || r?.solicitationNumber || r?.noticeId || "SAM-NOTICE"),
           country: "US",
           currency: "USD",
@@ -346,6 +351,7 @@ async function fetchUsSignals() {
     });
   };
 
+  const usErrors = [];
   for (const b of batches) {
     for (let page = 1; page <= b.pages; page++) {
       try {
@@ -364,7 +370,9 @@ async function fetchUsSignals() {
         });
         for (const r of res?.results || []) pushRow(r, b.fundingType);
       } catch (e) {
-        console.warn(`[USAspending] Batch ${b.fundingType} p${page} failed:`, e.message);
+        const msg = `USAspending batch ${b.fundingType} p${page}: ${e.message}`;
+        usErrors.push(msg);
+        console.error(`[ERROR] ${msg}`);
       }
     }
   }
@@ -388,7 +396,9 @@ async function fetchUsSignals() {
         });
         for (const r of res?.results || []) pushRow(r, fType);
       } catch (e) {
-        console.warn(`[USAspending] Targeted ${fType} failed:`, e.message);
+        const msg = `USAspending targeted ${fType}: ${e.message}`;
+        usErrors.push(msg);
+        console.error(`[ERROR] ${msg}`);
       }
     }
   }
@@ -417,6 +427,7 @@ async function fetchUsSignals() {
     sources: SAM_GOV_API_KEY ? ["USAspending.gov API v2", "SAM.gov API v2"] : ["USAspending.gov API v2"],
     sam_gov_enabled: Boolean(SAM_GOV_API_KEY),
     lag_notice: "USAspending.gov federal award records typically lag actual contract announcements by 2 to 4 weeks.",
+    partial_warnings: usErrors.length ? usErrors : undefined,
     stats: {
       total_records: scored.length,
       public_records: pub.length,
@@ -443,7 +454,7 @@ async function fetchProcureDataCanada() {
       const m = matchPublicCompany(recip);
       const agency = cleanAgency(r.agency || r.organization || "Government of Canada");
       return {
-        id: `PD-${String(r.id || r.reference_number || Math.random().toString(36).slice(2, 10)).replace(/[^A-Za-z0-9_-]/g, "")}`,
+        id: `PD-${String(r.id || r.reference_number || stableShortHash([recip, amt, r.award_date, agency])).replace(/[^A-Za-z0-9_-]/g, "")}`,
         award_id: String(r.reference_number || r.procurement_id || r.id || "CA-AWD"),
         country: "CA",
         currency: "CAD",
@@ -498,7 +509,7 @@ async function fetchCanadaSignals() {
     const endDt = r?.delivery_date ? clampDate(r.delivery_date) : "";
 
     dedup.set(key, {
-      id: `CA-C-${ref.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 36) || Math.random().toString(36).slice(2, 9)}`,
+      id: `CA-C-${ref.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 36) || stableShortHash([org, recip, amt, dt])}`,
       award_id: ref || String(r?.procurement_id || "CA-CONT"),
       country: "CA",
       currency: "CAD",
@@ -541,7 +552,7 @@ async function fetchCanadaSignals() {
     const endDt = r?.agreement_end_date ? clampDate(r.agreement_end_date) : "";
 
     dedup.set(key, {
-      id: `CA-G-${ref.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 36) || Math.random().toString(36).slice(2, 9)}`,
+      id: `CA-G-${ref.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 36) || stableShortHash([org, recip, amt, dt])}`,
       award_id: ref || "CA-GRANT",
       country: "CA",
       currency: "CAD",
@@ -589,6 +600,7 @@ async function fetchCanadaSignals() {
       ];
 
   // Fetch up to 3,000 recent contracts per active quarter (fast indexed filter)
+  const caErrors = [];
   for (const qtr of recentQuarters) {
     const fParam = encodeURIComponent(JSON.stringify({ reporting_period: qtr }));
     const pages = qtr.endsWith("-Q2") || qtr.endsWith("-Q3") ? [0, 1000, 2000, 3000] : [0, 1000];
@@ -601,7 +613,9 @@ async function fetchCanadaSignals() {
           if (dt <= END_DATE) pushCaContract(r);
         }
       } catch (e) {
-        console.warn(`[OpenCanada] Contracts ${qtr} off=${offset} failed:`, e.message);
+        const msg = `OpenCanada Contracts ${qtr} off=${offset}: ${e.message}`;
+        caErrors.push(msg);
+        console.error(`[ERROR] ${msg}`);
       }
     }));
   }
@@ -617,7 +631,9 @@ async function fetchCanadaSignals() {
         if (dt >= caWindowStart && dt <= END_DATE) pushCaGrant(r);
       }
     } catch (e) {
-      console.warn(`[OpenCanada] Grants F off=${offset} failed:`, e.message);
+      const msg = `OpenCanada Grants F off=${offset}: ${e.message}`;
+      caErrors.push(msg);
+      console.error(`[ERROR] ${msg}`);
     }
   }));
 
@@ -642,6 +658,7 @@ async function fetchCanadaSignals() {
       : ["Open Government Canada (Proactive Disclosure Contracts & Grants)"],
     procuredata_enabled: Boolean(PROCUREDATA_API_KEY),
     lag_notice: "Open Government Canada proactive disclosures are published on a rolling/quarterly cycle; dates reflect official federal contract/grant start dates.",
+    partial_warnings: caErrors.length ? caErrors : undefined,
     stats: {
       total_records: scored.length,
       public_records: pub.length,
@@ -661,25 +678,26 @@ async function main() {
   const usPath = join(DATA_DIR, "gov-signals-us.json");
   const caPath = join(DATA_DIR, "gov-signals-ca.json");
 
-  let anySuccess = false;
+  let failures = 0;
 
   try {
     const usData = await fetchUsSignals();
     safeWriteJson(usPath, usData, "US Gov Signals");
-    anySuccess = true;
   } catch (e) {
-    console.error(`[WARN] US Gov Signals fetch failed (${e.message}). Preserving previous ${existsSync(usPath) ? "valid file" : "(no prior file)"}.`);
+    failures++;
+    console.error(`[ERROR] US Gov Signals fetch failed (${e.message}). Preserving previous ${existsSync(usPath) ? "valid file" : "(no prior file)"}.`);
   }
 
   try {
     const caData = await fetchCanadaSignals();
     safeWriteJson(caPath, caData, "Canada Gov Signals");
-    anySuccess = true;
   } catch (e) {
-    console.error(`[WARN] Canada Gov Signals fetch failed (${e.message}). Preserving previous ${existsSync(caPath) ? "valid file" : "(no prior file)"}.`);
+    failures++;
+    console.error(`[ERROR] Canada Gov Signals fetch failed (${e.message}). Preserving previous ${existsSync(caPath) ? "valid file" : "(no prior file)"}.`);
   }
 
-  if (!anySuccess && !existsSync(usPath) && !existsSync(caPath)) {
+  // Exit non-zero whenever any primary ingestion pipeline failed so scheduled CI alerts loudly.
+  if (failures > 0) {
     process.exitCode = 1;
   }
 }

@@ -74,7 +74,7 @@ async function withSWR<T>(k: string, ttl: number, bypass: boolean, loader: () =>
       if (!INFLIGHT_SWR.has(k)) {
         const p = loader()
           .then((res) => setCached(k, res))
-          .catch(() => {})
+          .catch((err) => { console.warn("[SWR]", k, err?.message || err); })
           .finally(() => INFLIGHT_SWR.delete(k));
         INFLIGHT_SWR.set(k, p);
       }
@@ -624,50 +624,50 @@ const DISPLAY_NAMES: Record<string, string> = {
 // fundamentals live here: P/E, yield, beta, target, CAGR etc. must come from
 // a dated live source or be null (honest unavailable), never an undated seed.
 const TICKER_PROFILE_DB: Record<string, any> = {
-  NVDA: { sector: "AI & Computer Chips", industry: "Semiconductors", moat_rating: "Top AI Chip Leader (CUDA Software)", when_to_sell_rule: "Watch leadership & chip news closely; buy slowly on dips." },
-  GOOGL: { sector: "Search, YouTube & Cloud", industry: "Internet Content", moat_rating: "Global Giant: Search + YouTube + Cloud", when_to_sell_rule: "Hold 3–5+ years. Buy extra when price goes on sale (RSI under 40)." },
-  MSFT: { sector: "Cloud Software & AI", industry: "Software", moat_rating: "Trusted Business Lock-In: Windows & Azure", when_to_sell_rule: "Core long-term keeper. Buy 5%–10% dips and hold." },
-  AMZN: { sector: "Cloud & Online Shopping", industry: "Internet Retail", moat_rating: "Two Giants in One: AWS Cloud + Prime", when_to_sell_rule: "Hold 5+ years as cloud AI and ad profits grow." },
-  META: { sector: "Social Apps & Ads", industry: "Interactive Media", moat_rating: "3.3 Billion Daily Users (Facebook/IG)", when_to_sell_rule: "Buy dips near its 50-day average; hold for ad + AI growth." },
-  AVGO: { sector: "Custom AI Chips & Software", industry: "Semiconductors", moat_rating: "Key AI Chips + Steady Software Cash", when_to_sell_rule: "Collect growing dividends; avoid buying right after sharp spikes." },
-  NEM: { sector: "Gold Mining Leader", industry: "Gold Mining", moat_rating: "World's #1 Gold Reserves (Inflation Shield)", when_to_sell_rule: "Hold as long-term inflation protection + cash dividends." },
-  AEM: { sector: "Safe-Region Gold Mines", industry: "Gold Mining", moat_rating: "Gold Mines Mostly in Canada & US", when_to_sell_rule: "Hold 3–5+ years for gold upside and reliable payouts." },
-  XOM: { sector: "Global Oil & Gas", industry: "Oil & Gas", moat_rating: "42 Yrs Raising Cash Dividends", when_to_sell_rule: "Buy dips near support and reinvest dividends long term." },
-  CVX: { sector: "Global Oil & Gas", industry: "Oil & Gas", moat_rating: "38 Yrs Dividend Growth • Strong Cash Flow", when_to_sell_rule: "Hold for reliable quarterly cash; add more on market dips." },
-  AAPL: { sector: "Phones, Apps & Services", industry: "Consumer Tech", moat_rating: "Over 2.2B Active Apple Devices", when_to_sell_rule: "Hold existing shares; buy when price pulls back." },
-  COST: { sector: "Membership Warehouse Clubs", industry: "Discount Stores", moat_rating: "93% Loyal Member Renewal Rate", when_to_sell_rule: "Core long-term keeper; buy on general market pullbacks." },
-  TSLA: { sector: "EVs, Batteries & AI", industry: "Auto & Robotics", moat_rating: "EV Charging + Real-World Self-Driving Data", when_to_sell_rule: "Expect big swings; buy slowly on dips, avoid chasing huge spikes." },
-  JPM: { sector: "Top US Bank", industry: "Banks", moat_rating: "#1 Largest & Strongest US Bank", when_to_sell_rule: "Hold for safety + steady quarterly cash payouts." },
-  "RY.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "#1 Largest Canadian Bank (TSX CAD)", when_to_sell_rule: "Hold in TFSA/RRSP for reliable CAD cash dividends." },
-  "TD.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "Big Canada & US Retail Banking Network", when_to_sell_rule: "Hold in CAD; reinvest quarterly cash payouts." },
-  "BMO.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "195+ Yrs Nonstop Dividend Track Record", when_to_sell_rule: "Hold as a reliable Canadian income anchor." },
-  "BNS.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "190+ Yrs Dividends • High Cash Yield Bank", when_to_sell_rule: "Great TFSA income stock; reinvest quarterly dividends." },
-  "SHOP.TO": { sector: "Online Store Platform", industry: "Software (TSX CAD)", moat_rating: "Powers Millions of Online Stores", when_to_sell_rule: "High-growth Canadian stock; buy slowly on pullbacks." },
-  "ENB.TO": { sector: "Energy Pipelines (Toll Road)", industry: "Energy Pipes (CAD)", moat_rating: "30+ Yrs Dividend Raises • Pipeline Toll Income", when_to_sell_rule: "Hold in TFSA for tax-free CAD income + annual raises." },
-  "CNQ.TO": { sector: "Canadian Oil & Gas", industry: "Energy Producers (CAD)", moat_rating: "25+ Yrs Dividend Raises • Low-Cost Reserves", when_to_sell_rule: "Hold for growing quarterly dividends + share buybacks." },
-  "CNR.TO": { sector: "Coast-to-Coast Rail", industry: "Railroads (TSX CAD)", moat_rating: "Irreplaceable Rail Tracks Across North America", when_to_sell_rule: "Classic forever hold — railways can't easily be replaced." },
-  "EMA.TO": { sector: "Regulated Electric Utilities", industry: "Utilities (TSX CAD)", moat_rating: "19+ Yrs Dividend Raises • Steady Power Bills", when_to_sell_rule: "Essential electricity utility; hold in TFSA for steady payouts." },
-  "PPL.TO": { sector: "Canadian Energy Pipelines", industry: "Pipelines (TSX CAD)", moat_rating: "Steady Fee Contracts • Growing CAD Payouts", when_to_sell_rule: "Collect quarterly CAD income and reinvest on dips." },
-  "SLF.TO": { sector: "Insurance & Wealth Mgmt", industry: "Insurance (TSX CAD)", moat_rating: "Global Insurance Giant • +9% Recent Div Hike", when_to_sell_rule: "Hold in TFSA/RRSP for reliable quarterly dividend growth." },
-  O: { sector: "Monthly Dividend Real Estate", industry: "Commercial REIT", moat_rating: "30+ Yrs Raising Payouts • Pays Cash MONTHLY", when_to_sell_rule: "Pays monthly cash rent checks; keep US REITs in RRSP to save tax." },
-  PEP: { sector: "Snacks (Frito-Lay) & Drinks", industry: "Consumer Staples", moat_rating: "54 Yrs Dividend King • Everyday Brands", when_to_sell_rule: "Household snack/drink giant; buy & hold for safe income." },
-  VZ: { sector: "US Wireless & Fiber Network", industry: "Telecom", moat_rating: "20 Yrs Raising Dividends • Huge Monthly Bills", when_to_sell_rule: "Cash payout from phone/internet subscriptions." },
-  "BTC-USD": { sector: "Digital Gold (Limited 21M)", industry: "Crypto Benchmark", moat_rating: "Fixed 21M Supply + Big Wall St ETFs", when_to_sell_rule: "Expect big ups & downs; buy small dips when on sale (RSI < 35)." },
-  "ETH-USD": { sector: "Smart Contracts & DeFi", industry: "Crypto Platform", moat_rating: "#1 Network for Crypto Apps & Staking", when_to_sell_rule: "Hold long term and buy slowly on 20%–30% pullbacks." },
-  "SOL-USD": { sector: "Fast Payments Blockchain", industry: "Fast Blockchain", moat_rating: "Very Fast Speed & Pennies-Low Fees", when_to_sell_rule: "High-risk growth crypto; only buy small amounts on dips." },
-  "LINK-USD": { sector: "Real-World Data Oracles", industry: "Crypto Data Bridge", moat_rating: "Connects Banks & Real Data to Blockchains", when_to_sell_rule: "Hold for bank tokenization; buy gradually on dips." },
-  "AVAX-USD": { sector: "Custom Institutional Chains", industry: "Smart Contracts", moat_rating: "Custom Sub-Networks Built for Finance", when_to_sell_rule: "High-volatility coin; use small position sizing on dips." },
-  VOO: { sector: "Top 500 US Companies", industry: "Broad Market ETF", moat_rating: "S&P 500 Core Wealth Builder (0.03% Fee)", when_to_sell_rule: "Core forever index ETF; keep adding steadily on dips." },
-  QQQ: { sector: "Nasdaq-100 Tech & AI", industry: "Growth ETF", moat_rating: "Top 100 Nasdaq Innovation & AI Leaders", when_to_sell_rule: "Strong multi-year growth engine; accumulate on 5%+ pullbacks." },
-  SMH: { sector: "AI & Semiconductor Basket", industry: "Semiconductor ETF", moat_rating: "Top 25 Global AI Chip Leaders", when_to_sell_rule: "Cyclical high-growth sector; trim into vertical spikes & add on dips." },
-  SCHD: { sector: "US Quality Dividends", industry: "Dividend ETF", moat_rating: "100 Cash-Rich US Dividend Payers", when_to_sell_rule: "Hold long term and reinvest rising quarterly dividends." },
-  JEPI: { sector: "Monthly Covered-Call Income", industry: "Monthly Income ETF", moat_rating: "Low-Volatility Stocks + Monthly Cash Income", when_to_sell_rule: "Designed for monthly income + smoother ride in choppy markets." },
-  JEPQ: { sector: "Monthly Tech Income", industry: "Monthly Income ETF", moat_rating: "Nasdaq-100 Growth + High Monthly Payouts", when_to_sell_rule: "Collect high monthly payouts while participating in Nasdaq upside." },
-  SGOV: { sector: "US Treasury Bills (Cash Shield)", industry: "Short-Term T-Bills", moat_rating: "0–3 Month US Treasury Bills (Near-Zero Dip)", when_to_sell_rule: "Ultra-safe cash shield; deploy slowly when stocks drop 10%+." },
-  BND: { sector: "Investment-Grade US Bonds", industry: "Core Bond ETF", moat_rating: "10,000+ US Gov & High-Grade Bonds", when_to_sell_rule: "Stability ballast that pays monthly interest and softens crashes." },
-  GLD: { sector: "Physical Gold Bullion", industry: "Inflation & Crisis Shield", moat_rating: "Physical Gold Vaults (Crisis & Currency Shield)", when_to_sell_rule: "Hold 10%–20% as long-term purchasing-power protection." },
-  "BRK-B": { sector: "Fortress Conglomerate & Cash", industry: "Diversified Holdings", moat_rating: "Buffett Fortress ($300B+ T-Bills + Essential Assets)", when_to_sell_rule: "Ultimate defensive compounder; hold for decades." },
-  "VDY.TO": { sector: "Canadian High-Yield Equities", industry: "TSX Income ETF", moat_rating: "Top Canadian Banks, Pipelines & Telecoms", when_to_sell_rule: "Great TFSA CAD income engine; reinvest monthly payouts." },
+  NVDA: { sector: "AI & Computer Chips", industry: "Semiconductors", moat_rating: "Leading AI GPU & CUDA Software Ecosystem", when_to_sell_rule: "Watch leadership & chip news closely; buy slowly on dips." },
+  GOOGL: { sector: "Search, YouTube & Cloud", industry: "Internet Content", moat_rating: "Search, YouTube & Cloud Infrastructure Leader", when_to_sell_rule: "Hold long term. Watch regulatory & AI search shifts closely." },
+  MSFT: { sector: "Cloud Software & AI", industry: "Software", moat_rating: "Enterprise Cloud (Azure) & Windows/Office Lock-In", when_to_sell_rule: "Core long-term keeper. Watch cloud growth & valuation." },
+  AMZN: { sector: "Cloud & Online Shopping", industry: "Internet Retail", moat_rating: "AWS Cloud Leadership + Global E-Commerce & Logistics", when_to_sell_rule: "Hold long term as AWS and fulfillment margins evolve." },
+  META: { sector: "Social Apps & Ads", industry: "Interactive Media", moat_rating: "Global Family of Apps Network Effect & Ad Platform", when_to_sell_rule: "Monitor ad-spend cycles and AI capex discipline." },
+  AVGO: { sector: "Custom AI Chips & Software", industry: "Semiconductors", moat_rating: "Custom AI Silicon + Enterprise Infrastructure Software", when_to_sell_rule: "Track semiconductor cycle & software integration." },
+  NEM: { sector: "Gold Mining Leader", industry: "Gold Mining", moat_rating: "Major Global Tier-1 Gold Reserves", when_to_sell_rule: "Monitor gold prices, AISC costs, and payout sustainability." },
+  AEM: { sector: "Safe-Region Gold Mines", industry: "Gold Mining", moat_rating: "Gold Mines Concentrated in North America & Low-Risk Jurisdictions", when_to_sell_rule: "Track realized gold prices and all-in sustaining costs." },
+  XOM: { sector: "Global Oil & Gas", industry: "Oil & Gas", moat_rating: "Integrated Upstream, Refining & Chemical Scale", when_to_sell_rule: "Monitor crude prices and capital return discipline." },
+  CVX: { sector: "Global Oil & Gas", industry: "Oil & Gas", moat_rating: "Integrated Energy Producer with Conservative Balance Sheet", when_to_sell_rule: "Monitor free cash flow coverage of dividends." },
+  AAPL: { sector: "Phones, Apps & Services", industry: "Consumer Tech", moat_rating: "Global Hardware Ecosystem + High-Margin Services", when_to_sell_rule: "Hold existing shares; watch valuation vs services growth." },
+  COST: { sector: "Membership Warehouse Clubs", industry: "Discount Stores", moat_rating: "Membership-Driven Warehouse Club Pricing & Loyalty", when_to_sell_rule: "Monitor comparable store sales & P/E multiple." },
+  TSLA: { sector: "EVs, Batteries & AI", industry: "Auto & Robotics", moat_rating: "EV Scale, Supercharger Network & Energy Storage", when_to_sell_rule: "Expect high volatility; watch auto margins & delivery growth." },
+  JPM: { sector: "Top US Bank", industry: "Banks", moat_rating: "Fortress US Money-Center Banking & Wealth Scale", when_to_sell_rule: "Monitor net interest income and credit provisions." },
+  "RY.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "Leading Canadian Banking, Wealth & Capital Markets Scale", when_to_sell_rule: "Monitor credit-loss provisions and dividend growth." },
+  "TD.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "Broad Canadian & US Retail Banking Network", when_to_sell_rule: "Monitor US compliance/regulatory updates and NIM." },
+  "BMO.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "Long-Standing North American Commercial & Personal Bank", when_to_sell_rule: "Monitor credit quality and capital ratios." },
+  "BNS.TO": { sector: "Top Canadian Bank", industry: "Canadian Banks", moat_rating: "Canadian Banking + Americas International Footprint", when_to_sell_rule: "Monitor dividend payout sustainability and loan losses." },
+  "SHOP.TO": { sector: "Online Store Platform", industry: "Software (TSX CAD)", moat_rating: "Global E-Commerce Merchant Infrastructure (TSX)", when_to_sell_rule: "Monitor merchant GMV, free cash flow, and valuation." },
+  "ENB.TO": { sector: "Energy Pipelines (Toll Road)", industry: "Energy Pipes (CAD)", moat_rating: "Regulated & Fee-Based Energy Pipeline & Utility Network", when_to_sell_rule: "Monitor leverage and distributable cash flow coverage." },
+  "CNQ.TO": { sector: "Canadian Oil & Gas", industry: "Energy Producers (CAD)", moat_rating: "Long-Life Low-Decline Oil Sands & Gas Reserves", when_to_sell_rule: "Monitor WTI/WCS spreads and free cash flow allocation." },
+  "CNR.TO": { sector: "Coast-to-Coast Rail", industry: "Railroads (TSX CAD)", moat_rating: "Irreplaceable Tri-Coastal North American Rail Network", when_to_sell_rule: "Classic wide-moat freight rail; monitor freight volumes." },
+  "EMA.TO": { sector: "Regulated Electric Utilities", industry: "Utilities (TSX CAD)", moat_rating: "Regulated Electric & Gas Utility Distribution Footprint", when_to_sell_rule: "Monitor interest rates and regulated rate-base growth." },
+  "PPL.TO": { sector: "Canadian Energy Pipelines", industry: "Pipelines (TSX CAD)", moat_rating: "Contracted Fee-Based Midstream & Processing Network", when_to_sell_rule: "Monitor counterparty contracts and payout coverage." },
+  "SLF.TO": { sector: "Insurance & Wealth Mgmt", industry: "Insurance (TSX CAD)", moat_rating: "Global Insurance & Asset Management Platform", when_to_sell_rule: "Monitor AUM flows and LICAT capital ratios." },
+  O: { sector: "Monthly Dividend Real Estate", industry: "Commercial REIT", moat_rating: "Diversified Single-Tenant Net-Lease REIT (Monthly Payouts)", when_to_sell_rule: "Keep US REITs in RRSP to avoid withholding; watch AFFO." },
+  PEP: { sector: "Snacks (Frito-Lay) & Drinks", industry: "Consumer Staples", moat_rating: "Global Snack & Beverage Brand Distribution Portfolio", when_to_sell_rule: "Defensive consumer staple; monitor organic volume growth." },
+  VZ: { sector: "US Wireless & Fiber Network", industry: "Telecom", moat_rating: "Nationwide US Wireless & Broadband Infrastructure", when_to_sell_rule: "Monitor free cash flow coverage after capex." },
+  "BTC-USD": { sector: "Digital Gold (Fixed Cap)", industry: "Crypto Benchmark", moat_rating: "Decentralized Fixed-Cap Network + Spot ETF Adoption", when_to_sell_rule: "Expect sharp drawdowns; size positions conservatively." },
+  "ETH-USD": { sector: "Smart Contracts & DeFi", industry: "Crypto Platform", moat_rating: "Leading Smart-Contract & Institutional Settlement Network", when_to_sell_rule: "Monitor network fees, L2 activity, and high volatility." },
+  "SOL-USD": { sector: "Fast Payments Blockchain", industry: "Fast Blockchain", moat_rating: "High-Throughput Low-Fee Layer-1 Blockchain", when_to_sell_rule: "High-volatility asset; manage position size strictly." },
+  "LINK-USD": { sector: "Real-World Data Oracles", industry: "Crypto Data Bridge", moat_rating: "Decentralized Oracle & Interoperability Infrastructure", when_to_sell_rule: "Monitor protocol adoption and high crypto volatility." },
+  "AVAX-USD": { sector: "Custom Institutional Chains", industry: "Smart Contracts", moat_rating: "Subnet-Based Layer-1 Smart Contract Architecture", when_to_sell_rule: "High-volatility crypto; size positions carefully." },
+  VOO: { sector: "Large-Cap US Equity Index", industry: "Broad Market ETF", moat_rating: "Vanguard S&P 500 Core Index ETF", when_to_sell_rule: "Core broad-market index tracker." },
+  QQQ: { sector: "Nasdaq-100 Tech & AI", industry: "Growth ETF", moat_rating: "Invesco Nasdaq-100 Large-Cap Innovation ETF", when_to_sell_rule: "Growth-heavy index; expect wider swings than S&P 500." },
+  SMH: { sector: "AI & Semiconductor Basket", industry: "Semiconductor ETF", moat_rating: "Concentrated Global Semiconductor ETF", when_to_sell_rule: "Cyclical sector ETF; monitor chip demand cycles." },
+  SCHD: { sector: "US Quality Dividends", industry: "Dividend ETF", moat_rating: "Schwab US Dividend Equity Index ETF", when_to_sell_rule: "Dividend quality screener ETF; check live yield." },
+  JEPI: { sector: "Monthly Covered-Call Income", industry: "Monthly Income ETF", moat_rating: "Defensive US Equities + ELN Covered-Call Overlay", when_to_sell_rule: "Designed for monthly cash flow with capped upside." },
+  JEPQ: { sector: "Monthly Tech Income", industry: "Monthly Income ETF", moat_rating: "Nasdaq-100 Equity Exposure + Covered-Call Overlay", when_to_sell_rule: "Tracks Nasdaq-100 volatility with option premium payouts." },
+  SGOV: { sector: "US Treasury Bills (Cash Shield)", industry: "Short-Term T-Bills", moat_rating: "Ultra-Short US Treasury Bill Liquidity ETF", when_to_sell_rule: "Cash-equivalent shield; yield moves with Fed T-bill rates." },
+  BND: { sector: "Investment-Grade US Bonds", industry: "Core Bond ETF", moat_rating: "Broad US Investment-Grade Fixed Income Index ETF", when_to_sell_rule: "Portfolio ballast; check duration vs rate moves." },
+  GLD: { sector: "Physical Gold Bullion", industry: "Inflation & Crisis Shield", moat_rating: "Physically Backed Gold Bullion Trust", when_to_sell_rule: "Portfolio hedge against inflation and geopolitical stress." },
+  "BRK-B": { sector: "Conglomerate & Insurance", industry: "Diversified Holdings", moat_rating: "Insurance Float + Diversified Operating Businesses", when_to_sell_rule: "Watch price-to-book and capital allocation." },
+  "VDY.TO": { sector: "Canadian High-Yield Equities", industry: "TSX Income ETF", moat_rating: "FTSE Canadian High Dividend Yield ETF", when_to_sell_rule: "Hold in TFSA/RRSP for CAD dividend income." },
 };
 
 const STOCKS_SCAN_SYMS = ["NVDA", "GOOGL", "MSFT", "AMZN", "META", "AVGO", "AAPL", "COST", "JPM", "NEM", "AEM", "XOM", "CVX"];
@@ -740,11 +740,18 @@ async function fetchNasdaqJson(url: string, timeoutMs = 4500, bypassBackoff = fa
     _nqBlockedAt = 0;
     _nqBlockedStatus = 0;
     _nqConsecutiveTimeouts = 0;
-    if (!res.ok) return { ok: false, status: res.status, timedOut: false, json: null };
-    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      if (res.status !== 404) console.warn(`[Nasdaq] HTTP ${res.status} for ${url}`);
+      return { ok: false, status: res.status, timedOut: false, json: null };
+    }
+    const json = await res.json().catch((err) => {
+      console.warn(`[Nasdaq] JSON parse error for ${url}:`, err?.message || err);
+      return null;
+    });
     return { ok: Boolean(json), status: res.status, timedOut: false, json };
   } catch (e: any) {
     const isTimeout = e?.name === "TimeoutError" || e?.name === "AbortError";
+    console.warn(`[Nasdaq] Fetch failed (${isTimeout ? "timeout" : e?.message || "error"}) for ${url}`);
     if (isTimeout) {
       _nqConsecutiveTimeouts++;
       if (_nqConsecutiveTimeouts >= 2) {
@@ -1203,7 +1210,9 @@ async function fetchFxRate(bypass = false) {
         source: "Yahoo Finance CAD=X",
       });
     }
-  } catch (_) {}
+  } catch (e: any) {
+    console.warn("[FX] Yahoo CAD=X failed:", e?.message || e);
+  }
 
   try {
     const res = await fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(4500) });
@@ -1214,7 +1223,7 @@ async function fetchFxRate(bypass = false) {
         return setCached(ck, {
           pair: "USD/CAD",
           usd_cad: Number(rate.toFixed(4)),
-          chg_pct: 0,
+          chg_pct: null,
           updated_at: new Date().toISOString(),
           as_of: new Date().toISOString(),
           delay_notice: "Daily Reference Rate",
@@ -1222,7 +1231,9 @@ async function fetchFxRate(bypass = false) {
         });
       }
     }
-  } catch (_) {}
+  } catch (e: any) {
+    console.warn("[FX] ExchangeRate-API failed:", e?.message || e);
+  }
 
   const stale = getStaleCached(ck);
   if (stale?.data?.usd_cad) return { ...stale.data, stale_fallback: true, delay_notice: "Cached Fallback", cached_at: new Date(stale.ts).toISOString() };
@@ -1667,27 +1678,27 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
         institutions_count: mh.institutionsCount?.raw ?? null,
         institution_holders: (d.institutionOwnership?.ownershipList || []).slice(0, 15).map((h: any) => ({
           organization: String(h.organization || "Institution").trim(),
-          shares: Number(h.position?.raw ?? 0),
+          shares: h.position?.raw != null && Number.isFinite(Number(h.position.raw)) ? Number(h.position.raw) : null,
           shares_fmt: h.position?.fmt || "",
           pct_held: rawPct(h.pctHeld),
-          value: Number(h.value?.raw ?? 0),
+          value: h.value?.raw != null && Number.isFinite(Number(h.value.raw)) ? Number(h.value.raw) : null,
           value_fmt: h.value?.fmt || "",
           pct_change: rawPct(h.pctChange),
           report_date: h.reportDate?.fmt || "",
         })),
         fund_holders: (d.fundOwnership?.ownershipList || []).slice(0, 15).map((h: any) => ({
           organization: String(h.organization || "Mutual Fund").trim(),
-          shares: Number(h.position?.raw ?? 0),
+          shares: h.position?.raw != null && Number.isFinite(Number(h.position.raw)) ? Number(h.position.raw) : null,
           shares_fmt: h.position?.fmt || "",
           pct_held: rawPct(h.pctHeld),
-          value: Number(h.value?.raw ?? 0),
+          value: h.value?.raw != null && Number.isFinite(Number(h.value.raw)) ? Number(h.value.raw) : null,
           value_fmt: h.value?.fmt || "",
           pct_change: rawPct(h.pctChange),
           report_date: h.reportDate?.fmt || "",
         })),
         individual_holders: (d.insiderHolders?.holders || []).slice(0, 15).map((h: any) => {
-          const direct = Number(h.positionDirect?.raw ?? 0);
-          const indirect = Number(h.positionIndirect?.raw ?? 0);
+          const direct = h.positionDirect?.raw != null && Number.isFinite(Number(h.positionDirect.raw)) ? Number(h.positionDirect.raw) : null;
+          const indirect = h.positionIndirect?.raw != null && Number.isFinite(Number(h.positionIndirect.raw)) ? Number(h.positionIndirect.raw) : null;
           return {
             name: String(h.name || "Individual").trim(),
             relation: String(h.relation || "Insider / Individual").trim(),
@@ -1697,17 +1708,17 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
             direct_date: h.positionDirectDate?.fmt || "",
             shares_indirect: indirect,
             indirect_date: h.positionIndirectDate?.fmt || "",
-            total_shares: direct + indirect,
+            total_shares: (direct != null || indirect != null) ? ((direct ?? 0) + (indirect ?? 0)) : null,
           };
         }),
         net_insider_6m: np?.netInfoCount?.raw != null ? {
           period: "6M",
           period_label: "Trailing 6 months (Yahoo net share purchase activity)",
           buy_count: np.buyInfoCount?.raw ?? null,
-          buy_shares: np.buyInfoShares?.raw ?? 0,
+          buy_shares: np.buyInfoShares?.raw ?? null,
           sell_count: np.sellInfoCount?.raw ?? null,
-          sell_shares: np.sellInfoShares?.raw ?? 0,
-          net_shares: np.netInfoShares?.raw ?? 0,
+          sell_shares: np.sellInfoShares?.raw ?? null,
+          net_shares: np.netInfoShares?.raw ?? null,
           total_insider_shares: np.totalInsiderShares?.raw ?? null,
         } : null,
         insider_transactions: (d.insiderTransactions?.transactions || []).slice(0, 40).map((t: any) => {
@@ -1716,9 +1727,9 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
           const txt = String(t.transactionText || "").trim();
           const low = txt.toLowerCase();
           const isIssuer = /\(issuer\)/i.test(insiderName) || /\bissuer\b/i.test(role);
-          const shares = Number(t.shares?.raw ?? 0);
-          const val = Number(t.value?.raw ?? 0);
-          const px = shares > 0 && val > 0 ? Number((val / shares).toFixed(2)) : 0;
+          const shares = t.shares?.raw != null && Number.isFinite(Number(t.shares.raw)) ? Number(t.shares.raw) : null;
+          const val = t.value?.raw != null && Number.isFinite(Number(t.value.raw)) ? Number(t.value.raw) : null;
+          const px = shares && shares > 0 && val && val > 0 ? Number((val / shares).toFixed(2)) : null;
           const insCur = String(sd.currency || pr.currency || (isCaListedSym(normSym) ? "CAD" : "USD")).toUpperCase();
           const baseCode = /\bgift\b/i.test(low) ? "G"
             : /\b(tax|withhold)/i.test(low) ? "F"
@@ -1878,11 +1889,11 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
           recommendation_mean: rawNum(fd.recommendationMean, 2),
           trend: (d.recommendationTrend?.trend || []).slice(0, 4).map((t: any) => ({
             period: t.period,
-            strongBuy: Number(t.strongBuy || 0),
-            buy: Number(t.buy || 0),
-            hold: Number(t.hold || 0),
-            sell: Number(t.sell || 0),
-            strongSell: Number(t.strongSell || 0),
+            strongBuy: t.strongBuy != null ? Number(t.strongBuy) : null,
+            buy: t.buy != null ? Number(t.buy) : null,
+            hold: t.hold != null ? Number(t.hold) : null,
+            sell: t.sell != null ? Number(t.sell) : null,
+            strongSell: t.strongSell != null ? Number(t.strongSell) : null,
           })),
           upgrades: (d.upgradeDowngradeHistory?.history || []).slice(0, 12).map((u: any) => ({
             date: u.epochGradeDate != null && Number.isFinite(Number(u.epochGradeDate)) && Number(u.epochGradeDate) > 0 ? new Date(Number(u.epochGradeDate) * 1000).toISOString().slice(0, 10) : "",
@@ -1914,8 +1925,8 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
               rev_avg: t.revenueEstimate?.avg?.raw ?? null,
               rev_fmt: t.revenueEstimate?.avg?.fmt || null,
               rev_growth_pct: rawPct(t.revenueEstimate?.growth),
-              rev_up_30d: Number(t.epsRevisions?.upLast30days?.raw ?? 0),
-              rev_down_30d: Number(t.epsRevisions?.downLast30days?.raw ?? 0),
+              rev_up_30d: t.epsRevisions?.upLast30days?.raw ?? null,
+              rev_down_30d: t.epsRevisions?.downLast30days?.raw ?? null,
             })),
         },
         is_etf: pr.quoteType === "ETF" || Boolean(d.fundProfile || (d.topHoldings?.holdings?.length)),
@@ -1937,8 +1948,9 @@ async function fetchYahooQuoteSummary(symbol: string, bypass = false) {
         } : null,
       };
         return setCached(ck, out);
-      } catch {
+      } catch (e: any) {
         if (attempt === 0) { await sleepMs(400); continue; }
+        console.warn(`[YahooQuoteSummary] ${normSym} failed:`, e?.message || e);
         return null;
       }
     }
@@ -2425,7 +2437,8 @@ async function fetchNasdaqTargetConsensus(symbol: string, bypass = false) {
       hold: vote(ov.hold),
       sell: vote(ov.sell),
     });
-  } catch {
+  } catch (e: any) {
+    console.warn(`[MultiBagger:${sym}] Scan failed:`, e?.message || e);
     return null;
   }
 }
@@ -2556,7 +2569,8 @@ async function fetchNasdaqFundamentals(symbol: string, bypass = false) {
     };
     if (!rFin.ok && rFin.status !== 404) return out;
     return setCached(ck, out);
-  } catch {
+  } catch (e: any) {
+    console.warn(`[MultiBagger:${sym}] Scan failed:`, e?.message || e);
     return null;
   }
 }
@@ -2853,7 +2867,8 @@ async function fetchSecInsidersForSymbol(symbol: string, maxFilings = 100, bypas
       sec_submissions_url: `https://www.sec.gov/edgar/browse/?CIK=${info.cik}`,
       transactions: txns,
     });
-  } catch {
+  } catch (e: any) {
+    console.warn(`[MultiBagger:${sym}] Scan failed:`, e?.message || e);
     return null;
   }
 }
@@ -2960,7 +2975,8 @@ async function fetchYahooSearchNews(query: string, count = 10) {
       url: String(n.link || "#"),
       tsMs: Number(n.providerPublishTime || 0) * 1000,
     })).filter((x: any) => x.title && x.tsMs > 0);
-  } catch (_) {
+  } catch (e: any) {
+    console.warn(`[YahooNews] Query "${query}" failed:`, e?.message || e);
     return [];
   }
 }
@@ -2971,7 +2987,10 @@ async function fetchGoogleNewsRss(query: string, maxItems = 12) {
       headers: { "User-Agent": "Mozilla/5.0" },
       signal: AbortSignal.timeout(5500),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.warn(`[GoogleNews] HTTP ${res.status} for query "${query}"`);
+      return [];
+    }
     const xml = await res.text();
     const out: any[] = [];
     for (const itemXml of (xml.match(/<item>([\s\S]*?)<\/item>/g) || []).slice(0, maxItems)) {
@@ -2991,7 +3010,8 @@ async function fetchGoogleNewsRss(query: string, maxItems = 12) {
       });
     }
     return out;
-  } catch (_) {
+  } catch (e: any) {
+    console.warn(`[GoogleNews] Query "${query}" failed:`, e?.message || e);
     return [];
   }
 }
@@ -3154,7 +3174,15 @@ async function handleNews(symbol: string, bypass = false) {
   // when:2d and summarizeArticles keeps only the last 48h — no 7d fetch
   // silently discarded down to 48h.
   const summary = summarizeArticles([...yList, ...gList], { symbol, name: cleanName, nativeCurrency: isCaListedSym(symbol) ? "CAD" : "USD" });
-  const payload = { symbol, updated_at: new Date().toISOString(), ...summary };
+  const payload = {
+    symbol,
+    fetched_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    updated_et: getMarketHoursET().updated_et,
+    source: "Yahoo Finance Search & Google News RSS",
+    delay_notice: "Live financial headlines (last 48h window; source URL attached per article)",
+    ...summary,
+  };
   if (!summary.article_count) {
     const stale = getStaleCached(ck);
     if (stale?.data?.article_count) return flagStalePayload(stale.data, stale.ts, "stale_fallback");
@@ -3169,14 +3197,15 @@ async function fetchMacroRegime(bypass = false) {
   const hit = getCached(ck, 20_000, bypass);
   if (hit) return hit;
 
+  const logMac = (sym: string) => (e: any) => { console.warn(`[MacroRegime] ${sym} failed:`, e?.message || e); return null; };
   const [es, nq, ym, vix, gold, oil, btc, fx] = await Promise.all([
-    fetchRealtimeTick("ES=F", bypass).catch(() => null),
-    fetchRealtimeTick("NQ=F", bypass).catch(() => null),
-    fetchRealtimeTick("YM=F", bypass).catch(() => null),
-    fetchRealtimeTick("^VIX", bypass).catch(() => null),
-    fetchRealtimeTick("GC=F", bypass).catch(() => null),
-    fetchRealtimeTick("CL=F", bypass).catch(() => null),
-    fetchRealtimeTick("BTC-USD", bypass).catch(() => null),
+    fetchRealtimeTick("ES=F", bypass).catch(logMac("ES=F")),
+    fetchRealtimeTick("NQ=F", bypass).catch(logMac("NQ=F")),
+    fetchRealtimeTick("YM=F", bypass).catch(logMac("YM=F")),
+    fetchRealtimeTick("^VIX", bypass).catch(logMac("^VIX")),
+    fetchRealtimeTick("GC=F", bypass).catch(logMac("GC=F")),
+    fetchRealtimeTick("CL=F", bypass).catch(logMac("CL=F")),
+    fetchRealtimeTick("BTC-USD", bypass).catch(logMac("BTC-USD")),
     fetchFxRate(bypass),
   ]);
   // Missing inputs are null, never 0% / VIX 18 (P1-21).
@@ -3402,8 +3431,8 @@ async function fetchCboeOptions(optSym: string): Promise<any> {
           exp: `20${x.exp.slice(0, 2)}-${x.exp.slice(2, 4)}-${x.exp.slice(4, 6)}`,
           strike: x.strike,
           strike_currency: "USD",
-          bid: Number((x.bid || 0).toFixed(2)),
-          ask: Number((x.ask || 0).toFixed(2)),
+          bid: x.bid > 0 ? Number(x.bid.toFixed(2)) : null,
+          ask: x.ask > 0 ? Number(x.ask.toFixed(2)) : null,
           vol: Math.round(x.vol),
           oi: Math.round(x.oi),
           iv_pct: x.iv > 0 && x.iv < 5 ? Number((x.iv * 100).toFixed(1)) : null,
@@ -3721,7 +3750,8 @@ async function handleFutures(bypass = false) {
             rsi: futRsi,
             sparkline: closes.slice(-20), dates: dates.slice(-20),
           };
-        } catch (_) {
+        } catch (e: any) {
+          console.warn(`[Futures] ${item.symbol} failed:`, e?.message || e);
           // Failed row = unavailable with nulls, never price/change 0 (P1-21).
           return { ...item, native_currency: item.unit.startsWith("$") ? "USD" : "PTS", available: false, price: null, prev_settle: null, change: null, change_pct: null, month_pct: null, month_base_date: null, month_span_days: null, month_pct_basis: "Unavailable — quote fetch failed", signal: "Unavailable", session: null, is_current_session: null, quote_date_et: null, change_basis: null, quote_time: null, high_1m: null, low_1m: null, high_1m_close: null, low_1m_close: null, high_low_basis: null, rsi: null, sparkline: [], dates: [] };
         }
@@ -3977,7 +4007,8 @@ async function handleMacro(bypass = false) {
             rsi: futRsi,
             sparkline: closes.slice(-20), dates: dates.slice(-20),
           };
-        } catch (_) {
+        } catch (e: any) {
+          console.warn(`[Macro] ${item.symbol} failed:`, e?.message || e);
           return { ...item, native_currency: item.unit.startsWith("$") ? "USD" : (item.symbol === "CAD=X" ? "CAD" : "PTS"), available: false, price: null, change: null, change_pct: null, session: null, is_current_session: null, quote_date_et: null, change_basis: null, quote_time: null, month_pct: null, month_base_date: null, month_span_days: null, month_pct_basis: "Unavailable — quote fetch failed", high_1m: null, low_1m: null, high_1m_close: null, low_1m_close: null, high_low_basis: null, rsi: null, sparkline: [], dates: [] };
         }
       })),
@@ -3998,7 +4029,7 @@ async function handleMacro(bypass = false) {
     // Ratio "benchmarks"/signals are static hardcoded heuristic ranges,
     // disclosed as such — not live historical percentiles (P1-21).
     for (const r of ratios as any[]) r.signal_basis = "Static hardcoded heuristic range in the app (undated; not a live historical percentile or backtested signal)";
-    return { updated_at: mDataAsOf, data_as_of: mDataAsOf, updated_et: mh.updated_et, market_hours: mh, fx, assets, ratios, ratios_note: "Ratio values are live; benchmark ranges/signals are static hardcoded heuristics (undated), not historical percentiles.", upcoming_events: getUpcomingMacroEvents() };
+    return { fetched_at: new Date().toISOString(), updated_at: mDataAsOf, data_as_of: mDataAsOf, updated_et: mh.updated_et, source: "Yahoo Finance, Federal Reserve, Bank of Canada, U.S. BLS", delay_notice: "Market quotes ~10-15 min delayed; upcoming calendar dates reflect official published Fed/BoC/BLS schedules", market_hours: mh, fx, assets, ratios, ratios_note: "Ratio values are live; benchmark ranges/signals are static hardcoded heuristics (undated), not historical percentiles.", upcoming_events: getUpcomingMacroEvents() };
   });
 }
 
@@ -4010,28 +4041,29 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   return withSWR(ck, ttl, bypass, async () => {
     const pMap: Record<string, number> = { "1d": 2, "5d": 5, "1mo": 22, "3mo": 66, "6mo": 126, ytd: 180, "1y": 252, "2y": 504, "5y": 1260, max: 3000 };
     const histRange = period === "max" ? "10y" : (period === "5y" || period === "2y" ? "5y" : "2y");
+    const logP = (op: string) => (e: any) => { console.warn(`[Analyze:${symbol}] ${op} failed:`, e?.message || e); return null; };
     const [raw, spyRaw, tick, newsSummary, macroRegime, optionsSummary, earningsInfo, yq, yfts, nqTgt, secIns, nqIns, drawdown5y] = await Promise.all([
       fetchYahooHistory(symbol, histRange, bypass),
-      symbol === "SPY" ? Promise.resolve(null) : fetchYahooHistory("SPY", histRange, false).catch(() => null),
-      fetchRealtimeTick(symbol, bypass).catch(() => null),
-      handleNews(symbol, bypass).catch(() => null),
+      symbol === "SPY" ? Promise.resolve(null) : fetchYahooHistory("SPY", histRange, false).catch(logP("spy_history")),
+      fetchRealtimeTick(symbol, bypass).catch(logP("tick")),
+      handleNews(symbol, bypass).catch(logP("news")),
       fetchMacroRegime(bypass),
-      withOptions ? handleOptions(symbol, bypass).catch(() => null) : Promise.resolve(getCached(`opts_v2:${symbol}`, 180_000, false)),
-      fetchEarningsInfo(symbol, bypass).catch(() => null),
-      fetchYahooQuoteSummary(symbol, bypass).catch(() => null),
-      withInsider ? fetchYahooFinancialsTimeseries(symbol, bypass).catch(() => null) : Promise.resolve(null),
-      fetchNasdaqTargetConsensus(symbol, bypass).catch(() => null),
-      withInsider ? fetchSecInsidersForSymbol(symbol, 100, bypass).catch(() => null) : Promise.resolve(null),
-      withInsider ? fetchNasdaqInsiderSummary(symbol, bypass).catch(() => null) : Promise.resolve(null),
-      fetchFiveYearDrawdown(symbol, bypass).catch(() => ({ available: false })),
+      withOptions ? handleOptions(symbol, bypass).catch(logP("options")) : Promise.resolve(getCached(`opts_v2:${symbol}`, 180_000, false)),
+      fetchEarningsInfo(symbol, bypass).catch(logP("earnings")),
+      fetchYahooQuoteSummary(symbol, bypass).catch(logP("quote_summary")),
+      withInsider ? fetchYahooFinancialsTimeseries(symbol, bypass).catch(logP("timeseries")) : Promise.resolve(null),
+      fetchNasdaqTargetConsensus(symbol, bypass).catch(logP("nasdaq_target")),
+      withInsider ? fetchSecInsidersForSymbol(symbol, 100, bypass).catch(logP("sec_insiders")) : Promise.resolve(null),
+      withInsider ? fetchNasdaqInsiderSummary(symbol, bypass).catch(logP("nasdaq_insiders")) : Promise.resolve(null),
+      fetchFiveYearDrawdown(symbol, bypass).catch((e: any) => { console.warn(`[Analyze:${symbol}] drawdown5y failed:`, e?.message || e); return { available: false }; }),
     ]);
-    const exDivInfo = await fetchExDividendCountdown(symbol, yq?.short_and_div?.ex_dividend_date, bypass).catch(() => null);
+    const exDivInfo = await fetchExDividendCountdown(symbol, yq?.short_and_div?.ex_dividend_date, bypass).catch(logP("ex_div"));
   const needNqFin = !yq || yq.market_cap == null || yq.trailing_pe == null || yq.revenue_growth_pct == null || yq.profit_margin_pct == null;
   const isEqOrEtf = !symbol.endsWith("-USD") && !symbol.endsWith("=F") && !symbol.startsWith("^") && symbol !== "CAD=X";
   const needYfts = isEqOrEtf && !yfts && (!yq || yq.trailing_pe == null || yq.revenue_growth_pct == null || yq.profit_margin_pct == null);
   const [nqFin, yftsFallback] = await Promise.all([
-    needNqFin ? fetchNasdaqFundamentals(symbol, bypass).catch(() => null) : Promise.resolve(null),
-    needYfts ? fetchYahooFinancialsTimeseries(symbol, bypass).catch(() => null) : Promise.resolve(null),
+    needNqFin ? fetchNasdaqFundamentals(symbol, bypass).catch(logP("nasdaq_fundamentals")) : Promise.resolve(null),
+    needYfts ? fetchYahooFinancialsTimeseries(symbol, bypass).catch(logP("timeseries_fallback")) : Promise.resolve(null),
   ]);
   const yftsEff = yfts || yftsFallback;
 
@@ -4043,10 +4075,10 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   const latest = records[records.length - 1], prev = records.length > 1 ? records[records.length - 2] : latest, first = records[0];
   const price = tick?.livePrice ?? latest.close;
   const dec = price < 2 || symbol === "CAD=X" ? 4 : 2;
-  const basePrev = tick?.prevClose && tick.prevClose > 0 ? tick.prevClose : prev.close;
-  const change = Number((price - basePrev).toFixed(dec));
-  const change_pct = basePrev ? Number((((price - basePrev) / basePrev) * 100).toFixed(2)) : 0;
-  const period_return_pct = first.close ? Number((((price - first.close) / first.close) * 100).toFixed(2)) : 0;
+  const basePrev = tick?.prevClose && tick.prevClose > 0 ? tick.prevClose : prev?.close ?? null;
+  const change = basePrev != null ? Number((price - basePrev).toFixed(dec)) : null;
+  const change_pct = basePrev && basePrev > 0 ? Number((((price - basePrev) / basePrev) * 100).toFixed(2)) : null;
+  const period_return_pct = first?.close && first.close > 0 ? Number((((price - first.close) / first.close) * 100).toFixed(2)) : null;
   const s1y = all.slice(-252);
   const high_52w = tick?.fiftyTwoWeekHigh || Math.max(...s1y.map((b) => b.high));
   const low_52w = tick?.fiftyTwoWeekLow || Math.min(...s1y.map((b) => b.low));
@@ -4251,7 +4283,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   return {
     symbol, period, native_currency: nativeCurrency, fx: macroRegime.fx,
     price, reg_price: tick?.regPrice ?? latest.close, ext_price: tick?.extPrice ?? null,
-    ext_diff_pct: tick?.extDiffPct ?? 0, market_session: isCrypto ? "24/7 Live" : (tick?.session || mh.status),
+    ext_diff_pct: tick?.extDiffPct ?? null, market_session: isCrypto ? "24/7 Live" : (tick?.session || mh.status),
     is_current_session: tick?.is_current_session ?? null, quote_date_et: tick?.quote_date_et ?? null,
     change_basis: tick?.change_basis ?? null,
     market_hours: mh,
@@ -4357,24 +4389,24 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       };
     })(),
     paid_analytics: computePaidSoftwareAnalytics(symbol, price, yq, yftsEff, nqFin, fundamentals, nativeCurrency),
-    is_etf: Boolean(yq?.is_etf || ETF_LOOKTHROUGH_REF[symbol] || /^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol)),
+    is_etf: Boolean(yq?.is_etf || ETF_STRUCTURAL_META[symbol] || /^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol)),
     etf_xray: (() => {
-      const ref = ETF_LOOKTHROUGH_REF[symbol];
-      if (!yq?.etf_xray && !ref) return null;
+      const meta = ETF_STRUCTURAL_META[symbol];
+      if (!yq?.etf_xray && !meta) return null;
       const yx = yq?.etf_xray;
-      const holdings = yx?.top_holdings?.length ? yx.top_holdings : (ref?.top_holdings || []);
-      const sectors = yx?.sector_weights?.length
-        ? yx.sector_weights
-        : (ref ? Object.entries(ref.sectors).map(([sector, weight_pct]) => ({ sector, weight_pct })) : []);
+      const holdings = yx?.top_holdings?.length ? yx.top_holdings : [];
+      const sectors = yx?.sector_weights?.length ? yx.sector_weights : [];
       return {
-        category: yx?.category || ref?.category || fundamentals.sector || "Exchange-Traded Fund",
+        category: yx?.category || meta?.category || fundamentals.sector || "Exchange-Traded Fund",
         family: yx?.family || null,
-        expense_ratio_pct: yx?.expense_ratio_pct ?? ref?.mer_pct ?? null,
+        expense_ratio_pct: yx?.expense_ratio_pct ?? null,
         yield_pct: yx?.yield_pct ?? liveDivYield ?? null,
         net_assets: yx?.net_assets ?? yq?.total_assets ?? fundamentals.market_cap ?? null,
         top_holdings: holdings,
         sector_weights: sectors,
-        source: yx?.top_holdings?.length ? "Yahoo Finance FundProfile" : (ref ? "Published Fact-Sheet Reference" : "Unavailable"),
+        source: yx?.top_holdings?.length || yx?.sector_weights?.length
+          ? "Yahoo Finance FundProfile (live fund holdings/sectors)"
+          : "ETF look-through holdings/sectors/MER unavailable from live Yahoo Finance feed",
       };
     })(),
     verified_sources,
@@ -4482,6 +4514,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     geography: inferGeography(symbol, nativeCurrency),
     exchange_name: yq?.quote_summary?.exchange || (nativeCurrency === "CAD" ? "TSX" : isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : "US"),
     data_freshness: {
+      fetched_at: new Date().toISOString(),
       as_of: tick?.quoteTimeIso || null,
       quote_as_of: tick?.quoteTimeIso || null,
       quote_summary_as_of: yq?.as_of || null,
@@ -4688,15 +4721,18 @@ async function handleDailyBriefing(bypass = false) {
         price: x.price,
         currency: x.native_currency || "USD",
       }))
-    ).catch(() => {});
+    ).catch((e: any) => console.warn("[SignalLog] Auto-record failed:", e?.message || e));
 
     const bDataAsOf = [macro.data_as_of, futures.data_as_of].filter(Boolean).sort().pop() || null;
+    const bFetchedAt = new Date().toISOString();
     return {
+      fetched_at: bFetchedAt,
       updated_at: bDataAsOf,
       data_as_of: bDataAsOf,
       updated_et: mh.updated_et,
       market_hours: mh,
       data_freshness: {
+        fetched_at: bFetchedAt,
         as_of: bDataAsOf,
         updated_et: mh.updated_et,
         delay_notice: "Equities: Real-time / 15-min delayed (TSX 15m) | Crypto: 24/7 Real-time",
@@ -4716,6 +4752,8 @@ async function handleDailyBriefing(bypass = false) {
       breaking_wire: wire.articles || [],
       what_is_happening: {
         headline: wire.top_headline?.title || "Live Market, Dividend, Futures & News Feed",
+        headline_url: wire.top_headline?.url || null,
+        headline_publisher: wire.top_headline?.publisher || null,
         plain_english_overview: `Right now: S&P Futures ${pctTxt(es.change_pct)} | Nasdaq ${pctTxt(nq.change_pct)} | Gold ${pxTxt(gold.price, "$")} | Bitcoin ${pxTxt(btc.price, "$")} | ${fx.usd_cad ? `1 USD = ${fx.usd_cad} CAD` : "USD/CAD unavailable"}`,
       },
       upcoming_events: getUpcomingMacroEvents(),
@@ -4783,21 +4821,19 @@ async function handleWatchlistScan(symbolsParam: string, bypass = false) {
           earnings_info: d.earnings_info || null,
           ex_div_info: d.ex_div_info || null,
           exchange_name: d.exchange_name || (d.native_currency === "CAD" ? "TSX" : "US"),
-          is_etf: Boolean(d.is_etf || ETF_LOOKTHROUGH_REF[sym]),
-          // Domicile/US weight are only known for ETFs in the static
-          // reference table; listing currency does not imply 100/0
-          // geographic exposure, so unknown stays null (P1-29).
-          etf_domicile: ETF_LOOKTHROUGH_REF[sym]?.domicile ?? null,
-          etf_domicile_basis: ETF_LOOKTHROUGH_REF[sym] ? "Static ETF reference table (undated — verify with issuer)" : "Unknown — not in static ETF reference table; listing currency is not domicile/exposure",
-          holds_us_equities: ETF_LOOKTHROUGH_REF[sym] ? Boolean(ETF_LOOKTHROUGH_REF[sym].holds_us_equities) : null,
-          us_weight_pct: ETF_LOOKTHROUGH_REF[sym]?.countries?.US ?? null,
-          geography_basis: "Inferred from listing/known fund mandate, not verified holdings exposure",
+          is_etf: Boolean(d.is_etf || ETF_STRUCTURAL_META[sym]),
+          etf_domicile: ETF_STRUCTURAL_META[sym]?.domicile ?? null,
+          etf_domicile_basis: ETF_STRUCTURAL_META[sym] ? "Structural ETF domicile classification (non-numeric)" : "Unknown — listing currency is not domicile/exposure",
+          holds_us_equities: ETF_STRUCTURAL_META[sym] ? Boolean(ETF_STRUCTURAL_META[sym].holds_us_equities) : null,
+          us_weight_pct: null,
+          geography_basis: "Inferred from listing/structural classification; live weight unavailable unless provided by Yahoo Finance",
           options: opt || null,
           live_news_mood: nSum?.overall_mood || null,
           has_catalyst: hasCatalyst,
           top_headline: nSum?.top_headline || null,
         };
-      } catch (_) {
+      } catch (e: any) {
+        console.warn(`[WatchlistScan] ${sym} failed:`, e?.message || e);
         // Honest unavailable row: never drop the symbol silently and never
         // let the UI fall back to cost basis as if it were a live price.
         return {
@@ -5684,14 +5720,15 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
 
   try {
     const isCa = isCaListedSym(sym);
+    const logMb = (op: string) => (e: any) => { console.warn(`[MultiBagger:${sym}] ${op} failed:`, e?.message || e); return null; };
     const [row, yq]: any[] = await Promise.all([
       fetchYahooChartRaw(sym, "2y", "1d", true),
-      fetchYahooQuoteSummary(sym, bypass).catch(() => null),
+      fetchYahooQuoteSummary(sym, bypass).catch(logMb("quote_summary")),
     ]);
     const [nqFin, yfts] = (!yq && !sym.endsWith("-USD"))
       ? await Promise.all([
-          !isCa ? fetchNasdaqFundamentals(sym, bypass).catch(() => null) : Promise.resolve(null),
-          fetchYahooFinancialsTimeseries(sym, bypass).catch(() => null),
+          !isCa ? fetchNasdaqFundamentals(sym, bypass).catch(logMb("nasdaq_fundamentals")) : Promise.resolve(null),
+          fetchYahooFinancialsTimeseries(sym, bypass).catch(logMb("timeseries")),
         ])
       : [null, null];
     const m = row?.meta, q = row?.indicators?.quote?.[0], tsArr: any[] = row?.timestamp || [];
@@ -5713,10 +5750,10 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
     const px = typeof m.regularMarketPrice === "number" && m.regularMarketPrice > 0 ? m.regularMarketPrice / divScale : cl[cl.length - 1];
     const mbNativeCur = sub.currency || (isCa ? "CAD" : "USD");
     const tsFin = yfts ? deriveFundamentalsFromTimeseries(yfts, px, mbNativeCur, null) : null;
-    const prev = typeof m.previousClose === "number" && m.previousClose > 0 ? m.previousClose / divScale : (cl.length >= 2 ? cl[cl.length - 2] : px);
-    const chg = typeof m.regularMarketChangePercent === "number" && isFinite(m.regularMarketChangePercent)
+    const prev = typeof m.previousClose === "number" && m.previousClose > 0 ? m.previousClose / divScale : (cl.length >= 2 ? cl[cl.length - 2] : null);
+    const chg: number | null = typeof m.regularMarketChangePercent === "number" && isFinite(m.regularMarketChangePercent)
       ? m.regularMarketChangePercent
-      : (prev > 0 ? ((px - prev) / prev) * 100 : 0);
+      : (prev != null && prev > 0 ? ((px - prev) / prev) * 100 : null);
 
     const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
     const sma20 = cl.length >= 20 ? avg(cl.slice(-20)) : null;
@@ -5730,8 +5767,8 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
     const low52w = Math.min(...lo.slice(-Math.min(252, lo.length)), px);
     const discountFromHighPct = high52w > 0 ? Math.max(0, r2(((high52w - px) / high52w) * 100)) : 0;
 
-    const px1yAgo = slice1y[0] || px;
-    const ret1yPct = px1yAgo > 0 ? r2(((px - px1yAgo) / px1yAgo) * 100) : 0;
+    const px1yAgo = slice1y[0] ?? null;
+    const ret1yPct = px1yAgo != null && px1yAgo > 0 ? r2(((px - px1yAgo) / px1yAgo) * 100) : null;
     const pxStart = cl[0] || px;
     const calSpanDays = clTs.length >= 2 ? Math.max(1, (clTs[clTs.length - 1] - clTs[0]) / 86_400) : 0;
     const yrsSpan = calSpanDays > 0 ? Math.max(0.5, calSpanDays / 365.25) : Math.max(0.5, cl.length / 252);
@@ -5791,7 +5828,7 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
       mcap_bucket: seed.mcapBucket,
       native_currency: mbNativeCur,
       price: Number(px.toFixed(dec)),
-      change_pct: r2(chg),
+      change_pct: chg != null ? r2(chg) : null,
       rsi: rsi != null ? Math.round(rsi) : null,
       high_52w: Number(high52w.toFixed(dec)),
       low_52w: Number(low52w.toFixed(dec)),
@@ -5831,7 +5868,8 @@ async function scanMultiBaggerSym(seed: MultiBaggerSeed, bypass = false) {
     };
     mbCache.set(ck, { ts: Date.now(), data: out });
     return out;
-  } catch {
+  } catch (e: any) {
+    console.warn(`[MultiBagger:${sym}] Scan failed:`, e?.message || e);
     return null;
   }
 }
@@ -5896,7 +5934,7 @@ async function handleMultiBagger(tierParam = "ALL", sortParam = "score", qParam 
       price: x.price,
       currency: x.native_currency || "USD",
     }))
-  ).catch(() => {});
+  ).catch((e: any) => console.warn("[MultiBagger] SignalLog auto-record failed:", e?.message || e));
 
   return {
     updated_at: new Date().toISOString(),
@@ -5979,17 +6017,18 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
   const isCa = isCaListedSym(sym);
 
   try {
+    const logPen = (op: string) => (e: any) => { console.warn(`[Penny:${sym}] ${op} failed:`, e?.message || e); return null; };
     const [row, nqFin, nqTgt, nqIns, yqInitial, fxData] = await Promise.all([
       fetchYahooChartRaw(sym, "2y", "1d", true),
-      isCa ? Promise.resolve(null) : fetchNasdaqFundamentals(sym, bypass).catch(() => null),
-      isCa ? Promise.resolve(null) : fetchNasdaqTargetConsensus(sym, bypass).catch(() => null),
-      isCa ? Promise.resolve(null) : fetchNasdaqInsiderSummary(sym, bypass).catch(() => null),
-      isCa ? fetchYahooQuoteSummary(sym, bypass).catch(() => null) : Promise.resolve(null),
-      fetchFxRate(false).catch(() => null),
+      isCa ? Promise.resolve(null) : fetchNasdaqFundamentals(sym, bypass).catch(logPen("nasdaq_fundamentals")),
+      isCa ? Promise.resolve(null) : fetchNasdaqTargetConsensus(sym, bypass).catch(logPen("nasdaq_target")),
+      isCa ? Promise.resolve(null) : fetchNasdaqInsiderSummary(sym, bypass).catch(logPen("nasdaq_insiders")),
+      isCa ? fetchYahooQuoteSummary(sym, bypass).catch(logPen("quote_summary")) : Promise.resolve(null),
+      fetchFxRate(false).catch(logPen("fx")),
     ]);
-    const yq = yqInitial || (!nqFin ? await fetchYahooQuoteSummary(sym, bypass).catch(() => null) : null);
+    const yq = yqInitial || (!nqFin ? await fetchYahooQuoteSummary(sym, bypass).catch(logPen("quote_summary_fallback")) : null);
     const needTs = (!nqFin || nqFin.cash_m == null || nqFin.revenue_growth_pct == null) && (!yq || yq.revenue_growth_pct == null || yq.financial_health?.total_cash == null);
-    const yfts = needTs ? await fetchYahooFinancialsTimeseries(sym, bypass).catch(() => null) : null;
+    const yfts = needTs ? await fetchYahooFinancialsTimeseries(sym, bypass).catch(logPen("timeseries")) : null;
     const m = row?.meta, q = row?.indicators?.quote?.[0];
     const sub = normalizeYahooSubunit(m?.currency);
     const divScale = sub.div;
@@ -6001,10 +6040,10 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
     const px = typeof m.regularMarketPrice === "number" && m.regularMarketPrice > 0 ? m.regularMarketPrice / divScale : cl[cl.length - 1];
     const nativeCur = sub.currency || (isCa ? "CAD" : "USD");
     const tsFin = yfts ? deriveFundamentalsFromTimeseries(yfts, px, nativeCur, fxData?.usd_cad ?? null) : null;
-    const prev = typeof m.previousClose === "number" && m.previousClose > 0 ? m.previousClose / divScale : (cl.length >= 2 ? cl[cl.length - 2] : px);
-    const chg = typeof m.regularMarketChangePercent === "number" && isFinite(m.regularMarketChangePercent)
+    const prev = typeof m.previousClose === "number" && m.previousClose > 0 ? m.previousClose / divScale : (cl.length >= 2 ? cl[cl.length - 2] : null);
+    const chg: number | null = typeof m.regularMarketChangePercent === "number" && isFinite(m.regularMarketChangePercent)
       ? m.regularMarketChangePercent
-      : (prev > 0 ? ((px - prev) / prev) * 100 : 0);
+      : (prev != null && prev > 0 ? ((px - prev) / prev) * 100 : null);
 
     const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
     const sma20 = cl.length >= 20 ? avg(cl.slice(-20)) : null;
@@ -6015,8 +6054,8 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
     const high52w = Math.max(...(hi.length >= 20 ? hi.slice(-Math.min(252, hi.length)) : slice1y), px);
     const low52w = Math.min(...(lo.length >= 20 ? lo.slice(-Math.min(252, lo.length)) : slice1y), px);
     const discountFromHighPct = high52w > 0 ? Math.max(0, r2(((high52w - px) / high52w) * 100)) : 0;
-    const px1yAgo = slice1y[0] || px;
-    const ret1yPct = px1yAgo > 0 ? r2(((px - px1yAgo) / px1yAgo) * 100) : 0;
+    const px1yAgo = slice1y[0] ?? null;
+    const ret1yPct = px1yAgo != null && px1yAgo > 0 ? r2(((px - px1yAgo) / px1yAgo) * 100) : null;
     const avgVol20 = vol.length ? avg(vol.slice(-20)) : 0;
     const hasVolumeData = vol.length >= 5 && avgVol20 > 0;
     const avgDollarVolM = r2((avgVol20 * px) / 1e6);
@@ -6144,7 +6183,7 @@ async function scanPennySym(seed: PennySeed, secMap: Map<string, { cik: string; 
       native_currency: nativeCur,
       is_canada: isCa,
       price: Number(px.toFixed(dec)),
-      change_pct: r2(chg),
+      change_pct: chg != null ? r2(chg) : null,
       price_tier: priceTier,
       price_tier_label: priceTierLabel,
       market_cap_m: mcapM,
@@ -6901,7 +6940,7 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       const inBuyZone = Boolean(x.buy_high && x.price && x.price <= x.buy_high);
       const isStrongBuy = String(x.action || "").includes("STRONG BUY");
       const isWait = String(x.action || "").includes("WAIT") || String(x.action || "").includes("WATCH");
-      const isAnyEtf = x.asset_class.includes("ETF") || ETF_LOOKTHROUGH_REF[x.symbol] != null;
+      const isAnyEtf = x.asset_class.includes("ETF") || ETF_STRUCTURAL_META[x.symbol] != null;
       const isIncomeEtf = x.asset_class === "Income ETF";
       const isDiv = x.asset_class === "Dividend" || isIncomeEtf || (divY != null && divY >= 2.5);
       const isCrypto = isCryptoSym;
@@ -6990,10 +7029,10 @@ async function handleAllocate(amountParam = "5000", horizonParam = "long", riskP
       }
       if (style === "preservation") {
         if (c.asset_class === "Crypto") return false;
-        const etfOk = c.asset_class.includes("ETF") || ETF_LOOKTHROUGH_REF[c.symbol] != null;
+        const etfOk = c.asset_class.includes("ETF") || ETF_STRUCTURAL_META[c.symbol] != null;
         return c.beta <= 0.85 && (etfOk || (c.checklist_score || 0) >= 65);
       }
-      if (risk === "conservative") return c.asset_class !== "Crypto" && !c.is_bond && ((c.asset_class.includes("ETF") || ETF_LOOKTHROUGH_REF[c.symbol] != null) || (c.checklist_score || 0) >= 60);
+      if (risk === "conservative") return c.asset_class !== "Crypto" && !c.is_bond && ((c.asset_class.includes("ETF") || ETF_STRUCTURAL_META[c.symbol] != null) || (c.checklist_score || 0) >= 60);
       if (risk === "balanced") return (!c.is_bond && c.asset_class !== "Crypto") || c.symbol === "BTC-USD";
       return !c.is_bond;
     });
@@ -7408,7 +7447,8 @@ async function fetchOneGuru13F(g: typeof GURU_MANAGERS[number], bypass = false) 
       mult: cur.mult,
       holdings: topHoldings,
     });
-  } catch {
+  } catch (e: any) {
+    console.warn(`[MultiBagger:${sym}] Scan failed:`, e?.message || e);
     return null;
   }
 }
@@ -7673,8 +7713,8 @@ async function handleInsider(symbolParam = "", modeParam = "all", bypass = false
     const LEADERS = ["NVDA", "AAPL", "MSFT", "AMZN", "META", "TSLA", "GOOGL", "OXY", "INTC", "JPM"];
     const leaders = (await Promise.all(LEADERS.map(async (tk) => {
       const [nq, q] = await Promise.all([
-        fetchNasdaqInsiderSummary(tk, false).catch(() => null),
-        fetchRealtimeTick(tk, false).catch(() => null),
+        fetchNasdaqInsiderSummary(tk, false).catch((e: any) => { console.warn(`[InsiderRadar:${tk}] Nasdaq failed:`, e?.message || e); return null; }),
+        fetchRealtimeTick(tk, false).catch((e: any) => { console.warn(`[InsiderRadar:${tk}] Tick failed:`, e?.message || e); return null; }),
       ]);
       if (!nq) return null;
       return {
@@ -7709,7 +7749,7 @@ async function handleInsider(symbolParam = "", modeParam = "all", bypass = false
     fetchSecInsidersForSymbol(sym, 100, bypass),
     fetchNasdaqInsiderSummary(sym, bypass),
     fetchYahooQuoteSummary(sym, bypass),
-    fetchRealtimeTick(sym, bypass).catch(() => null),
+    fetchRealtimeTick(sym, bypass).catch((e: any) => { console.warn(`[Insider:${sym}] Tick failed:`, e?.message || e); return null; }),
     loadMarketRadar(),
   ]);
 
@@ -7799,13 +7839,17 @@ async function handleInsider(symbolParam = "", modeParam = "all", bypass = false
 
   return {
     ok: true,
+    fetched_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
+    updated_et: getMarketHoursET().updated_et,
     symbol: sym,
     entity_name: secData?.entity_name || tick?.longName || DISPLAY_NAMES[sym] || sym,
     live_price: livePrice,
     live_chg_pct: tick?.regChgPct ?? null,
     native_currency: sym.endsWith(".TO") || tick?.currency === "CAD" ? "CAD" : "USD",
     data_source: dataSource,
+    source: dataSource,
+    delay_notice: "SEC EDGAR Form 4 (official filings) & Nasdaq 3M/12M summaries; live quote ~15m delayed",
     sec_submissions_url: secData?.sec_submissions_url || null,
     ownership: yqData ? {
       insiders_pct_held: yqData.insiders_pct_held,
@@ -7848,11 +7892,14 @@ async function handleInsider(symbolParam = "", modeParam = "all", bypass = false
 /** Live Major Holders, Institutional, Mutual Fund & Individual Holders (Yahoo Finance QuoteSummary). */
 async function handleHolders(symbolParam = "NVDA", bypass = false) {
   const sym = normSymInput(symbolParam || "NVDA") || "NVDA";
-  const yq = await fetchYahooQuoteSummary(sym, bypass).catch(() => null);
+  const yq = await fetchYahooQuoteSummary(sym, bypass).catch((e: any) => { console.warn(`[Holders:${sym}] QuoteSummary failed:`, e?.message || e); return null; });
   return {
     symbol: sym,
+    fetched_at: new Date().toISOString(),
     as_of: yq?.as_of || null,
+    updated_et: getMarketHoursET().updated_et,
     source: yq ? "Yahoo Finance QuoteSummary (SEC 13F / N-PORT / Form 4)" : "Unavailable",
+    delay_notice: "Institutional 13F & fund ownership filings (quarterly lag per SEC/Yahoo snapshot)",
     insiders_pct_held: yq?.insiders_pct_held ?? null,
     institutions_pct_held: yq?.institutions_pct_held ?? null,
     institutions_float_pct_held: yq?.institutions_float_pct_held ?? null,
@@ -7906,14 +7953,14 @@ async function handlePeers(symbolParam = "NVDA", bypass = false) {
   const sym = normSymInput(symbolParam || "NVDA") || "NVDA";
   const ck = `peers_v1:${sym}`;
   return withSWR(ck, 21_600_000, bypass, async () => {
-    const baseYq = await fetchYahooQuoteSummary(sym, false).catch(() => null);
+    const baseYq = await fetchYahooQuoteSummary(sym, false).catch((e: any) => { console.warn(`[Peers:${sym}] QuoteSummary failed:`, e?.message || e); return null; });
     const secBucket = normalizeSectorBucket(baseYq?.sector || TICKER_PROFILE_DB[sym]?.sector || "", sym);
     const rawPeers = PEER_MAP[sym] || SECTOR_PEER_FALLBACK[secBucket] || ["AAPL", "MSFT", "NVDA", "SPY"];
     const peerSyms = [sym, ...rawPeers.filter((s) => s !== sym)].slice(0, 5);
     const rows = await Promise.all(peerSyms.map(async (s) => {
       const [tk, yq] = await Promise.all([
-        fetchRealtimeTick(s, false).catch(() => null),
-        fetchYahooQuoteSummary(s, false).catch(() => null),
+        fetchRealtimeTick(s, false).catch((e: any) => { console.warn(`[Peers:${sym}->${s}] Tick failed:`, e?.message || e); return null; }),
+        fetchYahooQuoteSummary(s, false).catch((e: any) => { console.warn(`[Peers:${sym}->${s}] QuoteSummary failed:`, e?.message || e); return null; }),
       ]);
       const px = tk?.livePrice ?? null;
       const pe = yq?.trailing_pe ?? yq?.forward_pe ?? null;
@@ -8002,7 +8049,7 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
         close: Number(c.toFixed(dec)),
         // Missing adjclose is null, never silently = close (P1-27).
         adj_close: adjRaw != null ? Number(adjRaw.toFixed(priceDecimals(adjRaw))) : null,
-        volume: q.volume?.[i] != null && Number.isFinite(Number(q.volume[i])) ? Math.round(Number(q.volume[i])) : 0,
+        volume: q.volume?.[i] != null && Number.isFinite(Number(q.volume[i])) ? Math.round(Number(q.volume[i])) : null,
       });
     }
     const divObj = r.events?.dividends || {};
@@ -8028,6 +8075,9 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
       range,
       interval,
       currency: sub.currency || (isCaListedSym(sym) ? "CAD" : "USD"),
+      fetched_at: new Date().toISOString(),
+      source: "Yahoo Finance Chart API",
+      delay_notice: isCaListedSym(sym) ? "TSX daily/weekly history (EOD / 15-min delayed)" : "Historical market bars (Yahoo Finance)",
       ohlcv: returned,
       // Actual span returned (P1-27): a 2y daily history sliced to 300
       // bars is ~14 months, not 2 years — say so.
@@ -8050,276 +8100,57 @@ async function handleHistory(symbolParam = "NVDA", periodParam = "1y", bypass = 
 }
 
 /**
- * Static ETF reference fallback for major US & Canadian ETFs when Yahoo
- * Finance omits top holdings or fees (P1-24). This table is UNDATED and
- * compiled in code (approximate published fact-sheet figures at time of
- * writing, no as-of date recorded) — every consumer must label it as a
- * static, undated reference to verify with the issuer, never as live data.
- * `mer_pct` here is the fund fee figure from that table (MER for Canadian
- * funds / expense ratio for US funds as published); Yahoo's figure is an
- * expense ratio and must not be relabelled MER.
+ * Structural non-numeric ETF classification only (category, domicile, holds_us_equities flag).
+ * No hardcoded MER/expense ratio, top holdings, sector weights, or country weights live here:
+ * numeric look-through data must come from live Yahoo Finance FundProfile or remain null/unavailable.
  */
-const ETF_REF_SOURCE_LABEL = "Static in-code ETF reference table (undated, approximate — verify current holdings/fees with the issuer)";
-interface EtfRefData {
-  mer_pct: number;
+interface EtfMetaInfo {
   category: string;
   domicile: "US" | "CA";
   holds_us_equities: boolean;
-  top_holdings: { symbol: string; name: string; weight_pct: number }[];
-  sectors: Record<string, number>;
-  countries: Record<string, number>;
-  currencies: Record<string, number>;
 }
 
-const ETF_LOOKTHROUGH_REF: Record<string, EtfRefData> = {
-  SPY: {
-    mer_pct: 0.09, category: "US Large-Cap Blend (S&P 500)", domicile: "US", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 7.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.0 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 6.4 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.9 },
-      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.6 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 2.2 },
-      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.1 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.9 },
-      { symbol: "BRK-B", name: "Berkshire Hathaway Inc.", weight_pct: 1.7 }, { symbol: "JPM", name: "JPMorgan Chase & Co.", weight_pct: 1.5 },
-    ],
-    sectors: { Technology: 32, Financials: 13.5, Healthcare: 11, Consumer: 16, Communication: 9.5, Industrials: 8.5, Energy: 3.5, Other: 6 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  VOO: {
-    mer_pct: 0.03, category: "US Large-Cap Blend (S&P 500)", domicile: "US", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 7.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.0 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 6.4 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.9 },
-      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.6 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 2.2 },
-      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.1 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.9 },
-      { symbol: "BRK-B", name: "Berkshire Hathaway Inc.", weight_pct: 1.7 }, { symbol: "JPM", name: "JPMorgan Chase & Co.", weight_pct: 1.5 },
-    ],
-    sectors: { Technology: 32, Financials: 13.5, Healthcare: 11, Consumer: 16, Communication: 9.5, Industrials: 8.5, Energy: 3.5, Other: 6 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  VTI: {
-    mer_pct: 0.03, category: "US Total Stock Market", domicile: "US", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 6.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 6.1 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 5.5 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.4 },
-      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.3 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 1.9 },
-      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 1.8 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.6 },
-      { symbol: "BRK-B", name: "Berkshire Hathaway Inc.", weight_pct: 1.5 }, { symbol: "JPM", name: "JPMorgan Chase & Co.", weight_pct: 1.3 },
-    ],
-    sectors: { Technology: 30, Financials: 14, Healthcare: 11.5, Consumer: 16, Industrials: 10, Communication: 8.5, Energy: 4, Other: 6 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  QQQ: {
-    mer_pct: 0.20, category: "US Large-Cap Growth (Nasdaq-100)", domicile: "US", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 9.2 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 8.8 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 8.2 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 5.4 },
-      { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 4.5 }, { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 3.8 },
-      { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 3.5 }, { symbol: "NFLX", name: "Netflix Inc.", weight_pct: 2.8 },
-      { symbol: "COST", name: "Costco Wholesale Corp.", weight_pct: 2.7 }, { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.6 },
-    ],
-    sectors: { Technology: 51, Communication: 15.5, Consumer: 19, Healthcare: 5.5, Industrials: 4.5, Other: 4.5 },
-    countries: { US: 98, International: 2 }, currencies: { USD: 100 },
-  },
-  SCHD: {
-    mer_pct: 0.06, category: "US Dividend Equity", domicile: "US", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "ABBV", name: "AbbVie Inc.", weight_pct: 4.4 }, { symbol: "KO", name: "Coca-Cola Co.", weight_pct: 4.3 },
-      { symbol: "PEP", name: "PepsiCo Inc.", weight_pct: 4.2 }, { symbol: "HD", name: "Home Depot Inc.", weight_pct: 4.1 },
-      { symbol: "CVX", name: "Chevron Corp.", weight_pct: 4.1 }, { symbol: "VZ", name: "Verizon Communications", weight_pct: 4.0 },
-      { symbol: "TXN", name: "Texas Instruments", weight_pct: 3.9 }, { symbol: "CSCO", name: "Cisco Systems", weight_pct: 3.9 },
-      { symbol: "BMY", name: "Bristol-Myers Squibb", weight_pct: 3.8 }, { symbol: "AMGN", name: "Amgen Inc.", weight_pct: 3.7 },
-    ],
-    sectors: { Financials: 18, Healthcare: 17, Consumer: 21, Industrials: 14, Energy: 12, Technology: 10, Communication: 5, Other: 3 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  "VFV.TO": {
-    mer_pct: 0.09, category: "Canadian-Listed S&P 500 ETF (Unhedged)", domicile: "CA", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 7.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.0 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 6.4 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.9 },
-      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.6 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 2.2 },
-      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.1 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.9 },
-      { symbol: "BRK-B", name: "Berkshire Hathaway Inc.", weight_pct: 1.7 }, { symbol: "JPM", name: "JPMorgan Chase & Co.", weight_pct: 1.5 },
-    ],
-    sectors: { Technology: 32, Financials: 13.5, Healthcare: 11, Consumer: 16, Communication: 9.5, Industrials: 8.5, Energy: 3.5, Other: 6 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  "ZSP.TO": {
-    mer_pct: 0.09, category: "Canadian-Listed BMO S&P 500 ETF", domicile: "CA", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 7.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.0 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 6.4 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.9 },
-      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.6 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 2.2 },
-      { symbol: "GOOGL", name: "Alphabet Inc. Class A", weight_pct: 2.1 }, { symbol: "TSLA", name: "Tesla Inc.", weight_pct: 1.9 },
-    ],
-    sectors: { Technology: 32, Financials: 13.5, Healthcare: 11, Consumer: 16, Communication: 9.5, Industrials: 8.5, Energy: 3.5, Other: 6 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  "XUS.TO": {
-    mer_pct: 0.09, category: "Canadian-Listed iShares S&P 500 ETF", domicile: "CA", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 7.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.0 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 6.4 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.9 },
-      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.6 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 2.2 },
-    ],
-    sectors: { Technology: 32, Financials: 13.5, Healthcare: 11, Consumer: 16, Communication: 9.5, Industrials: 8.5, Energy: 3.5, Other: 6 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  "VUN.TO": {
-    mer_pct: 0.17, category: "Canadian-Listed Vanguard US Total Market ETF", domicile: "CA", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 6.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 6.1 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 5.5 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.4 },
-      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 2.3 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 1.9 },
-    ],
-    sectors: { Technology: 30, Financials: 14, Healthcare: 11.5, Consumer: 16, Industrials: 10, Communication: 8.5, Energy: 4, Other: 6 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  "XUU.TO": {
-    mer_pct: 0.07, category: "Canadian-Listed iShares US Total Market ETF", domicile: "CA", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 6.4 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 6.1 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 5.5 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 3.4 },
-    ],
-    sectors: { Technology: 30, Financials: 14, Healthcare: 11.5, Consumer: 16, Industrials: 10, Communication: 8.5, Energy: 4, Other: 6 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  "ZQQ.TO": {
-    mer_pct: 0.39, category: "Canadian-Listed BMO Nasdaq-100 Hedged ETF", domicile: "CA", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 9.2 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 8.8 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 8.2 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 5.4 },
-      { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 4.5 }, { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 3.8 },
-    ],
-    sectors: { Technology: 51, Communication: 15.5, Consumer: 19, Healthcare: 5.5, Industrials: 4.5, Other: 4.5 },
-    countries: { US: 98, International: 2 }, currencies: { CAD: 100 },
-  },
-  "XEQT.TO": {
-    mer_pct: 0.20, category: "All-Equity Global Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 3.3 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 3.1 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 2.8 }, { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 2.1 },
-      { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 1.7 }, { symbol: "SHOP.TO", name: "Shopify Inc.", weight_pct: 1.5 },
-      { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 1.4 }, { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 1.2 },
-      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 1.1 }, { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 1.0 },
-    ],
-    sectors: { Technology: 22, Financials: 21, Industrials: 12, Consumer: 13, Energy: 8, Healthcare: 8, Communication: 6, Other: 10 },
-    countries: { US: 45, Canada: 25, International: 25, Emerging: 5 }, currencies: { USD: 45, CAD: 25, Other: 30 },
-  },
-  "VEQT.TO": {
-    mer_pct: 0.24, category: "All-Equity Global Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 3.2 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 3.0 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 2.7 }, { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 2.4 },
-      { symbol: "SHOP.TO", name: "Shopify Inc.", weight_pct: 1.8 }, { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 1.6 },
-      { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 1.6 }, { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 1.4 },
-    ],
-    sectors: { Technology: 21, Financials: 22, Industrials: 12, Consumer: 12, Energy: 9, Healthcare: 8, Communication: 6, Other: 10 },
-    countries: { US: 44, Canada: 30, International: 19, Emerging: 7 }, currencies: { USD: 44, CAD: 30, Other: 26 },
-  },
-  "XIU.TO": {
-    mer_pct: 0.18, category: "Canadian Large-Cap (S&P/TSX 60)", domicile: "CA", holds_us_equities: false,
-    top_holdings: [
-      { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 8.6 }, { symbol: "SHOP.TO", name: "Shopify Inc.", weight_pct: 6.8 },
-      { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 5.5 }, { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 4.8 },
-      { symbol: "BN.TO", name: "Brookfield Corp.", weight_pct: 4.4 }, { symbol: "BMO.TO", name: "Bank of Montreal", weight_pct: 4.0 },
-      { symbol: "CP.TO", name: "Canadian Pacific Kansas City", weight_pct: 3.8 }, { symbol: "CNQ.TO", name: "Canadian Natural Resources", weight_pct: 3.7 },
-      { symbol: "BNS.TO", name: "Bank of Nova Scotia", weight_pct: 3.5 }, { symbol: "CSU.TO", name: "Constellation Software", weight_pct: 3.4 },
-    ],
-    sectors: { Financials: 34, Energy: 17, Industrials: 13, Technology: 11, Materials: 10, Consumer: 7, Communication: 4, Utilities: 4 },
-    countries: { Canada: 100 }, currencies: { CAD: 100 },
-  },
-  "XIC.TO": {
-    mer_pct: 0.06, category: "Canadian Broad Market (S&P/TSX Capped)", domicile: "CA", holds_us_equities: false,
-    top_holdings: [
-      { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 7.2 }, { symbol: "SHOP.TO", name: "Shopify Inc.", weight_pct: 5.7 },
-      { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 4.6 }, { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 4.0 },
-      { symbol: "BN.TO", name: "Brookfield Corp.", weight_pct: 3.6 }, { symbol: "BMO.TO", name: "Bank of Montreal", weight_pct: 3.3 },
-    ],
-    sectors: { Financials: 31, Energy: 17, Industrials: 13, Materials: 12, Technology: 10, Consumer: 7, Utilities: 5, Other: 5 },
-    countries: { Canada: 100 }, currencies: { CAD: 100 },
-  },
-  "VDY.TO": {
-    mer_pct: 0.22, category: "Canadian High Dividend Yield ETF", domicile: "CA", holds_us_equities: false,
-    top_holdings: [
-      { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 14.5 }, { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 10.2 },
-      { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 8.8 }, { symbol: "CNQ.TO", name: "Canadian Natural Resources", weight_pct: 6.9 },
-      { symbol: "BMO.TO", name: "Bank of Montreal", weight_pct: 6.5 }, { symbol: "BNS.TO", name: "Bank of Nova Scotia", weight_pct: 6.1 },
-      { symbol: "CM.TO", name: "CIBC", weight_pct: 5.4 }, { symbol: "TRP.TO", name: "TC Energy Corp.", weight_pct: 4.4 },
-    ],
-    sectors: { Financials: 55, Energy: 29, Communication: 7, Utilities: 6, Other: 3 },
-    countries: { Canada: 100 }, currencies: { CAD: 100 },
-  },
-  "XEI.TO": {
-    mer_pct: 0.22, category: "Canadian High Dividend ETF (Capped)", domicile: "CA", holds_us_equities: false,
-    top_holdings: [
-      { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 5.5 }, { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 5.4 },
-      { symbol: "ENB.TO", name: "Enbridge Inc.", weight_pct: 5.3 }, { symbol: "CNQ.TO", name: "Canadian Natural Resources", weight_pct: 5.2 },
-      { symbol: "BCE.TO", name: "BCE Inc.", weight_pct: 4.8 }, { symbol: "T.TO", name: "TELUS Corp.", weight_pct: 4.7 },
-    ],
-    sectors: { Financials: 31, Energy: 30, Utilities: 14, Communication: 11, RealEstate: 6, Other: 8 },
-    countries: { Canada: 100 }, currencies: { CAD: 100 },
-  },
-  "ZEB.TO": {
-    mer_pct: 0.28, category: "Equal Weight Canadian Banks ETF", domicile: "CA", holds_us_equities: false,
-    top_holdings: [
-      { symbol: "RY.TO", name: "Royal Bank of Canada", weight_pct: 16.7 }, { symbol: "TD.TO", name: "Toronto-Dominion Bank", weight_pct: 16.7 },
-      { symbol: "BMO.TO", name: "Bank of Montreal", weight_pct: 16.7 }, { symbol: "BNS.TO", name: "Bank of Nova Scotia", weight_pct: 16.7 },
-      { symbol: "CM.TO", name: "CIBC", weight_pct: 16.6 }, { symbol: "NA.TO", name: "National Bank of Canada", weight_pct: 16.6 },
-    ],
-    sectors: { Financials: 100 }, countries: { Canada: 100 }, currencies: { CAD: 100 },
-  },
-  "CASH.TO": {
-    mer_pct: 0.11, category: "Canadian High Interest Savings ETF", domicile: "CA", holds_us_equities: false,
-    top_holdings: [{ symbol: "CAD-CASH", name: "Canadian Tier-1 Bank Deposits", weight_pct: 100 }],
-    sectors: { Cash: 100 }, countries: { Canada: 100 }, currencies: { CAD: 100 },
-  },
-  SMH: {
-    mer_pct: 0.35, category: "Semiconductor Sector ETF", domicile: "US", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 20.5 }, { symbol: "TSM", name: "Taiwan Semiconductor", weight_pct: 12.8 },
-      { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 8.4 }, { symbol: "AMD", name: "Advanced Micro Devices", weight_pct: 5.2 },
-      { symbol: "ASML", name: "ASML Holding NV", weight_pct: 4.8 }, { symbol: "QCOM", name: "Qualcomm Inc.", weight_pct: 4.5 },
-    ],
-    sectors: { Technology: 100 }, countries: { US: 76, International: 24 }, currencies: { USD: 88, Other: 12 },
-  },
-  JEPI: {
-    mer_pct: 0.35, category: "US Equity Premium Income ETF", domicile: "US", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 1.8 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 1.7 },
-      { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 1.6 }, { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 1.6 },
-      { symbol: "ABBV", name: "AbbVie Inc.", weight_pct: 1.5 }, { symbol: "MA", name: "Mastercard Inc.", weight_pct: 1.5 },
-    ],
-    sectors: { Technology: 18, Financials: 15, Healthcare: 15, Industrials: 14, Consumer: 18, Communication: 8, Other: 12 },
-    countries: { US: 100 }, currencies: { USD: 100 },
-  },
-  JEPQ: {
-    mer_pct: 0.35, category: "Nasdaq Equity Premium Income ETF", domicile: "US", holds_us_equities: true,
-    top_holdings: [
-      { symbol: "NVDA", name: "NVIDIA Corp.", weight_pct: 8.5 }, { symbol: "AAPL", name: "Apple Inc.", weight_pct: 7.9 },
-      { symbol: "MSFT", name: "Microsoft Corp.", weight_pct: 7.6 }, { symbol: "AMZN", name: "Amazon.com Inc.", weight_pct: 5.1 },
-      { symbol: "AVGO", name: "Broadcom Inc.", weight_pct: 4.3 }, { symbol: "META", name: "Meta Platforms Inc.", weight_pct: 3.6 },
-    ],
-    sectors: { Technology: 49, Communication: 15, Consumer: 19, Healthcare: 6, Industrials: 5, Other: 6 },
-    countries: { US: 98, International: 2 }, currencies: { USD: 100 },
-  },
-  GLD: {
-    mer_pct: 0.40, category: "Physical Gold Bullion ETF", domicile: "US", holds_us_equities: false,
-    top_holdings: [{ symbol: "GOLD-BULLION", name: "Physical Gold Bullion", weight_pct: 100 }],
-    sectors: { Commodities: 100 }, countries: { Global: 100 }, currencies: { USD: 100 },
-  },
-  IBIT: {
-    mer_pct: 0.25, category: "Spot Bitcoin ETF", domicile: "US", holds_us_equities: false,
-    top_holdings: [{ symbol: "BTC-USD", name: "Bitcoin Spot Custody", weight_pct: 100 }],
-    sectors: { Crypto: 100 }, countries: { Global: 100 }, currencies: { USD: 100 },
-  },
+const ETF_STRUCTURAL_META: Record<string, EtfMetaInfo> = {
+  SPY: { category: "US Large-Cap Blend (S&P 500)", domicile: "US", holds_us_equities: true },
+  VOO: { category: "US Large-Cap Blend (S&P 500)", domicile: "US", holds_us_equities: true },
+  VTI: { category: "US Total Stock Market", domicile: "US", holds_us_equities: true },
+  QQQ: { category: "US Large-Cap Growth (Nasdaq-100)", domicile: "US", holds_us_equities: true },
+  SCHD: { category: "US Dividend Equity", domicile: "US", holds_us_equities: true },
+  "VFV.TO": { category: "Canadian-Listed S&P 500 ETF", domicile: "CA", holds_us_equities: true },
+  "ZSP.TO": { category: "Canadian-Listed BMO S&P 500 ETF", domicile: "CA", holds_us_equities: true },
+  "XUS.TO": { category: "Canadian-Listed iShares S&P 500 ETF", domicile: "CA", holds_us_equities: true },
+  "VUN.TO": { category: "Canadian-Listed Vanguard US Total Market ETF", domicile: "CA", holds_us_equities: true },
+  "XUU.TO": { category: "Canadian-Listed iShares US Total Market ETF", domicile: "CA", holds_us_equities: true },
+  "ZQQ.TO": { category: "Canadian-Listed BMO Nasdaq-100 Hedged ETF", domicile: "CA", holds_us_equities: true },
+  "VSP.TO": { category: "Canadian-Listed Vanguard S&P 500 Hedged ETF", domicile: "CA", holds_us_equities: true },
+  "XSP.TO": { category: "Canadian-Listed iShares S&P 500 Hedged ETF", domicile: "CA", holds_us_equities: true },
+  "ZUE.TO": { category: "Canadian-Listed BMO S&P 500 Hedged ETF", domicile: "CA", holds_us_equities: true },
+  "HXQ.TO": { category: "Canadian-Listed Nasdaq-100 ETF", domicile: "CA", holds_us_equities: true },
+  "QQC.TO": { category: "Canadian-Listed Invesco Nasdaq-100 ETF", domicile: "CA", holds_us_equities: true },
+  "XEQT.TO": { category: "All-Equity Global Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true },
+  "VEQT.TO": { category: "All-Equity Global Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true },
+  "XGRO.TO": { category: "Growth Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true },
+  "VGRO.TO": { category: "Growth Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true },
+  "XBAL.TO": { category: "Balanced Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true },
+  "VBAL.TO": { category: "Balanced Asset Allocation (TSX)", domicile: "CA", holds_us_equities: true },
+  "XIU.TO": { category: "Canadian Large-Cap (S&P/TSX 60)", domicile: "CA", holds_us_equities: false },
+  "XIC.TO": { category: "Canadian Broad Market (S&P/TSX Capped)", domicile: "CA", holds_us_equities: false },
+  "VDY.TO": { category: "Canadian High Dividend Yield ETF", domicile: "CA", holds_us_equities: false },
+  "XEI.TO": { category: "Canadian High Dividend ETF (Capped)", domicile: "CA", holds_us_equities: false },
+  "ZEB.TO": { category: "Equal Weight Canadian Banks ETF", domicile: "CA", holds_us_equities: false },
+  "CASH.TO": { category: "Canadian High Interest Savings ETF", domicile: "CA", holds_us_equities: false },
+  SMH: { category: "Semiconductor Sector ETF", domicile: "US", holds_us_equities: true },
+  JEPI: { category: "US Equity Premium Income ETF", domicile: "US", holds_us_equities: true },
+  JEPQ: { category: "Nasdaq Equity Premium Income ETF", domicile: "US", holds_us_equities: true },
+  GLD: { category: "Physical Gold Bullion ETF", domicile: "US", holds_us_equities: false },
+  IBIT: { category: "Spot Bitcoin ETF", domicile: "US", holds_us_equities: false },
 };
 
 async function getEtfLookthrough(symbol: string, bypass = false) {
   const sym = normSymInput(symbol);
-  const ref = ETF_LOOKTHROUGH_REF[sym] || null;
-  const yq = await fetchYahooQuoteSummary(sym, bypass).catch(() => null);
-  const isEtf = Boolean(yq?.is_etf || ref);
+  const meta = ETF_STRUCTURAL_META[sym] || null;
+  const yq = await fetchYahooQuoteSummary(sym, bypass).catch((e: any) => { console.warn(`[XRay:${sym}] QuoteSummary failed:`, e?.message || e); return null; });
+  const isEtf = Boolean(yq?.is_etf || meta);
   if (!isEtf) {
     const isCrypto = sym.endsWith("-USD");
     return {
@@ -8329,7 +8160,6 @@ async function getEtfLookthrough(symbol: string, bypass = false) {
       fee_pct: 0,
       fee_label: "No fund fee (direct holding)",
       sector: isCrypto ? "Crypto" : normalizeSectorBucket(yq?.sector || TICKER_PROFILE_DB[sym]?.sector || "", sym),
-      // Country is listing-inferred unless known; crypto has no domicile.
       country: isCrypto ? "Crypto / Global (no domicile)" : inferGeography(sym, /\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD"),
       country_basis: isCrypto ? "Crypto asset — no domicile; quoted in USD" : "Listing-inferred domicile, not verified revenue/holdings exposure",
       currency: /\.(TO|V|NE|CN)$/.test(sym) ? "CAD" : "USD",
@@ -8341,28 +8171,16 @@ async function getEtfLookthrough(symbol: string, bypass = false) {
   const ySectors = yq?.etf_xray?.sector_weights || [];
   const yMer = yq?.etf_xray?.expense_ratio_pct;
 
-  const topHoldings = yHoldings.length ? yHoldings : (ref?.top_holdings || []);
+  const topHoldings = yHoldings.length ? yHoldings : [];
   const sectorMap: Record<string, number> = {};
   if (ySectors.length) {
     for (const s of ySectors) sectorMap[normalizeSectorBucket(s.sector, "")] = (sectorMap[normalizeSectorBucket(s.sector, "")] || 0) + Number(s.weight_pct || 0);
-  } else if (ref) {
-    Object.assign(sectorMap, ref.sectors);
   }
-  const merPct = yMer != null && Number.isFinite(Number(yMer)) ? Number(yMer) : (ref ? ref.mer_pct : null);
-  // Yahoo's figure is an expense ratio, not MER; the static table figure
-  // is labelled as such. Never call an expense ratio "MER" (P1-24).
-  const feeLabel = yMer != null && Number.isFinite(Number(yMer))
-    ? "Expense ratio (Yahoo Finance)"
-    : ref ? "Fund fee from static reference table (undated — MER/expense ratio as published; verify with issuer)" : "Fee unavailable";
-  // No domicile=100% fallback: unknown country/currency exposure stays
-  // empty and becomes an explicit Unknown bucket downstream.
-  const countries = ref ? ref.countries : {};
-  const currencies = ref ? ref.currencies : {};
-  const source = yHoldings.length
-    ? "Yahoo Finance FundProfile (top holdings/sectors); country/currency from static reference table when available"
-    : ref
-      ? ETF_REF_SOURCE_LABEL
-      : "Look-through holdings unavailable";
+  const merPct = yMer != null && Number.isFinite(Number(yMer)) ? Number(yMer) : null;
+  const feeLabel = merPct != null ? "Expense ratio (Yahoo Finance)" : "Fee unavailable from live source";
+  const source = yHoldings.length || ySectors.length
+    ? "Yahoo Finance FundProfile (live top holdings/sectors)"
+    : "Look-through holdings/sectors unavailable from live Yahoo Finance feed";
 
   return {
     symbol: sym,
@@ -8370,14 +8188,14 @@ async function getEtfLookthrough(symbol: string, bypass = false) {
     mer_pct: merPct,
     fee_pct: merPct,
     fee_label: feeLabel,
-    category: yq?.etf_xray?.category || ref?.category || "Exchange-Traded Fund",
-    domicile: ref?.domicile ?? null,
-    domicile_basis: ref ? "Static reference table (undated)" : "Unknown — listing exchange is not domicile",
-    holds_us_equities: ref ? ref.holds_us_equities : null,
+    category: yq?.etf_xray?.category || meta?.category || "Exchange-Traded Fund",
+    domicile: meta?.domicile ?? null,
+    domicile_basis: meta ? "Structural ETF domicile classification (non-numeric)" : "Unknown — listing exchange is not domicile",
+    holds_us_equities: meta ? meta.holds_us_equities : null,
     top_holdings: topHoldings,
     sectors: sectorMap,
-    countries,
-    currencies,
+    countries: {},
+    currencies: {},
     source,
   };
 }
@@ -8712,7 +8530,8 @@ async function handleMoneyFlow(bypass = false) {
       try {
         const bars = await fetchYahooHistory(sym, "3mo", bypass);
         return computeBarMetrics(bars);
-      } catch {
+      } catch (e: any) {
+        console.warn(`[RuleBreakers] Chart 3Y fetch failed for ${sym}:`, e?.message || e);
         return null;
       }
     };
@@ -8824,8 +8643,11 @@ async function handleMoneyFlow(bypass = false) {
 
     return {
       ok: true,
+      fetched_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       updated_et: getMarketHoursET().updated_et,
+      source: "Yahoo Finance Daily History (OHLCV + Volume)",
+      delay_notice: "Equities ~15-min delayed (TSX 15m); partial intraday bar flagged when market open",
       fx,
       benchmarks: {
         spy: spyM,
@@ -8923,6 +8745,9 @@ async function handleIntraday(symbolParam = "NVDA", intervalParam = "5m", bypass
     const rangeOpen = sliced.length ? sliced[0].o : null;
     return {
       ok: true,
+      fetched_at: new Date().toISOString(),
+      source: "Yahoo Finance Chart Intraday Feed",
+      delay_notice: sym.endsWith("-USD") ? "24/7 Real-Time Feed" : "Intraday feed (~1-15m exchange delay)",
       symbol: sym,
       interval: ivKey,
       range: cfg.range,
@@ -9244,7 +9069,8 @@ async function handleWorldAffairs(bypass = false) {
         try {
           const rows = await fetchGoogleNewsRss(item.q, 6);
           return rows.map((r) => ({ ...r, seedTheme: item.theme }));
-        } catch {
+        } catch (e: any) {
+          console.warn(`[WorldAffairs] RSS query "${item.q}" failed:`, e?.message || e);
           return [];
         }
       })
@@ -9334,24 +9160,24 @@ async function handleRuleBreakers(bypass = false) {
   const ck = "rule_breakers_v1";
   return withSWR(ck, 600_000, bypass, async () => {
     const UNIVERSE = [
-      // Starter Stocks (Core Foundation Anchors)
+      // Starter Stocks (Core Foundation Anchors — qualitative moats only)
       { symbol: "MSFT", name: "Microsoft", tier: "Starter Stock", moat_note: "Enterprise cloud (Azure) & Office software lock-in" },
-      { symbol: "AAPL", name: "Apple", tier: "Starter Stock", moat_note: "2B+ loyal device ecosystem & high-margin services" },
-      { symbol: "COST", name: "Costco", tier: "Starter Stock", moat_note: "90%+ membership renewal rate & unmatched scale" },
-      { symbol: "V", name: "Visa", tier: "Starter Stock", moat_note: "Global payment tollbooth with 50%+ profit margins" },
-      { symbol: "BRK-B", name: "Berkshire Hathaway", tier: "Starter Stock", moat_note: "Fortress cash balance sheet & diversified businesses" },
-      { symbol: "RY.TO", name: "Royal Bank of Canada", tier: "Starter Stock", moat_note: "Canada's largest bank with steady dividend growth" },
-      { symbol: "CSU.TO", name: "Constellation Software", tier: "Starter Stock", moat_note: "Elite Canadian serial acquirer of mission-critical software" },
-      { symbol: "CNR.TO", name: "CN Rail", tier: "Starter Stock", moat_note: "Irreplaceable coast-to-coast North American rail network" },
-      // Rule Breakers (High-Growth Disruptors)
+      { symbol: "AAPL", name: "Apple", tier: "Starter Stock", moat_note: "Global active device ecosystem & high-margin services" },
+      { symbol: "COST", name: "Costco", tier: "Starter Stock", moat_note: "Membership-driven warehouse scale & recurring fee moat" },
+      { symbol: "V", name: "Visa", tier: "Starter Stock", moat_note: "Global card payment network tollbooth with asset-light scale" },
+      { symbol: "BRK-B", name: "Berkshire Hathaway", tier: "Starter Stock", moat_note: "Fortress liquidity balance sheet & diversified operating assets" },
+      { symbol: "RY.TO", name: "Royal Bank of Canada", tier: "Starter Stock", moat_note: "Canada's largest bank with diversified wealth & retail earnings" },
+      { symbol: "CSU.TO", name: "Constellation Software", tier: "Starter Stock", moat_note: "Disciplined Canadian acquirer of mission-critical vertical software" },
+      { symbol: "CNR.TO", name: "CN Rail", tier: "Starter Stock", moat_note: "Irreplaceable tri-coastal North American rail network" },
+      // Rule Breakers (High-Growth Disruptors — qualitative moats only)
       { symbol: "NVDA", name: "NVIDIA", tier: "Rule Breaker", moat_note: "Dominant AI GPU & CUDA software platform" },
-      { symbol: "AMZN", name: "Amazon", tier: "Rule Breaker", moat_note: "AWS cloud leader + unmatched global fulfillment" },
-      { symbol: "META", name: "Meta Platforms", tier: "Rule Breaker", moat_note: "3B+ daily users across Instagram/WhatsApp/Facebook" },
-      { symbol: "AVGO", name: "Broadcom", tier: "Rule Breaker", moat_note: "Custom AI chips + sticky enterprise software" },
-      { symbol: "SHOP.TO", name: "Shopify", tier: "Rule Breaker", moat_note: "Operating system for millions of online stores worldwide" },
-      { symbol: "PLTR", name: "Palantir", tier: "Rule Breaker", moat_note: "Deeply embedded AI operating system for defense & enterprise" },
-      { symbol: "ISRG", name: "Intuitive Surgical", tier: "Rule Breaker", moat_note: "da Vinci surgical robots with recurring instrument revenue" },
-      { symbol: "NFLX", name: "Netflix", tier: "Rule Breaker", moat_note: "Global streaming scale & strong free cash flow" },
+      { symbol: "AMZN", name: "Amazon", tier: "Rule Breaker", moat_note: "AWS cloud leader + global e-commerce & logistics network" },
+      { symbol: "META", name: "Meta Platforms", tier: "Rule Breaker", moat_note: "Massive global social app network effect & digital ad platform" },
+      { symbol: "AVGO", name: "Broadcom", tier: "Rule Breaker", moat_note: "Custom AI silicon + sticky enterprise infrastructure software" },
+      { symbol: "SHOP.TO", name: "Shopify", tier: "Rule Breaker", moat_note: "Core e-commerce commerce infrastructure for merchants globally" },
+      { symbol: "PLTR", name: "Palantir", tier: "Rule Breaker", moat_note: "Embedded AI & data operating platform for defense & enterprise" },
+      { symbol: "ISRG", name: "Intuitive Surgical", tier: "Rule Breaker", moat_note: "da Vinci surgical robotics installed base & recurring instruments" },
+      { symbol: "NFLX", name: "Netflix", tier: "Rule Breaker", moat_note: "Global streaming subscriber scale & free cash flow engine" },
     ];
 
     const fetchPerf3y = async (sym: string) => {
@@ -9394,7 +9220,8 @@ async function handleRuleBreakers(bypass = false) {
           ret_3y: ret3y != null ? Number(ret3y.toFixed(1)) : null,
           ret_1w: chg1w != null ? Number(chg1w.toFixed(2)) : null, // weekly-bar change
         };
-      } catch {
+      } catch (e: any) {
+        console.warn(`[RuleBreakers] Chart 3Y fetch failed for ${sym}:`, e?.message || e);
         return null;
       }
     };
@@ -9407,7 +9234,7 @@ async function handleRuleBreakers(bypass = false) {
         UNIVERSE.slice(i, i + 4).map(async (u) => {
           const [perf, yq] = await Promise.all([
             fetchPerf3y(u.symbol),
-            fetchYahooQuoteSummary(u.symbol, bypass).catch(() => null),
+            fetchYahooQuoteSummary(u.symbol, bypass).catch((e: any) => { console.warn(`[RuleBreakers:${u.symbol}] QuoteSummary failed:`, e?.message || e); return null; }),
           ]);
           if (!perf) return null;
           const f = yq || {}; // quote-summary fields are flat on yq
@@ -9488,8 +9315,11 @@ async function handleRuleBreakers(bypass = false) {
 
     return {
       ok: true,
+      fetched_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       updated_et: getMarketHoursET().updated_et,
+      source: "Yahoo Finance 3Y Weekly History & QuoteSummary",
+      delay_notice: "Prices delayed ~15m (TSX 15m); returns computed vs SPY weekly close baseline",
       benchmark: spyPerf
         ? { symbol: "SPY", currency: "USD", ret_1y: spyPerf.ret_1y, ret_3y: spyPerf.ret_3y, available: true }
         : { symbol: "SPY", currency: "USD", ret_1y: null, ret_3y: null, available: false },

@@ -59,8 +59,17 @@ if (htmlEmojis > 0) issues.push(`Found ${htmlEmojis} emoji(s) in src/index.html`
 if (backEmojis > 0) issues.push(`Found ${backEmojis} emoji(s) in src/backend.ts`);
 
 // 5. Data honesty & secret safety checks
+const govFetch = existsSync(resolve(root, "scripts/fetch-gov-signals.mjs")) ? read("scripts/fetch-gov-signals.mjs") : "";
 const backRandom = (backend.match(/Math\.random\(/g) || []).length;
+const htmlRandom = (html.match(/Math\.random\(/g) || []).length;
+const govRandom = (govFetch.match(/Math\.random\(/g) || []).length;
 if (backRandom > 0) issues.push(`Found ${backRandom} Math.random() call(s) in src/backend.ts`);
+if (htmlRandom > 0) issues.push(`Found ${htmlRandom} Math.random() call(s) in src/index.html`);
+if (govRandom > 0) issues.push(`Found ${govRandom} Math.random() call(s) in scripts/fetch-gov-signals.mjs`);
+const hasSampleHoldings = /\bSAMPLE_HOLDINGS\b/.test(html);
+const hasStaticEtfWeights = /\bETF_LOOKTHROUGH_REF\b/.test(backend) || /\bCA_WRAPPER_US_WEIGHTS\b/.test(html);
+if (hasSampleHoldings) issues.push("Auto-seeded SAMPLE_HOLDINGS found in src/index.html");
+if (hasStaticEtfWeights) issues.push("Hardcoded ETF weight lookup table found (ETF_LOOKTHROUGH_REF or CA_WRAPPER_US_WEIGHTS)");
 const secretLeak = /(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z_-]{30,})/.test(html + backend);
 if (secretLeak) issues.push("Potential hardcoded API secret detected");
 

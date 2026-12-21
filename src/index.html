@@ -1270,7 +1270,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
                 <div>
                   <h4 style="margin:0;font-size:13.5px;">How to Read a Real Broker Option Chain (In Kid Terms)</h4>
-                  <div class="muted" style="font-size:11.5px;">Calls (Bet UP) are always on the <strong>LEFT</strong>, Strike Prices in the <strong>MIDDLE</strong>, and Puts (Bet DOWN) on the <strong>RIGHT</strong>. Example stock trading at <strong>$100.00</strong>:</div>
+                  <div class="muted" style="font-size:11.5px;">Calls (Bet UP) are always on the <strong>LEFT</strong>, Strike Prices in the <strong>MIDDLE</strong>, and Puts (Bet DOWN) on the <strong>RIGHT</strong>. Conceptual field guide (click the buttons to inspect real live delayed chains):</div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <button type="button" class="btn btn-sm" data-open-sym="NVDA" data-open-sub="options">Live NVDA Chain</button>
@@ -1281,50 +1281,50 @@
                 <table class="mp-tbl" style="font-size:11.5px;">
                   <thead>
                     <tr>
-                      <th class="num" style="color:var(--green);">Call Bid / Ask</th>
-                      <th class="num" style="color:var(--green);">Call OI</th>
-                      <th class="num" style="color:var(--green);">Call IV</th>
-                      <th class="num" style="text-align:center;background:#EEF2FF;color:var(--indigo);">STRIKE ($)</th>
-                      <th class="num" style="color:var(--red);">Put Bid / Ask</th>
-                      <th class="num" style="color:var(--red);">Put OI</th>
-                      <th>Beginner Verdict</th>
+                      <th style="color:var(--green);">Call Bid / Ask</th>
+                      <th style="color:var(--green);">Call OI</th>
+                      <th style="color:var(--green);">Call IV</th>
+                      <th style="text-align:center;background:#EEF2FF;color:var(--indigo);">STRIKE vs SPOT</th>
+                      <th style="color:var(--red);">Put Bid / Ask</th>
+                      <th style="color:var(--red);">Put OI</th>
+                      <th>Beginner Verdict (Rule of Thumb)</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr style="background:#F0FDF4;">
-                      <td class="num mono">$6.40 / $6.50</td>
-                      <td class="num mono">2,410</td>
-                      <td class="num mono">32%</td>
-                      <td class="num mono" style="text-align:center;font-weight:700;background:#EEF2FF;">$95.00</td>
-                      <td class="num mono">$1.15 / $1.20</td>
-                      <td class="num mono">1,820</td>
-                      <td><span class="pill pill-green" style="font-size:10px;">Call ITM · Tight $0.10 spread · High OI (Safe)</span></td>
+                      <td>Tight Bid &ndash; Ask</td>
+                      <td>High OI (500+)</td>
+                      <td>Moderate IV</td>
+                      <td style="text-align:center;font-weight:700;background:#EEF2FF;">Strike &lt; Spot (Call ITM)</td>
+                      <td>Lower Premium</td>
+                      <td>High OI</td>
+                      <td><span class="pill pill-green" style="font-size:10px;">Call ITM · Higher intrinsic value &amp; tighter spread</span></td>
                     </tr>
                     <tr>
-                      <td class="num mono">$3.10 / $3.15</td>
-                      <td class="num mono">5,890</td>
-                      <td class="num mono">34%</td>
-                      <td class="num mono" style="text-align:center;font-weight:700;background:#EEF2FF;">$100.00 (ATM)</td>
-                      <td class="num mono">$2.95 / $3.00</td>
-                      <td class="num mono">4,930</td>
-                      <td><span class="pill pill-indigo" style="font-size:10px;">ATM · Ultra-liquid ($0.05 spread · $315/contract)</span></td>
+                      <td>Tightest Spread</td>
+                      <td>Highest OI</td>
+                      <td>Baseline ATM IV</td>
+                      <td style="text-align:center;font-weight:700;background:#EEF2FF;">Strike &approx; Spot (ATM)</td>
+                      <td>Balanced Bid / Ask</td>
+                      <td>Highest OI</td>
+                      <td><span class="pill pill-indigo" style="font-size:10px;">ATM · Most active liquidity; highest Theta time value</span></td>
                     </tr>
                     <tr style="background:#FEF2F2;">
-                      <td class="num mono">$0.35 / $0.85</td>
-                      <td class="num mono">42</td>
-                      <td class="num mono">68%</td>
-                      <td class="num mono" style="text-align:center;font-weight:700;background:#EEF2FF;">$115.00</td>
-                      <td class="num mono">$14.90 / $15.60</td>
-                      <td class="num mono">19</td>
-                      <td><span class="pill pill-red" style="font-size:10px;">OTM Trap! Tiny OI (42) &amp; huge $0.50 spread</span></td>
+                      <td>Wide Bid &ndash; Ask</td>
+                      <td>Thin OI (Low)</td>
+                      <td>Elevated Wing IV</td>
+                      <td style="text-align:center;font-weight:700;background:#EEF2FF;">Strike &gt; Spot (Call OTM)</td>
+                      <td>Large Intrinsic Cost</td>
+                      <td>Thin OI</td>
+                      <td><span class="pill pill-red" style="font-size:10px;">OTM Caution! Wide spread &amp; low OI raise slippage</span></td>
                     </tr>
                   </tbody>
                 </table>
               </div>
               <div class="grid-3" style="font-size:11.5px;gap:8px;">
-                <div style="background:#FFF;border:1px solid var(--border);border-radius:6px;padding:7px;"><strong>1. Check Bid-Ask Gap First:</strong> Look for a tiny gap ($0.01&ndash;$0.10). A $0.50 gap means instant slippage loss!</div>
-                <div style="background:#FFF;border:1px solid var(--border);border-radius:6px;padding:7px;"><strong>2. Check Open Interest (OI):</strong> Stick to rows with <strong>OI &ge; 500</strong> so plenty of buyers &amp; sellers are active.</div>
-                <div style="background:#FFF;border:1px solid var(--border);border-radius:6px;padding:7px;"><strong>3. Always Multiply by 100:</strong> A $3.15 Ask price really costs <strong>$315</strong> cash for 1 contract.</div>
+                <div style="background:#FFF;border:1px solid var(--border);border-radius:6px;padding:7px;"><strong>1. Check Bid-Ask Gap First:</strong> Look for a tiny gap relative to premium. Wide Bid-Ask gaps cause instant slippage loss!</div>
+                <div style="background:#FFF;border:1px solid var(--border);border-radius:6px;padding:7px;"><strong>2. Check Open Interest (OI):</strong> Stick to active strikes with strong OI (500+) so buyers &amp; sellers are active.</div>
+                <div style="background:#FFF;border:1px solid var(--border);border-radius:6px;padding:7px;"><strong>3. Always Multiply by 100:</strong> Every standard US equity option contract covers 100 shares (Quoted Ask &times; 100 = Cash Cost).</div>
               </div>
             </div>
           </div>
@@ -1436,8 +1436,7 @@
     <section id="ws-portfolio" class="ws-panel">
       <div id="pf-sample-banner" class="card-soft" style="display:none;margin-bottom:14px;border-color:#93C5FD;background:#EFF6FF;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <div style="font-size:13px;color:var(--text);"><strong>Starter Sample Portfolio Loaded:</strong> Exploring with 4 sample positions (AAPL, SHOP.TO, NVDA, TD.TO). Replace them anytime or clear with one click.</div>
-          <button id="pf-clear-sample-btn" class="btn btn-sm" type="button">Clear Sample Data</button>
+          <div style="font-size:13px;color:var(--text);"><strong>Empty Portfolio:</strong> Add your real holdings below or use <strong>Import CSV</strong> (Wealthsimple, Questrade, IBKR) — MarketPulse never seeds fake starter positions.</div>
         </div>
       </div>
 
@@ -2149,18 +2148,24 @@
       } catch { return fallback; }
     }
     function lsSet(key, val) {
-      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { console.warn("[Storage] Save failed:", e?.message || e); }
+    }
+    function newLocalId(prefix = "id") {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return `${prefix}_${crypto.randomUUID().slice(0, 12)}`;
+      }
+      const arr = new Uint32Array(2);
+      if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") crypto.getRandomValues(arr);
+      return `${prefix}_${Date.now().toString(36)}_${arr[0].toString(36)}${arr[1].toString(36)}`;
     }
 
-    const SAMPLE_HOLDINGS = [
-      { symbol: "AAPL", shares: 15, avgCost: 185, account: "TFSA", currency: "USD", purchaseDate: "2024-06-14", fxRateAtPurchase: 1.3742, sample: true },
-      { symbol: "SHOP.TO", shares: 20, avgCost: 98, account: "TFSA", currency: "CAD", purchaseDate: "2024-08-05", fxRateAtPurchase: 1.0, sample: true },
-      { symbol: "NVDA", shares: 25, avgCost: 112, account: "FHSA", currency: "USD", purchaseDate: "2024-09-10", fxRateAtPurchase: 1.3585, sample: true },
-      { symbol: "TD.TO", shares: 40, avgCost: 79, account: "TFSA", currency: "CAD", purchaseDate: "2024-05-15", fxRateAtPurchase: 1.0, sample: true },
-    ];
-
-    const savedHoldings = lsGet("mp_v27_holdings", null);
-    const isInitialSample = !Array.isArray(savedHoldings);
+    // Never seed fake starter holdings: purge legacy auto-seeded sample rows and default to [].
+    const rawSavedHoldings = lsGet("mp_v27_holdings", null);
+    const cleanedHoldings = Array.isArray(rawSavedHoldings) ? rawSavedHoldings.filter((h) => h && !h.sample) : [];
+    if (Array.isArray(rawSavedHoldings) && cleanedHoldings.length !== rawSavedHoldings.length) {
+      lsSet("mp_v27_holdings", cleanedHoldings);
+      lsSet("mp_v27_sample", false);
+    }
     const st = {
       ws: "overview",
       sub: "summary",
@@ -2190,8 +2195,8 @@
       simLump: 1000,
       simMonthly: 300,
       proTabsExpanded: false,
-      holdings: isInitialSample ? SAMPLE_HOLDINGS.slice() : savedHoldings,
-      usingSample: isInitialSample || Boolean(lsGet("mp_v27_sample", false)),
+      holdings: cleanedHoldings,
+      usingSample: false,
       marginTxns: Array.isArray(lsGet("mp_v34_margin_txns", null)) ? lsGet("mp_v34_margin_txns", []) : [],
       rebalanceTargets: lsGet("mp_v35_rebalance_targets", {
         basis: "ticker",
@@ -2230,10 +2235,6 @@
       cmpSymB: "SPY",
       cmpTf: "1y",
     };
-    if (isInitialSample) {
-      lsSet("mp_v27_holdings", st.holdings);
-      lsSet("mp_v27_sample", true);
-    }
 
     function esc(s) {
       return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -2535,7 +2536,8 @@
       }
       const smEl = document.getElementById("ov-source-meta");
       if (smEl && b.data_freshness) {
-        smEl.textContent = `Source: ${b.data_freshness.source} · ${b.data_freshness.delay_notice}`;
+        const tsUtc = b.data_freshness.fetched_at ? ` · Updated ${new Date(b.data_freshness.fetched_at).toLocaleString("en-CA", { timeZoneName: "short" })}` : "";
+        smEl.textContent = `Source: ${b.data_freshness.source} · ${b.data_freshness.delay_notice}${tsUtc}`;
       }
       const fs = b.futures_summary || {};
       const pulseItems = [
@@ -2568,9 +2570,14 @@
       if (narEl) {
         const wh = b.what_is_happening;
         if (wh) {
+          const headlineNode = wh.headline
+            ? (wh.headline_url
+              ? `<div class="muted" style="margin-top:4px;font-size:12px;">Top Story: <a href="${esc(safeUrl(wh.headline_url))}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;text-decoration:none;">${esc(wh.headline)}</a>${wh.headline_publisher ? ` (${esc(wh.headline_publisher)})` : ""}</div>`
+              : `<div class="muted" style="margin-top:4px;font-size:12px;">Top Story: ${esc(wh.headline)}</div>`)
+            : "";
           const text = typeof wh === "string"
             ? esc(wh)
-            : `${wh.plain_english_overview ? esc(wh.plain_english_overview) : ""}${wh.headline ? `<div class="muted" style="margin-top:4px;font-size:12px;">Top Story: ${esc(wh.headline)}</div>` : ""}`;
+            : `${wh.plain_english_overview ? esc(wh.plain_english_overview) : ""}${headlineNode}`;
           narEl.innerHTML = `<strong>What Is Happening Today:</strong> ${text}`;
           narEl.style.display = "block";
         } else {
@@ -3117,26 +3124,26 @@
           <div class="grid-2">
             <div class="card-soft">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <strong style="font-size:12.5px;">Tight vs. Wide Bid-Ask Spread (Hidden Cost)</strong>
-                <span class="pill pill-green">Target &le; $0.05 Spread</span>
+                <strong style="font-size:12.5px;">Tight vs. Wide Bid-Ask Spread (Conceptual Illustration)</strong>
+                <span class="pill pill-green">Target Tight Spread</span>
               </div>
               <svg viewBox="0 0 445 132" style="width:100%;height:auto;background:#FFF;border:1px solid var(--border);border-radius:8px;padding:6px;">
-                <text x="12" y="18" font-size="10" font-weight="700" fill="#00873C">LIQUID STOCK (e.g. NVDA, AAPL, SPY) &mdash; SAFE</text>
+                <text x="12" y="18" font-size="10" font-weight="700" fill="#00873C">LIQUID STOCK (HIGH VOLUME) &mdash; LOW SLIPPAGE</text>
                 <rect x="12" y="26" width="165" height="28" rx="4" fill="#F0FDF4" stroke="#16A34A"/>
-                <text x="94" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#00873C">BID: $150.00 (Buyers)</text>
+                <text x="94" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#00873C">BID (Highest Buyer)</text>
                 <rect x="183" y="26" width="46" height="28" rx="4" fill="#EEF2FF" stroke="#6366F1"/>
-                <text x="206" y="44" text-anchor="middle" font-size="9" font-weight="700" fill="#4F46E5">$0.01</text>
+                <text x="206" y="44" text-anchor="middle" font-size="9" font-weight="700" fill="#4F46E5">Tiny</text>
                 <rect x="235" y="26" width="180" height="28" rx="4" fill="#FEF2F2" stroke="#EF4444"/>
-                <text x="325" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#D60A22">ASK: $150.01 (Sellers)</text>
+                <text x="325" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#D60A22">ASK (Lowest Seller)</text>
 
                 <text x="12" y="76" font-size="10" font-weight="700" fill="#D60A22">THIN / ILLIQUID STOCK &mdash; SLIPPAGE TRAP!</text>
                 <rect x="12" y="84" width="128" height="28" rx="4" fill="#F0FDF4" stroke="#16A34A"/>
-                <text x="76" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#00873C">BID: $14.20</text>
+                <text x="76" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#00873C">BID (Lower)</text>
                 <rect x="146" y="84" width="136" height="28" rx="4" fill="#FEF2F2" stroke="#D60A22" stroke-dasharray="3,2"/>
-                <text x="214" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="#D60A22">SPREAD: $0.45 (-3.1%)</text>
+                <text x="214" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="#D60A22">WIDE SPREAD GAP</text>
                 <rect x="288" y="84" width="127" height="28" rx="4" fill="#FEF2F2" stroke="#EF4444"/>
-                <text x="351" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#D60A22">ASK: $14.65</text>
-                <text x="12" y="126" font-size="9" fill="#5B636A">If you click Market Buy at $14.65, you are immediately down -$0.45/share before price even moves.</text>
+                <text x="351" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#D60A22">ASK (Higher)</text>
+                <text x="12" y="126" font-size="9" fill="#5B636A">Buying via Market Order forces you to pay the Ask and lose the spread gap immediately.</text>
               </svg>
             </div>
             <div class="card-soft">
@@ -3291,49 +3298,48 @@
       if (drEl) {
         const DRILLS = [
           {
-            title: "Drill 1: VWAP Pullback & Hammer Rejection",
-            meta: "Time: 10:05 AM ET · RVOL: 2.8x · Catalyst: Strong Earnings Beat · Price vs VWAP: Above",
-            prompt: "Price surged above VWAP on heavy volume, pulled back gently on low volume to kiss VWAP, and just printed a green Hammer candle right on VWAP. What is the pro move?",
+            title: "Drill 1: VWAP Pullback & Hammer Rejection (Conceptual Pattern)",
+            meta: "Session: Morning Prime Time · Volume: High RVOL · Catalyst: Earnings Momentum · Price vs VWAP: Above",
+            prompt: "Price surged above VWAP on heavy volume, pulled back gently on low volume to kiss VWAP, and printed a green Hammer candle right on VWAP. What is the textbook play?",
             answer: "BUY",
             vwapY: [130, 122, 114, 108, 103, 98, 94, 91, 88, 86, 84, 82, 80, 78, 76, 74, 72, 70, 68, 66],
-            levelY: 62, levelLabel: "Prior HOD Resistance ($154.00)",
-            // [openY, closeY, highY, lowY] (smaller Y = higher price)
+            levelY: 62, levelLabel: "Prior High Resistance Level",
             pre: [[132,120,116,136],[120,104,100,122],[104,88,84,106],[88,74,70,92],[74,64,60,78],[64,70,62,74],[70,78,68,82],[78,84,76,88],[84,88,82,92],[88,86,84,96],[86,82,78,94],[82,78,76,92]],
             post: [[78,66,64,80],[66,58,54,68],[58,48,44,60],[48,42,38,52],[42,46,40,50],[46,36,32,48],[36,28,24,38],[28,24,20,32]],
-            explain: "Correct Play: BUY LONG. All 4 confluences aligned — Prime Time (10:05 AM), high RVOL (2.8x), uptrend above VWAP, and a Hammer wick rejecting VWAP. Stop goes just below VWAP/Hammer low; scaling 50% at HOD and trailing the rest captured a clean 2.5R winner.",
+            explain: "Correct Play: BUY LONG. Morning momentum, elevated relative volume, uptrend above VWAP, and a Hammer wick rejecting VWAP align. Stop goes just below VWAP / Hammer low.",
           },
           {
-            title: "Drill 2: Low-Volume Breakout Fakeout (Bull Trap)",
-            meta: "Time: 10:40 AM ET · RVOL: 0.65x · Catalyst: None · Candle at Resistance: Long Upper Wick",
-            prompt: "Price poked $0.20 above daily resistance on weak volume (0.65x RVOL) and just closed as a red Shooting Star with a huge upper wick. Do you chase the breakout?",
+            title: "Drill 2: Low-Volume Breakout Fakeout (Conceptual Bull Trap)",
+            meta: "Session: Late Morning · Volume: Weak RVOL · Catalyst: None · Candle at Resistance: Long Upper Wick",
+            prompt: "Price poked marginally above resistance on weak volume and closed as a red Shooting Star with a long upper wick. Do you chase the breakout?",
             answer: "SKIP",
             vwapY: [108, 106, 105, 104, 103, 102, 102, 101, 101, 100, 100, 100, 101, 102, 104, 106, 108, 110, 112, 114],
-            levelY: 64, levelLabel: "Daily Resistance Ceiling ($88.50)",
+            levelY: 64, levelLabel: "Overhead Resistance Ceiling",
             pre: [[112,104,100,116],[104,96,92,106],[96,88,84,98],[88,82,78,92],[82,76,74,86],[76,72,68,80],[72,68,65,76],[68,66,64,72],[66,70,64,74],[70,65,62,72],[65,60,54,68],[60,67,44,70]],
             post: [[67,78,65,82],[78,88,76,92],[88,96,86,100],[96,106,94,110],[106,112,102,116],[112,118,108,122],[118,126,114,130],[126,132,122,138]],
-            explain: "Correct Play: SKIP / WAIT. Breakouts on weak RVOL (< 1.0x) with a Shooting Star upper wick are textbook Bull Traps. Buyers got trapped above $88.50 and price flushed straight back below VWAP.",
+            explain: "Correct Play: SKIP / WAIT. Breakouts on weak RVOL with a Shooting Star upper wick are classic Bull Traps where buyers get trapped above resistance.",
           },
           {
-            title: "Drill 3: Opening Range Breakout (ORB) + Retest Hold",
-            meta: "Time: 9:45 AM ET · RVOL: 3.4x · Catalyst: Gov Contract Award · Price vs VWAP: Above",
-            prompt: "After a 5-min Opening Range, price broke cleanly above the ORB High on 3.4x volume, pulled back to retest that exact line, and held with a solid green candle. Your call?",
+            title: "Drill 3: Opening Range Breakout + Retest Hold (Conceptual Pattern)",
+            meta: "Session: Market Open · Volume: Surge RVOL · Catalyst: News Catalyst · Price vs VWAP: Above",
+            prompt: "After the initial Opening Range, price broke above the ORB High on surging volume, pulled back to retest that exact line, and held with a solid green candle. Your call?",
             answer: "BUY",
             vwapY: [122, 118, 114, 110, 107, 104, 100, 96, 93, 90, 88, 86, 83, 80, 77, 74, 71, 68, 65, 62],
-            levelY: 78, levelLabel: "5m Opening Range High ($64.20)",
+            levelY: 78, levelLabel: "Opening Range High (Retest Support)",
             pre: [[118,92,84,122],[92,102,86,106],[102,86,80,104],[86,94,82,98],[94,82,78,96],[82,74,70,84],[74,64,60,76],[64,70,62,74],[70,76,68,80],[76,77,72,81],[77,74,70,79],[74,66,64,76]],
             post: [[66,58,54,68],[58,50,46,60],[50,44,40,54],[44,48,42,52],[48,38,34,50],[38,32,28,40],[32,26,22,34],[26,22,18,30]],
-            explain: "Correct Play: BUY LONG. Role Reversal in action: Old Opening Range Resistance became new Support on massive 3.4x RVOL. Buying the retest gives a tight stop right below $64.20 for a clean 3:1 R:R run.",
+            explain: "Correct Play: BUY LONG. Role Reversal in action: Old Opening Range Resistance became new Support on rising volume. Buying the retest offers a clearly defined stop just under the level.",
           },
           {
-            title: "Drill 4: Midday Lunch Chop Below VWAP",
-            meta: "Time: 12:35 PM ET · RVOL: 0.7x · Catalyst: None · Price vs VWAP: Below VWAP",
-            prompt: "It is 12:35 PM ET (Midday Lunch). Price is below VWAP, printing tiny alternating red/green Doji bars inside a flat sideways box. Should you force a trade?",
+            title: "Drill 4: Midday Lunch Chop Below VWAP (Conceptual Pattern)",
+            meta: "Session: Midday Lunch · Volume: Low RVOL · Catalyst: None · Price vs VWAP: Below VWAP",
+            prompt: "During thin midday lunch hours, price is below VWAP printing alternating small red/green Doji bars inside a flat sideways box. Should you force a trade?",
             answer: "SKIP",
             vwapY: [62, 63, 64, 65, 65, 66, 66, 67, 67, 68, 68, 69, 69, 70, 70, 71, 71, 72, 72, 73],
             levelY: 96, levelLabel: "Choppy Midday Range Box",
             pre: [[94,100,90,104],[100,95,91,103],[95,102,92,106],[102,97,93,105],[97,99,92,104],[99,94,90,102],[94,101,91,105],[101,96,92,104],[96,100,93,103],[100,95,91,104],[95,99,92,102],[99,96,93,103]],
             post: [[96,104,94,108],[104,95,92,106],[95,106,93,110],[106,98,94,108],[98,103,95,107],[103,96,92,105],[96,105,94,109],[105,99,95,108]],
-            explain: "Correct Play: SKIP / WAIT. Trading during 11:30 AM – 2:00 PM ET below VWAP in a flat sideways box is the #1 way beginners get chopped up by stop-outs. Protecting your capital IS a winning trade.",
+            explain: "Correct Play: SKIP / WAIT. Trading during thin midday chop below VWAP in a sideways range causes false signals and whipsaw stops. Waiting preserves capital.",
           },
         ];
 
@@ -4618,7 +4624,7 @@
           const note = document.getElementById("dt-j-note").value.trim().slice(0, 80);
           if (!sym || !(qty > 0) || !(entry > 0) || !(exit > 0)) return;
           const pnl = side === "SHORT" ? (entry - exit) * qty : (exit - entry) * qty;
-          dtJournal.push({ id: `dt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, sym, side, setup, qty, entry, exit, pnl, note });
+          dtJournal.push({ id: newLocalId("dt"), sym, side, setup, qty, entry, exit, pnl, note });
           lsSet("mp_v38_dt_journal", dtJournal);
           e.target.reset();
           renderJournal();
@@ -4629,8 +4635,8 @@
       const renderInPlay = (mfData) => {
         const ipEl = document.getElementById("dt-inplay-list");
         if (!ipEl) return;
-        const arr = (mfData?.stock_flows || mfData?.stocks || []).slice().sort((a, b) => (b.rvol || 0) - (a.rvol || 0));
-        const top = arr.filter((x) => (x.rvol || 0) >= 1.1 || Math.abs(x.ret_1d || 0) >= 1.5).slice(0, 6);
+        const arr = (mfData?.stock_flows || mfData?.stocks || []).slice().sort((a, b) => (b.rvol ?? -1) - (a.rvol ?? -1));
+        const top = arr.filter((x) => (isFin(x.rvol) && x.rvol >= 1.1) || (isFin(x.ret_1d) && Math.abs(x.ret_1d) >= 1.5)).slice(0, 6);
         const list = top.length ? top : arr.slice(0, 6);
         ipEl.innerHTML = list.length ? list.map((x) => {
           const nc = nativeCurFor(x.symbol, x.native_currency);
@@ -5227,7 +5233,10 @@
         boxEl.innerHTML = `<div class="muted" style="font-size:12.5px;">No live world news loaded yet. Click "Refresh Live News".</div>`;
         return;
       }
-      if (updEl) updEl.textContent = `${waData.updated_et || ""} · ${waData.summary?.total_headlines ?? waData.items.length} stories from the last 48h`;
+      if (updEl) {
+        const waUtc = waData.fetched_at || waData.updated_at;
+        updEl.textContent = `${waData.updated_et || ""}${waUtc ? ` · ${new Date(waUtc).toLocaleString("en-CA", { timeZoneName: "short" })}` : ""} · ${waData.summary?.total_headlines ?? waData.items.length} stories (${waData.source || "Google News RSS"})`;
+      }
       const s = waData.summary || {};
       const moodCls = /Risk-On/i.test(s.overall_mood) ? "up" : /Risk-Off/i.test(s.overall_mood) ? "dn" : "am";
       const topHelpHtml = (s.top_beneficiaries || []).slice(0, 3).map((x) => `<a class="tk-link" data-open-sym="${esc(x.symbol)}" style="font-size:11.5px;">${esc(x.symbol)}</a> <span class="muted" style="font-size:10.5px;">(${esc(x.name)})</span>`).join("<br/>") || "--";
@@ -7119,7 +7128,7 @@
                 <div style="width:${((t0.strongSell||0)/totRec)*100}%;background:#D60A22;" title="Strong Sell"></div>
               </div>
               <div class="mono muted" style="font-size:11.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-                <span>Strong Buy: ${isFin(t0.strongBuy) ? t0.strongBuy : "N/A"}</span><span>Buy: ${t0.buy||0}</span><span>Hold: ${t0.hold||0}</span><span>Sell: ${t0.sell||0}</span><span>Strong Sell: ${isFin(t0.strongSell) ? t0.strongSell : "N/A"}</span>
+                <span>Strong Buy: ${isFin(t0.strongBuy) ? t0.strongBuy : "N/A"}</span><span>Buy: ${isFin(t0.buy) ? t0.buy : "N/A"}</span><span>Hold: ${isFin(t0.hold) ? t0.hold : "N/A"}</span><span>Sell: ${isFin(t0.sell) ? t0.sell : "N/A"}</span><span>Strong Sell: ${isFin(t0.strongSell) ? t0.strongSell : "N/A"}</span>
               </div>` : `<div class="muted">Analyst breakdown unavailable for this instrument.</div>`}
           </div>
 
@@ -7401,7 +7410,7 @@
       const overlaps = (x.top_holdings || []).filter((h) => h.symbol && userSyms.has(h.symbol));
       document.getElementById("sub-etf").innerHTML = `
         <div class="card">
-          <div class="card-hd"><h3 class="card-title">ETF X-Ray</h3><span class="pill pill-indigo">${esc(x.category || "Exchange-Traded Fund")}</span></div>
+          <div class="card-hd"><div><h3 class="card-title">ETF X-Ray</h3><div class="muted" style="font-size:11px;margin-top:2px;">Source: ${esc(x.source || "Live ETF Profile")}</div></div><span class="pill pill-indigo">${esc(x.category || "Exchange-Traded Fund")}</span></div>
           ${overlaps.length ? `<div class="card-soft" style="margin-bottom:12px;border-color:#F59E0B;background:#FFFBEB;font-size:13px;"><strong class="am" data-eli5="etf_overlap">Portfolio Overlap Alert:</strong> You already own ${overlaps.map((o) => `<strong>${esc(o.symbol)}</strong> (${formatPercent(o.weight_pct)})`).join(", ")} directly in your Portfolio tab.</div>` : ""}
           <div class="grid-3" style="margin-bottom:14px;">
             <div class="card-soft"><div class="muted" style="font-size:11.5px;" data-eli5="mer">Expense Ratio (MER)</div><div class="mono" style="font-size:20px;font-weight:700;">${formatPercent(x.expense_ratio_pct)}</div></div>
@@ -7411,11 +7420,11 @@
           <div class="grid-2">
             <div>
               <h4 style="margin:0 0 8px;font-size:13.5px;">Top 10 Holdings</h4>
-              <table class="mp-tbl"><thead><tr><th>Holding</th><th class="num">Weight</th></tr></thead><tbody>${(x.top_holdings || []).map((h) => `<tr><td>${h.symbol ? `<a class="tk-link" data-open-sym="${esc(h.symbol)}">${esc(h.symbol)}</a> ` : ""}<span class="muted" style="font-size:12px;">${esc(h.name)}</span></td><td class="num mono">${formatPercent(h.weight_pct)}</td></tr>`).join("")}</tbody></table>
+              ${(x.top_holdings || []).length ? `<table class="mp-tbl"><thead><tr><th>Holding</th><th class="num">Weight</th></tr></thead><tbody>${(x.top_holdings || []).map((h) => `<tr><td>${h.symbol ? `<a class="tk-link" data-open-sym="${esc(h.symbol)}">${esc(h.symbol)}</a> ` : ""}<span class="muted" style="font-size:12px;">${esc(h.name)}</span></td><td class="num mono">${formatPercent(h.weight_pct)}</td></tr>`).join("")}</tbody></table>` : `<div class="muted" style="font-size:12px;">Holdings breakdown unavailable from live feed for ${esc(d.symbol)}.</div>`}
             </div>
             <div>
               <h4 style="margin:0 0 8px;font-size:13.5px;">Sector Breakdown</h4>
-              ${(x.sector_weights || []).map((s) => `<div style="margin-bottom:8px;font-size:12.5px;"><div style="display:flex;justify-content:space-between;"><span>${esc(s.sector)}</span><span class="mono">${formatPercent(s.weight_pct)}</span></div><div style="height:7px;background:var(--surface);border-radius:999px;overflow:hidden;margin-top:3px;"><div style="height:100%;width:${Math.min(100, s.weight_pct || 0)}%;background:var(--indigo);"></div></div></div>`).join("")}
+              ${(x.sector_weights || []).length ? (x.sector_weights || []).map((s) => `<div style="margin-bottom:8px;font-size:12.5px;"><div style="display:flex;justify-content:space-between;"><span>${esc(s.sector)}</span><span class="mono">${formatPercent(s.weight_pct)}</span></div><div style="height:7px;background:var(--surface);border-radius:999px;overflow:hidden;margin-top:3px;"><div style="height:100%;width:${Math.min(100, s.weight_pct || 0)}%;background:var(--indigo);"></div></div></div>`).join("") : `<div class="muted" style="font-size:12px;">Sector breakdown unavailable from live feed for ${esc(d.symbol)}.</div>`}
             </div>
           </div>
         </div>`;
@@ -7497,11 +7506,16 @@
         }
         renderPortfolio();
         renderRightRail();
-      } catch {}
+      } catch (e) {
+        console.warn("[Portfolio] Live quote refresh failed:", e?.message || e);
+        const holdEl = document.getElementById("pf-holdings-box");
+        if (holdEl && st.ws === "portfolio") holdEl.insertAdjacentHTML("afterbegin", errHtml(e?.message || "Portfolio quotes unavailable", "briefing"));
+      }
     }
 
     function renderPortfolio() {
-      document.getElementById("pf-sample-banner").style.display = st.usingSample ? "block" : "none";
+      const sb = document.getElementById("pf-sample-banner");
+      if (sb) sb.style.display = st.holdings.length === 0 ? "block" : "none";
       const xrayEl = document.getElementById("pf-xray-card");
       const holdEl = document.getElementById("pf-holdings-box");
 
@@ -7883,12 +7897,12 @@
             <span class="mono">Asset Return: <strong class="${totalUsdCadAssetPnl >= 0 ? "up" : "dn"}">${totalUsdCadAssetPnl >= 0 ? "+" : "-"}CA$${Math.abs(totalUsdCadAssetPnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> &middot; FX Impact: <strong class="${totalUsdCadFxPnl >= 0 ? "up" : "dn"}">${totalUsdCadFxPnl >= 0 ? "+" : "-"}CA$${Math.abs(totalUsdCadFxPnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></span>
           </div>` : "";
 
-      // Canadian Automatic Asset Location Tax Efficiency Audit
-      const CA_WRAPPER_US_WEIGHTS = {
-        "VFV.TO": 100, "ZSP.TO": 100, "XUS.TO": 100, "VUN.TO": 100, "XUU.TO": 100, "ZQQ.TO": 98,
-        "VSP.TO": 100, "XSP.TO": 100, "ZUE.TO": 100, "HXQ.TO": 98, "QQC.TO": 98,
-        "XEQT.TO": 45, "VEQT.TO": 44, "XGRO.TO": 36, "VGRO.TO": 35, "XBAL.TO": 27, "VBAL.TO": 26,
-      };
+      // Canadian Automatic Asset Location Tax Efficiency Audit (structural set only — no hardcoded % weights)
+      const CA_WRAPPER_US_EQ_ETFS = new Set([
+        "VFV.TO", "ZSP.TO", "XUS.TO", "VUN.TO", "XUU.TO", "ZQQ.TO",
+        "VSP.TO", "XSP.TO", "ZUE.TO", "HXQ.TO", "QQC.TO",
+        "XEQT.TO", "VEQT.TO", "XGRO.TO", "VGRO.TO", "XBAL.TO", "VBAL.TO",
+      ]);
       const INTEREST_BOND_ETFS = new Set([
         "CASH.TO", "CBIL.TO", "PSA.TO", "CSAV.TO", "ZMMK.TO", "HSAV.TO", "UBIL.U",
         "XBB.TO", "ZAG.TO", "VAB.TO", "XSB.TO", "ZDB.TO", "ZFL.TO", "XLB.TO",
@@ -7903,9 +7917,8 @@
         if (isCrypto) return null;
         const isCaListed = /\.(TO|V|NE|CN)$/.test(symU);
         const isDirectUs = !isCaListed && (h.nc === "USD" || symU.endsWith(".US"));
-        // Static wrapper US weights are approximate/undated; unknown US
-        // weight or yield stays null — never 50% / 1.35% invented inputs.
-        const caWrapperUsPct = CA_WRAPPER_US_WEIGHTS[symU] ?? (isCaListed && q.is_etf && q.holds_us_equities && isFin(q.us_weight_pct) ? Number(q.us_weight_pct) : null);
+        const isCaUsWrapper = isCaListed && (CA_WRAPPER_US_EQ_ETFS.has(symU) || Boolean(q.holds_us_equities));
+        const liveUsWeightPct = isFin(q.us_weight_pct) ? Number(q.us_weight_pct) : null;
         const dy = isFin(h.dy) ? Number(h.dy) : (isFin(q.div_yield) ? Number(q.div_yield) : null);
         const nameAndSec = `${q.name || ""} ${h.sec || ""}`.toLowerCase();
         const isInterestOrBond = INTEREST_BOND_ETFS.has(symU) || /bond|treasury|high interest|cash etf|money market|fixed income|t-bill|aggregate/i.test(nameAndSec);
@@ -7920,7 +7933,7 @@
             symbol: symU,
             account: h.account,
             title: `${symU} (${h.account}) — 15% US Dividend Withholding (~${formatCurrency(drag, st.currency)}/yr)`,
-            detail: "15% Canada-US treaty withholding on US dividends applies in a TFSA/FHSA and is non-recoverable there. Holding US-listed dividend payers directly in an RRSP avoids it (treaty-exempt). Estimate uses the current yield, which changes.",
+            detail: "15% Canada-US treaty withholding on US dividends applies in a TFSA/FHSA and is non-recoverable there. Holding US-listed dividend payers directly in an RRSP avoids it (treaty-exempt). Estimate uses the current live yield.",
           });
           return {
             cls: "pill-outline-amber",
@@ -7938,18 +7951,18 @@
           };
         }
         // 3. Canadian-Listed ETFs Holding US Stocks in RRSP
-        if (caWrapperUsPct != null && caWrapperUsPct > 0 && h.account === "RRSP") {
-          if (dy == null || dy <= 0) {
+        if (isCaUsWrapper && h.account === "RRSP") {
+          if (liveUsWeightPct == null || liveUsWeightPct <= 0 || dy == null || dy <= 0) {
             auditFindings.push({
               severity: "info",
               symbol: symU,
               account: h.account,
-              title: `${symU} (${h.account}) — Fund-Level US Withholding (amount unknown)`,
-              detail: `Canadian-listed ETF holds ~${caWrapperUsPct}% US equities (static approximate weight, undated). 15% US withholding is deducted at the fund level even in an RRSP, but the dividend yield is unknown, so no dollar drag is estimated.`,
+              title: `${symU} (${h.account}) — Fund-Level US Withholding Applies (amount N/A)`,
+              detail: "Canadian-listed ETF holds US equities: 15% US dividend withholding is deducted at the fund level even inside an RRSP (unlike a US-listed ETF in an RRSP). Live US equity weight or yield is unavailable right now, so no dollar drag is estimated.",
             });
-            return { cls: "pill-outline-blue", key: "us_withholding", text: `RRSP Fund-Level US Withholding: amount N/A (yield unknown; ~${caWrapperUsPct}% US equity, static approx.)` };
+            return { cls: "pill-outline-blue", key: "us_withholding", text: "RRSP Fund-Level US Withholding Applies (est. amount N/A — live US weight/yield unavailable)" };
           }
-          const drag = h.valDisp * (caWrapperUsPct / 100) * (dy / 100) * 0.15;
+          const drag = h.valDisp * (liveUsWeightPct / 100) * (dy / 100) * 0.15;
           totalAnnualWithholdingDrag += drag;
           taxAlertCount++;
           auditFindings.push({
@@ -7957,12 +7970,12 @@
             symbol: symU,
             account: h.account,
             title: `${symU} (${h.account}) — Fund-Level US Withholding (~${formatCurrency(drag, st.currency)}/yr)`,
-            detail: `Canadian-listed ETF holds ~${caWrapperUsPct}% US equities (static approximate weight, undated — verify with the issuer) inside your RRSP. The 15% treaty withholding is still deducted at the fund level (unlike holding a US-listed ETF directly in an RRSP). Estimate uses current yield and the static weight, so treat it as approximate.`,
+            detail: `Canadian-listed ETF holds ${liveUsWeightPct}% US equities inside your RRSP. 15% treaty withholding is still deducted at the fund level.`,
           });
           return {
             cls: "pill-outline-blue",
             key: "us_withholding",
-            text: `RRSP Fund-Level US Withholding: ~${formatCurrency(drag, st.currency)}/yr (${caWrapperUsPct}% US equity in CA-listed ETF)`,
+            text: `RRSP Fund-Level US Withholding: ~${formatCurrency(drag, st.currency)}/yr (${liveUsWeightPct}% US equity)`,
           };
         }
         // 4. Interest / Bond ETFs or Foreign Dividend Stocks in Margin
@@ -9119,10 +9132,16 @@
       const tbl = document.getElementById("gov-table-box");
       if (tbl) tbl.innerHTML = `<span class="skel" style="height:240px"></span>`;
       try {
-        const [usRes, caRes] = await Promise.all([
-          fetch("/data/gov-signals-us.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-          fetch("/data/gov-signals-ca.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        ]);
+        const fetchSnap = async (url) => {
+          const r = await fetch(url, { cache: "no-store" });
+          if (!r.ok) throw new Error(`${url} HTTP ${r.status}`);
+          return r.json();
+        };
+        const [usR, caR] = await Promise.allSettled([fetchSnap("/data/gov-signals-us.json"), fetchSnap("/data/gov-signals-ca.json")]);
+        if (usR.status === "rejected") console.warn("[GovSignals] US load failed:", usR.reason?.message || usR.reason);
+        if (caR.status === "rejected") console.warn("[GovSignals] CA load failed:", caR.reason?.message || caR.reason);
+        const usRes = usR.status === "fulfilled" ? usR.value : null;
+        const caRes = caR.status === "fulfilled" ? caR.value : null;
         if (!usRes && !caRes) throw new Error("Unable to load government signal snapshots");
         const usAwards = Array.isArray(usRes?.awards) ? usRes.awards : [];
         const caAwards = Array.isArray(caRes?.awards) ? caRes.awards : [];
@@ -10096,12 +10115,15 @@
     document.querySelectorAll("[data-cmptf]").forEach((b) => { b.onclick = () => runComparator(st.sym, st.cmpSymB, b.dataset.cmptf); });
 
     document.getElementById("pf-xray-run-btn").onclick = () => runPortfolioLookthrough(true);
-    document.getElementById("pf-clear-sample-btn").onclick = () => {
-      st.holdings = []; st.usingSample = false;
-      lsSet("mp_v27_holdings", []); lsSet("mp_v27_sample", false);
-      renderPortfolio();
-      runPortfolioLookthrough(true);
-    };
+    const clearSampleBtn = document.getElementById("pf-clear-sample-btn");
+    if (clearSampleBtn) {
+      clearSampleBtn.onclick = () => {
+        st.holdings = []; st.usingSample = false;
+        lsSet("mp_v27_holdings", []); lsSet("mp_v27_sample", false);
+        renderPortfolio();
+        runPortfolioLookthrough(true);
+      };
+    }
     // Auto-fetch historical USD/CAD when Purchase Date changes
     const pfDateEl = document.getElementById("pf-date");
     const pfFxEl = document.getElementById("pf-fx");
@@ -10454,7 +10476,7 @@
         const kind = document.getElementById("cra-c-kind")?.value === "withdrawal" ? "withdrawal" : "contribution";
         if (!isFin(amount) || amount <= 0) return;
         const room = ensureCraRoomState();
-        room.manualContribs.push({ id: `cc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, account, kind, amount, date, note });
+        room.manualContribs.push({ id: newLocalId("cc"), account, kind, amount, date, note });
         lsSet("mp_v35_cra_room", room);
         e.target.reset();
         document.getElementById("cra-c-date").value = todayTor;
@@ -10585,7 +10607,7 @@
       const fxRate = currency === "CAD" ? 1.0 : (isFin(fxIn) && fxIn > 0.5 && fxIn < 3 ? Number(fxIn.toFixed(4)) : (isFin(st.fx) && st.fx > 0.5 ? Number(Number(st.fx).toFixed(4)) : null));
       if (!symbol || !tradeDate || !isFin(shares) || shares <= 0 || !isFin(price) || price <= 0) return;
       st.marginTxns.push({
-        id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        id: newLocalId("tx"),
         symbol, account, type, tradeDate, settlementDate: addBusinessDaysIso(tradeDate, 1),
         shares, price, commission, currency, fxRate,
       });
@@ -10754,7 +10776,9 @@
           refreshCycle++;
           if (refreshCycle % 13 === 0) await loadGovSignals(true);
         }
-      } catch {}
+      } catch (e) {
+        console.warn("[AutoRefresh] Active tab refresh failed:", e?.message || e);
+      }
     }
     const liveRefBtn = document.getElementById("live-refresh-btn");
     if (liveRefBtn) {
