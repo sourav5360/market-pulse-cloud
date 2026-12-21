@@ -2161,9 +2161,17 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
   const currencyMismatch = reportingCurrency != null && nativeCurrency !== "PTS" && reportingCurrency !== nativeCurrency;
   const beta = fundamentals?.beta != null && Number.isFinite(Number(fundamentals.beta)) ? Number(fundamentals.beta) : null;
 
+  const sectorIndustry = `${fundamentals?.sector || ""} ${fundamentals?.industry || ""}`;
+  const isFinancial = /financial|bank|insurance/i.test(sectorIndustry);
+  const isReit = /reit|real estate/i.test(sectorIndustry);
+
   // 1. 2-Stage Discounted Cash Flow (DCF) Fair Value
-  let dcf: any = { available: false, reason: "insufficient_inputs", reason_label: "DCF N/A: needs positive free cash flow, share count, cash, debt, beta and revenue growth — at least one is unavailable (no defaults are substituted)." };
-  if (currencyMismatch) {
+  let dcf: any = isFinancial
+    ? { available: false, reason: "not_applicable_financial", reason_label: "DCF N/A: 2-stage Enterprise FCF DCF is not applicable to banks/insurers/financials where deposits and funding are operating capital." }
+    : { available: false, reason: "insufficient_inputs", reason_label: "DCF N/A: needs positive free cash flow, share count, cash, debt, beta and revenue growth — at least one is unavailable (no defaults are substituted)." };
+  if (isFinancial) {
+    // Bank/insurer deposit & loan cash flows distort industrial EV FCF models (audit check).
+  } else if (currencyMismatch) {
     // FCF/cash/debt are in the reporting currency; fair value per share
     // would be in that currency and must not be compared with a listing-
     // currency price as if they matched (SHOP.TO: USD statements, CAD price).
@@ -2262,9 +2270,6 @@ function computePaidSoftwareAnalytics(symbol: string, price: number, yq: any, yf
   // REITs/real-estate (balance-sheet structure breaks the model), and
   // suppressed when statement currency != listing currency because X4
   // mixes current market cap (listing) with statement liabilities.
-  const sectorIndustry = `${fundamentals?.sector || ""} ${fundamentals?.industry || ""}`;
-  const isFinancial = /financial|bank|insurance/i.test(sectorIndustry);
-  const isReit = /reit|real estate/i.test(sectorIndustry);
   let altman: any = isFinancial
     ? { available: false, reason: "not_applicable_financial", reason_label: "Altman Z not applicable to banks/insurers/financials." }
     : isReit
@@ -4267,7 +4272,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     spy_history: spyRecords,
     overall_technical_signal: trade_plan.action.includes("BUY") ? "Bullish" : (trade_plan.action.includes("WATCH") || trade_plan.action.includes("WAIT")) ? "Caution" : "Neutral",
     live_news_summary: newsSummary ? {
-      overall_mood: newsSummary.overall_mood, bullish_pct: newsSummary.bullish_pct, bearish_pct: newsSummary.bearish_pct,
+      overall_mood: newsSummary.overall_mood, article_count: newsSummary.article_count ?? 0, bullish_pct: newsSummary.bullish_pct, bearish_pct: newsSummary.bearish_pct,
       breaking_tag: newsSummary.breaking_tag, has_downgrade: newsSummary.has_downgrade, has_upgrade: newsSummary.has_upgrade,
       has_leadership_event: newsSummary.has_leadership_event, latest_street_pt: newsSummary.latest_street_pt,
       latest_rating_note: newsSummary.latest_rating_note, top_headline: newsSummary.top_headline,

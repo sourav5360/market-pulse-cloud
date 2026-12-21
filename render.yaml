@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v48-line-audit-fixes
+        value: v49-bank-dcf-guard
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL
