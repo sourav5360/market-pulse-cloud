@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v51-investing-fundamentals
+        value: v52-fundamentals-hints
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL
