@@ -134,7 +134,7 @@
     .nav-inner::-webkit-scrollbar { display: none; }
     .nav-tab {
       position: relative; display: inline-flex; align-items: center; gap: 6px;
-      padding: 11px 14px; border: 0; background: transparent; color: var(--muted);
+      padding: 11px 11px; border: 0; background: transparent; color: var(--muted);
       font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
     .nav-tab:hover { color: var(--text); }
@@ -314,6 +314,44 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--red);
     }
 
+    /* Investing Fundamentals — Simple Words (uses existing theme variables only) */
+    .fund-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .fund-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .fund-book-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .fund-book-title { font-size: 16px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.3; }
+    .fund-book-author { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .fund-big-idea {
+      background: var(--indigo-soft); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-size: 13.5px; color: var(--text); line-height: 1.45;
+    }
+    .fund-big-idea-lbl {
+      display: block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--indigo); margin-bottom: 3px;
+    }
+    .fund-label {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.03em; color: var(--muted); margin: 0 0 4px;
+    }
+    .fund-rules { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text); }
+    .fund-link-box {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .fund-live-meta { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .fund-check-list { display: flex; flex-direction: column; gap: 8px; }
+    .fund-check-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      cursor: pointer; font-size: 13.5px; color: var(--text); line-height: 1.45;
+    }
+    .fund-check-item:hover { background: var(--hover); }
+    .fund-check-item input[type="checkbox"] {
+      margin-top: 3px; width: 16px; height: 16px; accent-color: var(--indigo); flex-shrink: 0; cursor: pointer;
+    }
+
     /* Responsive Breakpoints */
     @media (max-width: 1140px) {
       .yf-layout { grid-template-columns: 180px minmax(0, 1fr); }
@@ -327,7 +365,7 @@
       .yf-sub-btn { width: auto; white-space: nowrap; flex-shrink: 0; }
       .show-pro-tabs-btn { width: auto; margin-top: 0; white-space: nowrap; flex-shrink: 0; }
       .yf-right { grid-template-columns: minmax(0, 1fr); }
-      .grid-2, .grid-3, .grid-4, .ks-grid { grid-template-columns: minmax(0, 1fr); }
+      .grid-2, .grid-3, .grid-4, .ks-grid, .fund-grid { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -398,6 +436,10 @@
       <button class="nav-tab" data-ws="portfolio" type="button">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
         My Portfolio &amp; Alerts
+      </button>
+      <button class="nav-tab" data-ws="fundamentals" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        Investing Fundamentals
       </button>
     </div>
   </nav>
@@ -1841,6 +1883,282 @@
       </div>
     </section>
 
+    <!-- WORKSPACE 7: INVESTING FUNDAMENTALS — SIMPLE WORDS -->
+    <section id="ws-fundamentals" class="ws-panel" aria-labelledby="fund-main-heading">
+      <!-- Header & Plain-English Education Disclaimer -->
+      <div class="card">
+        <div class="card-hd" style="margin-bottom:10px;">
+          <div>
+            <h1 id="fund-main-heading" class="card-title" style="font-size:19px;">Investing Fundamentals &mdash; Simple Words</h1>
+            <div class="muted" style="font-size:13px;margin-top:3px;">Five classic investing books explained in plain English, with simple rules you can use alongside MarketPulse tools.</div>
+          </div>
+          <span class="pill pill-indigo">Education Only</span>
+        </div>
+        <div class="card-soft" role="note" aria-label="Educational disclaimer">
+          <div style="font-size:13px;color:var(--text);line-height:1.5;">
+            <strong>Education, not financial advice:</strong> This page summarizes five well-known investing books in simple, original wording to help you learn core ideas. It is <strong>not</strong> personalized financial, investment, or tax advice, and it does not tell you what to buy or sell. Always check official filings and speak with a licensed advisor before making decisions with your money.
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Book Cards -->
+      <div class="fund-grid">
+        <!-- Book 1: Benjamin Graham -->
+        <article class="fund-card" aria-label="The Intelligent Investor by Benjamin Graham">
+          <div class="fund-book-hd">
+            <div>
+              <h2 class="fund-book-title">The Intelligent Investor</h2>
+              <div class="fund-book-author">Benjamin Graham</div>
+            </div>
+            <span class="pill pill-gray mono">1949</span>
+          </div>
+          <div class="fund-big-idea">
+            <span class="fund-big-idea-lbl">Big idea in one line</span>
+            <strong>Margin of safety:</strong> never pay full price for a stock &mdash; leave room to be wrong.
+          </div>
+          <div>
+            <h3 class="fund-label">What it means for you</h3>
+            <p style="margin:0;font-size:13px;color:var(--text);line-height:1.5;">
+              A stock is a small piece of a real business, not a lottery ticket. Graham imagined the market as a moody neighbour called &ldquo;Mr. Market&rdquo; who offers a different price every day. Wait until a solid business sells below what it is reasonably worth so even a mistake will not ruin your plan.
+            </p>
+          </div>
+          <div>
+            <h3 class="fund-label">3 simple rules</h3>
+            <ul class="fund-rules">
+              <li>Demand a cushion (a <span data-eli5="margin_of_safety">margin of safety</span>) instead of paying top dollar for hype.</li>
+              <li>Treat daily price swings as offers you can ignore, not orders to panic.</li>
+              <li>Know whether you want a hands-off plan or active research &mdash; and do not confuse guessing with investing.</li>
+            </ul>
+          </div>
+          <div class="fund-link-box">
+            <div class="fund-live-meta" id="fund-live-graham">Current quote check: <span class="mono">unavailable</span> (open a ticker in Quote &amp; Research to see live valuation data).</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" type="button" data-fund-jump="quote:stats">Open Valuation &amp; Stats</button>
+              <button class="btn btn-sm" type="button" data-fund-jump="quote:summary">Open Quote Summary</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Book 2: Peter Lynch -->
+        <article class="fund-card" aria-label="One Up on Wall Street by Peter Lynch">
+          <div class="fund-book-hd">
+            <div>
+              <h2 class="fund-book-title">One Up on Wall Street</h2>
+              <div class="fund-book-author">Peter Lynch (with John Rothchild)</div>
+            </div>
+            <span class="pill pill-gray mono">1989</span>
+          </div>
+          <div class="fund-big-idea">
+            <span class="fund-big-idea-lbl">Big idea in one line</span>
+            Good stock ideas can come from products and stores you already know &mdash; then do your homework.
+          </div>
+          <div>
+            <h3 class="fund-label">What it means for you</h3>
+            <p style="margin:0;font-size:13px;color:var(--text);line-height:1.5;">
+              Everyday shoppers and workers often notice great products before Wall Street analysts do. Still, liking a store or brand is only step one. Before putting money in, check whether the company&rsquo;s earnings (profits) are actually growing, its debt is under control, and its price is reasonable.
+            </p>
+          </div>
+          <div>
+            <h3 class="fund-label">3 simple rules</h3>
+            <ul class="fund-rules">
+              <li>Start with businesses you can explain in two simple sentences.</li>
+              <li>Never buy just because you like a product &mdash; check profits, sales growth, and debt first.</li>
+              <li>Give strong businesses time: real growth plays out over years, not days.</li>
+            </ul>
+          </div>
+          <div class="fund-link-box">
+            <div class="fund-live-meta" id="fund-live-lynch">Current quote check: <span class="mono">unavailable</span> (open a ticker in Quote &amp; Research to see live growth &amp; debt data).</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" type="button" data-fund-jump="quote:financials">Open Financials</button>
+              <button class="btn btn-sm" type="button" data-fund-jump="ideas:multibagger">High-Growth Screens</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Book 3: John C. Bogle -->
+        <article class="fund-card" aria-label="The Little Book of Common Sense Investing by John C. Bogle">
+          <div class="fund-book-hd">
+            <div>
+              <h2 class="fund-book-title">The Little Book of Common Sense Investing</h2>
+              <div class="fund-book-author">John C. Bogle</div>
+            </div>
+            <span class="pill pill-gray mono">2007</span>
+          </div>
+          <div class="fund-big-idea">
+            <span class="fund-big-idea-lbl">Big idea in one line</span>
+            Low-fee index funds beat most professionals over time after fees.
+          </div>
+          <div>
+            <h3 class="fund-label">What it means for you</h3>
+            <p style="margin:0;font-size:13px;color:var(--text);line-height:1.5;">
+              An index fund is a single basket that holds hundreds or thousands of companies at once. Because high yearly fund fees (<span data-eli5="mer">MER</span> &mdash; Management Expense Ratio) eat away at your savings year after year, owning a broad, low-cost index fund and holding it long-term lets you keep far more of the market&rsquo;s return.
+            </p>
+          </div>
+          <div>
+            <h3 class="fund-label">3 simple rules</h3>
+            <ul class="fund-rules">
+              <li>Always check the yearly fee (MER / expense ratio) before buying any ETF or mutual fund.</li>
+              <li>Spread your money across the broad market instead of betting everything on one stock.</li>
+              <li>Buy, hold, and avoid frequent trading &mdash; extra trading adds costs and taxes.</li>
+            </ul>
+          </div>
+          <div class="fund-link-box">
+            <div class="fund-live-meta" id="fund-live-bogle">ETF / Portfolio fee check: <span class="mono">unavailable</span> (open an ETF or run Portfolio X-Ray to see live fees).</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" type="button" data-fund-jump="portfolio">Open Portfolio &amp; Fee X-Ray</button>
+              <button class="btn btn-sm" type="button" data-fund-jump="ideas:allocator">Open Smart Allocator</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Book 4: Philip A. Fisher -->
+        <article class="fund-card" aria-label="Common Stocks and Uncommon Profits by Philip A. Fisher">
+          <div class="fund-book-hd">
+            <div>
+              <h2 class="fund-book-title">Common Stocks and Uncommon Profits</h2>
+              <div class="fund-book-author">Philip A. Fisher</div>
+            </div>
+            <span class="pill pill-gray mono">1958</span>
+          </div>
+          <div class="fund-big-idea">
+            <span class="fund-big-idea-lbl">Big idea in one line</span>
+            Judge if a business is truly great &mdash; happy customers, strong rivals check, honest leaders, and long-term growth.
+          </div>
+          <div>
+            <h3 class="fund-label">What it means for you</h3>
+            <p style="margin:0;font-size:13px;color:var(--text);line-height:1.5;">
+              Numbers alone do not tell the whole story. Fisher used &ldquo;scuttlebutt&rdquo; &mdash; checking what customers, competitors, and suppliers think &mdash; to find standout businesses that keep innovating and growing for decades. When you own a truly great business, holding it for years matters more than trying to time small dips.
+            </p>
+          </div>
+          <div>
+            <h3 class="fund-label">3 simple rules</h3>
+            <ul class="fund-rules">
+              <li>Look for products and services with years of room to grow sales, not just one lucky quarter.</li>
+              <li>Check business quality: healthy profit margins, useful research &amp; development, and honest management.</li>
+              <li>Do not sell a great company just because short-term market headlines feel scary.</li>
+            </ul>
+          </div>
+          <div class="fund-link-box">
+            <div class="fund-live-meta" id="fund-live-fisher">Current quote check: <span class="mono">unavailable</span> (open a ticker in Quote &amp; Research to see live quality metrics).</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" type="button" data-fund-jump="quote:analysis">Open Analysis &amp; Peers</button>
+              <button class="btn btn-sm" type="button" data-fund-jump="ideas:rulebreakers">Rule Breakers &amp; Quality</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Book 5: Edwin Lefèvre -->
+        <article class="fund-card" aria-label="Reminiscences of a Stock Operator by Edwin Lefèvre">
+          <div class="fund-book-hd">
+            <div>
+              <h2 class="fund-book-title">Reminiscences of a Stock Operator</h2>
+              <div class="fund-book-author">Edwin Lef&egrave;vre</div>
+            </div>
+            <span class="pill pill-gray mono">1923</span>
+          </div>
+          <div class="fund-big-idea">
+            <span class="fund-big-idea-lbl">Big idea in one line</span>
+            Greed and panic make people lose &mdash; control your emotions and follow a written plan.
+          </div>
+          <div>
+            <h3 class="fund-label">What it means for you</h3>
+            <p style="margin:0;font-size:13px;color:var(--text);line-height:1.5;">
+              This story, inspired by early-1900s trader Jesse Livermore, shows that market technology changes, but human feelings do not. People still chase hot tips out of greed and sell at the bottom out of fear. Having clear rules before you buy helps keep your emotions from costing you money.
+            </p>
+          </div>
+          <div>
+            <h3 class="fund-label">3 simple rules</h3>
+            <ul class="fund-rules">
+              <li>Ignore hot tips and social-media hype &mdash; rely on your own homework and rules.</li>
+              <li>Write down your plan (why you are buying and how much risk you can handle) before you invest.</li>
+              <li>Stay patient and disciplined &mdash; do not double down on a mistake just to prove yourself right.</li>
+            </ul>
+          </div>
+          <div class="fund-link-box">
+            <div class="fund-live-meta" id="fund-live-lefevre">Current quote check: <span class="mono">unavailable</span> (open a ticker in Quote &amp; Research to see live RSI momentum).</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" type="button" data-fund-jump="portfolio">Set Price Alerts</button>
+              <button class="btn btn-sm" type="button" data-fund-jump="ideas:signallog">View Signal Log</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Canadian Beginner Context Card -->
+        <article class="fund-card" aria-label="Canadian Investing Context">
+          <div class="fund-book-hd">
+            <div>
+              <h2 class="fund-book-title">Canadian Context &mdash; Accounts &amp; Currency</h2>
+              <div class="fund-book-author">Simple notes for Canadian investors (CAD)</div>
+            </div>
+            <span class="pill pill-gray">Canada</span>
+          </div>
+          <div class="fund-big-idea">
+            <span class="fund-big-idea-lbl">Why account choice matters</span>
+            Taxes and currency conversion fees are real costs &mdash; just like fund fees.
+          </div>
+          <div>
+            <h3 class="fund-label">Common registered accounts</h3>
+            <ul class="fund-rules">
+              <li><strong>TFSA</strong> (Tax-Free Savings Account): Investment growth and withdrawals are generally tax-free in Canada, up to your CRA contribution room.</li>
+              <li><strong>RRSP</strong> (Registered Retirement Savings Plan): Contributions can lower your taxable income today; you pay tax later when you withdraw in retirement.</li>
+              <li><strong>FHSA</strong> (First Home Savings Account): For eligible first-time home buyers, combining tax-deductible contributions with tax-free qualifying home withdrawals.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="fund-label">CAD vs. USD awareness</h3>
+            <p style="margin:0;font-size:13px;color:var(--text);line-height:1.5;">
+              Buying US-listed stocks or ETFs in a CAD account can trigger currency conversion fees at your broker, and USD/CAD exchange swings affect your CAD return. Verify current CRA contribution limits and broker FX fees directly before acting.
+            </p>
+          </div>
+          <div class="fund-link-box">
+            <div class="fund-live-meta" id="fund-live-ca">Live USD/CAD rate: <span class="mono">unavailable</span>.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" type="button" data-fund-jump="portfolio">Open Canadian Portfolio Tools</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Combined Before-You-Buy Checklist -->
+      <div class="card" aria-labelledby="fund-checklist-heading">
+        <div class="card-hd">
+          <div>
+            <h2 id="fund-checklist-heading" class="card-title">Before You Buy &mdash; Simple 5-Point Checklist</h2>
+            <div class="muted" style="font-size:12.5px;margin-top:2px;">Pause and walk through these five questions before making any investment decision.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="fund-check-count" class="pill pill-gray mono">0 / 5 checked</span>
+            <button id="fund-check-reset" class="btn btn-sm" type="button">Reset</button>
+          </div>
+        </div>
+        <div class="fund-check-list" id="fund-checklist">
+          <label class="fund-check-item">
+            <input type="checkbox" class="fund-chk" />
+            <span><strong>1. Price cushion (Graham):</strong> Is it cheaper than &mdash; or fairly close to &mdash; what the business is worth, leaving room to be wrong?</span>
+          </label>
+          <label class="fund-check-item">
+            <input type="checkbox" class="fund-chk" />
+            <span><strong>2. Understand the business (Lynch):</strong> Can I explain how this company makes money in two sentences, and did I check its profits and debt?</span>
+          </label>
+          <label class="fund-check-item">
+            <input type="checkbox" class="fund-chk" />
+            <span><strong>3. Low fees &amp; right account (Bogle):</strong> Are the fund/account fees low (check MER), and am I using the right account (such as a TFSA, RRSP, or FHSA in Canada, if eligible)?</span>
+          </label>
+          <label class="fund-check-item">
+            <input type="checkbox" class="fund-chk" />
+            <span><strong>4. Business quality (Fisher):</strong> Do customers like it, can it hold up against competitors, and is management trustworthy for the long term?</span>
+          </label>
+          <label class="fund-check-item">
+            <input type="checkbox" class="fund-chk" />
+            <span><strong>5. Emotional check (Lef&egrave;vre):</strong> Am I calm and following my written plan &mdash; or am I chasing hype or panicking?</span>
+          </label>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:10px;line-height:1.45;">
+          <strong>Note:</strong> Checking these boxes is only a personal study and discipline aid. It is not a score, buy signal, or financial advice.
+        </div>
+      </div>
+    </section>
+
     <!-- Persistent Unobtrusive Institutional Footer Disclaimer -->
     <footer style="margin-top:28px;padding-top:14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);line-height:1.55;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
@@ -2406,6 +2724,7 @@
       if (st.futures) renderMacroWorkspace();
       renderPortfolio();
       if (st.ws === "portfolio") runPortfolioLookthrough(true);
+      if (st.ws === "fundamentals" && typeof renderFundamentalsLiveLinks === "function") renderFundamentalsLiveLinks();
       renderRightRail();
     }
 
@@ -2418,6 +2737,7 @@
       if (ws === "macro" && !st.futures) loadMacro();
       if (ws === "govsignals") loadGovSignals();
       if (ws === "portfolio") { renderPortfolio(); renderAcbLedger(); runPortfolioLookthrough(false); }
+      if (ws === "fundamentals" && typeof renderFundamentalsLiveLinks === "function") renderFundamentalsLiveLinks();
       if (typeof tvReconnectSockets === "function") tvReconnectSockets();
     }
 
@@ -9820,6 +10140,120 @@
         switchWorkspace("ideas");
       };
     });
+
+    // Investing Fundamentals — Simple Words: live data links (honest "unavailable" fallback) & checklist
+    function renderFundamentalsLiveLinks() {
+      const d = st.analyze;
+      const sym = d?.symbol ? esc(d.symbol) : null;
+      const f = d?.fundamentals || {};
+      const fmtOrUnavail = (val, fmtFn) => (isFin(val) ? fmtFn(Number(val)) : "unavailable");
+
+      const elGraham = document.getElementById("fund-live-graham");
+      if (elGraham) {
+        if (sym) {
+          const mosVal = d?.paid_analytics?.dcf?.margin_of_safety_pct;
+          const tgtVal = f.target_mean_price;
+          const mosTxt = fmtOrUnavail(mosVal, (n) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`);
+          const tgtTxt = fmtOrUnavail(tgtVal, (n) => formatCurrency(n, d?.currency || "USD"));
+          elGraham.innerHTML = `Loaded quote (<strong class="mono">${sym}</strong>): DCF Margin of Safety <strong class="mono">${esc(mosTxt)}</strong> &middot; Analyst Target <strong class="mono">${esc(tgtTxt)}</strong>`;
+        } else {
+          elGraham.innerHTML = `Current quote check: <span class="mono">unavailable</span> (open a ticker in Quote &amp; Research to see live valuation data).`;
+        }
+      }
+
+      const elLynch = document.getElementById("fund-live-lynch");
+      if (elLynch) {
+        if (sym) {
+          const revTxt = fmtOrUnavail(f.revenue_growth_pct, (n) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`);
+          const deTxt = fmtOrUnavail(f.debt_to_equity, (n) => `${n.toFixed(1)}%`);
+          elLynch.innerHTML = `Loaded quote (<strong class="mono">${sym}</strong>): Revenue Growth <strong class="mono">${esc(revTxt)}</strong> &middot; Debt/Equity <strong class="mono">${esc(deTxt)}</strong>`;
+        } else {
+          elLynch.innerHTML = `Current quote check: <span class="mono">unavailable</span> (open a ticker in Quote &amp; Research to see live growth &amp; debt data).`;
+        }
+      }
+
+      const elBogle = document.getElementById("fund-live-bogle");
+      if (elBogle) {
+        const etfMer = d?.etf_xray?.expense_ratio_pct;
+        const pfFee = st.portfolioXray?.fee_drag?.weighted_fee_pct ?? st.portfolioXray?.fee_drag?.weighted_mer_pct;
+        if (sym && isFin(etfMer)) {
+          elBogle.innerHTML = `Loaded ETF (<strong class="mono">${sym}</strong>): Expense Ratio (MER) <strong class="mono">${Number(etfMer).toFixed(2)}%</strong>`;
+        } else if (isFin(pfFee)) {
+          elBogle.innerHTML = `Portfolio X-Ray weighted fund fee: <strong class="mono">${Number(pfFee).toFixed(2)}%</strong>`;
+        } else {
+          elBogle.innerHTML = `ETF / Portfolio fee check: <span class="mono">unavailable</span> (open an ETF or run Portfolio X-Ray to see live fees).`;
+        }
+      }
+
+      const elFisher = document.getElementById("fund-live-fisher");
+      if (elFisher) {
+        if (sym) {
+          const pmTxt = fmtOrUnavail(f.profit_margin_pct, (n) => `${n.toFixed(1)}%`);
+          const roeTxt = fmtOrUnavail(f.roe_pct, (n) => `${n.toFixed(1)}%`);
+          elFisher.innerHTML = `Loaded quote (<strong class="mono">${sym}</strong>): Profit Margin <strong class="mono">${esc(pmTxt)}</strong> &middot; ROE <strong class="mono">${esc(roeTxt)}</strong>`;
+        } else {
+          elFisher.innerHTML = `Current quote check: <span class="mono">unavailable</span> (open a ticker in Quote &amp; Research to see live quality metrics).`;
+        }
+      }
+
+      const elLefevre = document.getElementById("fund-live-lefevre");
+      if (elLefevre) {
+        if (sym) {
+          const rsiVal = isFin(d?.latest_rsi) ? d.latest_rsi : d?.sale_meter?.rsi;
+          const rsiTxt = fmtOrUnavail(rsiVal, (n) => n.toFixed(1));
+          elLefevre.innerHTML = `Loaded quote (<strong class="mono">${sym}</strong>): 14-day RSI <strong class="mono">${esc(rsiTxt)}</strong> (above 70 = heated, below 30 = washed out)`;
+        } else {
+          elLefevre.innerHTML = `Current quote check: <span class="mono">unavailable</span> (open a ticker in Quote &amp; Research to see live RSI momentum).`;
+        }
+      }
+
+      const elCa = document.getElementById("fund-live-ca");
+      if (elCa) {
+        const fx = fxRate();
+        elCa.innerHTML = fx != null
+          ? `Live USD/CAD rate: <strong class="mono">1 USD = ${fx.toFixed(4)} CAD</strong>.`
+          : `Live USD/CAD rate: <span class="mono">unavailable</span>.`;
+      }
+    }
+
+    document.querySelectorAll("[data-fund-jump]").forEach((b) => {
+      b.onclick = () => {
+        const target = String(b.dataset.fundJump || "");
+        const [ws, sub] = target.split(":");
+        if (ws === "quote") {
+          if (sub && ["stats", "financials", "analysis", "options", "holders", "historical"].includes(sub)) {
+            document.querySelectorAll(".pro-subtab.collapsed-pro").forEach((el) => el.classList.remove("collapsed-pro"));
+          }
+          switchWorkspace("quote");
+          if (sub) switchSubTab(sub);
+        } else if (ws === "ideas") {
+          if (sub) st.ideaTab = sub;
+          switchWorkspace("ideas");
+        } else if (ws) {
+          switchWorkspace(ws);
+        }
+      };
+    });
+
+    (function wireFundamentalsChecklist() {
+      const chks = Array.from(document.querySelectorAll("#fund-checklist .fund-chk"));
+      const countEl = document.getElementById("fund-check-count");
+      const resetBtn = document.getElementById("fund-check-reset");
+      if (!chks.length || !countEl) return;
+      const updateCount = () => {
+        const n = chks.filter((c) => c.checked).length;
+        countEl.textContent = `${n} / ${chks.length} checked`;
+        countEl.className = n === chks.length ? "pill pill-green mono" : "pill pill-gray mono";
+      };
+      chks.forEach((c) => c.addEventListener("change", updateCount));
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          chks.forEach((c) => { c.checked = false; });
+          updateCount();
+        };
+      }
+      updateCount();
+    })();
     document.querySelectorAll("[data-open-meth]").forEach((b) => {
       b.onclick = () => openMethodologyModal(b.dataset.openMeth);
     });
