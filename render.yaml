@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v50-zero-hallucination-audit
+        value: v51-investing-fundamentals
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL
