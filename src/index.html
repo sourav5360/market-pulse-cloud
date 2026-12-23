@@ -130,12 +130,14 @@
     .nav-inner {
       max-width: 1440px; margin: 0 auto; padding: 0 16px;
       display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
     }
     .nav-inner::-webkit-scrollbar { display: none; }
     .nav-tab {
       position: relative; display: inline-flex; align-items: center; gap: 6px;
       padding: 11px 11px; border: 0; background: transparent; color: var(--muted);
       font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      scroll-snap-align: start; flex-shrink: 0;
     }
     .nav-tab:hover { color: var(--text); }
     .nav-tab.active { color: var(--indigo); }
@@ -152,14 +154,14 @@
     /* Cards & Grids */
     .card {
       background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-      padding: 16px; margin-bottom: 16px;
+      padding: 16px; margin-bottom: 16px; min-width: 0; max-width: 100%;
     }
-    .card-soft { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .card-soft { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-width: 0; max-width: 100%; }
     .card-hd {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      margin-bottom: 12px; flex-wrap: wrap;
+      margin-bottom: 12px; flex-wrap: wrap; min-width: 0;
     }
-    .card-title { font-size: 15px; font-weight: 700; color: var(--text); margin: 0; display: inline-flex; align-items: center; gap: 6px; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); margin: 0; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -182,7 +184,7 @@
     .yf-right {
       position: sticky; top: 72px; display: flex; flex-direction: column; gap: 12px;
     }
-    .sub-panel { display: none; }
+    .sub-panel { display: none; min-width: 0; max-width: 100%; }
     .sub-panel.active { display: block; }
 
     /* Simple vs Pro Mode Visibility */
@@ -196,7 +198,10 @@
     }
 
     /* Tables */
-    .tbl-wrap { width: 100%; overflow-x: auto; }
+    .tbl-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .card > div:has(> table.mp-tbl), .card-soft > div:has(> table.mp-tbl), .sub-panel > div:has(> table.mp-tbl) {
+      width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
     table.mp-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
     table.mp-tbl th {
       text-align: left; padding: 9px 10px; background: var(--surface);
@@ -352,6 +357,31 @@
       margin-top: 3px; width: 16px; height: 16px; accent-color: var(--indigo); flex-shrink: 0; cursor: pointer;
     }
 
+    /* Contextual Book Hints (reuses existing theme variables only) */
+    .book-hint {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--indigo);
+      border-radius: 8px; padding: 8px 11px; margin-bottom: 10px;
+      font-size: 12.5px; color: var(--text); line-height: 1.45;
+    }
+    .book-hint.is-hidden { display: none; }
+    .book-hint-body { min-width: 0; flex: 1 1 auto; }
+    .book-hint-who { font-weight: 700; color: var(--indigo); }
+    .book-hint-meta {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin-left: 6px; font-size: 11px; color: var(--muted);
+    }
+    .book-hint-link {
+      border: 0; background: transparent; padding: 0; color: var(--blue);
+      font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: underline;
+    }
+    .book-hint-close {
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 600;
+      cursor: pointer; flex-shrink: 0; line-height: 1.3;
+    }
+    .book-hint-close:hover { background: var(--hover); color: var(--text); }
+
     /* Responsive Breakpoints */
     @media (max-width: 1140px) {
       .yf-layout { grid-template-columns: 180px minmax(0, 1fr); }
@@ -361,11 +391,16 @@
       .yf-layout { grid-template-columns: minmax(0, 1fr); }
       .yf-left {
         position: static; display: flex; flex-direction: row; overflow-x: auto; gap: 4px; padding: 6px;
+        -webkit-overflow-scrolling: touch;
       }
       .yf-sub-btn { width: auto; white-space: nowrap; flex-shrink: 0; }
       .show-pro-tabs-btn { width: auto; margin-top: 0; white-space: nowrap; flex-shrink: 0; }
       .yf-right { grid-template-columns: minmax(0, 1fr); }
       .grid-2, .grid-3, .grid-4, .ks-grid, .fund-grid { grid-template-columns: minmax(0, 1fr); }
+      .card { padding: 13px; }
+      table.mp-tbl { font-size: 12.5px; }
+      table.mp-tbl th, table.mp-tbl td { padding: 7px 8px; }
+      .book-hint { flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -445,18 +480,17 @@
   </nav>
 
   <main class="wrap">
-    <!-- One-Time Dismissible Compliance Notice Banner -->
-    <div id="disclaimer-banner" class="card-soft" style="display:none;margin-bottom:14px;border-color:#CBD5E1;background:#F8FAFC;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-        <div style="font-size:12.5px;color:var(--text);line-height:1.45;">
-          <strong>Informational Notice:</strong> MarketPulse displays automated quantitative screens and public market data (equity/options quotes may be delayed up to 15 minutes) for informational and educational purposes only. Nothing on this platform constitutes investment, tax, or legal advice.
-        </div>
-        <button id="disclaimer-ack-btn" class="btn btn-sm" type="button">Acknowledge</button>
-      </div>
-    </div>
-
     <!-- WORKSPACE 1: MARKETS OVERVIEW -->
     <section id="ws-overview" class="ws-panel active">
+      <!-- One-Time Dismissible Compliance Notice Banner (Overview only; footer disclaimer stays persistent) -->
+      <div id="disclaimer-banner" class="card-soft" style="display:none;margin-bottom:14px;border-color:#CBD5E1;background:#F8FAFC;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div style="font-size:12.5px;color:var(--text);line-height:1.45;">
+            <strong>Informational Notice:</strong> MarketPulse displays automated quantitative screens and public market data (equity/options quotes may be delayed up to 15 minutes) for informational and educational purposes only. Nothing on this platform constitutes investment, tax, or legal advice.
+          </div>
+          <button id="disclaimer-ack-btn" class="btn btn-sm" type="button">Acknowledge</button>
+        </div>
+      </div>
       <div class="card">
         <div class="card-hd">
           <div>
@@ -494,6 +528,14 @@
             <button class="btn btn-sm" type="button" data-jump-idea="penny">Penny Stocks</button>
           </div>
         </div>
+        <div class="book-hint" data-hint-id="factor-graham" role="note">
+          <div class="book-hint-body">
+            <span class="book-hint-who">Graham says (<em>The Intelligent Investor</em>):</span>
+            Cheap is not enough. Is there a margin of safety if you&rsquo;re wrong?
+            <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+          </div>
+          <button class="book-hint-close" type="button" data-dismiss-hint="factor-graham" aria-label="Hide hint">Hide</button>
+        </div>
         <div id="ov-best-picks" class="grid-3"><span class="skel" style="height:140px"></span><span class="skel" style="height:140px"></span><span class="skel" style="height:140px"></span></div>
       </div>
 
@@ -522,6 +564,14 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Top 5 US Stocks</h3><span class="pill pill-gray">US Equities</span></div>
+          <div class="book-hint" data-hint-id="top5-fisher" role="note">
+            <div class="book-hint-body">
+              <span class="book-hint-who">Fisher says (<em>Common Stocks &amp; Uncommon Profits</em>):</span>
+              Is this a great business with lasting customers and strong leaders, or just a hot stock?
+              <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+            </div>
+            <button class="book-hint-close" type="button" data-dismiss-hint="top5-fisher" aria-label="Hide hint">Hide</button>
+          </div>
           <div id="tbl-us" class="tbl-wrap"><span class="skel" style="height:180px"></span></div>
         </div>
         <div class="card">
@@ -530,6 +580,14 @@
         </div>
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Top 5 Dividend Payers</h3><span class="pill pill-green" data-eli5="dividend_yield">Income</span></div>
+          <div class="book-hint" data-hint-id="top5div-fisher" role="note">
+            <div class="book-hint-body">
+              <span class="book-hint-who">Fisher &amp; Graham say:</span>
+              A high dividend is not safe if the business is weak. Check that real profits can cover the payout.
+              <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+            </div>
+            <button class="book-hint-close" type="button" data-dismiss-hint="top5div-fisher" aria-label="Hide hint">Hide</button>
+          </div>
           <div id="tbl-div" class="tbl-wrap"><span class="skel" style="height:180px"></span></div>
         </div>
         <div class="card">
@@ -578,6 +636,14 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Live Breaking Wire</h3><span class="pill pill-indigo">Market Pulse</span></div>
+          <div class="book-hint" data-hint-id="news-lefevre" role="note">
+            <div class="book-hint-body">
+              <span class="book-hint-who">Lef&egrave;vre says (<em>Reminiscences of a Stock Operator</em>):</span>
+              Headlines move feelings first, prices second. Wait, check the facts, then decide.
+              <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+            </div>
+            <button class="book-hint-close" type="button" data-dismiss-hint="news-lefevre" aria-label="Hide hint">Hide</button>
+          </div>
           <div id="ov-breaking-wire"><span class="skel" style="height:140px"></span></div>
         </div>
         <div class="card">
@@ -589,6 +655,14 @@
 
     <!-- WORKSPACE 2: QUOTE & RESEARCH (YAHOO FINANCE 3-COLUMN LAYOUT) -->
     <section id="ws-quote" class="ws-panel">
+      <div class="book-hint" data-hint-id="quote-graham-fisher" role="note">
+        <div class="book-hint-body">
+          <span class="book-hint-who">Graham &amp; Fisher say:</span>
+          A stock is a piece of a real business. Check for a margin of safety (price cushion) and lasting business quality before you act.
+          <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+        </div>
+        <button class="book-hint-close" type="button" data-dismiss-hint="quote-graham-fisher" aria-label="Hide hint">Hide</button>
+      </div>
       <div class="yf-layout">
         <!-- Fixed Left Sub-Navigation Rail -->
         <aside class="yf-left" aria-label="Quote Sub-Navigation">
@@ -674,6 +748,15 @@
           <button class="tf-btn" data-idea="worldaffairs" type="button">World Affairs &amp; Impact</button>
           <button class="tf-btn" data-idea="rulebreakers" type="button">Rule Breakers &amp; Starter Stocks</button>
         </div>
+      </div>
+
+      <div class="book-hint" data-hint-id="ideas-fisher-lynch" role="note">
+        <div class="book-hint-body">
+          <span class="book-hint-who">Fisher &amp; Lynch say:</span>
+          Is this a great business, or just a hot stock? Can you explain how it makes money in two sentences &mdash; and did you check real profits and debt?
+          <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+        </div>
+        <button class="book-hint-close" type="button" data-dismiss-hint="ideas-fisher-lynch" aria-label="Hide hint">Hide</button>
       </div>
 
       <!-- Money Flow & Sector Rotation Heatmap + High-RVOL Accumulation Scanner -->
@@ -1455,6 +1538,14 @@
 
     <!-- WORKSPACE 4: MACRO & FUTURES -->
     <section id="ws-macro" class="ws-panel">
+      <div class="book-hint" data-hint-id="macro-lefevre" role="note">
+        <div class="book-hint-body">
+          <span class="book-hint-who">Lef&egrave;vre says (<em>Reminiscences of a Stock Operator</em>):</span>
+          Macro headlines move feelings first and prices second. Wait, check the facts, then decide.
+          <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+        </div>
+        <button class="book-hint-close" type="button" data-dismiss-hint="macro-lefevre" aria-label="Hide hint">Hide</button>
+      </div>
       <div class="card">
         <div class="card-hd">
           <h2 class="card-title" data-eli5="futures">Global Futures Board (session-labelled)</h2>
@@ -1506,6 +1597,14 @@
           </div>
           <span id="cra-year-pill" class="pill pill-indigo mono">Logged contributions</span>
         </div>
+        <div class="book-hint" data-hint-id="cra-bogle" role="note">
+          <div class="book-hint-body">
+            <span class="book-hint-who">Bogle says (<em>The Little Book of Common Sense Investing</em>):</span>
+            Use your tax-free room first (TFSA, RRSP, or FHSA, within CRA rules) and keep fund fees low.
+            <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+          </div>
+          <button class="book-hint-close" type="button" data-dismiss-hint="cra-bogle" aria-label="Hide hint">Hide</button>
+        </div>
         <div id="cra-room-cards" class="grid-3" style="margin-bottom:12px;"></div>
         <div class="card-soft">
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Log a Contribution or Withdrawal (amount put in / taken out, CAD)</div>
@@ -1538,6 +1637,14 @@
             <button id="pf-export-json" class="btn btn-sm" type="button">Export JSON</button>
             <button id="pf-export-csv" class="btn btn-sm" type="button">Export CSV</button>
           </div>
+        </div>
+        <div class="book-hint" data-hint-id="holdings-lynch" role="note">
+          <div class="book-hint-body">
+            <span class="book-hint-who">Lynch says (<em>One Up on Wall Street</em>):</span>
+            Do you understand what you own? If you cannot explain how a company makes money in two simple sentences, do more homework first.
+            <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+          </div>
+          <button class="book-hint-close" type="button" data-dismiss-hint="holdings-lynch" aria-label="Hide hint">Hide</button>
         </div>
         <div id="pf-tax-audit-panel" style="margin-bottom:12px;"></div>
         <form id="pf-add-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:6px;">
@@ -1581,6 +1688,14 @@
             </div>
           </div>
         </div>
+        <div class="book-hint" data-hint-id="rebal-bogle" role="note">
+          <div class="book-hint-body">
+            <span class="book-hint-who">Bogle says (<em>The Little Book of Common Sense Investing</em>):</span>
+            Don&rsquo;t chase what just went up. Rebalance calmly with new cash and keep costs low.
+            <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+          </div>
+          <button class="book-hint-close" type="button" data-dismiss-hint="rebal-bogle" aria-label="Hide hint">Hide</button>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px;align-items:end;">
           <div>
             <label for="reb-amount" class="muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;">New Deposit Amount</label>
@@ -1621,6 +1736,14 @@
             <div class="muted" style="font-size:12px;">Unpacks all held ETFs and combines them with individual stocks for true underlying exposure, duplicate overlaps, and weighted MER cost</div>
           </div>
           <button id="pf-xray-run-btn" class="btn btn-sm btn-primary" type="button">Run Look-Through X-Ray</button>
+        </div>
+        <div class="book-hint" data-hint-id="etf-bogle" role="note">
+          <div class="book-hint-body">
+            <span class="book-hint-who">Bogle says (<em>The Little Book of Common Sense Investing</em>):</span>
+            Fees eat returns every year. Lower fee = more money stays yours.
+            <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+          </div>
+          <button class="book-hint-close" type="button" data-dismiss-hint="etf-bogle" aria-label="Hide hint">Hide</button>
         </div>
         <div id="pf-lookthrough-body"><span class="skel" style="height:160px"></span></div>
       </div>
@@ -1685,6 +1808,14 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Price-Dip Watchlist</h3></div>
+          <div class="book-hint" data-hint-id="watch-lefevre" role="note">
+            <div class="book-hint-body">
+              <span class="book-hint-who">Lef&egrave;vre says (<em>Reminiscences of a Stock Operator</em>):</span>
+              Panic sells low, greed buys high. Follow your written plan instead of reacting to swings.
+              <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+            </div>
+            <button class="book-hint-close" type="button" data-dismiss-hint="watch-lefevre" aria-label="Hide hint">Hide</button>
+          </div>
           <form id="wl-add-form" style="display:flex;gap:8px;margin-bottom:12px;">
             <input id="wl-sym" class="search-input" style="padding:0 10px;flex:1;" placeholder="Add ticker (e.g. MSFT, ENB.TO)" required />
             <button class="btn btn-primary" type="submit">Watch</button>
@@ -1765,6 +1896,14 @@
 
     <!-- WORKSPACE 5: GOVERNMENT MONEY SIGNALS (US & CANADA) -->
     <section id="ws-govsignals" class="ws-panel">
+      <div class="book-hint" data-hint-id="gov-lynch-fisher" role="note">
+        <div class="book-hint-body">
+          <span class="book-hint-who">Lynch &amp; Fisher say:</span>
+          A big government contract is a starting clue, not a full reason to buy. Always check real profits, debt, and lasting business quality.
+          <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+        </div>
+        <button class="book-hint-close" type="button" data-dismiss-hint="gov-lynch-fisher" aria-label="Hide hint">Hide</button>
+      </div>
       <!-- Freshness & Lag Risk Disclaimer Banner -->
       <div id="gov-freshness-banner" class="card-soft" style="margin-bottom:14px;border-left:3px solid var(--indigo);background:#F8FAFC;">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
@@ -1892,7 +2031,10 @@
             <h1 id="fund-main-heading" class="card-title" style="font-size:19px;">Investing Fundamentals &mdash; Simple Words</h1>
             <div class="muted" style="font-size:13px;margin-top:3px;">Five classic investing books explained in plain English, with simple rules you can use alongside MarketPulse tools.</div>
           </div>
-          <span class="pill pill-indigo">Education Only</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button id="fund-restore-hints-btn" class="btn btn-sm" type="button" style="display:none;">Restore hidden hints</button>
+            <span class="pill pill-indigo">Education Only</span>
+          </div>
         </div>
         <div class="card-soft" role="note" aria-label="Educational disclaimer">
           <div style="font-size:13px;color:var(--text);line-height:1.5;">
@@ -1904,13 +2046,13 @@
       <!-- 5 Book Cards -->
       <div class="fund-grid">
         <!-- Book 1: Benjamin Graham -->
-        <article class="fund-card" aria-label="The Intelligent Investor by Benjamin Graham">
+        <article class="fund-card" aria-label="The Intelligent Investor by Benjamin Graham (1949)">
           <div class="fund-book-hd">
             <div>
               <h2 class="fund-book-title">The Intelligent Investor</h2>
-              <div class="fund-book-author">Benjamin Graham</div>
+              <div class="fund-book-author"><strong>Benjamin Graham</strong> &middot; 1949</div>
             </div>
-            <span class="pill pill-gray mono">1949</span>
+            <span class="pill pill-gray mono">Benjamin Graham &middot; 1949</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -1940,13 +2082,13 @@
         </article>
 
         <!-- Book 2: Peter Lynch -->
-        <article class="fund-card" aria-label="One Up on Wall Street by Peter Lynch">
+        <article class="fund-card" aria-label="One Up on Wall Street by Peter Lynch (1989)">
           <div class="fund-book-hd">
             <div>
               <h2 class="fund-book-title">One Up on Wall Street</h2>
-              <div class="fund-book-author">Peter Lynch (with John Rothchild)</div>
+              <div class="fund-book-author"><strong>Peter Lynch</strong> (with John Rothchild) &middot; 1989</div>
             </div>
-            <span class="pill pill-gray mono">1989</span>
+            <span class="pill pill-gray mono">Peter Lynch &middot; 1989</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -1976,13 +2118,13 @@
         </article>
 
         <!-- Book 3: John C. Bogle -->
-        <article class="fund-card" aria-label="The Little Book of Common Sense Investing by John C. Bogle">
+        <article class="fund-card" aria-label="The Little Book of Common Sense Investing by John C. Bogle (2007)">
           <div class="fund-book-hd">
             <div>
               <h2 class="fund-book-title">The Little Book of Common Sense Investing</h2>
-              <div class="fund-book-author">John C. Bogle</div>
+              <div class="fund-book-author"><strong>John C. Bogle</strong> &middot; 2007</div>
             </div>
-            <span class="pill pill-gray mono">2007</span>
+            <span class="pill pill-gray mono">John C. Bogle &middot; 2007</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -2012,13 +2154,13 @@
         </article>
 
         <!-- Book 4: Philip A. Fisher -->
-        <article class="fund-card" aria-label="Common Stocks and Uncommon Profits by Philip A. Fisher">
+        <article class="fund-card" aria-label="Common Stocks and Uncommon Profits by Philip A. Fisher (1958)">
           <div class="fund-book-hd">
             <div>
               <h2 class="fund-book-title">Common Stocks and Uncommon Profits</h2>
-              <div class="fund-book-author">Philip A. Fisher</div>
+              <div class="fund-book-author"><strong>Philip A. Fisher</strong> &middot; 1958</div>
             </div>
-            <span class="pill pill-gray mono">1958</span>
+            <span class="pill pill-gray mono">Philip A. Fisher &middot; 1958</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -2048,13 +2190,13 @@
         </article>
 
         <!-- Book 5: Edwin Lefèvre -->
-        <article class="fund-card" aria-label="Reminiscences of a Stock Operator by Edwin Lefèvre">
+        <article class="fund-card" aria-label="Reminiscences of a Stock Operator by Edwin Lefèvre (1923)">
           <div class="fund-book-hd">
             <div>
               <h2 class="fund-book-title">Reminiscences of a Stock Operator</h2>
-              <div class="fund-book-author">Edwin Lef&egrave;vre</div>
+              <div class="fund-book-author"><strong>Edwin Lef&egrave;vre</strong> &middot; 1923</div>
             </div>
-            <span class="pill pill-gray mono">1923</span>
+            <span class="pill pill-gray mono">Edwin Lef&egrave;vre &middot; 1923</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -7973,6 +8115,14 @@
             </div>
             <span class="pill pill-green mono">${formatCurrency(annualDivTotal, st.currency)} / yr${divPartialNote}</span>
           </div>
+          <div class="book-hint${(typeof isBookHintHidden === "function" && isBookHintHidden("pf-div-fisher")) ? " is-hidden" : ""}" data-hint-id="pf-div-fisher" role="note">
+            <div class="book-hint-body">
+              <span class="book-hint-who">Fisher &amp; Graham say:</span>
+              A high dividend is not safe if the business is weak. Check that real profits can cover the payout.
+              <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+            </div>
+            <button class="book-hint-close" type="button" data-dismiss-hint="pf-div-fisher" aria-label="Hide hint">Hide</button>
+          </div>
           <div class="grid-4" style="margin-bottom:12px;">
             <div class="card-soft"><div class="muted" style="font-size:11px;">Est. Annual Passive Income</div><div class="mono up" style="font-size:18px;font-weight:700;margin-top:3px;">${formatCurrency(annualDivTotal, st.currency)}</div></div>
             <div class="card-soft"><div class="muted" style="font-size:11px;">Monthly Average ("Allowance")</div><div class="mono" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--indigo);">${formatCurrency(monthlyAvg, st.currency)}/mo</div></div>
@@ -10254,6 +10404,51 @@
       }
       updateCount();
     })();
+
+    // Contextual Book Hints: dismissible per hint (persisted in localStorage) + Learn More link to Fundamentals
+    function getHiddenBookHints() {
+      const list = lsGet("mp_hidden_book_hints", []);
+      return Array.isArray(list) ? list : [];
+    }
+    function isBookHintHidden(id) {
+      return getHiddenBookHints().includes(id);
+    }
+    function applyHiddenBookHints() {
+      const hidden = new Set(getHiddenBookHints());
+      document.querySelectorAll(".book-hint[data-hint-id]").forEach((el) => {
+        el.classList.toggle("is-hidden", hidden.has(el.dataset.hintId));
+      });
+      const restoreBtn = document.getElementById("fund-restore-hints-btn");
+      if (restoreBtn) {
+        restoreBtn.style.display = hidden.size > 0 ? "inline-flex" : "none";
+        restoreBtn.textContent = hidden.size > 0 ? `Restore hidden hints (${hidden.size})` : "Restore hidden hints";
+      }
+    }
+    document.addEventListener("click", (e) => {
+      const openBtn = e.target.closest("[data-open-fundamentals]");
+      if (openBtn) {
+        switchWorkspace("fundamentals");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      const dismissBtn = e.target.closest("[data-dismiss-hint]");
+      if (dismissBtn) {
+        const id = dismissBtn.dataset.dismissHint;
+        if (!id) return;
+        const hidden = new Set(getHiddenBookHints());
+        hidden.add(id);
+        lsSet("mp_hidden_book_hints", Array.from(hidden));
+        applyHiddenBookHints();
+      }
+    });
+    const fundRestoreBtn = document.getElementById("fund-restore-hints-btn");
+    if (fundRestoreBtn) {
+      fundRestoreBtn.onclick = () => {
+        lsSet("mp_hidden_book_hints", []);
+        applyHiddenBookHints();
+      };
+    }
+    applyHiddenBookHints();
     document.querySelectorAll("[data-open-meth]").forEach((b) => {
       b.onclick = () => openMethodologyModal(b.dataset.openMeth);
     });
