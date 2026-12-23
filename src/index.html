@@ -126,7 +126,7 @@
     .btn-sm { height: 28px; padding: 0 9px; font-size: 11.5px; }
 
     /* Workspace Tabs */
-    .nav-bar { background: var(--bg); border-bottom: 1px solid var(--border); }
+    .nav-bar { position: relative; background: var(--bg); border-bottom: 1px solid var(--border); }
     .nav-inner {
       max-width: 1440px; margin: 0 auto; padding: 0 16px;
       display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none;
@@ -208,7 +208,7 @@
       border-bottom: 1px solid var(--border); color: var(--muted);
       font-size: 11.5px; font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none;
     }
-    table.mp-tbl th.num, table.mp-tbl td.num { text-align: right; }
+    table.mp-tbl th.num, table.mp-tbl td.num { text-align: right; white-space: nowrap; }
     table.mp-tbl td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     table.mp-tbl tbody tr:hover { background: var(--hover); }
     .tk-link {
@@ -241,7 +241,8 @@
     }
     [data-eli5]:not(.pill) {
       border-bottom: 1px dotted #9CA3AF; display: inline-flex; align-items: center; gap: 4px;
-      padding: 2px 3px; border-radius: 4px;
+      padding: 2px 3px; border-radius: 4px; max-width: 100%; flex-wrap: wrap;
+      white-space: normal; overflow-wrap: anywhere;
     }
     body.mode-simple [data-eli5]::after {
       content: ""; display: inline-block; width: 13px; height: 13px; flex-shrink: 0;
@@ -382,25 +383,46 @@
     }
     .book-hint-close:hover { background: var(--hover); color: var(--text); }
 
+    .mobile-scroll-cue { display: none; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+
     /* Responsive Breakpoints */
+    @media (max-width: 1180px) {
+      .nav-inner { padding-right: 36px; }
+      .nav-bar::after {
+        content: ""; position: absolute; top: 0; right: 0; bottom: 1px; width: 36px;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--bg) 82%);
+        pointer-events: none;
+      }
+    }
     @media (max-width: 1140px) {
       .yf-layout { grid-template-columns: 180px minmax(0, 1fr); }
       .yf-right { position: static; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 820px) {
+      .nav-inner { scrollbar-width: thin; }
+      .nav-inner::-webkit-scrollbar { display: block; height: 3px; }
+      .nav-inner::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
       .yf-layout { grid-template-columns: minmax(0, 1fr); }
       .yf-left {
-        position: static; display: flex; flex-direction: row; overflow-x: auto; gap: 4px; padding: 6px;
-        -webkit-overflow-scrolling: touch;
+        position: static; display: flex; flex-direction: row; flex-wrap: wrap;
+        overflow-x: visible; gap: 6px; padding: 8px;
       }
-      .yf-sub-btn { width: auto; white-space: nowrap; flex-shrink: 0; }
+      .yf-sub-btn { width: auto; white-space: nowrap; flex-shrink: 0; padding: 7px 10px; }
       .show-pro-tabs-btn { width: auto; margin-top: 0; white-space: nowrap; flex-shrink: 0; }
       .yf-right { grid-template-columns: minmax(0, 1fr); }
       .grid-2, .grid-3, .grid-4, .ks-grid, .fund-grid { grid-template-columns: minmax(0, 1fr); }
       .card { padding: 13px; }
-      table.mp-tbl { font-size: 12.5px; }
-      table.mp-tbl th, table.mp-tbl td { padding: 7px 8px; }
+      .tbl-wrap { scrollbar-width: thin; padding-bottom: 4px; }
+      table.mp-tbl { font-size: 12px; }
+      table.mp-tbl th, table.mp-tbl td { padding: 7px 7px; }
+      #macro-futures-box table.mp-tbl td:first-child { max-width: 150px; white-space: normal; }
       .book-hint { flex-wrap: wrap; }
+    }
+    @media (max-width: 640px) {
+      .search-wrap { flex: 1 1 100%; max-width: 100%; min-width: 0; }
+      .search-input { padding: 0 12px 0 34px; }
+      .search-kbd { display: none; }
+      .mobile-scroll-cue { display: block; }
     }
   </style>
 </head>
@@ -1551,6 +1573,7 @@
           <h2 class="card-title" data-eli5="futures">Global Futures Board (session-labelled)</h2>
           <span id="macro-updated" class="muted mono" style="font-size:11.5px;"></span>
         </div>
+        <div class="mobile-scroll-cue">Swipe table left/right to see Price, Change &amp; RSI &rarr;</div>
         <div id="macro-futures-box" class="tbl-wrap"><span class="skel" style="height:220px"></span></div>
       </div>
       <div class="grid-2">
@@ -1906,13 +1929,13 @@
       </div>
       <!-- Freshness & Lag Risk Disclaimer Banner -->
       <div id="gov-freshness-banner" class="card-soft" style="margin-bottom:14px;border-left:3px solid var(--indigo);background:#F8FAFC;">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <strong style="font-size:13.5px;" data-eli5="gov_signals">Government Money Signals (US &amp; Canada Federal Flows)</strong>
-              <span id="gov-updated-pill" class="pill pill-gray mono" style="font-size:11px;">Loading snapshot...</span>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;">
+          <div style="min-width:0;flex:1 1 260px;max-width:100%;overflow-wrap:anywhere;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;min-width:0;">
+              <strong style="font-size:13.5px;overflow-wrap:anywhere;max-width:100%;" data-eli5="gov_signals">Government Money Signals (US &amp; Canada Federal Flows)</strong>
+              <span id="gov-updated-pill" class="pill pill-gray mono" style="font-size:11px;white-space:normal;">Loading snapshot...</span>
             </div>
-            <div style="font-size:12px;color:var(--muted);line-height:1.45;">
+            <div style="font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere;">
               <strong>Data Lag &amp; Risk Notice:</strong> USAspending.gov award data lags real-world contract announcements by <strong>2&ndash;4 weeks</strong>, and Open Government Canada proactive disclosures update on a rolling/quarterly cycle. These are <strong>static JSON snapshots</strong> (generation code/data pipeline is not in this repo, so amounts and signal scores cannot be audited here — verify at the official source link). 30D/90D windows end on the <strong>snapshot date shown</strong>, not today. Amounts are as reported in the snapshot; the source amount field may mix total contract value with action/obligation amounts and is not separated. Government contracts, grants, and loans are informational signals only and do <strong>not</strong> constitute investment advice.
             </div>
           </div>
@@ -2052,7 +2075,6 @@
               <h2 class="fund-book-title">The Intelligent Investor</h2>
               <div class="fund-book-author"><strong>Benjamin Graham</strong> &middot; 1949</div>
             </div>
-            <span class="pill pill-gray mono">Benjamin Graham &middot; 1949</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -2088,7 +2110,6 @@
               <h2 class="fund-book-title">One Up on Wall Street</h2>
               <div class="fund-book-author"><strong>Peter Lynch</strong> (with John Rothchild) &middot; 1989</div>
             </div>
-            <span class="pill pill-gray mono">Peter Lynch &middot; 1989</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -2124,7 +2145,6 @@
               <h2 class="fund-book-title">The Little Book of Common Sense Investing</h2>
               <div class="fund-book-author"><strong>John C. Bogle</strong> &middot; 2007</div>
             </div>
-            <span class="pill pill-gray mono">John C. Bogle &middot; 2007</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -2160,7 +2180,6 @@
               <h2 class="fund-book-title">Common Stocks and Uncommon Profits</h2>
               <div class="fund-book-author"><strong>Philip A. Fisher</strong> &middot; 1958</div>
             </div>
-            <span class="pill pill-gray mono">Philip A. Fisher &middot; 1958</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -2196,7 +2215,6 @@
               <h2 class="fund-book-title">Reminiscences of a Stock Operator</h2>
               <div class="fund-book-author"><strong>Edwin Lef&egrave;vre</strong> &middot; 1923</div>
             </div>
-            <span class="pill pill-gray mono">Edwin Lef&egrave;vre &middot; 1923</span>
           </div>
           <div class="fund-big-idea">
             <span class="fund-big-idea-lbl">Big idea in one line</span>
@@ -10449,6 +10467,17 @@
       };
     }
     applyHiddenBookHints();
+    (function syncMobileSearchPlaceholder() {
+      const inp = document.getElementById("global-search");
+      if (!inp) return;
+      const updatePh = () => {
+        inp.placeholder = window.innerWidth <= 640
+          ? "Search ticker (AAPL, SHOP.TO)..."
+          : "Search ticker or company (AAPL, SHOP.TO, BTC)...";
+      };
+      updatePh();
+      window.addEventListener("resize", updatePh);
+    })();
     document.querySelectorAll("[data-open-meth]").forEach((b) => {
       b.onclick = () => openMethodologyModal(b.dataset.openMeth);
     });
