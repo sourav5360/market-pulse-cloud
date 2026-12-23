@@ -400,6 +400,39 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
       padding: 16px 14px; font-size: 13px; color: var(--muted); text-align: center;
     }
+    .mf-prem-wrap {
+      margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .mf-prem-hd {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .mf-prem-title { font-size: 14px; font-weight: 700; color: var(--text); margin: 0; }
+    .mf-prem-form {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .mf-prem-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; align-items: end;
+    }
+    .mf-prem-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .mf-prem-field-wide { grid-column: span 2; }
+    .mf-prem-field label { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .mf-prem-input {
+      width: 100%; min-width: 0; box-sizing: border-box;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 8px; font-size: 12.5px; font-family: inherit;
+    }
+    .mf-prem-input:focus { outline: none; border-color: var(--blue); }
+    .mf-prem-actions {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px;
+    }
+    .mf-prem-note { font-size: 12px; color: var(--text); line-height: 1.4; white-space: normal; min-width: 170px; max-width: 300px; }
+    @media (max-width: 640px) {
+      .mf-prem-grid { grid-template-columns: minmax(0, 1fr); }
+      .mf-prem-field-wide { grid-column: auto; }
+    }
 
     /* Responsive Breakpoints */
     @media (max-width: 1180px) {
@@ -658,6 +691,7 @@
           <button class="book-hint-close" type="button" data-dismiss-hint="fool-graham-fisher" aria-label="Hide hint">Hide</button>
         </div>
         <div id="ov-motley-fool-body"><span class="skel" style="height:200px"></span></div>
+        <div id="ov-motley-fool-premium" class="mf-prem-wrap"></div>
       </div>
 
       <div class="card">
@@ -1625,6 +1659,7 @@
             <button class="book-hint-close" type="button" data-dismiss-hint="fool-graham-fisher-ideas" aria-label="Hide hint">Hide</button>
           </div>
           <div id="idea-motley-fool-body"><span class="skel" style="height:200px"></span></div>
+          <div id="idea-motley-fool-premium" class="mf-prem-wrap"></div>
         </div>
       </div>
     </section>
@@ -2730,6 +2765,10 @@
       allocData: null,
       motleyFoolData: null,
       motleyFoolRegion: "CA",
+      motleyFoolPremium: Array.isArray(lsGet("mp_v55_mf_premium", [])) ? lsGet("mp_v55_mf_premium", []) : [],
+      motleyFoolPremiumQuotes: {},
+      motleyFoolPremiumUpdatedAt: null,
+      motleyFoolPremiumEditId: null,
       mode: lsGet("mp_v27_mode", "simple") === "pro" ? "pro" : "simple",
       currency: lsGet("mp_v27_cur", "CAD") === "USD" ? "USD" : "CAD", // first visit defaults CAD; stored choice preserved
       fx: null, // USD/CAD from live feed only; null = unavailable, never a seed rate
@@ -2955,6 +2994,7 @@
       if (st.emData) renderEmerging();
       if (st.allocData) renderAllocator();
       if (st.motleyFoolData) renderMotleyFool();
+      if (typeof renderMotleyFoolPremium === "function") renderMotleyFoolPremium();
       if (st.futures) renderMacroWorkspace();
       renderPortfolio();
       if (st.ws === "portfolio") runPortfolioLookthrough(true);
@@ -3373,6 +3413,7 @@
       if (tab === "motleyfool") {
         if (st.motleyFoolData) renderMotleyFool();
         else loadMotleyFool(false);
+        if (typeof renderMotleyFoolPremium === "function") renderMotleyFoolPremium();
       }
       if (typeof tvReconnectSockets === "function") tvReconnectSockets();
     }
@@ -11552,6 +11593,13 @@
           }
           const authorPart = p.author ? `By ${esc(p.author)} &middot; ` : "";
           const artHref = p.article_url && /^https:\/\/(www\.)?fool\.(ca|com)\//.test(p.article_url) ? p.article_url : "https://www.fool.ca/";
+          const fetchedLabel = d.fetched_date_et || fmtStamp(d.fetched_at);
+          const dateCell = p.published_date
+            ? `<div>${esc(p.published_date)}</div>${p.updated_date && p.updated_date !== p.published_date ? `<div class="mf-price-meta">Updated ${esc(p.updated_date)}</div>` : ""}`
+            : `<div>&mdash;</div><div class="mf-price-meta">Updated/Fetched ${esc(fetchedLabel)}</div>`;
+          const artDateMeta = p.published_date
+            ? `Published ${esc(p.published_date)}${p.updated_date && p.updated_date !== p.published_date ? ` &middot; Updated ${esc(p.updated_date)}` : ""}`
+            : `Updated/Fetched ${esc(fetchedLabel)}`;
           return `
             <tr>
               <td>
@@ -11559,12 +11607,12 @@
                 <div class="muted" style="font-size:11.5px;margin-top:3px;white-space:normal;min-width:130px;">${esc(p.company_name || p.ticker)}</div>
               </td>
               <td><span class="pill pill-gray">${esc(p.exchange)} &middot; ${esc(p.currency)}</span></td>
-              <td class="mono" style="white-space:nowrap;">${esc(p.published_date || "—")}</td>
+              <td class="mono" style="white-space:nowrap;">${dateCell}</td>
               <td class="mf-reason">${esc(p.reason || "")}</td>
               <td>${priceCell}</td>
               <td class="mf-src-cell">
                 <a class="mf-src-link" href="${esc(artHref)}" target="_blank" rel="noopener noreferrer">${esc(p.article_title || "View article")}</a>
-                <div class="muted" style="font-size:11px;margin-top:2px;">${authorPart}Published ${esc(p.published_date || "—")}</div>
+                <div class="muted" style="font-size:11px;margin-top:2px;">${authorPart}${artDateMeta}</div>
               </td>
             </tr>`;
         }).join("");
@@ -11627,12 +11675,313 @@
       });
     }
 
+    // =========================================================================
+    // MY PREMIUM PICKS (MANUAL ENTRY ONLY — PRIVATE TO THIS BROWSER)
+    // =========================================================================
+    function mfResolvePremiumYahooSymbol(rawTicker, exchange) {
+      const clean = String(rawTicker || "").trim().toUpperCase().replace(/\s+/g, "");
+      if (!clean) return "";
+      if (/\.(TO|V|NE|CN|L|AX|HK|DE|PA)$/i.test(clean)) return clean;
+      const ex = String(exchange || "").toUpperCase();
+      if (ex === "TSX") return `${clean.replace(/\./g, "-")}.TO`;
+      if (ex === "TSXV") return `${clean.replace(/\./g, "-")}.V`;
+      return clean.replace(/\./g, "-");
+    }
+
+    function mfSavePremiumList() {
+      lsSet("mp_v55_mf_premium", st.motleyFoolPremium);
+    }
+
+    async function refreshMotleyFoolPremiumQuotes(force = false) {
+      const list = Array.isArray(st.motleyFoolPremium) ? st.motleyFoolPremium : [];
+      if (!list.length) {
+        renderMotleyFoolPremium();
+        return;
+      }
+      const syms = Array.from(new Set(list.map((p) => p.yahoo_symbol).filter(Boolean)));
+      if (!syms.length) {
+        renderMotleyFoolPremium();
+        return;
+      }
+      try {
+        const res = await apiFetch(`/api/quotes?symbols=${encodeURIComponent(syms.join(","))}${force ? "&fresh=1" : ""}`);
+        if (res && res.quotes) {
+          st.motleyFoolPremiumQuotes = { ...st.motleyFoolPremiumQuotes, ...res.quotes };
+          st.motleyFoolPremiumUpdatedAt = res.updated_et || res.fetched_at || null;
+        }
+      } catch (e) {
+        console.warn("[MotleyFoolPremium] quote refresh failed:", e?.message || e);
+      }
+      renderMotleyFoolPremium();
+    }
+
+    function renderMotleyFoolPremium() {
+      const containers = [
+        document.getElementById("ov-motley-fool-premium"),
+        document.getElementById("idea-motley-fool-premium"),
+      ].filter(Boolean);
+      if (!containers.length) return;
+
+      const list = Array.isArray(st.motleyFoolPremium) ? st.motleyFoolPremium : [];
+      const editEntry = st.motleyFoolPremiumEditId
+        ? list.find((item) => item.id === st.motleyFoolPremiumEditId) || null
+        : null;
+
+      const knownServices = ["Stock Advisor", "Rule Breakers", "Stock Advisor Canada", "Dividend Investor"];
+      const editSvcIsOther = Boolean(editEntry && editEntry.service && !knownServices.includes(editEntry.service));
+      const editSvcSelect = editEntry ? (editSvcIsOther ? "Other" : (editEntry.service || "Stock Advisor")) : "Stock Advisor";
+      const editSvcCustom = editSvcIsOther ? editEntry.service : "";
+      const editExCur = editEntry ? `${editEntry.exchange || "TSX"}|${editEntry.currency || "CAD"}` : "TSX|CAD";
+
+      const exCurOptions = [
+        { val: "TSX|CAD", label: "TSX · CAD" },
+        { val: "TSXV|CAD", label: "TSXV · CAD" },
+        { val: "NYSE|USD", label: "NYSE · USD" },
+        { val: "NASDAQ|USD", label: "NASDAQ · USD" },
+        { val: "Other|CAD", label: "Other · CAD" },
+        { val: "Other|USD", label: "Other · USD" },
+      ];
+
+      let tableHtml = "";
+      if (!list.length) {
+        tableHtml = `<div class="mf-empty">No personal premium picks entered yet. Use the form above to record picks from your own Motley Fool subscription (saved locally in this browser only).</div>`;
+      } else {
+        const rowsHtml = list.map((item) => {
+          const q = st.motleyFoolPremiumQuotes[item.yahoo_symbol];
+          let priceCell = `<span class="muted">Price unavailable</span>`;
+          if (q && q.price_available && isFin(q.price)) {
+            const pFmt = formatCurrency(q.price, q.quote_currency || item.currency);
+            const chgCls = isFin(q.change_pct) ? (q.change_pct > 0 ? "up" : q.change_pct < 0 ? "dn" : "muted") : "muted";
+            const chgTxt = isFin(q.change_pct) ? ` <span class="${chgCls}">${formatPercent(q.change_pct, 2, true)}</span>` : "";
+            const basisParts = [];
+            if (q.quote_session) basisParts.push(q.quote_session);
+            if (q.quote_date_et && (!q.quote_session || !String(q.quote_session).includes(q.quote_date_et))) basisParts.push(q.quote_date_et);
+            if (q.change_basis && isFin(q.change_pct)) basisParts.push(q.change_basis);
+            const basisStr = basisParts.length ? `<div class="mf-price-meta">${esc(basisParts.join(" · "))}</div>` : "";
+            priceCell = `<div class="mono" style="font-weight:600;white-space:nowrap;">${esc(pFmt)}${chgTxt}</div>${basisStr}`;
+          }
+          const compLabel = item.company || (q && q.company_name) || item.ticker;
+          const symClick = esc(item.yahoo_symbol || item.ticker);
+          return `
+            <tr data-mf-prem-row="${esc(item.id)}">
+              <td>
+                <button type="button" class="btn btn-sm mf-open-sym" data-mf-sym="${symClick}" style="padding:2px 7px;font-weight:700;" title="Open ${symClick} in Quote & Research">${esc(item.ticker)}</button>
+                <div class="muted" style="font-size:11.5px;margin-top:3px;white-space:normal;min-width:120px;">${esc(compLabel)}</div>
+              </td>
+              <td><span class="pill pill-gray">${esc(item.exchange)} &middot; ${esc(item.currency)}</span></td>
+              <td style="white-space:nowrap;">${esc(item.service || "Other")}</td>
+              <td class="mono" style="white-space:nowrap;">${esc(item.date_suggested || "—")}</td>
+              <td class="mf-prem-note">${esc(item.note || "—")}</td>
+              <td>${priceCell}</td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn btn-sm mf-prem-edit" data-mf-edit="${esc(item.id)}">Edit</button>
+                <button type="button" class="btn btn-sm mf-prem-del" data-mf-del="${esc(item.id)}">Delete</button>
+              </td>
+            </tr>`;
+        }).join("");
+
+        tableHtml = `
+          <div class="mobile-scroll-cue">Swipe sideways to see all columns &rarr;</div>
+          <div class="tbl-wrap">
+            <table class="mp-tbl" aria-label="My Premium Picks (Manual Entry)">
+              <thead>
+                <tr>
+                  <th>Stock</th>
+                  <th>Exchange / Currency</th>
+                  <th>Service</th>
+                  <th>Date Suggested</th>
+                  <th>My One-Line Note</th>
+                  <th>Price &amp; Change</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>`;
+      }
+
+      const updatedMeta = st.motleyFoolPremiumUpdatedAt
+        ? `<span class="muted mono" style="font-size:11px;">Prices updated: ${esc(String(st.motleyFoolPremiumUpdatedAt))}</span>`
+        : "";
+
+      containers.forEach((c) => {
+        const pfx = c.id === "idea-motley-fool-premium" ? "idea" : "ov";
+        c.innerHTML = `
+          <div class="mf-prem-hd">
+            <div>
+              <h4 class="mf-prem-title">My Premium Picks (${list.length})</h4>
+              <div class="muted" style="font-size:11.5px;">Manual entry only &middot; Saved privately in this browser &middot; Never published publicly &middot; No Motley Fool login or password</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              ${updatedMeta}
+              <button type="button" class="btn btn-sm mf-prem-refresh-btn" ${list.length ? "" : "disabled"}>Refresh Prices</button>
+            </div>
+          </div>
+          <div class="mf-notice" role="note">
+            <strong>Entered by me from my subscription &mdash; not verified by MarketPulse, education only, not financial advice.</strong>
+            Public articles above and your manual entries below are kept strictly separate.
+          </div>
+          <form class="mf-prem-form" data-mf-prem-form="${pfx}" autocomplete="off">
+            <div class="mf-prem-grid">
+              <div class="mf-prem-field">
+                <label for="${pfx}-mf-ticker">Ticker *</label>
+                <input id="${pfx}-mf-ticker" name="ticker" class="mf-prem-input" type="text" maxlength="16" required placeholder="e.g. SHOP or NVDA" value="${esc(editEntry ? editEntry.ticker : "")}" />
+              </div>
+              <div class="mf-prem-field">
+                <label for="${pfx}-mf-company">Company</label>
+                <input id="${pfx}-mf-company" name="company" class="mf-prem-input" type="text" maxlength="80" placeholder="e.g. Shopify Inc." value="${esc(editEntry ? editEntry.company : "")}" />
+              </div>
+              <div class="mf-prem-field">
+                <label for="${pfx}-mf-excur">Exchange / Currency</label>
+                <select id="${pfx}-mf-excur" name="excur" class="mf-prem-input">
+                  ${exCurOptions.map((o) => `<option value="${esc(o.val)}" ${editExCur === o.val ? "selected" : ""}>${esc(o.label)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="mf-prem-field">
+                <label for="${pfx}-mf-service">Service</label>
+                <select id="${pfx}-mf-service" name="service" class="mf-prem-input">
+                  <option value="Stock Advisor" ${editSvcSelect === "Stock Advisor" ? "selected" : ""}>Stock Advisor</option>
+                  <option value="Rule Breakers" ${editSvcSelect === "Rule Breakers" ? "selected" : ""}>Rule Breakers</option>
+                  <option value="Stock Advisor Canada" ${editSvcSelect === "Stock Advisor Canada" ? "selected" : ""}>Stock Advisor Canada</option>
+                  <option value="Dividend Investor" ${editSvcSelect === "Dividend Investor" ? "selected" : ""}>Dividend Investor</option>
+                  <option value="Other" ${editSvcSelect === "Other" ? "selected" : ""}>Other</option>
+                </select>
+              </div>
+              <div class="mf-prem-field mf-prem-other-svc" style="display:${editSvcSelect === "Other" ? "flex" : "none"};">
+                <label for="${pfx}-mf-service-other">Other Service Name</label>
+                <input id="${pfx}-mf-service-other" name="service_other" class="mf-prem-input" type="text" maxlength="60" placeholder="e.g. Hidden Gems" value="${esc(editSvcCustom)}" />
+              </div>
+              <div class="mf-prem-field">
+                <label for="${pfx}-mf-date">Date Suggested</label>
+                <input id="${pfx}-mf-date" name="date_suggested" class="mf-prem-input" type="date" value="${esc(editEntry ? (editEntry.date_suggested || "") : "")}" />
+              </div>
+              <div class="mf-prem-field mf-prem-field-wide">
+                <label for="${pfx}-mf-note">My One-Line Note</label>
+                <input id="${pfx}-mf-note" name="note" class="mf-prem-input" type="text" maxlength="200" placeholder="Your own 1-line note (do not paste paywalled article text)" value="${esc(editEntry ? (editEntry.note || "") : "")}" />
+              </div>
+            </div>
+            <div class="mf-prem-actions">
+              <button type="submit" class="btn btn-sm btn-primary">${editEntry ? "Save Changes" : "Add Premium Pick"}</button>
+              ${editEntry ? `<button type="button" class="btn btn-sm mf-prem-cancel">Cancel Edit</button>` : ""}
+              <span class="muted" style="font-size:11px;">Live prices fetched from MarketPulse&rsquo;s existing Yahoo quote pipeline; shows &ldquo;Price unavailable&rdquo; if not found.</span>
+            </div>
+          </form>
+          ${tableHtml}`;
+
+        const form = c.querySelector("form[data-mf-prem-form]");
+        const svcSel = form?.querySelector('select[name="service"]');
+        const otherWrap = form?.querySelector(".mf-prem-other-svc");
+        if (svcSel && otherWrap) {
+          svcSel.onchange = () => {
+            otherWrap.style.display = svcSel.value === "Other" ? "flex" : "none";
+          };
+        }
+        if (form) {
+          form.onsubmit = async (ev) => {
+            ev.preventDefault();
+            const fd = new FormData(form);
+            const rawTicker = String(fd.get("ticker") || "").trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, "");
+            if (!rawTicker) return;
+            const company = String(fd.get("company") || "").trim();
+            const [exchange, currency] = String(fd.get("excur") || "TSX|CAD").split("|");
+            const svcRaw = String(fd.get("service") || "Stock Advisor").trim();
+            const svcOther = String(fd.get("service_other") || "").trim();
+            const service = svcRaw === "Other" ? (svcOther || "Other") : svcRaw;
+            const dateSuggested = String(fd.get("date_suggested") || "").trim();
+            const note = String(fd.get("note") || "").trim().slice(0, 200);
+            const yahooSym = mfResolvePremiumYahooSymbol(rawTicker, exchange);
+
+            if (st.motleyFoolPremiumEditId) {
+              const idx = st.motleyFoolPremium.findIndex((x) => x.id === st.motleyFoolPremiumEditId);
+              if (idx >= 0) {
+                st.motleyFoolPremium[idx] = {
+                  ...st.motleyFoolPremium[idx],
+                  ticker: rawTicker,
+                  yahoo_symbol: yahooSym,
+                  company,
+                  exchange: exchange || "TSX",
+                  currency: currency || "CAD",
+                  service,
+                  date_suggested: dateSuggested,
+                  note,
+                };
+              }
+              st.motleyFoolPremiumEditId = null;
+            } else {
+              st.motleyFoolPremium.unshift({
+                id: newLocalId("mfprem"),
+                ticker: rawTicker,
+                yahoo_symbol: yahooSym,
+                company,
+                exchange: exchange || "TSX",
+                currency: currency || "CAD",
+                service,
+                date_suggested: dateSuggested,
+                note,
+                created_at: new Date().toISOString(),
+              });
+            }
+            mfSavePremiumList();
+            renderMotleyFoolPremium();
+            await refreshMotleyFoolPremiumQuotes(true);
+          };
+        }
+
+        const cancelBtn = c.querySelector(".mf-prem-cancel");
+        if (cancelBtn) {
+          cancelBtn.onclick = () => {
+            st.motleyFoolPremiumEditId = null;
+            renderMotleyFoolPremium();
+          };
+        }
+
+        const refBtn = c.querySelector(".mf-prem-refresh-btn");
+        if (refBtn) {
+          refBtn.onclick = async () => {
+            refBtn.disabled = true;
+            await refreshMotleyFoolPremiumQuotes(true);
+            refBtn.disabled = false;
+          };
+        }
+
+        c.querySelectorAll(".mf-prem-edit").forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.getAttribute("data-mf-edit");
+            if (id) {
+              st.motleyFoolPremiumEditId = id;
+              renderMotleyFoolPremium();
+              const targetInput = c.querySelector('input[name="ticker"]');
+              if (targetInput) targetInput.focus();
+            }
+          };
+        });
+
+        c.querySelectorAll(".mf-prem-del").forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.getAttribute("data-mf-del");
+            if (!id) return;
+            st.motleyFoolPremium = st.motleyFoolPremium.filter((x) => x.id !== id);
+            if (st.motleyFoolPremiumEditId === id) st.motleyFoolPremiumEditId = null;
+            mfSavePremiumList();
+            renderMotleyFoolPremium();
+          };
+        });
+
+        c.querySelectorAll(".mf-open-sym").forEach((btn) => {
+          btn.onclick = () => {
+            const sym = btn.getAttribute("data-mf-sym");
+            if (sym) loadQuote(sym);
+          };
+        });
+      });
+    }
+
     ["ov-mf-refresh-btn", "idea-mf-refresh-btn"].forEach((id) => {
       const btn = document.getElementById(id);
       if (btn) {
         btn.onclick = async () => {
           btn.disabled = true;
-          await loadMotleyFool(true);
+          await Promise.all([loadMotleyFool(true), refreshMotleyFoolPremiumQuotes(true)]);
           btn.disabled = false;
         };
       }
@@ -11648,6 +11997,9 @@
         if (st.ws === "overview") {
           st.briefing = await apiFetch(`/api/daily-briefing${qf0}`);
           renderOverview();
+          if (Array.isArray(st.motleyFoolPremium) && st.motleyFoolPremium.length) {
+            await refreshMotleyFoolPremiumQuotes(forceFresh);
+          }
         } else if (st.ws === "quote" && st.sym) {
           const d = await apiFetch(`/api/analyze?symbol=${encodeURIComponent(st.sym)}&period=${encodeURIComponent(st.period)}${qf}`);
           st.analyze = d;
@@ -11663,7 +12015,12 @@
           refreshCycle++;
           if (st.ideaTab === "worldaffairs") await loadWorldAffairs(true, true);
           else if (st.ideaTab === "insiders") await loadInsiderRadar();
-          else if (refreshCycle % 4 === 0) {
+          else if (st.ideaTab === "motleyfool") {
+            if (Array.isArray(st.motleyFoolPremium) && st.motleyFoolPremium.length) {
+              await refreshMotleyFoolPremiumQuotes(forceFresh);
+            }
+            if (refreshCycle % 4 === 0 || forceFresh) await loadMotleyFool(forceFresh);
+          } else if (refreshCycle % 4 === 0) {
             if (st.ideaTab === "penny") await loadPennyStocks();
             else if (st.ideaTab === "emerging") await loadEmerging();
             else if (st.ideaTab === "moneyflow") await loadMoneyFlow(false);
@@ -11697,6 +12054,8 @@
     applyCurrency();
     loadBriefing();
     loadMotleyFool(false);
+    renderMotleyFoolPremium();
+    refreshMotleyFoolPremiumQuotes(false);
     loadScreener();
     loadOverviewHeatmap();
     refreshPortfolioQuotes();
