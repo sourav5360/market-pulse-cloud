@@ -1,11 +1,11 @@
 {
   "country": "US",
   "currency": "USD",
-  "generated_at": "2026-12-22T17:56:13.748Z",
+  "generated_at": "2026-12-23T17:50:05.176Z",
   "lookback_days": 90,
   "date_range": {
-    "start": "2026-09-23",
-    "end": "2026-12-22"
+    "start": "2026-09-24",
+    "end": "2026-12-23"
   },
   "min_threshold": 10000000,
   "sources": [
@@ -15,9 +15,9 @@
   "lag_notice": "USAspending.gov federal award records typically lag actual contract announcements by 2 to 4 weeks.",
   "stats": {
     "total_records": 260,
-    "public_records": 212,
-    "total_obligated": 640830367341,
-    "public_obligated": 254573017570
+    "public_records": 209,
+    "total_obligated": 651804087360,
+    "public_obligated": 253875646611
   },
   "awards": [
     {
@@ -207,10 +207,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($3504.2M USD)",
-        "High velocity cluster: 8 awards to LHX within 30d",
+        "High velocity cluster: 10 awards to LHX within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 8
+      "cluster_30d_count": 10
     },
     {
       "id": "US-CONT_AWD_NSFDACS1219442_4900_-NONE-_-NONE-",
@@ -239,10 +239,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($3279.5M USD)",
-        "High velocity cluster: 13 awards to LDOS within 30d",
+        "High velocity cluster: 10 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 13
+      "cluster_30d_count": 10
     },
     {
       "id": "US-CONT_AWD_80MSFC20C0052_8000_-NONE-_-NONE-",
@@ -290,10 +290,10 @@
       "match_type": "Alias",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 2366708833,
+      "amount": 2367483675,
       "agency": "Department of Transportation",
       "sub_agency": "Federal Aviation Administration",
-      "action_date": "2026-11-19",
+      "action_date": "2026-12-21",
       "start_date": "2021-07-01",
       "end_date": "2024-09-30",
       "description": "THE PURPOSE OF THIS DELIVERY ORDER AWARD IS TO ADD FUNDING FOR FTI TELECOMMUNICATIONS SERVICES.",
@@ -302,11 +302,11 @@
       "signal_strength": "High",
       "signal_score": 90,
       "signal_reasons": [
-        "Mega US award ($2366.7M USD)",
-        "High velocity cluster: 12 awards to LHX within 30d",
+        "Mega US award ($2367.5M USD)",
+        "High velocity cluster: 10 awards to LHX within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 12
+      "cluster_30d_count": 10
     },
     {
       "id": "US-CONT_AWD_SAQMMA11F0233_1900_GS00Q09BGD0048_4735",
@@ -367,10 +367,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($1850.8M USD)",
-        "High velocity cluster: 24 awards to GD within 30d",
+        "High velocity cluster: 25 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 24
+      "cluster_30d_count": 25
     },
     {
       "id": "US-CONT_AWD_NNH15CN76C_8000_-NONE-_-NONE-",
@@ -418,10 +418,10 @@
       "match_type": "Alias",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 1607613866,
+      "amount": 1607625022,
       "agency": "Department of Transportation",
       "sub_agency": "Federal Aviation Administration",
-      "action_date": "2026-12-03",
+      "action_date": "2026-12-21",
       "start_date": "2008-07-25",
       "end_date": "2025-09-30",
       "description": "DAFIS UDO RECONSTRUCT W/O ADVANCE",
@@ -431,10 +431,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($1607.6M USD)",
-        "High velocity cluster: 9 awards to LHX within 30d",
+        "High velocity cluster: 10 awards to LHX within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 9
+      "cluster_30d_count": 10
     },
     {
       "id": "US-CONT_AWD_NNM12AA82C_8000_-NONE-_-NONE-",
@@ -495,10 +495,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($1364.3M USD)",
-        "High velocity cluster: 22 awards to BAH within 30d",
+        "High velocity cluster: 20 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 22
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_28321322FDS030130_2800_SS001760016_2800",
@@ -514,10 +514,10 @@
       "match_type": "Alias",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 1306189377,
+      "amount": 1309898950,
       "agency": "Social Security Administration",
       "sub_agency": "Social Security Administration",
-      "action_date": "2026-11-16",
+      "action_date": "2026-12-21",
       "start_date": "2022-06-30",
       "end_date": "2027-09-28",
       "description": "ITSSC TASK ORDER FOR SYSTEMS",
@@ -526,7 +526,7 @@
       "signal_strength": "High",
       "signal_score": 90,
       "signal_reasons": [
-        "Mega US award ($1306.2M USD)",
+        "Mega US award ($1309.9M USD)",
         "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
@@ -578,10 +578,10 @@
       "match_type": "Alias",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 1152808464,
+      "amount": 1168544314,
       "agency": "General Services Administration",
       "sub_agency": "Federal Acquisition Service",
-      "action_date": "2026-12-04",
+      "action_date": "2026-12-21",
       "start_date": "2021-02-01",
       "end_date": "2027-07-31",
       "description": "MILITARY AND FAMILY LIFE COUNSELING. REQUIREMENT FOR WORLDWIDE NON MEDICAL CONFIDENTIAL COUNSELING SERVICES.",
@@ -590,11 +590,11 @@
       "signal_strength": "High",
       "signal_score": 90,
       "signal_reasons": [
-        "Mega US award ($1152.8M USD)",
-        "High velocity cluster: 19 awards to LDOS within 30d",
+        "Mega US award ($1168.5M USD)",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_36C10B21N10150056_3600_VA11816D1015_360",
@@ -655,10 +655,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($1089.7M USD)",
-        "High velocity cluster: 18 awards to LDOS within 30d",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 18
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_47QFCA22F0051_4732_GS00Q14OADU122_4732",
@@ -674,10 +674,10 @@
       "match_type": "Alias",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 1053796911,
+      "amount": 1056510671,
       "agency": "General Services Administration",
       "sub_agency": "Federal Acquisition Service",
-      "action_date": "2026-12-16",
+      "action_date": "2026-12-21",
       "start_date": "2022-09-14",
       "end_date": "2027-09-13",
       "description": "THE PURPOSE OF THIS TO IS TO PROVIDE RESEARCH, DESIGN, DEVELOPMENT, INTEGRATION, T&E, INITIAL FIELDING AND OPERATION, LOGISTICS, MAINTENANCE, SUSTAINMENT, AND TRAINING FOR APPLICABLE C5ISR SYSTEMS.",
@@ -686,11 +686,11 @@
       "signal_strength": "High",
       "signal_score": 90,
       "signal_reasons": [
-        "Mega US award ($1053.8M USD)",
-        "High velocity cluster: 19 awards to LDOS within 30d",
+        "Mega US award ($1056.5M USD)",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_NNG04HZ07C_8000_-NONE-_-NONE-",
@@ -802,10 +802,10 @@
       "match_type": "Alias",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 951215612,
+      "amount": 977778549,
       "agency": "Department of Transportation",
       "sub_agency": "Federal Aviation Administration",
-      "action_date": "2026-11-23",
+      "action_date": "2026-12-21",
       "start_date": "2021-06-15",
       "end_date": "2041-05-24",
       "description": "THE PURPOSE OF THIS CONTRACT IS TO ENHANCE AND MAINTAIN THE EN ROUTE AUTOMATION AND MODERNIZATION (ERAM), INCLUDING THE EN ROUTE INFORMATION DISPLAY SYSTEM (ERIDS), AND TO PRODUCE, IMPLEMENT, AND PROVIDE SUPPORT FOR A LI",
@@ -814,11 +814,11 @@
       "signal_strength": "High",
       "signal_score": 90,
       "signal_reasons": [
-        "Mega US award ($951.2M USD)",
-        "High velocity cluster: 22 awards to LDOS within 30d",
+        "Mega US award ($977.8M USD)",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 22
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_47QFCA23F0036_4732_47QFCA22D0303_4732",
@@ -879,10 +879,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($898.3M USD)",
-        "High velocity cluster: 18 awards to BAH within 30d",
+        "High velocity cluster: 16 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 18
+      "cluster_30d_count": 16
     },
     {
       "id": "US-CONT_AWD_47QFCA21F0051_4732_GS00Q14OADU317_4732",
@@ -911,10 +911,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($840.7M USD)",
-        "High velocity cluster: 19 awards to GD within 30d",
+        "High velocity cluster: 18 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 18
     },
     {
       "id": "US-CONT_AWD_47QFCA21F0087_4732_GS00Q14OADU121_4732",
@@ -975,10 +975,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($826.0M USD)",
-        "High velocity cluster: 19 awards to LDOS within 30d",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_NNG10XA06C_8000_-NONE-_-NONE-",
@@ -1043,38 +1043,6 @@
         "Contract (direct revenue obligation)"
       ],
       "cluster_30d_count": 5
-    },
-    {
-      "id": "US-CONT_AWD_36C10X26N0032_3600_36C10X25D0003_3600",
-      "award_id": "36C10X26N0032",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "QTC MEDICAL SERVICES INC",
-      "is_public": true,
-      "ticker": "LDOS",
-      "company_name": "Leidos Holdings Inc.",
-      "exchange": "NYSE",
-      "sector": "Defense & Aerospace",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 770312386,
-      "agency": "Department of Veterans Affairs",
-      "sub_agency": "Department of Veterans Affairs",
-      "action_date": "2026-09-23",
-      "start_date": "2026-01-01",
-      "end_date": "2026-12-31",
-      "description": "FY26 FUNDING MEDICAL DISABILITY EXAMINATIONS",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_36C10X26N0032_3600_36C10X25D0003_3600",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "High",
-      "signal_score": 90,
-      "signal_reasons": [
-        "Mega US award ($770.3M USD)",
-        "High velocity cluster: 9 awards to LDOS within 30d",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 9
     },
     {
       "id": "US-CONT_AWD_36C10B21N10150057_3600_VA11816D1015_360",
@@ -1205,6 +1173,38 @@
       "cluster_30d_count": 5
     },
     {
+      "id": "US-CONT_AWD_DTFA0102D03006CALL0002_6920_DTFA0102D03",
+      "award_id": "DTFA0102D03006CALL0002",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "HARRIS CORPORATION",
+      "is_public": true,
+      "ticker": "LHX",
+      "company_name": "L3Harris Technologies",
+      "exchange": "NYSE",
+      "sector": "Defense & Aerospace",
+      "match_type": "Alias",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 708598162,
+      "agency": "Department of Transportation",
+      "sub_agency": "Federal Aviation Administration",
+      "action_date": "2026-12-21",
+      "start_date": "2008-07-25",
+      "end_date": "2025-09-30",
+      "description": "DAFIS UDO RECONSTRUCT W/O ADVANCE",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_DTFA0102D03006CALL0002_6920_DTFA0102D03006_6920",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "High",
+      "signal_score": 90,
+      "signal_reasons": [
+        "Mega US award ($708.6M USD)",
+        "High velocity cluster: 10 awards to LHX within 30d",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 10
+    },
+    {
       "id": "US-CONT_AWD_693KA720C00002_6920_-NONE-_-NONE-",
       "award_id": "693KA720C00002",
       "country": "US",
@@ -1231,42 +1231,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($697.7M USD)",
-        "High velocity cluster: 20 awards to LDOS within 30d",
+        "High velocity cluster: 21 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 20
-    },
-    {
-      "id": "US-CONT_AWD_DTFA0102D03006CALL0002_6920_DTFA0102D03",
-      "award_id": "DTFA0102D03006CALL0002",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "HARRIS CORPORATION",
-      "is_public": true,
-      "ticker": "LHX",
-      "company_name": "L3Harris Technologies",
-      "exchange": "NYSE",
-      "sector": "Defense & Aerospace",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 696917285,
-      "agency": "Department of Transportation",
-      "sub_agency": "Federal Aviation Administration",
-      "action_date": "2026-11-02",
-      "start_date": "2008-07-25",
-      "end_date": "2025-09-30",
-      "description": "DAFIS UDO RECONSTRUCT W/O ADVANCE",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_DTFA0102D03006CALL0002_6920_DTFA0102D03006_6920",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "High",
-      "signal_score": 90,
-      "signal_reasons": [
-        "Mega US award ($696.9M USD)",
-        "High velocity cluster: 7 awards to LHX within 30d",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 7
+      "cluster_30d_count": 21
     },
     {
       "id": "US-CONT_AWD_GSQ0116BK0198_4732_GS00Q14OADU122_4732",
@@ -1327,10 +1295,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($688.0M USD)",
-        "High velocity cluster: 19 awards to LDOS within 30d",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_47QFNA21F0001_4732_47QTCK18D0004_4732",
@@ -1359,10 +1327,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($651.7M USD)",
-        "High velocity cluster: 12 awards to BAH within 30d",
+        "High velocity cluster: 10 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 12
+      "cluster_30d_count": 10
     },
     {
       "id": "US-CONT_AWD_47QFMA24F0014_4732_47QTCK18D0009_4732",
@@ -1423,10 +1391,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($641.1M USD)",
-        "High velocity cluster: 18 awards to LDOS within 30d",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 18
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_47QFCA23F0016_4732_47QFCA22D0064_4732",
@@ -1487,10 +1455,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($599.7M USD)",
-        "High velocity cluster: 18 awards to LDOS within 30d",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 18
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_75FCMC25FJ022_7530_47QTCK18D0003_4732",
@@ -1538,10 +1506,10 @@
       "match_type": "Alias",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 586830465,
+      "amount": 586851621,
       "agency": "Department of Transportation",
       "sub_agency": "Federal Aviation Administration",
-      "action_date": "2026-11-02",
+      "action_date": "2026-12-21",
       "start_date": "2005-02-01",
       "end_date": "2025-09-30",
       "description": "DAFIS UDO RECONSTRUCT W/O ADVANCE",
@@ -1550,11 +1518,11 @@
       "signal_strength": "High",
       "signal_score": 90,
       "signal_reasons": [
-        "Mega US award ($586.8M USD)",
-        "High velocity cluster: 7 awards to LHX within 30d",
+        "Mega US award ($586.9M USD)",
+        "High velocity cluster: 10 awards to LHX within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 7
+      "cluster_30d_count": 10
     },
     {
       "id": "US-CONT_AWD_NNG11XA04C_8000_-NONE-_-NONE-",
@@ -1647,10 +1615,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($575.5M USD)",
-        "High velocity cluster: 28 awards to GD within 30d",
+        "High velocity cluster: 27 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 28
+      "cluster_30d_count": 27
     },
     {
       "id": "US-CONT_AWD_NNG15VE05D_8000_NNG10AZ13B_8000",
@@ -1711,10 +1679,10 @@
       "signal_score": 90,
       "signal_reasons": [
         "Mega US award ($561.2M USD)",
-        "High velocity cluster: 14 awards to BAH within 30d",
+        "High velocity cluster: 12 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 14
+      "cluster_30d_count": 12
     },
     {
       "id": "US-CONT_AWD_47QFCA25F0033_4732_47QTCK18D0004_4732",
@@ -1999,10 +1967,10 @@
       "signal_score": 82,
       "signal_reasons": [
         "Major US award ($196.1M USD)",
-        "High velocity cluster: 19 awards to GD within 30d",
+        "High velocity cluster: 18 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 18
     },
     {
       "id": "US-CONT_AWD_36C10B26F0121_3600_47QTCK18D0004_4732",
@@ -2031,10 +1999,10 @@
       "signal_score": 82,
       "signal_reasons": [
         "Major US award ($174.2M USD)",
-        "High velocity cluster: 18 awards to BAH within 30d",
+        "High velocity cluster: 16 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 18
+      "cluster_30d_count": 16
     },
     {
       "id": "US-CONT_AWD_693KA726C00059_6920_-NONE-_-NONE-",
@@ -2050,10 +2018,10 @@
       "match_type": "Alias",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 146590697,
+      "amount": 160454619,
       "agency": "Department of Transportation",
       "sub_agency": "Federal Aviation Administration",
-      "action_date": "2026-12-03",
+      "action_date": "2026-12-21",
       "start_date": "2026-03-31",
       "end_date": "2031-03-30",
       "description": "THE SURVEILLANCE AND BROADCAST SERVICES (SBS II) PROGRAM IS THE FOLLOW-ON TO SBS I WHICH WAS CREATED IN 2005 AND TASKED TO DEPLOY NEW SURVEILLANCE SERVICES ENABLED BY AUTOMATIC DEPENDENT SURVEILLANCE-BROADCAST (ADS-B).",
@@ -2062,11 +2030,11 @@
       "signal_strength": "High",
       "signal_score": 82,
       "signal_reasons": [
-        "Major US award ($146.6M USD)",
-        "High velocity cluster: 9 awards to LHX within 30d",
+        "Major US award ($160.5M USD)",
+        "High velocity cluster: 10 awards to LHX within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 9
+      "cluster_30d_count": 10
     },
     {
       "id": "US-CONT_AWD_140D0425F0041_1406_140D0424D0001_1406",
@@ -2095,10 +2063,42 @@
       "signal_score": 82,
       "signal_reasons": [
         "Major US award ($138.0M USD)",
-        "High velocity cluster: 26 awards to GD within 30d",
+        "High velocity cluster: 27 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 26
+      "cluster_30d_count": 27
+    },
+    {
+      "id": "US-CONT_AWD_75N91025F00012_7529_75N91019D00024_7529",
+      "award_id": "75N91025F00012",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "LEIDOS BIOMEDICAL RESEARCH INC",
+      "is_public": true,
+      "ticker": "LDOS",
+      "company_name": "Leidos Holdings Inc.",
+      "exchange": "NYSE",
+      "sector": "Defense & Aerospace",
+      "match_type": "Alias",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 137656019,
+      "agency": "Department of Health and Human Services",
+      "sub_agency": "National Institutes of Health",
+      "action_date": "2026-12-11",
+      "start_date": "2025-08-31",
+      "end_date": "2026-08-30",
+      "description": "NIAID DCR FY26-27 OPERATIONAL TASK ORDER",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_75N91025F00012_7529_75N91019D00024_7529",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "High",
+      "signal_score": 82,
+      "signal_reasons": [
+        "Major US award ($137.7M USD)",
+        "High velocity cluster: 20 awards to LDOS within 30d",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_70Z04722F43000006_7008_70Z04718DRQAECM0",
@@ -2159,10 +2159,10 @@
       "signal_score": 82,
       "signal_reasons": [
         "Major US award ($125.4M USD)",
-        "High velocity cluster: 25 awards to GD within 30d",
+        "High velocity cluster: 26 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 25
+      "cluster_30d_count": 26
     },
     {
       "id": "US-CONT_AWD_70B02C26F00000257_7014_70B02C23D0000002",
@@ -2223,10 +2223,10 @@
       "signal_score": 82,
       "signal_reasons": [
         "Major US award ($124.3M USD)",
-        "High velocity cluster: 26 awards to GD within 30d",
+        "High velocity cluster: 27 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 26
+      "cluster_30d_count": 27
     },
     {
       "id": "US-CONT_AWD_70B01C26F00000581_7014_70B01C26A0000001",
@@ -2607,10 +2607,10 @@
       "signal_score": 72,
       "signal_reasons": [
         "Large US award ($99.4M USD)",
-        "High velocity cluster: 24 awards to GD within 30d",
+        "High velocity cluster: 25 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 24
+      "cluster_30d_count": 25
     },
     {
       "id": "US-CONT_AWD_47QFCA26C0001_4732_-NONE-_-NONE-",
@@ -2639,10 +2639,10 @@
       "signal_score": 72,
       "signal_reasons": [
         "Large US award ($97.6M USD)",
-        "High velocity cluster: 20 awards to LDOS within 30d",
+        "High velocity cluster: 21 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 20
+      "cluster_30d_count": 21
     },
     {
       "id": "US-CONT_AWD_80ARC024CA007_8000_-NONE-_-NONE-",
@@ -2767,10 +2767,10 @@
       "signal_score": 72,
       "signal_reasons": [
         "Large US award ($91.4M USD)",
-        "High velocity cluster: 26 awards to GD within 30d",
+        "High velocity cluster: 27 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 26
+      "cluster_30d_count": 27
     },
     {
       "id": "US-CONT_AWD_47QFCA26F0024_4732_47QTCK18D0003_4732",
@@ -2799,10 +2799,10 @@
       "signal_score": 72,
       "signal_reasons": [
         "Large US award ($90.7M USD)",
-        "High velocity cluster: 24 awards to GD within 30d",
+        "High velocity cluster: 25 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 24
+      "cluster_30d_count": 25
     },
     {
       "id": "US-CONT_AWD_19AQMM25F0678_1900_47QTCK18D0003_4732",
@@ -2863,10 +2863,10 @@
       "signal_score": 72,
       "signal_reasons": [
         "Large US award ($85.5M USD)",
-        "High velocity cluster: 8 awards to LHX within 30d",
+        "High velocity cluster: 10 awards to LHX within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 8
+      "cluster_30d_count": 10
     },
     {
       "id": "US-CONT_AWD_140D0426F0370_1406_140D0424D0001_1406",
@@ -2895,10 +2895,10 @@
       "signal_score": 72,
       "signal_reasons": [
         "Large US award ($79.0M USD)",
-        "High velocity cluster: 26 awards to GD within 30d",
+        "High velocity cluster: 27 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 26
+      "cluster_30d_count": 27
     },
     {
       "id": "US-CONT_AWD_36C10B25F0313_3600_GS35F0086U_4730",
@@ -3023,10 +3023,10 @@
       "signal_score": 72,
       "signal_reasons": [
         "Large US award ($71.6M USD)",
-        "High velocity cluster: 26 awards to GD within 30d",
+        "High velocity cluster: 27 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 26
+      "cluster_30d_count": 27
     },
     {
       "id": "US-CONT_AWD_47QFWA25F0010_4732_47QFCA22D0401_4732",
@@ -3087,10 +3087,10 @@
       "signal_score": 72,
       "signal_reasons": [
         "Large US award ($66.2M USD)",
-        "High velocity cluster: 26 awards to GD within 30d",
+        "High velocity cluster: 25 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 26
+      "cluster_30d_count": 25
     },
     {
       "id": "US-CONT_AWD_1333BJ27C00280001_1344_-NONE-_-NONE-",
@@ -3119,10 +3119,10 @@
       "signal_score": 72,
       "signal_reasons": [
         "Large US award ($62.0M USD)",
-        "High velocity cluster: 19 awards to GD within 30d",
+        "High velocity cluster: 18 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 18
     },
     {
       "id": "US-CONT_AWD_70B01C26F00000594_7014_70B01C26A0000001",
@@ -3215,10 +3215,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($48.3M USD)",
-        "High velocity cluster: 9 awards to BAH within 30d",
+        "High velocity cluster: 7 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 9
+      "cluster_30d_count": 7
     },
     {
       "id": "US-CONT_AWD_75F40125F80027_7524_GS35F393CA_4732",
@@ -3247,10 +3247,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($48.0M USD)",
-        "High velocity cluster: 26 awards to GD within 30d",
+        "High velocity cluster: 27 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 26
+      "cluster_30d_count": 27
     },
     {
       "id": "US-CONT_AWD_70B01C26F00000597_7014_70B01C26A0000001",
@@ -3311,10 +3311,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($44.4M USD)",
-        "High velocity cluster: 18 awards to LDOS within 30d",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 18
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_19AQMM25F0096_1900_19AQMM21D0012_1900",
@@ -3343,10 +3343,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($43.8M USD)",
-        "High velocity cluster: 17 awards to GD within 30d",
+        "High velocity cluster: 16 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 17
+      "cluster_30d_count": 16
     },
     {
       "id": "US-CONT_AWD_75FCMC26F0047_7530_GS00F008DA_4732",
@@ -3407,10 +3407,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($41.9M USD)",
-        "High velocity cluster: 19 awards to LDOS within 30d",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_140D0425F0958_1406_GS00F057CA_4732",
@@ -3439,10 +3439,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($39.2M USD)",
-        "High velocity cluster: 24 awards to GD within 30d",
+        "High velocity cluster: 25 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 24
+      "cluster_30d_count": 25
     },
     {
       "id": "US-CONT_AWD_47QFWA26F0006_4732_47QTCK18D0004_4732",
@@ -3477,6 +3477,38 @@
       "cluster_30d_count": 22
     },
     {
+      "id": "US-CONT_AWD_70B04C26F00000246_7014_47QTCK18D0008_47",
+      "award_id": "70B04C26F00000246",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "LEIDOS, INC.",
+      "is_public": true,
+      "ticker": "LDOS",
+      "company_name": "Leidos Holdings Inc.",
+      "exchange": "NYSE",
+      "sector": "Defense & Aerospace",
+      "match_type": "Alias",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 38184740,
+      "agency": "Department of Homeland Security",
+      "sub_agency": "U.S. Customs and Border Protection",
+      "action_date": "2026-12-21",
+      "start_date": "2026-04-01",
+      "end_date": "2027-01-23",
+      "description": "CBP CYBER SECURITY OPERATIONS CENTER (SOC) BRIDGE II. AWARDED SUBJECT TO AVAILABILITY OF FUNDS, PERFORMANCE IN ADVANCE OF FUNDING.",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_70B04C26F00000246_7014_47QTCK18D0008_4732",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Medium",
+      "signal_score": 62,
+      "signal_reasons": [
+        "Notable US award ($38.2M USD)",
+        "High velocity cluster: 20 awards to LDOS within 30d",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 20
+    },
+    {
       "id": "US-CONT_AWD_140D0426F0672_1406_140D0424D0001_1406",
       "award_id": "140D0426F0672",
       "country": "US",
@@ -3503,42 +3535,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($37.1M USD)",
-        "High velocity cluster: 17 awards to GD within 30d",
+        "High velocity cluster: 16 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 17
-    },
-    {
-      "id": "US-CONT_AWD_70B04C26F00000246_7014_47QTCK18D0008_47",
-      "award_id": "70B04C26F00000246",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "LEIDOS, INC.",
-      "is_public": true,
-      "ticker": "LDOS",
-      "company_name": "Leidos Holdings Inc.",
-      "exchange": "NYSE",
-      "sector": "Defense & Aerospace",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 34200246,
-      "agency": "Department of Homeland Security",
-      "sub_agency": "U.S. Customs and Border Protection",
-      "action_date": "2026-11-17",
-      "start_date": "2026-04-01",
-      "end_date": "2026-12-23",
-      "description": "CBP CYBER SECURITY OPERATIONS CENTER (SOC) BRIDGE II. AWARDED SUBJECT TO AVAILABILITY OF FUNDS, PERFORMANCE IN ADVANCE OF FUNDING.",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_70B04C26F00000246_7014_47QTCK18D0008_4732",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Medium",
-      "signal_score": 62,
-      "signal_reasons": [
-        "Notable US award ($34.2M USD)",
-        "High velocity cluster: 24 awards to LDOS within 30d",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 24
+      "cluster_30d_count": 16
     },
     {
       "id": "US-CONT_AWD_68HERC26F0013_6800_68HERC23D0008_6800",
@@ -3567,10 +3567,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($34.1M USD)",
-        "High velocity cluster: 17 awards to GD within 30d",
+        "High velocity cluster: 16 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 17
+      "cluster_30d_count": 16
     },
     {
       "id": "US-CONT_AWD_70FBTX26F00000003_7022_70FBTX21A0000000",
@@ -3599,10 +3599,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($33.9M USD)",
-        "High velocity cluster: 26 awards to GD within 30d",
+        "High velocity cluster: 27 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 26
+      "cluster_30d_count": 27
     },
     {
       "id": "US-CONT_AWD_47QFWA26F0004_4732_47QRCA25DU052_4732",
@@ -3631,10 +3631,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($33.6M USD)",
-        "High velocity cluster: 23 awards to BAH within 30d",
+        "High velocity cluster: 21 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 23
+      "cluster_30d_count": 21
     },
     {
       "id": "US-CONT_AWD_70RCSJ26FC0000028_7001_70RTAC26A0000000",
@@ -3663,10 +3663,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($32.1M USD)",
-        "High velocity cluster: 5 awards to PLTR within 30d",
+        "High velocity cluster: 4 awards to PLTR within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 5
+      "cluster_30d_count": 4
     },
     {
       "id": "US-CONT_AWD_7571MN26F80149_7571_47QRCA25DU144_4732",
@@ -3695,10 +3695,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($31.8M USD)",
-        "High velocity cluster: 19 awards to GD within 30d",
+        "High velocity cluster: 18 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 18
     },
     {
       "id": "US-CONT_AWD_75ACF124C00023_7590_-NONE-_-NONE-",
@@ -3727,10 +3727,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($30.8M USD)",
-        "High velocity cluster: 19 awards to GD within 30d",
+        "High velocity cluster: 18 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 18
     },
     {
       "id": "US-CONT_AWD_47QFHA26F0005_4732_47QFHA24D0005_4732",
@@ -3759,10 +3759,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($30.7M USD)",
-        "High velocity cluster: 14 awards to BAH within 30d",
+        "High velocity cluster: 13 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 14
+      "cluster_30d_count": 13
     },
     {
       "id": "US-CONT_AWD_47QFWA26F0015_4732_47QTCK18D0004_4732",
@@ -3778,10 +3778,10 @@
       "match_type": "Alias",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 29992153,
+      "amount": 30022570,
       "agency": "General Services Administration",
       "sub_agency": "Federal Acquisition Service",
-      "action_date": "2026-12-11",
+      "action_date": "2026-12-21",
       "start_date": "2026-08-22",
       "end_date": "2027-08-21",
       "description": "TASK ORDER AWARD FOR TANKER SUPPORT SYSTEMS PROGRAM OFFICE FOLLOW ON",
@@ -3791,10 +3791,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($30.0M USD)",
-        "High velocity cluster: 20 awards to BAH within 30d",
+        "High velocity cluster: 15 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 20
+      "cluster_30d_count": 15
     },
     {
       "id": "US-CONT_AWD_91990026F0033_9100_HHSN316201200023W_75",
@@ -3823,10 +3823,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($29.4M USD)",
-        "High velocity cluster: 24 awards to GD within 30d",
+        "High velocity cluster: 25 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 24
+      "cluster_30d_count": 25
     },
     {
       "id": "US-CONT_AWD_70RDA126FR0000001_7001_47QTCK18D0003_47",
@@ -3855,10 +3855,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($28.7M USD)",
-        "High velocity cluster: 30 awards to GD within 30d",
+        "High velocity cluster: 31 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 30
+      "cluster_30d_count": 31
     },
     {
       "id": "US-CONT_AWD_697DCK19F00179_6920_697DCK19D00002_6920",
@@ -3919,10 +3919,10 @@
       "signal_score": 62,
       "signal_reasons": [
         "Notable US award ($25.5M USD)",
-        "High velocity cluster: 24 awards to GD within 30d",
+        "High velocity cluster: 25 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 24
+      "cluster_30d_count": 25
     },
     {
       "id": "US-CONT_AWD_36C10B25F0093_3600_47QTCA22D003G_4732",
@@ -4113,37 +4113,6 @@
       "cluster_30d_count": 3
     },
     {
-      "id": "US-CONT_AWD_70FB8024F00000079_7022_70FB8024D0000000",
-      "award_id": "70FB8024F00000079",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "FLUOR FEDERAL SERVICES INC",
-      "is_public": true,
-      "ticker": "FLR",
-      "company_name": "Fluor Corporation",
-      "exchange": "NYSE",
-      "sector": "Infrastructure",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 115542592,
-      "agency": "Department of Homeland Security",
-      "sub_agency": "Federal Emergency Management Agency",
-      "action_date": "2026-09-23",
-      "start_date": "2024-09-20",
-      "end_date": "2026-06-17",
-      "description": "PA-TAC V - FLORIDA MULTIPLE DISASTERS (EAST ZONE) - FEMA PUBLIC ASSISTANCE (PA) DISASTER OPERATIONS SUPPORT FOR DR-4337-FL HURRICANE IRMA 4399-FL HURRICANE MICHAEL 4468-FL HURRICANE DORIAN 4564-FL, HURRICANE SALLY 4673-F",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_70FB8024F00000079_7022_70FB8024D00000003_7022",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Medium",
-      "signal_score": 52,
-      "signal_reasons": [
-        "Major US award ($115.5M USD)",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 1
-    },
-    {
       "id": "US-CONT_AWD_VA101CFMP0002_3600_-NONE-_-NONE-",
       "award_id": "VA101CFMP0002",
       "country": "US",
@@ -4192,7 +4161,7 @@
       "amount": 24114258,
       "agency": "Department of Transportation",
       "sub_agency": "Federal Aviation Administration",
-      "action_date": "2026-09-23",
+      "action_date": "2026-12-10",
       "start_date": "2026-09-23",
       "end_date": "2027-09-22",
       "description": "THE PURPOSE OF THIS TASK ORDER IS IS TO PROCURE AND PROCESS THE HARDWARE NEEDED TO SUPPORT IMPLEMENTATION OF THE NEW FMDS SYSTEM, WHICH WILL REPLACE THE LEGACY TFMS SYSTEM.  THE HARDWARE PURCHASE COVERS REPLACEMENT OF TF",
@@ -4202,10 +4171,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($24.1M USD)",
-        "High velocity cluster: 17 awards to GD within 30d",
+        "High velocity cluster: 27 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 17
+      "cluster_30d_count": 27
     },
     {
       "id": "US-CONT_AWD_19AQMM25F7362_1900_19AQMM25A1228_1900",
@@ -4238,6 +4207,38 @@
         "Contract (direct revenue obligation)"
       ],
       "cluster_30d_count": 6
+    },
+    {
+      "id": "US-CONT_AWD_47QFSA24F0054_4732_47QTCK18D0003_4732",
+      "award_id": "47QFSA24F0054",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "GENERAL DYNAMICS INFORMATION TECHNOLOGY, INC.",
+      "is_public": true,
+      "ticker": "GD",
+      "company_name": "General Dynamics Corp.",
+      "exchange": "NYSE",
+      "sector": "Defense & Aerospace",
+      "match_type": "Alias",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 23544421,
+      "agency": "General Services Administration",
+      "sub_agency": "Federal Acquisition Service",
+      "action_date": "2026-12-21",
+      "start_date": "2024-09-01",
+      "end_date": "2027-06-30",
+      "description": "USER PRODUCTIVITY ENHANCEMENT AND TRAINING PET5",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_47QFSA24F0054_4732_47QTCK18D0003_4732",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Medium",
+      "signal_score": 52,
+      "signal_reasons": [
+        "Above $10M US threshold ($23.5M USD)",
+        "High velocity cluster: 20 awards to GD within 30d",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_19AQMM25F7270_1900_19AQMM25A1228_1900",
@@ -4330,42 +4331,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($22.4M USD)",
-        "High velocity cluster: 20 awards to LDOS within 30d",
+        "High velocity cluster: 21 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 20
-    },
-    {
-      "id": "US-CONT_AWD_205AE926F00100_2050_2023H225A00002_2050",
-      "award_id": "205AE926F00100",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "PALANTIR TECHNOLOGIES INC.",
-      "is_public": true,
-      "ticker": "PLTR",
-      "company_name": "Palantir Technologies",
-      "exchange": "NASDAQ",
-      "sector": "Tech & Cloud",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 21707685,
-      "agency": "Department of the Treasury",
-      "sub_agency": "Internal Revenue Service",
-      "action_date": "2026-09-23",
-      "start_date": "2026-09-23",
-      "end_date": "2027-08-23",
-      "description": "COMPLIANCE HUB IRS CASE SELECTION. SOFTWARE LICENSES PLUS OPERATIONS AND MAINTENANCE",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_205AE926F00100_2050_2023H225A00002_2050",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Medium",
-      "signal_score": 52,
-      "signal_reasons": [
-        "Above $10M US threshold ($21.7M USD)",
-        "High velocity cluster: 4 awards to PLTR within 30d",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 4
+      "cluster_30d_count": 21
     },
     {
       "id": "US-CONT_AWD_70RCSJ26FR0000006_7001_47QTCK18D0008_47",
@@ -4394,42 +4363,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($21.4M USD)",
-        "High velocity cluster: 14 awards to LDOS within 30d",
+        "High velocity cluster: 11 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 14
-    },
-    {
-      "id": "US-CONT_AWD_47QFSA24F0054_4732_47QTCK18D0003_4732",
-      "award_id": "47QFSA24F0054",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "GENERAL DYNAMICS INFORMATION TECHNOLOGY, INC.",
-      "is_public": true,
-      "ticker": "GD",
-      "company_name": "General Dynamics Corp.",
-      "exchange": "NYSE",
-      "sector": "Defense & Aerospace",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 21239034,
-      "agency": "General Services Administration",
-      "sub_agency": "Federal Acquisition Service",
-      "action_date": "2026-11-24",
-      "start_date": "2024-09-01",
-      "end_date": "2027-06-30",
-      "description": "USER PRODUCTIVITY ENHANCEMENT AND TRAINING PET5",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_47QFSA24F0054_4732_47QTCK18D0003_4732",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Medium",
-      "signal_score": 52,
-      "signal_reasons": [
-        "Above $10M US threshold ($21.2M USD)",
-        "High velocity cluster: 30 awards to GD within 30d",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 30
+      "cluster_30d_count": 11
     },
     {
       "id": "US-CONT_AWD_75F40125F19010_7524_75F40124A00001_7524",
@@ -4458,10 +4395,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($20.8M USD)",
-        "High velocity cluster: 9 awards to BAH within 30d",
+        "High velocity cluster: 7 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 9
+      "cluster_30d_count": 7
     },
     {
       "id": "US-CONT_AWD_47QTCF26F0011_4732_47QTCA21A0001_4732",
@@ -4490,10 +4427,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($20.8M USD)",
-        "High velocity cluster: 30 awards to GD within 30d",
+        "High velocity cluster: 31 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 30
+      "cluster_30d_count": 31
     },
     {
       "id": "US-CONT_AWD_697DCK21F00755_6920_697DCK19D00002_6920",
@@ -4554,10 +4491,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($20.0M USD)",
-        "High velocity cluster: 23 awards to GD within 30d",
+        "High velocity cluster: 22 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 23
+      "cluster_30d_count": 22
     },
     {
       "id": "US-CONT_AWD_70Z05023F43000005_7008_70Z05018DAECOMT0",
@@ -4618,10 +4555,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($19.2M USD)",
-        "High velocity cluster: 14 awards to LDOS within 30d",
+        "High velocity cluster: 12 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 14
+      "cluster_30d_count": 12
     },
     {
       "id": "US-CONT_AWD_70B03C25C00000153_7014_-NONE-_-NONE-",
@@ -4650,10 +4587,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($19.2M USD)",
-        "High velocity cluster: 14 awards to LDOS within 30d",
+        "High velocity cluster: 12 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 14
+      "cluster_30d_count": 12
     },
     {
       "id": "US-CONT_AWD_70FBR224F00000038_7022_70FB8018D0000000",
@@ -4714,10 +4651,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($19.0M USD)",
-        "High velocity cluster: 5 awards to PLTR within 30d",
+        "High velocity cluster: 4 awards to PLTR within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 5
+      "cluster_30d_count": 4
     },
     {
       "id": "US-CONT_AWD_91003127F0003_9100_47QTCK18D0003_4732",
@@ -4816,6 +4753,38 @@
       "cluster_30d_count": 11
     },
     {
+      "id": "US-CONT_AWD_75N91025F00013_7529_75N91019D00024_7529",
+      "award_id": "75N91025F00013",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "LEIDOS BIOMEDICAL RESEARCH INC",
+      "is_public": true,
+      "ticker": "LDOS",
+      "company_name": "Leidos Holdings Inc.",
+      "exchange": "NYSE",
+      "sector": "Defense & Aerospace",
+      "match_type": "Alias",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 17766274,
+      "agency": "Department of Health and Human Services",
+      "sub_agency": "National Institutes of Health",
+      "action_date": "2026-09-25",
+      "start_date": "2025-08-31",
+      "end_date": "2027-08-30",
+      "description": "THE NIAID DIR FY26-27 OPERATIONAL TASK ORDER",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_75N91025F00013_7529_75N91019D00024_7529",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Medium",
+      "signal_score": 52,
+      "signal_reasons": [
+        "Above $10M US threshold ($17.8M USD)",
+        "High velocity cluster: 9 awards to LDOS within 30d",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 9
+    },
+    {
       "id": "US-CONT_AWD_75N91026F00032_7529_75N91019D00024_7529",
       "award_id": "75N91026F00032",
       "country": "US",
@@ -4874,10 +4843,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($17.5M USD)",
-        "High velocity cluster: 22 awards to LDOS within 30d",
+        "High velocity cluster: 23 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 22
+      "cluster_30d_count": 23
     },
     {
       "id": "US-CONT_AWD_19AQMM25F7364_1900_19AQMM25A1228_1900",
@@ -5002,10 +4971,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($16.5M USD)",
-        "High velocity cluster: 19 awards to LDOS within 30d",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_697DCK22F00729_6920_697DCK19D00002_6920",
@@ -5066,10 +5035,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($15.9M USD)",
-        "High velocity cluster: 8 awards to LHX within 30d",
+        "High velocity cluster: 10 awards to LHX within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 8
+      "cluster_30d_count": 10
     },
     {
       "id": "US-CONT_AWD_75N98126F00001_7529_HHSN316201200023W_7",
@@ -5098,42 +5067,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($15.7M USD)",
-        "High velocity cluster: 17 awards to GD within 30d",
+        "High velocity cluster: 16 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 17
-    },
-    {
-      "id": "US-CONT_AWD_75D30125F20662_7523_47QTCK18D0004_4732",
-      "award_id": "75D30125F20662",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "BOOZ ALLEN HAMILTON INC",
-      "is_public": true,
-      "ticker": "BAH",
-      "company_name": "Booz Allen Hamilton",
-      "exchange": "NYSE",
-      "sector": "Defense & Aerospace",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 15632996,
-      "agency": "Department of Health and Human Services",
-      "sub_agency": "Centers for Disease Control and Prevention",
-      "action_date": "2026-09-23",
-      "start_date": "2025-09-30",
-      "end_date": "2031-03-29",
-      "description": "ELIMS LIFE SCIENCES CUSTOMIZATION",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_75D30125F20662_7523_47QTCK18D0004_4732",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Medium",
-      "signal_score": 52,
-      "signal_reasons": [
-        "Above $10M US threshold ($15.6M USD)",
-        "High velocity cluster: 9 awards to BAH within 30d",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 9
+      "cluster_30d_count": 16
     },
     {
       "id": "US-CONT_AWD_70B04C25F00000951_7014_70B04C25A0000000",
@@ -5194,10 +5131,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($15.5M USD)",
-        "High velocity cluster: 19 awards to GD within 30d",
+        "High velocity cluster: 18 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 18
     },
     {
       "id": "US-CONT_AWD_19AQMM25F0003_1900_19AQMM21D0012_1900",
@@ -5226,10 +5163,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($15.4M USD)",
-        "High velocity cluster: 19 awards to GD within 30d",
+        "High velocity cluster: 18 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 18
     },
     {
       "id": "US-CONT_AWD_70CTD026FC0000061_7012_70CTD026A0000000",
@@ -5322,10 +5259,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($15.1M USD)",
-        "High velocity cluster: 14 awards to LDOS within 30d",
+        "High velocity cluster: 11 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 14
+      "cluster_30d_count": 11
     },
     {
       "id": "US-CONT_AWD_70US0924C70092457_7009_-NONE-_-NONE-",
@@ -5354,10 +5291,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($14.6M USD)",
-        "High velocity cluster: 9 awards to LHX within 30d",
+        "High velocity cluster: 4 awards to LHX within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 9
+      "cluster_30d_count": 4
     },
     {
       "id": "US-CONT_AWD_70B04C26F00001201_7014_47QREA21D0001_47",
@@ -5386,10 +5323,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($14.2M USD)",
-        "High velocity cluster: 10 awards to BAH within 30d",
+        "High velocity cluster: 8 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 10
+      "cluster_30d_count": 8
     },
     {
       "id": "US-CONT_AWD_47QFSA24F0091_4732_47QTCA21A0001_4732",
@@ -5418,10 +5355,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($14.1M USD)",
-        "High velocity cluster: 24 awards to GD within 30d",
+        "High velocity cluster: 25 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 24
+      "cluster_30d_count": 25
     },
     {
       "id": "US-CONT_AWD_140D0426F0283_1406_HHSN316201200008W_75",
@@ -5482,42 +5419,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($13.9M USD)",
-        "High velocity cluster: 10 awards to BAH within 30d",
+        "High velocity cluster: 8 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 10
-    },
-    {
-      "id": "US-CONT_AWD_70Z02325F93110001_7008_70Z02322D9311000",
-      "award_id": "70Z02325F93110001",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "L3HARRIS TECHNOLOGIES, INC.",
-      "is_public": true,
-      "ticker": "LHX",
-      "company_name": "L3Harris Technologies",
-      "exchange": "NYSE",
-      "sector": "Defense & Aerospace",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 13911111,
-      "agency": "Department of Homeland Security",
-      "sub_agency": "U.S. Coast Guard",
-      "action_date": "2026-10-26",
-      "start_date": "2025-09-16",
-      "end_date": "2028-09-30",
-      "description": "MMR DO#5",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_70Z02325F93110001_7008_70Z02322D93110001_7008",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Medium",
-      "signal_score": 52,
-      "signal_reasons": [
-        "Above $10M US threshold ($13.9M USD)",
-        "High velocity cluster: 5 awards to LHX within 30d",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 5
+      "cluster_30d_count": 8
     },
     {
       "id": "US-CONT_AWD_140D0426F0813_1406_140D0424A0016_1406",
@@ -5546,10 +5451,42 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($13.7M USD)",
-        "High velocity cluster: 26 awards to GD within 30d",
+        "High velocity cluster: 25 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 26
+      "cluster_30d_count": 25
+    },
+    {
+      "id": "US-CONT_AWD_75N98025F00001_7529_75N98022D00027_7529",
+      "award_id": "75N98025F00001",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "BOOZ ALLEN HAMILTON INC",
+      "is_public": true,
+      "ticker": "BAH",
+      "company_name": "Booz Allen Hamilton",
+      "exchange": "NYSE",
+      "sector": "Defense & Aerospace",
+      "match_type": "Alias",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 13667719,
+      "agency": "Department of Health and Human Services",
+      "sub_agency": "Office of the Assistant Secretary for Financial Resources",
+      "action_date": "2026-12-21",
+      "start_date": "2025-09-23",
+      "end_date": "2027-03-22",
+      "description": "NATIONAL INSTITUTES OF HEALTH (NIH) OFFICE OF THE DIRECTOR (OD) EXECUTIVE OFFICE (EO) PROFESSIONAL SERVICES NIHBPSS III, TASK ORDER (TO) 3067",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_75N98025F00001_7529_75N98022D00027_7529",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Medium",
+      "signal_score": 52,
+      "signal_reasons": [
+        "Above $10M US threshold ($13.7M USD)",
+        "High velocity cluster: 15 awards to BAH within 30d",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 15
     },
     {
       "id": "US-CONT_AWD_2033H626F00013_2036_2033H625A00006_2036",
@@ -5642,42 +5579,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($13.0M USD)",
-        "High velocity cluster: 10 awards to BAH within 30d",
+        "High velocity cluster: 8 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 10
-    },
-    {
-      "id": "US-CONT_AWD_75N98025F00001_7529_75N98022D00027_7529",
-      "award_id": "75N98025F00001",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "BOOZ ALLEN HAMILTON INC",
-      "is_public": true,
-      "ticker": "BAH",
-      "company_name": "Booz Allen Hamilton",
-      "exchange": "NYSE",
-      "sector": "Defense & Aerospace",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 12931282,
-      "agency": "Department of Health and Human Services",
-      "sub_agency": "Office of the Assistant Secretary for Financial Resources",
-      "action_date": "2026-09-30",
-      "start_date": "2025-09-23",
-      "end_date": "2027-03-22",
-      "description": "NATIONAL INSTITUTES OF HEALTH (NIH) OFFICE OF THE DIRECTOR (OD) EXECUTIVE OFFICE (EO) PROFESSIONAL SERVICES NIHBPSS III, TASK ORDER (TO) 3067",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_75N98025F00001_7529_75N98022D00027_7529",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Medium",
-      "signal_score": 52,
-      "signal_reasons": [
-        "Above $10M US threshold ($12.9M USD)",
-        "High velocity cluster: 10 awards to BAH within 30d",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 10
+      "cluster_30d_count": 8
     },
     {
       "id": "US-CONT_AWD_68HE0527F0031_6800_68HERH19D0001_6800",
@@ -5738,10 +5643,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($12.5M USD)",
-        "High velocity cluster: 17 awards to GD within 30d",
+        "High velocity cluster: 16 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 17
+      "cluster_30d_count": 16
     },
     {
       "id": "US-CONT_AWD_140G0125F0192_1434_ING17PC00017_1434",
@@ -5770,10 +5675,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($12.4M USD)",
-        "High velocity cluster: 17 awards to GD within 30d",
+        "High velocity cluster: 16 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 17
+      "cluster_30d_count": 16
     },
     {
       "id": "US-CONT_AWD_75A50226F80003_7505_47QRCA25DU210_4732",
@@ -5802,10 +5707,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($12.4M USD)",
-        "High velocity cluster: 22 awards to LDOS within 30d",
+        "High velocity cluster: 23 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 22
+      "cluster_30d_count": 23
     },
     {
       "id": "US-CONT_AWD_70RCSJ26FR0000046_7001_47QRCA25DU144_47",
@@ -5834,10 +5739,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($12.3M USD)",
-        "High velocity cluster: 19 awards to GD within 30d",
+        "High velocity cluster: 18 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 18
     },
     {
       "id": "US-CONT_AWD_75R60226F34005_7526_75R60224A00035_7526",
@@ -5866,42 +5771,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($12.0M USD)",
-        "High velocity cluster: 30 awards to GD within 30d",
+        "High velocity cluster: 31 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 30
-    },
-    {
-      "id": "US-CONT_AWD_75F40126F80148_7524_47QREA21D0001_4732",
-      "award_id": "75F40126F80148",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "BOOZ ALLEN HAMILTON INC",
-      "is_public": true,
-      "ticker": "BAH",
-      "company_name": "Booz Allen Hamilton",
-      "exchange": "NYSE",
-      "sector": "Defense & Aerospace",
-      "match_type": "Alias",
-      "funding_type": "Contract",
-      "raw_award_type": "Contract",
-      "amount": 11728401,
-      "agency": "Department of Health and Human Services",
-      "sub_agency": "Food and Drug Administration",
-      "action_date": "2026-12-10",
-      "start_date": "2026-08-29",
-      "end_date": "2027-08-28",
-      "description": "CTP ELECTRONIC SUBMISSIONS FY26",
-      "source_url": "https://www.usaspending.gov/award/CONT_AWD_75F40126F80148_7524_47QREA21D0001_4732",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Medium",
-      "signal_score": 52,
-      "signal_reasons": [
-        "Above $10M US threshold ($11.7M USD)",
-        "High velocity cluster: 20 awards to BAH within 30d",
-        "Contract (direct revenue obligation)"
-      ],
-      "cluster_30d_count": 20
+      "cluster_30d_count": 31
     },
     {
       "id": "US-CONT_AWD_75N91026F00033_7529_75N91019D00024_7529",
@@ -5994,10 +5867,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($11.4M USD)",
-        "High velocity cluster: 5 awards to PLTR within 30d",
+        "High velocity cluster: 4 awards to PLTR within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 5
+      "cluster_30d_count": 4
     },
     {
       "id": "US-CONT_AWD_80GSFC26C0013_8000_-NONE-_-NONE-",
@@ -6122,10 +5995,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($10.7M USD)",
-        "High velocity cluster: 19 awards to LDOS within 30d",
+        "High velocity cluster: 20 awards to LDOS within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 20
     },
     {
       "id": "US-CONT_AWD_68HE0325F0084_6800_68HERH19D0001_6800",
@@ -6218,10 +6091,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($10.4M USD)",
-        "High velocity cluster: 19 awards to GD within 30d",
+        "High velocity cluster: 18 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 19
+      "cluster_30d_count": 18
     },
     {
       "id": "US-CONT_AWD_86615426F00004_8600_47QTCA24D004L_4732",
@@ -6314,10 +6187,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($10.1M USD)",
-        "High velocity cluster: 17 awards to GD within 30d",
+        "High velocity cluster: 16 awards to GD within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 17
+      "cluster_30d_count": 16
     },
     {
       "id": "US-CONT_AWD_140D0426F0797_1406_140D0424A0023_1406",
@@ -6346,10 +6219,10 @@
       "signal_score": 52,
       "signal_reasons": [
         "Above $10M US threshold ($10.0M USD)",
-        "High velocity cluster: 23 awards to BAH within 30d",
+        "High velocity cluster: 21 awards to BAH within 30d",
         "Contract (direct revenue obligation)"
       ],
-      "cluster_30d_count": 23
+      "cluster_30d_count": 21
     },
     {
       "id": "US-CONT_AWD_68HE0526F0173_6800_68HERH19D0001_6800",
@@ -6538,6 +6411,38 @@
       "signal_reasons": [
         "Above $10M US threshold ($14.0M USD)",
         "Repeat velocity: 2 awards to RTX within 30d",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 2
+    },
+    {
+      "id": "US-CONT_AWD_70Z02325F93110001_7008_70Z02322D9311000",
+      "award_id": "70Z02325F93110001",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "L3HARRIS TECHNOLOGIES, INC.",
+      "is_public": true,
+      "ticker": "LHX",
+      "company_name": "L3Harris Technologies",
+      "exchange": "NYSE",
+      "sector": "Defense & Aerospace",
+      "match_type": "Alias",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 13911111,
+      "agency": "Department of Homeland Security",
+      "sub_agency": "U.S. Coast Guard",
+      "action_date": "2026-10-26",
+      "start_date": "2025-09-16",
+      "end_date": "2028-09-30",
+      "description": "MMR DO#5",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_70Z02325F93110001_7008_70Z02322D93110001_7008",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Watch",
+      "signal_score": 37,
+      "signal_reasons": [
+        "Above $10M US threshold ($13.9M USD)",
+        "Repeat velocity: 2 awards to LHX within 30d",
         "Contract (direct revenue obligation)"
       ],
       "cluster_30d_count": 2
@@ -6979,37 +6884,6 @@
       "cluster_30d_count": 1
     },
     {
-      "id": "US-ASST_NON_DEGD0000946_089",
-      "award_id": "DEGD0000946",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "GENERAC POWER SYSTEMS, INC.",
-      "is_public": false,
-      "ticker": null,
-      "company_name": null,
-      "exchange": null,
-      "sector": "Energy",
-      "match_type": "Unmatched",
-      "funding_type": "Grant",
-      "raw_award_type": "COOPERATIVE AGREEMENT (B)",
-      "amount": 200000000,
-      "agency": "Department of Energy",
-      "sub_agency": "Department of Energy",
-      "action_date": "2026-09-29",
-      "start_date": "2023-12-21",
-      "end_date": "2026-12-31",
-      "description": "GENERATING DEEP SAVINGS AND STRONG RESILIENCE FOR VULNERABLE HOUSEHOLDS IN PUERTO RICO WITH HIGHLY COST-EFFECTIVE SOLAR + STORAGE. THE OBJECTIVE OF THE PROJECT FOR TOPIC AREA 1 IS TO EFFICIENTLY UTILIZE FUNDING FROM THE ",
-      "source_url": "https://www.usaspending.gov/award/ASST_NON_DEGD0000946_089",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Watch",
-      "signal_score": 62,
-      "signal_reasons": [
-        "Major US award ($200.0M USD)",
-        "Grant (non-dilutive capital)"
-      ],
-      "cluster_30d_count": 1
-    },
-    {
       "id": "US-ASST_NON_693JJ32350025_069",
       "award_id": "693JJ32350025",
       "country": "US",
@@ -7072,37 +6946,6 @@
       "cluster_30d_count": 1
     },
     {
-      "id": "US-ASST_NON_AK-2026-029_069",
-      "award_id": "AK-2026-029",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "AK STATE DEPARTMENT OF PUBLIC TRANSPORTATION",
-      "is_public": false,
-      "ticker": null,
-      "company_name": null,
-      "exchange": null,
-      "sector": "Infrastructure",
-      "match_type": "Unmatched",
-      "funding_type": "Grant",
-      "raw_award_type": "PROJECT GRANT (B)",
-      "amount": 161504474,
-      "agency": "Department of Transportation",
-      "sub_agency": "Federal Transit Administration",
-      "action_date": "2026-09-23",
-      "start_date": "2026-09-23",
-      "end_date": "2029-03-31",
-      "description": "APPLICATION PURPOSE: THE PURPOSE OF THIS AWARD INCLUDES OPERATING ASSISTANCE TO HELP THE ALASKA MARINE HIGHWAY SYSTEMS PUBLIC TRANSPORTATION SERVICES FOR OPERATING EXPENSES FOR RURAL COMMUNITIES THROUGHOUT THE STATE OF A",
-      "source_url": "https://www.usaspending.gov/award/ASST_NON_AK-2026-029_069",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Watch",
-      "signal_score": 62,
-      "signal_reasons": [
-        "Major US award ($161.5M USD)",
-        "Grant (non-dilutive capital)"
-      ],
-      "cluster_30d_count": 1
-    },
-    {
       "id": "US-ASST_NON_HQ00342520004_097",
       "award_id": "HQ00342520004",
       "country": "US",
@@ -7129,68 +6972,6 @@
       "signal_score": 62,
       "signal_reasons": [
         "Major US award ($130.1M USD)",
-        "Grant (non-dilutive capital)"
-      ],
-      "cluster_30d_count": 1
-    },
-    {
-      "id": "US-ASST_NON_693JJ22630000Y001MO0441126_069",
-      "award_id": "693JJ22630000Y001MO0441126",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "MISSOURI DEPARTMENT OF TRANSPORTATION",
-      "is_public": false,
-      "ticker": null,
-      "company_name": null,
-      "exchange": null,
-      "sector": "Infrastructure",
-      "match_type": "Unmatched",
-      "funding_type": "Grant",
-      "raw_award_type": "FORMULA GRANT (A)",
-      "amount": 126743305,
-      "agency": "Department of Transportation",
-      "sub_agency": "Federal Highway Administration",
-      "action_date": "2026-09-28",
-      "start_date": "2024-11-19",
-      "end_date": "2033-11-30",
-      "description": "PROJECT TITLE: IS 44 E, JASPER, SAFETY, CAPACITY, AND PAVEMENT IMPROVEMENTS AT VARIOUS LOCATIONS FROM I-49 NORTH JUNCTION TO 2 MILES WEST OF RTE. A EAST OF CONWAY. :::: PROJECT DESCRIPTION: IS 44 E, JASPER, SAFETY, CAPAC",
-      "source_url": "https://www.usaspending.gov/award/ASST_NON_693JJ22630000Y001MO0441126_069",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Watch",
-      "signal_score": 62,
-      "signal_reasons": [
-        "Major US award ($126.7M USD)",
-        "Grant (non-dilutive capital)"
-      ],
-      "cluster_30d_count": 1
-    },
-    {
-      "id": "US-ASST_NON_NA20OAR4320271_013",
-      "award_id": "NA20OAR4320271",
-      "country": "US",
-      "currency": "USD",
-      "recipient_name": "UNIVERSITY OF WASHINGTON",
-      "is_public": false,
-      "ticker": null,
-      "company_name": null,
-      "exchange": null,
-      "sector": "General Government",
-      "match_type": "Unmatched",
-      "funding_type": "Grant",
-      "raw_award_type": "COOPERATIVE AGREEMENT (B)",
-      "amount": 111976393,
-      "agency": "Department of Commerce",
-      "sub_agency": "National Oceanic and Atmospheric Administration",
-      "action_date": "2026-09-30",
-      "start_date": "2020-07-01",
-      "end_date": "2027-07-31",
-      "description": "COOPERATIVE INSTITUTE FOR CLIMATE, OCEAN, AND ECOSYSTEM STUDIES (CICOES)",
-      "source_url": "https://www.usaspending.gov/award/ASST_NON_NA20OAR4320271_013",
-      "source_name": "USAspending.gov API v2",
-      "signal_strength": "Watch",
-      "signal_score": 62,
-      "signal_reasons": [
-        "Major US award ($112.0M USD)",
         "Grant (non-dilutive capital)"
       ],
       "cluster_30d_count": 1
@@ -7240,10 +7021,10 @@
       "match_type": "Unmatched",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 43313645445,
+      "amount": 43332165442,
       "agency": "Department of Energy",
       "sub_agency": "Department of Energy",
-      "action_date": "2026-12-15",
+      "action_date": "2026-12-21",
       "start_date": "1999-10-15",
       "end_date": "2030-03-31",
       "description": "MANAGEMENT AND OPERATION OF THE OAK RIDGE NATIONAL LABORATORY",
@@ -7252,7 +7033,7 @@
       "signal_strength": "Watch",
       "signal_score": 60,
       "signal_reasons": [
-        "Mega US award ($43313.6M USD)",
+        "Mega US award ($43332.2M USD)",
         "Contract (direct revenue obligation)"
       ],
       "cluster_30d_count": 1
@@ -7274,7 +7055,7 @@
       "amount": 42293581258,
       "agency": "Department of Energy",
       "sub_agency": "Department of Energy",
-      "action_date": "2026-12-11",
+      "action_date": "2026-12-21",
       "start_date": "2007-05-09",
       "end_date": "2031-09-30",
       "description": "TAS::89 0240::TAS THIS PERFORMANCE-BASED MANAGEMENT CONTRACT (PBMC) IS FOR THE MANAGEMENT AND OPERATION OF THE LAWRENCE LIVERMORE NATIONAL LABORATORY (LLNL). THE CONTRACTOR SHALL, IN ACCORDANCE WITH THE PROVISIONS OF THI",
@@ -7426,10 +7207,10 @@
       "match_type": "Unmatched",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 20232232656,
+      "amount": 20236424244,
       "agency": "Department of Energy",
       "sub_agency": "Department of Energy",
-      "action_date": "2026-12-10",
+      "action_date": "2026-12-21",
       "start_date": "2005-06-01",
       "end_date": "2030-05-31",
       "description": "THIS PERFORMANCE-BASED MANAGEMENT CONTRACT (PBMC) IS FOR THE MANAGEMENT AND OPERATION OF THE ERNEST ORLANDO LAWRENCE BERKELEY NATIONAL LABORATORY (LBNL).  THE CONTRACTOR SHALL, IN ACCORDANCE WITH THE PROVISIONS OF THIS C",
@@ -7438,7 +7219,7 @@
       "signal_strength": "Watch",
       "signal_score": 60,
       "signal_reasons": [
-        "Mega US award ($20232.2M USD)",
+        "Mega US award ($20236.4M USD)",
         "Contract (direct revenue obligation)"
       ],
       "cluster_30d_count": 1
@@ -7519,10 +7300,10 @@
       "match_type": "Unmatched",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 15135731539,
+      "amount": 15140895533,
       "agency": "Department of Energy",
       "sub_agency": "Department of Energy",
-      "action_date": "2026-12-16",
+      "action_date": "2026-12-21",
       "start_date": "1978-11-20",
       "end_date": "2027-09-30",
       "description": "OPERATION AND MAINTENANCE                                   LINEAR ACCELLERATOR",
@@ -7531,7 +7312,7 @@
       "signal_strength": "Watch",
       "signal_score": 60,
       "signal_reasons": [
-        "Mega US award ($15135.7M USD)",
+        "Mega US award ($15140.9M USD)",
         "Contract (direct revenue obligation)"
       ],
       "cluster_30d_count": 1
@@ -7829,10 +7610,10 @@
       "match_type": "Unmatched",
       "funding_type": "Contract",
       "raw_award_type": "Contract",
-      "amount": 3274367258,
+      "amount": 3275302802,
       "agency": "Department of Energy",
       "sub_agency": "Department of Energy",
-      "action_date": "2026-12-15",
+      "action_date": "2026-12-21",
       "start_date": "2016-03-10",
       "end_date": "2027-09-30",
       "description": "IGF::OT::IGF MANAGEMENT OF THE OAK RIDGE INSTITUTE FOR SCIENCE AND EDUCATION",
@@ -7841,7 +7622,7 @@
       "signal_strength": "Watch",
       "signal_score": 60,
       "signal_reasons": [
-        "Mega US award ($3274.4M USD)",
+        "Mega US award ($3275.3M USD)",
         "Contract (direct revenue obligation)"
       ],
       "cluster_30d_count": 1
@@ -8276,6 +8057,223 @@
       "signal_score": 60,
       "signal_reasons": [
         "Mega US award ($2022.2M USD)",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 1
+    },
+    {
+      "id": "US-CONT_AWD_89303925FEM400064_8900_89303324DEM00009",
+      "award_id": "89303925FEM400064",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "HANFORD TANK WASTE OPERATIONS & CLOSURE, LLC",
+      "is_public": false,
+      "ticker": null,
+      "company_name": null,
+      "exchange": null,
+      "sector": "Energy",
+      "match_type": "Unmatched",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 1981320767,
+      "agency": "Department of Energy",
+      "sub_agency": "Department of Energy",
+      "action_date": "2026-12-10",
+      "start_date": "2025-02-24",
+      "end_date": "2028-09-30",
+      "description": "THE AWARD CONTINUES PERFORMANCE OF INTEGRATED TANK DISPOSITION CONTRACT VIA THE IMPLEMENTATION TASK ORDER, TO-02.",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_89303925FEM400064_8900_89303324DEM000096_8900",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Watch",
+      "signal_score": 60,
+      "signal_reasons": [
+        "Mega US award ($1981.3M USD)",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 1
+    },
+    {
+      "id": "US-CONT_AWD_70B01C26F00000292_7014_70B01C26D0000000",
+      "award_id": "70B01C26F00000292",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "BARNARD CONSTRUCTION COMPANY, INCORPORATED",
+      "is_public": false,
+      "ticker": null,
+      "company_name": null,
+      "exchange": null,
+      "sector": "Infrastructure",
+      "match_type": "Unmatched",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 1801013671,
+      "agency": "Department of Homeland Security",
+      "sub_agency": "U.S. Customs and Border Protection",
+      "action_date": "2026-12-07",
+      "start_date": "2026-04-24",
+      "end_date": "2030-10-30",
+      "description": "BORDER WALL CONSTRUCTION FOR EL PASO SECTOR - EPT-5",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_70B01C26F00000292_7014_70B01C26D00000006_7014",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Watch",
+      "signal_score": 60,
+      "signal_reasons": [
+        "Mega US award ($1801.0M USD)",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 1
+    },
+    {
+      "id": "US-CONT_AWD_89304223FEM400000_8900_89303321DEM00006",
+      "award_id": "89304223FEM400000",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "IDAHO ENVIRONMENTAL COALITION LLC",
+      "is_public": false,
+      "ticker": null,
+      "company_name": null,
+      "exchange": null,
+      "sector": "Energy",
+      "match_type": "Unmatched",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 1754742216,
+      "agency": "Department of Energy",
+      "sub_agency": "Department of Energy",
+      "action_date": "2026-12-21",
+      "start_date": "2023-10-01",
+      "end_date": "2031-09-30",
+      "description": "THE PURPOSE OF THIS ACTION IS TO AWARD THE ICP TEN YEAR PLAN HYBRID TASK ORDER UNDER SINGLE AWARD MASTER IDIQ CONTRACT 89303321DEM000061.  CLIN 05 S1W D&D IS INCLUDED WITH AUTHORIZATION TO COMMENCE SCOPE 10/1/2023.",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_89304223FEM400000_8900_89303321DEM000061_8900",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Watch",
+      "signal_score": 60,
+      "signal_reasons": [
+        "Mega US award ($1754.7M USD)",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 1
+    },
+    {
+      "id": "US-CONT_AWD_70B01C26F00000345_7014_70B01C26D0000000",
+      "award_id": "70B01C26F00000345",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "SOUTHWEST VALLEY CONSTRUCTORS CO",
+      "is_public": false,
+      "ticker": null,
+      "company_name": null,
+      "exchange": null,
+      "sector": "Infrastructure",
+      "match_type": "Unmatched",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 1727186603,
+      "agency": "Department of Homeland Security",
+      "sub_agency": "U.S. Customs and Border Protection",
+      "action_date": "2026-12-11",
+      "start_date": "2026-05-11",
+      "end_date": "2027-05-11",
+      "description": "AWARD OF CONSTRUCTION TASK ORDER FOR BORDER WALL IN BIG BEND TEXAS, SEGMENT IDENTIFIED AS BBT-4.",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_70B01C26F00000345_7014_70B01C26D00000007_7014",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Watch",
+      "signal_score": 60,
+      "signal_reasons": [
+        "Mega US award ($1727.2M USD)",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 1
+    },
+    {
+      "id": "US-CONT_AWD_89303321CEM000080_8900_-NONE-_-NONE-",
+      "award_id": "89303321CEM000080",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "BATTELLE SAVANNAH RIVER ALLIANCE, LLC",
+      "is_public": false,
+      "ticker": null,
+      "company_name": null,
+      "exchange": null,
+      "sector": "Energy",
+      "match_type": "Unmatched",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 1695836547,
+      "agency": "Department of Energy",
+      "sub_agency": "Department of Energy",
+      "action_date": "2026-12-10",
+      "start_date": "2021-02-16",
+      "end_date": "2031-02-15",
+      "description": "SAVANNAH RIVER NATIONAL LABORATORY MANAGEMENT AND OPERATING (M&O) CONTRACT",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_89303321CEM000080_8900_-NONE-_-NONE-",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Watch",
+      "signal_score": 60,
+      "signal_reasons": [
+        "Mega US award ($1695.8M USD)",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 1
+    },
+    {
+      "id": "US-CONT_AWD_70B01C26F00000044_7014_70B01C26D0000001",
+      "award_id": "70B01C26F00000044",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "FISHER SAND & GRAVEL CO",
+      "is_public": false,
+      "ticker": null,
+      "company_name": null,
+      "exchange": null,
+      "sector": "Infrastructure",
+      "match_type": "Unmatched",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 1650829800,
+      "agency": "Department of Homeland Security",
+      "sub_agency": "U.S. Customs and Border Protection",
+      "action_date": "2026-12-03",
+      "start_date": "2025-12-23",
+      "end_date": "2028-12-31",
+      "description": "YUM-2 VERTICAL BORDER AND WATERBORNE BARRIER CONSTRUCTION",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_70B01C26F00000044_7014_70B01C26D00000012_7014",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Watch",
+      "signal_score": 60,
+      "signal_reasons": [
+        "Mega US award ($1650.8M USD)",
+        "Contract (direct revenue obligation)"
+      ],
+      "cluster_30d_count": 1
+    },
+    {
+      "id": "US-CONT_AWD_36C10A20F0309_3600_GS00Q17NSD3000_4732",
+      "award_id": "36C10A20F0309",
+      "country": "US",
+      "currency": "USD",
+      "recipient_name": "AT&T ENTERPRISES, LLC",
+      "is_public": false,
+      "ticker": null,
+      "company_name": null,
+      "exchange": null,
+      "sector": "Healthcare",
+      "match_type": "Unmatched",
+      "funding_type": "Contract",
+      "raw_award_type": "Contract",
+      "amount": 1631574423,
+      "agency": "Department of Veterans Affairs",
+      "sub_agency": "Department of Veterans Affairs",
+      "action_date": "2026-12-17",
+      "start_date": "2020-09-30",
+      "end_date": "2027-09-30",
+      "description": "ENTERPRISE DATA NETWORK SERVICES CARRIER B",
+      "source_url": "https://www.usaspending.gov/award/CONT_AWD_36C10A20F0309_3600_GS00Q17NSD3000_4732",
+      "source_name": "USAspending.gov API v2",
+      "signal_strength": "Watch",
+      "signal_score": 60,
+      "signal_reasons": [
+        "Mega US award ($1631.6M USD)",
         "Contract (direct revenue obligation)"
       ],
       "cluster_30d_count": 1
