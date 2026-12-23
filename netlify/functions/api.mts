@@ -168,6 +168,7 @@ export default async (req: Request, context: any) => {
       "/api/intraday": () => a.handleIntraday(g("symbol", "NVDA"), g("interval", "5m"), f, g("live") === "1"),
       "/api/world-affairs": () => a.handleWorldAffairs(f),
       "/api/rule-breakers": () => a.handleRuleBreakers(f),
+      "/api/motley-fool": () => a.handleMotleyFool(f),
     };
 
     if (routes[p]) return j(await routes[p]());

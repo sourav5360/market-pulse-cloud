@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v53-mobile-polish-dedup
+        value: v54-motley-fool-picks
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

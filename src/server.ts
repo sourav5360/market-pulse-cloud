@@ -22,7 +22,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v53-mobile-polish-dedup";
+const BUILD_TAG = "v54-motley-fool-picks";
 
 function verifyCronSecret(req: Request): { ok: boolean; status: number; error?: string } {
   const expected = String(Bun.env.CRON_SECRET || "").trim();
@@ -193,6 +193,7 @@ const srv = Bun.serve({
         "/api/intraday": () => a.handleIntraday(g("symbol", "NVDA"), g("interval", "5m"), f, g("live") === "1"),
         "/api/world-affairs": () => a.handleWorldAffairs(f),
         "/api/rule-breakers": () => a.handleRuleBreakers(f),
+        "/api/motley-fool": () => a.handleMotleyFool(f),
       };
 
       if (routes[p]) return j(await routes[p]());

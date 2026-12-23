@@ -9338,5 +9338,379 @@ async function handleRuleBreakers(bypass = false) {
   });
 }
 
-export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers };
+// ============================================================================
+// MOTLEY FOOL SUGGESTED STOCKS (PUBLIC FREE ARTICLES ONLY — NO PAYWALL SCRAPING)
+// Sources:
+//   - Canada (TSX/TSXV): https://www.fool.ca/feed/ (official public RSS, robots-allowed)
+//   - US (NYSE/NASDAQ):  https://www.fool.com/news-sitemap.xml (official public news sitemap, robots-allowed)
+// Quotes: enriched exclusively via MarketPulse's existing fetchRealtimeTick pipeline.
+// Caching: 30m SWR TTL + 5m minimum upstream cooldown so Fool's site is never hammered.
+// ============================================================================
+let lastMotleyFoolUpstreamTs = 0;
+const MOTLEY_FOOL_TTL_MS = 30 * 60_000;
+const MOTLEY_FOOL_MIN_COOLDOWN_MS = 5 * 60_000;
+const MOTLEY_FOOL_UA = "MarketPulse/1.0 (+https://market-pulse-cloud.onrender.com)";
+
+function decodeXmlEntities(input: string): string {
+  if (!input) return "";
+  return input
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&rsquo;/g, "\u2019")
+    .replace(/&lsquo;/g, "\u2018")
+    .replace(/&rdquo;/g, "\u201D")
+    .replace(/&ldquo;/g, "\u201C")
+    .replace(/&ndash;/g, "\u2013")
+    .replace(/&mdash;/g, "\u2014")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isMotleyFoolPickTitle(title: string): boolean {
+  const t = String(title || "").trim();
+  if (!t || t.includes("?")) return false;
+  if (
+    /\b(tsx today|what to watch|how much to invest|better buy|versus|vs\.?|avoid|sell|forget|skip|instead of|warning|crash|plunge|isn['’]t the only|history says|should you|could .* reach|why .* (fell|dropped|sank|plunged|tumbled)|earnings|q[1-4]\b|transcript|takeaways)\b/i.test(
+      t
+    ) ||
+    /(?:^|[.!?]\s+)Not\s+[A-Z]/m.test(t)
+  ) {
+    return false;
+  }
+  return /\b(stocks? to buy|best .*stocks?|top .*stocks?|smart buys?|shopping list|buy and hold|buy right now|buy now|buy in 202\d|buy for 202\d|no-brainer|stocks? i['’]d buy|stocks? to own|top picks?|favorite .*stocks?|great .*stocks?|compelling .*stocks?|strong buy|dividend stocks?.*growth|growth stocks?.*long)\b/i.test(
+    t
+  );
+}
+
+function buildFoolPlainReason(title: string, categories: string[], region: "CA" | "US"): string {
+  const hay = `${title} ${(categories || []).join(" ")}`.toLowerCase();
+  const pub = region === "CA" ? "Motley Fool Canada" : "Motley Fool US";
+  const hasDiv = /\b(dividend|income|yield|passive income)\b/.test(hay);
+  const hasGrowth = /\b(growth|long haul|long-term|coming decade|compound)\b/.test(hay);
+  const hasAiTech = /\b(\bai\b|artificial intelligence|tech|chip|semiconductor|software|magnificent seven)\b/.test(hay);
+  const hasUtilEnergy = /\b(utility|utilities|pipeline|energy|oil|gas)\b/.test(hay);
+  const hasRetire = /\b(tfsa|rrsp|retirement|beginners?)\b/.test(hay);
+
+  if (hasDiv && hasGrowth) {
+    return `Featured by ${pub} for combined dividend income and long-term growth.`;
+  }
+  if (hasDiv && hasRetire) {
+    return `Highlighted by ${pub} as a dividend-income idea for long-term accounts.`;
+  }
+  if (hasDiv) {
+    return `Highlighted by ${pub} as a dividend-paying stock idea.`;
+  }
+  if (hasAiTech) {
+    return `Highlighted by ${pub} as an AI or technology growth stock idea.`;
+  }
+  if (hasUtilEnergy) {
+    return `Featured by ${pub} as an energy or utility stock idea.`;
+  }
+  if (hasGrowth) {
+    return `Featured by ${pub} as a long-term growth stock idea.`;
+  }
+  return `Featured in a publicly published ${pub} stock-idea article.`;
+}
+
+function normalizeUsTicker(rawExchange: string, rawTicker: string): { exchange: string; display: string; yahoo: string; dedupeKey: string } | null {
+  const exUp = rawExchange.toUpperCase().trim();
+  const tkUp = rawTicker.toUpperCase().trim();
+  if (!tkUp || !/^[A-Z0-9.\-]{1,10}$/.test(tkUp)) return null;
+  const allowedUs = new Set(["NASDAQ", "NYSE", "NYSEMKT", "NYSEAMERICAN", "AMEX", "TXSE"]);
+  if (!allowedUs.has(exUp)) return null;
+
+  let display = tkUp;
+  let yahoo = tkUp.replace(/\./g, "-");
+  if (tkUp === "BRKA" || tkUp === "BRK.A") { display = "BRK-A"; yahoo = "BRK-A"; }
+  else if (tkUp === "BRKB" || tkUp === "BRK.B") { display = "BRK-B"; yahoo = "BRK-B"; }
+  else if (tkUp === "BFA" || tkUp === "BF.A") { display = "BF-A"; yahoo = "BF-A"; }
+  else if (tkUp === "BFB" || tkUp === "BF.B") { display = "BF-B"; yahoo = "BF-B"; }
+
+  const exchange = exUp === "NYSEMKT" || exUp === "NYSEAMERICAN" ? "NYSE American" : exUp === "TXSE" ? "NYSE" : exUp;
+  // Dedupe dual-class pairs (e.g. GOOG/GOOGL, BRK-A/BRK-B) so one company isn't listed twice.
+  let dedupeKey = yahoo;
+  if (yahoo === "GOOG" || yahoo === "GOOGL") dedupeKey = "GOOG_CLASS";
+  else if (yahoo === "BRK-A" || yahoo === "BRK-B") dedupeKey = "BRK_CLASS";
+  return { exchange, display, yahoo, dedupeKey };
+}
+
+async function fetchFoolCaPublicPicks(): Promise<{
+  ok: boolean;
+  source_url: string;
+  fetched_at: string;
+  error?: string;
+  picks: any[];
+}> {
+  const sourceUrl = "https://www.fool.ca/feed/";
+  const fetchedAt = new Date().toISOString();
+  try {
+    const res = await fetch(sourceUrl, {
+      headers: { "User-Agent": MOTLEY_FOOL_UA, Accept: "application/rss+xml, application/xml, text/xml" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const xml = await res.text();
+    const items = xml.match(/<item>[\s\S]*?<\/item>/g) || [];
+    const rawPicks: any[] = [];
+
+    for (const it of items) {
+      const titleRaw = (it.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "";
+      const linkRaw = (it.match(/<link>([\s\S]*?)<\/link>/) || [])[1] || "";
+      const pubDateRaw = (it.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || "";
+      const creatorRaw = (it.match(/<dc:creator>([\s\S]*?)<\/dc:creator>/) || [])[1] || "";
+      const contentRaw = (it.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/) || [])[1] || "";
+      const cats = [...it.matchAll(/<category>([\s\S]*?)<\/category>/g)].map((m) => decodeXmlEntities(m[1]));
+
+      const title = decodeXmlEntities(titleRaw);
+      const url = decodeXmlEntities(linkRaw);
+      if (!url.startsWith("https://www.fool.ca/")) continue;
+      if (!isMotleyFoolPickTitle(title)) continue;
+
+      const parsedMs = Date.parse(decodeXmlEntities(pubDateRaw));
+      if (!Number.isFinite(parsedMs)) continue;
+      const publishedIso = new Date(parsedMs).toISOString();
+      const publishedDate = publishedIso.slice(0, 10);
+      const author = decodeXmlEntities(creatorRaw) || null;
+
+      // Extract only exchange:ticker tags from RSS content; never copy or store article body text.
+      const stripped = decodeXmlEntities(contentRaw).replace(/<[^>]+>/g, " ");
+      const matches = [...stripped.matchAll(/\b(TSX|TSXV)\s*:\s*([A-Z0-9.\-]{1,10})\b/g)];
+      const seenInArticle = new Set<string>();
+      for (const m of matches) {
+        const ex = m[1].toUpperCase();
+        const tk = m[2].toUpperCase().replace(/[.,;:\)]+$/, "");
+        if (!tk || !/^[A-Z0-9.\-]{1,10}$/.test(tk)) continue;
+        const suffix = ex === "TSXV" ? ".V" : ".TO";
+        const yahoo = `${tk.replace(/\./g, "-")}${suffix}`;
+        if (seenInArticle.has(yahoo)) continue;
+        seenInArticle.add(yahoo);
+        rawPicks.push({
+          ticker: tk,
+          yahoo_symbol: yahoo,
+          exchange: ex,
+          currency: "CAD",
+          region: "CA",
+          dedupe_key: yahoo,
+          published_at: publishedIso,
+          published_date: publishedDate,
+          published_ms: parsedMs,
+          reason: buildFoolPlainReason(title, cats, "CA"),
+          article_title: title,
+          article_url: url,
+          author,
+          publication: "The Motley Fool Canada",
+        });
+      }
+    }
+
+    rawPicks.sort((a, b) => b.published_ms - a.published_ms);
+    const deduped: any[] = [];
+    const seen = new Set<string>();
+    for (const p of rawPicks) {
+      if (seen.has(p.dedupe_key)) continue;
+      seen.add(p.dedupe_key);
+      deduped.push(p);
+      if (deduped.length >= 10) break;
+    }
+
+    return { ok: true, source_url: sourceUrl, fetched_at: fetchedAt, picks: deduped };
+  } catch (e: any) {
+    console.warn("[MotleyFool:CA] feed fetch failed:", e?.message || e);
+    return { ok: false, source_url: sourceUrl, fetched_at: fetchedAt, error: String(e?.message || "Fetch failed"), picks: [] };
+  }
+}
+
+async function fetchFoolUsPublicPicks(): Promise<{
+  ok: boolean;
+  source_url: string;
+  fetched_at: string;
+  error?: string;
+  picks: any[];
+}> {
+  const sourceUrl = "https://www.fool.com/news-sitemap.xml";
+  const fetchedAt = new Date().toISOString();
+  try {
+    const res = await fetch(sourceUrl, {
+      headers: { "User-Agent": MOTLEY_FOOL_UA, Accept: "application/xml, text/xml" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const xml = await res.text();
+    const urls = xml.match(/<url>[\s\S]*?<\/url>/g) || [];
+    const rawPicks: any[] = [];
+
+    for (const u of urls) {
+      const loc = decodeXmlEntities((u.match(/<loc>([\s\S]*?)<\/loc>/) || [])[1] || "");
+      if (!loc.startsWith("https://www.fool.com/investing/")) continue;
+      const dtRaw = decodeXmlEntities((u.match(/<news:publication_date>([\s\S]*?)<\/news:publication_date>/) || [])[1] || "");
+      const title = decodeXmlEntities((u.match(/<news:title>([\s\S]*?)<\/news:title>/) || [])[1] || "");
+      const tickersRaw = decodeXmlEntities((u.match(/<news:stock_tickers>([\s\S]*?)<\/news:stock_tickers>/) || [])[1] || "");
+      if (!tickersRaw || !isMotleyFoolPickTitle(title)) continue;
+
+      const parsedMs = Date.parse(dtRaw);
+      if (!Number.isFinite(parsedMs)) continue;
+      const publishedIso = new Date(parsedMs).toISOString();
+      const publishedDate = publishedIso.slice(0, 10);
+
+      // Prefer GOOGL over GOOG and BRK-B over BRK-A when both appear in the same article.
+      const entries = tickersRaw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => {
+          const parts = s.split(":");
+          return parts.length === 2 ? normalizeUsTicker(parts[0], parts[1]) : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null)
+        .sort((a, b) => {
+          if (a.dedupeKey === b.dedupeKey) {
+            if (a.yahoo === "GOOGL" || a.yahoo === "BRK-B") return -1;
+            if (b.yahoo === "GOOGL" || b.yahoo === "BRK-B") return 1;
+          }
+          return 0;
+        });
+
+      const seenInArticle = new Set<string>();
+      for (const norm of entries) {
+        if (seenInArticle.has(norm.dedupeKey)) continue;
+        seenInArticle.add(norm.dedupeKey);
+        rawPicks.push({
+          ticker: norm.display,
+          yahoo_symbol: norm.yahoo,
+          exchange: norm.exchange,
+          currency: "USD",
+          region: "US",
+          dedupe_key: norm.dedupeKey,
+          published_at: publishedIso,
+          published_date: publishedDate,
+          published_ms: parsedMs,
+          reason: buildFoolPlainReason(title, [], "US"),
+          article_title: title,
+          article_url: loc,
+          author: null, // Sitemap XML does not publish author; never scrape per-article pages.
+          publication: "The Motley Fool",
+        });
+      }
+    }
+
+    rawPicks.sort((a, b) => b.published_ms - a.published_ms);
+    const deduped: any[] = [];
+    const seen = new Set<string>();
+    for (const p of rawPicks) {
+      if (seen.has(p.dedupe_key)) continue;
+      seen.add(p.dedupe_key);
+      deduped.push(p);
+      if (deduped.length >= 10) break;
+    }
+
+    return { ok: true, source_url: sourceUrl, fetched_at: fetchedAt, picks: deduped };
+  } catch (e: any) {
+    console.warn("[MotleyFool:US] sitemap fetch failed:", e?.message || e);
+    return { ok: false, source_url: sourceUrl, fetched_at: fetchedAt, error: String(e?.message || "Fetch failed"), picks: [] };
+  }
+}
+
+async function handleMotleyFool(bypass = false) {
+  const ck = "motley_fool_public_picks_v1";
+  // Respect rate limits: even when bypass=true, never hit Fool's feeds more than once every 5 minutes.
+  const effectiveBypass = bypass && Date.now() - lastMotleyFoolUpstreamTs >= MOTLEY_FOOL_MIN_COOLDOWN_MS;
+  return withSWR(ck, MOTLEY_FOOL_TTL_MS, effectiveBypass, async () => {
+    lastMotleyFoolUpstreamTs = Date.now();
+    const [caRes, usRes] = await Promise.all([fetchFoolCaPublicPicks(), fetchFoolUsPublicPicks()]);
+
+    // If both upstream feeds failed and we have a recent stale snapshot, let withSWR fall back
+    // with stale:true so stale picks are explicitly labelled with their date (never labelled live).
+    if (!caRes.ok && !usRes.ok && getStaleCached(ck)) {
+      throw new Error("Both Motley Fool public feeds temporarily unavailable");
+    }
+
+    const allRaw = [...caRes.picks, ...usRes.picks];
+    const quoteMap = new Map<string, any>();
+    await mapLimit(allRaw, 4, async (p) => {
+      try {
+        const tick = await fetchRealtimeTick(p.yahoo_symbol, false);
+        if (tick) quoteMap.set(p.yahoo_symbol, tick);
+      } catch (e: any) {
+        console.warn(`[MotleyFool:${p.yahoo_symbol}] quote unavailable:`, e?.message || e);
+      }
+    });
+
+    const enrich = (list: any[]) =>
+      list.map((p) => {
+        const q = quoteMap.get(p.yahoo_symbol);
+        const price = q && (q.livePrice != null || q.regPrice != null) ? Number(q.livePrice ?? q.regPrice) : null;
+        const chgPct = q && q.regChgPct != null && Number.isFinite(Number(q.regChgPct)) ? Number(q.regChgPct) : null;
+        return {
+          ticker: p.ticker,
+          yahoo_symbol: p.yahoo_symbol,
+          company_name: (q?.longName && String(q.longName).trim()) || p.ticker,
+          exchange: p.exchange,
+          currency: p.currency,
+          region: p.region,
+          published_at: p.published_at,
+          published_date: p.published_date,
+          reason: p.reason,
+          article_title: p.article_title,
+          article_url: p.article_url,
+          author: p.author,
+          publication: p.publication,
+          price_available: price != null && Number.isFinite(price),
+          price: price != null && Number.isFinite(price) ? price : null,
+          change_pct: chgPct,
+          quote_currency: q?.currency || p.currency,
+          quote_session: q?.session || null,
+          quote_date_et: q?.quote_date_et || null,
+          change_basis: q?.change_basis || null,
+        };
+      });
+
+    const nowIso = new Date().toISOString();
+    return {
+      ok: caRes.ok || usRes.ok,
+      fetched_at: nowIso,
+      data_as_of: nowIso,
+      updated_et: getMarketHoursET().updated_et,
+      cache_ttl_min: 30,
+      disclaimer:
+        "Education only, not financial advice. These are publicly published Motley Fool opinions, not MarketPulse's and not personal recommendations. Past picks do not guarantee future returns.",
+      sources: {
+        ca: {
+          ok: caRes.ok,
+          label: "The Motley Fool Canada (public RSS)",
+          url: "https://www.fool.ca/",
+          feed_url: caRes.source_url,
+          fetched_at: caRes.fetched_at,
+          count: caRes.picks.length,
+          error: caRes.error || null,
+        },
+        us: {
+          ok: usRes.ok,
+          label: "The Motley Fool US (public news feed)",
+          url: "https://www.fool.com/",
+          feed_url: usRes.source_url,
+          fetched_at: usRes.fetched_at,
+          count: usRes.picks.length,
+          error: usRes.error || null,
+        },
+      },
+      ca: enrich(caRes.picks),
+      us: enrich(usRes.picks),
+    };
+  });
+}
+
+export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers, handleMotleyFool };
 export { resolveAnalystConsensus, insiderPeriodCounts, dedupeForm4Txns, resolveInsiderCounts, parseForm4Xml, fetchCboeOptions, classifyHeadline, summarizeArticles, macroTone, monthChangeFromBars, torontoDateYmd, parse13fInfoTable, priceDecimals };

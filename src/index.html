@@ -385,6 +385,22 @@
 
     .mobile-scroll-cue { display: none; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
 
+    /* Motley Fool Suggested Stocks (uses existing theme variables only) */
+    .mf-notice {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 11px; margin-bottom: 10px; font-size: 12px; color: var(--muted); line-height: 1.45;
+    }
+    .mf-notice strong { color: var(--text); }
+    .mf-src-link { color: var(--blue); text-decoration: none; font-weight: 500; }
+    .mf-src-link:hover { text-decoration: underline; }
+    .mf-reason { font-size: 12px; color: var(--text); line-height: 1.4; white-space: normal; min-width: 180px; }
+    .mf-src-cell { font-size: 12px; line-height: 1.4; white-space: normal; min-width: 210px; max-width: 340px; }
+    .mf-price-meta { font-size: 10.5px; color: var(--muted); line-height: 1.3; white-space: normal; margin-top: 2px; }
+    .mf-empty {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px 14px; font-size: 13px; color: var(--muted); text-align: center;
+    }
+
     /* Responsive Breakpoints */
     @media (max-width: 1180px) {
       .nav-inner { padding-right: 36px; }
@@ -618,6 +634,32 @@
         </div>
       </div>
 
+      <!-- Motley Fool Suggested Stocks (Public Free Articles Only) -->
+      <div class="card" id="ov-motley-fool-card">
+        <div class="card-hd">
+          <div>
+            <h3 class="card-title">Motley Fool Suggested Stocks</h3>
+            <div class="muted" style="font-size:12px;">Latest publicly published, free-to-read stock mentions from Motley Fool Canada (TSX) &amp; US &middot; Canadian (TSX &middot; CAD) shown first by default</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span class="pill pill-gray">Public Articles Only &middot; Education</span>
+            <button id="ov-mf-refresh-btn" class="btn btn-sm" type="button" title="Refresh cached public feed (rate-limited)">Refresh</button>
+          </div>
+        </div>
+        <div class="mf-notice" role="note">
+          <strong>Education only, not financial advice.</strong> These are <strong>Motley Fool&rsquo;s</strong> publicly published opinions &mdash; not MarketPulse&rsquo;s and not personal recommendations. Past picks do not guarantee future returns. Free public articles only (no paywalled services).
+        </div>
+        <div class="book-hint" data-hint-id="fool-graham-fisher" role="note">
+          <div class="book-hint-body">
+            <span class="book-hint-who">Graham &amp; Fisher say:</span>
+            A tip is a starting point. Check margin of safety and business quality yourself.
+            <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+          </div>
+          <button class="book-hint-close" type="button" data-dismiss-hint="fool-graham-fisher" aria-label="Hide hint">Hide</button>
+        </div>
+        <div id="ov-motley-fool-body"><span class="skel" style="height:200px"></span></div>
+      </div>
+
       <div class="card">
         <div class="card-hd">
           <h3 class="card-title">Exchange &amp; Sector Top 10 Screener</h3>
@@ -769,6 +811,7 @@
           <button class="tf-btn" data-idea="options" type="button">Options Academy (ELI5)</button>
           <button class="tf-btn" data-idea="worldaffairs" type="button">World Affairs &amp; Impact</button>
           <button class="tf-btn" data-idea="rulebreakers" type="button">Rule Breakers &amp; Starter Stocks</button>
+          <button class="tf-btn" data-idea="motleyfool" type="button">Motley Fool Suggested Stocks</button>
         </div>
       </div>
 
@@ -1554,6 +1597,34 @@
           </div>
 
           <div id="rb-cards-box" class="grid-2"><span class="skel" style="height:220px"></span><span class="skel" style="height:220px"></span></div>
+        </div>
+      </div>
+
+      <!-- MOTLEY FOOL SUGGESTED STOCKS (PUBLIC FREE ARTICLES ONLY) -->
+      <div id="idea-motleyfool" class="idea-panel" style="display:none;">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">Motley Fool Suggested Stocks</h2>
+              <div class="muted" style="font-size:12px;">Latest publicly published, free-to-read stock mentions from Motley Fool Canada (TSX) &amp; US &middot; Canadian (TSX &middot; CAD) shown first by default</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <span class="pill pill-gray">Public Articles Only &middot; Education</span>
+              <button id="idea-mf-refresh-btn" class="btn btn-sm" type="button" title="Refresh cached public feed (rate-limited)">Refresh</button>
+            </div>
+          </div>
+          <div class="mf-notice" role="note">
+            <strong>Education only, not financial advice.</strong> These are <strong>Motley Fool&rsquo;s</strong> publicly published opinions &mdash; not MarketPulse&rsquo;s and not personal recommendations. Past picks do not guarantee future returns. Free public articles only (no paywalled services).
+          </div>
+          <div class="book-hint" data-hint-id="fool-graham-fisher-ideas" role="note">
+            <div class="book-hint-body">
+              <span class="book-hint-who">Graham &amp; Fisher say:</span>
+              A tip is a starting point. Check margin of safety and business quality yourself.
+              <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+            </div>
+            <button class="book-hint-close" type="button" data-dismiss-hint="fool-graham-fisher-ideas" aria-label="Hide hint">Hide</button>
+          </div>
+          <div id="idea-motley-fool-body"><span class="skel" style="height:200px"></span></div>
         </div>
       </div>
     </section>
@@ -2657,6 +2728,8 @@
       guruData: null,
       insRadarData: null,
       allocData: null,
+      motleyFoolData: null,
+      motleyFoolRegion: "CA",
       mode: lsGet("mp_v27_mode", "simple") === "pro" ? "pro" : "simple",
       currency: lsGet("mp_v27_cur", "CAD") === "USD" ? "USD" : "CAD", // first visit defaults CAD; stored choice preserved
       fx: null, // USD/CAD from live feed only; null = unavailable, never a seed rate
@@ -2881,6 +2954,7 @@
       if (st.signalLogData) renderSignalLog();
       if (st.emData) renderEmerging();
       if (st.allocData) renderAllocator();
+      if (st.motleyFoolData) renderMotleyFool();
       if (st.futures) renderMacroWorkspace();
       renderPortfolio();
       if (st.ws === "portfolio") runPortfolioLookthrough(true);
@@ -3296,6 +3370,10 @@
       if (tab === "options") renderOptionsAcademy();
       if (tab === "worldaffairs") loadWorldAffairs(false);
       if (tab === "rulebreakers") loadRuleBreakers(false);
+      if (tab === "motleyfool") {
+        if (st.motleyFoolData) renderMotleyFool();
+        else loadMotleyFool(false);
+      }
       if (typeof tvReconnectSockets === "function") tvReconnectSockets();
     }
 
@@ -11394,7 +11472,171 @@
       else if (which === "allocator") loadAllocator();
       else if (which === "worldaffairs") loadWorldAffairs(true);
       else if (which === "rulebreakers") loadRuleBreakers(true);
+      else if (which === "motleyfool") loadMotleyFool(true);
     };
+
+    // =========================================================================
+    // MOTLEY FOOL SUGGESTED STOCKS (PUBLIC FREE ARTICLES ONLY — EDUCATION ONLY)
+    // =========================================================================
+    async function loadMotleyFool(force = false) {
+      const containers = [
+        document.getElementById("ov-motley-fool-body"),
+        document.getElementById("idea-motley-fool-body"),
+      ].filter(Boolean);
+      if (!containers.length) return;
+      if (!st.motleyFoolData) {
+        containers.forEach((c) => { c.innerHTML = `<span class="skel" style="height:180px"></span>`; });
+      }
+      try {
+        const res = await apiFetch(`/api/motley-fool${force ? "?fresh=1" : ""}`);
+        st.motleyFoolData = res;
+        renderMotleyFool();
+      } catch (e) {
+        const msg = e?.message || "Unavailable";
+        containers.forEach((c) => {
+          c.innerHTML = `
+            <div class="mf-empty">
+              <div>No verified public picks found (${esc(msg)}) &mdash; check <a class="mf-src-link" href="https://www.fool.ca/" target="_blank" rel="noopener noreferrer">fool.ca</a>.</div>
+              <div style="margin-top:8px;"><button class="btn btn-sm" type="button" onclick="window.__mpRetry('motleyfool')">Retry</button></div>
+            </div>`;
+        });
+      }
+    }
+
+    function renderMotleyFool() {
+      const d = st.motleyFoolData;
+      const containers = [
+        document.getElementById("ov-motley-fool-body"),
+        document.getElementById("idea-motley-fool-body"),
+      ].filter(Boolean);
+      if (!containers.length || !d) return;
+
+      const region = st.motleyFoolRegion === "US" ? "US" : "CA";
+      const caList = Array.isArray(d.ca) ? d.ca : [];
+      const usList = Array.isArray(d.us) ? d.us : [];
+      const rows = region === "US" ? usList : caList;
+      const srcInfo = region === "US" ? d.sources?.us : d.sources?.ca;
+
+      const fmtStamp = (iso) => {
+        if (!iso) return "unknown date";
+        const dt = new Date(iso);
+        if (Number.isNaN(dt.getTime())) return String(iso).slice(0, 16);
+        return dt.toLocaleString("en-CA", { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+      };
+
+      const freshnessHtml = d.stale
+        ? `<span class="pill pill-amber">Stale snapshot (${esc(fmtStamp(d.cached_at || d.data_as_of))}) &mdash; not live</span>`
+        : `<span class="muted mono" style="font-size:11px;">Public feed snapshot &middot; Fetched ${esc(fmtStamp(d.fetched_at))} &middot; Cached ${esc(String(d.cache_ttl_min || 30))}m</span>`;
+
+      let bodyHtml = "";
+      if (!rows.length) {
+        if (region === "CA") {
+          bodyHtml = `<div class="mf-empty">No verified public picks found &mdash; check <a class="mf-src-link" href="https://www.fool.ca/" target="_blank" rel="noopener noreferrer">fool.ca</a>.</div>`;
+        } else {
+          bodyHtml = `<div class="mf-empty">No verified public picks found &mdash; check <a class="mf-src-link" href="https://www.fool.com/" target="_blank" rel="noopener noreferrer">fool.com</a> or <a class="mf-src-link" href="https://www.fool.ca/" target="_blank" rel="noopener noreferrer">fool.ca</a>.</div>`;
+        }
+      } else {
+        const trHtml = rows.map((p) => {
+          const symClick = esc(p.yahoo_symbol || p.ticker);
+          let priceCell = `<span class="muted">Price unavailable</span>`;
+          if (p.price_available && isFin(p.price)) {
+            const pFmt = formatCurrency(p.price, p.quote_currency || p.currency);
+            const chgCls = isFin(p.change_pct) ? (p.change_pct > 0 ? "up" : p.change_pct < 0 ? "dn" : "muted") : "muted";
+            const chgTxt = isFin(p.change_pct) ? ` <span class="${chgCls}">${formatPercent(p.change_pct, 2, true)}</span>` : "";
+            const basisParts = [];
+            if (p.quote_session) basisParts.push(p.quote_session);
+            if (p.quote_date_et && (!p.quote_session || !String(p.quote_session).includes(p.quote_date_et))) basisParts.push(p.quote_date_et);
+            if (p.change_basis && isFin(p.change_pct)) basisParts.push(p.change_basis);
+            const basisStr = basisParts.length ? `<div class="mf-price-meta">${esc(basisParts.join(" · "))}</div>` : "";
+            priceCell = `<div class="mono" style="font-weight:600;white-space:nowrap;">${esc(pFmt)}${chgTxt}</div>${basisStr}`;
+          }
+          const authorPart = p.author ? `By ${esc(p.author)} &middot; ` : "";
+          const artHref = p.article_url && /^https:\/\/(www\.)?fool\.(ca|com)\//.test(p.article_url) ? p.article_url : "https://www.fool.ca/";
+          return `
+            <tr>
+              <td>
+                <button type="button" class="btn btn-sm mf-open-sym" data-mf-sym="${symClick}" style="padding:2px 7px;font-weight:700;" title="Open ${symClick} in Quote & Research">${esc(p.ticker)}</button>
+                <div class="muted" style="font-size:11.5px;margin-top:3px;white-space:normal;min-width:130px;">${esc(p.company_name || p.ticker)}</div>
+              </td>
+              <td><span class="pill pill-gray">${esc(p.exchange)} &middot; ${esc(p.currency)}</span></td>
+              <td class="mono" style="white-space:nowrap;">${esc(p.published_date || "—")}</td>
+              <td class="mf-reason">${esc(p.reason || "")}</td>
+              <td>${priceCell}</td>
+              <td class="mf-src-cell">
+                <a class="mf-src-link" href="${esc(artHref)}" target="_blank" rel="noopener noreferrer">${esc(p.article_title || "View article")}</a>
+                <div class="muted" style="font-size:11px;margin-top:2px;">${authorPart}Published ${esc(p.published_date || "—")}</div>
+              </td>
+            </tr>`;
+        }).join("");
+
+        const regionLabel = region === "CA" ? "Canadian (TSX · CAD)" : "US (NYSE / NASDAQ · USD)";
+        bodyHtml = `
+          <div class="mobile-scroll-cue">Swipe sideways to see all columns &rarr;</div>
+          <div class="tbl-wrap">
+            <table class="mp-tbl" aria-label="Motley Fool Suggested Stocks — ${esc(regionLabel)}">
+              <thead>
+                <tr>
+                  <th>Stock</th>
+                  <th>Exchange / Currency</th>
+                  <th>Date Suggested</th>
+                  <th>Why Mentioned (Simple Words)</th>
+                  <th>Price &amp; Change</th>
+                  <th>Original Article</th>
+                </tr>
+              </thead>
+              <tbody>${trHtml}</tbody>
+            </table>
+          </div>`;
+      }
+
+      const srcFooter = srcInfo
+        ? `<div class="muted" style="font-size:11px;margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span>Source: <a class="mf-src-link" href="${esc(srcInfo.url || "https://www.fool.ca/")}" target="_blank" rel="noopener noreferrer">${esc(srcInfo.label || "Motley Fool")}</a> &middot; Quotes via MarketPulse Yahoo pipeline (may be delayed ~15m) &middot; Latest ${rows.length} unique tickers</span>
+            <span>Display currency: <strong class="mono">${esc(st.currency)}</strong></span>
+          </div>`
+        : "";
+
+      const html = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div class="seg" role="group" aria-label="Motley Fool Market Region">
+            <button type="button" class="${region === "CA" ? "active" : ""}" data-mf-region="CA">Canadian · TSX / CAD (${caList.length})</button>
+            <button type="button" class="${region === "US" ? "active" : ""}" data-mf-region="US">US · NYSE / NASDAQ / USD (${usList.length})</button>
+          </div>
+          ${freshnessHtml}
+        </div>
+        ${bodyHtml}
+        ${srcFooter}`;
+
+      containers.forEach((c) => {
+        c.innerHTML = html;
+        c.querySelectorAll("[data-mf-region]").forEach((btn) => {
+          btn.onclick = () => {
+            const next = btn.getAttribute("data-mf-region") === "US" ? "US" : "CA";
+            if (st.motleyFoolRegion !== next) {
+              st.motleyFoolRegion = next;
+              renderMotleyFool();
+            }
+          };
+        });
+        c.querySelectorAll(".mf-open-sym").forEach((btn) => {
+          btn.onclick = () => {
+            const sym = btn.getAttribute("data-mf-sym");
+            if (sym) loadQuote(sym);
+          };
+        });
+      });
+    }
+
+    ["ov-mf-refresh-btn", "idea-mf-refresh-btn"].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          await loadMotleyFool(true);
+          btn.disabled = false;
+        };
+      }
+    });
 
     // Silent Realtime Auto-Refresh (every 45s when tab is visible) + Manual Live Refresh
     let refreshCycle = 0;
@@ -11454,6 +11696,7 @@
     applyMode();
     applyCurrency();
     loadBriefing();
+    loadMotleyFool(false);
     loadScreener();
     loadOverviewHeatmap();
     refreshPortfolioQuotes();
