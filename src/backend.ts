@@ -9395,34 +9395,89 @@ function isMotleyFoolPickTitle(title: string): boolean {
   );
 }
 
-function buildFoolPlainReason(title: string, categories: string[], region: "CA" | "US"): string {
-  const hay = `${title} ${(categories || []).join(" ")}`.toLowerCase();
-  const pub = region === "CA" ? "Motley Fool Canada" : "Motley Fool US";
-  const hasDiv = /\b(dividend|income|yield|passive income)\b/.test(hay);
-  const hasGrowth = /\b(growth|long haul|long-term|coming decade|compound)\b/.test(hay);
-  const hasAiTech = /\b(\bai\b|artificial intelligence|tech|chip|semiconductor|software|magnificent seven)\b/.test(hay);
-  const hasUtilEnergy = /\b(utility|utilities|pipeline|energy|oil|gas)\b/.test(hay);
-  const hasRetire = /\b(tfsa|rrsp|retirement|beginners?)\b/.test(hay);
+function extractUrlDateYmd(url: string): string | null {
+  const m = String(url || "").match(/\/(20\d{2})\/(\d{2})\/(\d{2})\//);
+  if (!m) return null;
+  const yr = Number(m[1]);
+  const mo = Number(m[2]);
+  const da = Number(m[3]);
+  if (yr < 2000 || yr > 2100 || mo < 1 || mo > 12 || da < 1 || da > 31) return null;
+  return `${m[1]}-${m[2]}-${m[3]}`;
+}
 
-  if (hasDiv && hasGrowth) {
-    return `Featured by ${pub} for combined dividend income and long-term growth.`;
+function resolveMotleyFoolDates(parsedMs: number, articleUrl: string): {
+  published_date: string | null;
+  updated_date: string | null;
+  date_source: "published" | "fetched";
+} {
+  const urlDate = extractUrlDateYmd(articleUrl);
+  const feedDateEt = Number.isFinite(parsedMs) ? torontoDateYmd(parsedMs) : null;
+  if (urlDate) {
+    if (feedDateEt && feedDateEt > urlDate) {
+      return { published_date: urlDate, updated_date: feedDateEt, date_source: "published" };
+    }
+    if (feedDateEt && feedDateEt < urlDate) {
+      return { published_date: feedDateEt, updated_date: null, date_source: "published" };
+    }
+    return { published_date: urlDate, updated_date: null, date_source: "published" };
   }
-  if (hasDiv && hasRetire) {
-    return `Highlighted by ${pub} as a dividend-income idea for long-term accounts.`;
+  if (feedDateEt) {
+    return { published_date: feedDateEt, updated_date: null, date_source: "published" };
   }
-  if (hasDiv) {
-    return `Highlighted by ${pub} as a dividend-paying stock idea.`;
+  return { published_date: null, updated_date: null, date_source: "fetched" };
+}
+
+function buildFoolPlainReason(title: string, region: "CA" | "US"): string {
+  // Derive strictly from the actual article title (never noisy feed <category> tags,
+  // never copied article body text) so the description always matches the linked article.
+  const t = String(title || "").trim();
+  const low = t.toLowerCase();
+  const prefix = region === "CA" ? "Canadian" : "US";
+
+  const themes: string[] = [];
+  if (/\bmagnificent\s+(seven|7)\b/.test(low)) themes.push('"Magnificent Seven"');
+  if (/\b(\bai\b|artificial intelligence)\b/.test(low)) themes.push("AI");
+  else if (/\b(tech|technology|chip|semiconductor|software|cloud|cybersecurity)\b/.test(low)) themes.push("tech");
+  if (/\b(dividend|passive income|high[- ]yield|monthly income|income stocks?)\b/.test(low)) themes.push("dividend");
+  if (/\b(capital growth|growth stocks?|growth)\b/.test(low)) themes.push("growth");
+  if (/\b(value|undervalued|cheap|bargain|beaten[- ]down|oversold)\b/.test(low)) themes.push("value");
+  if (/\b(consumer|retail)\b/.test(low)) themes.push("consumer");
+  if (/\b(energy|oil|gas|pipeline|utilit(?:y|ies)|renewable)\b/.test(low)) themes.push("energy/utility");
+  if (/\b(bank|banking|financial|fintech)\b/.test(low)) themes.push("financial");
+  if (/\b(healthcare|health care|biotech|pharma)\b/.test(low)) themes.push("healthcare");
+  if (/\b(reit|real estate)\b/.test(low)) themes.push("real estate");
+  if (/\b(gold|mining|miner|silver|copper|metals?)\b/.test(low)) themes.push("mining/metals");
+  if (/\b(space|aerospace|defen[cs]e)\b/.test(low)) themes.push("aerospace/defense");
+  if (/\b(etf|index fund)\b/.test(low)) themes.push("ETF");
+
+  const qualifiers: string[] = [];
+  if (/\bsanta claus rally\b/.test(low)) qualifiers.push("ahead of a year-end rally");
+  else if (/\b(pullback|market fell|crash|dip|correction)\b/.test(low)) qualifiers.push("for market pullbacks");
+  if (/\b(tfsa|rrsp|retire|retirement)\b/.test(low)) qualifiers.push("for registered/retirement accounts");
+  else if (/\bbeginners?\b/.test(low)) qualifiers.push("for beginners");
+  if (/\b(coming decade|next decade|decade)\b/.test(low)) qualifiers.push("for the coming decade");
+  else if (/\b(long haul|long[- ]term|forever|buy and hold)\b/.test(low)) qualifiers.push("for long-term holding");
+  const yrMatch = t.match(/\b(202[6-9]|203\d)\b/);
+  if (yrMatch && !qualifiers.some((q) => q.includes(yrMatch[1]))) {
+    qualifiers.push(/\band beyond\b/.test(low) ? `for ${yrMatch[1]} and beyond` : `for ${yrMatch[1]}`);
   }
-  if (hasAiTech) {
-    return `Highlighted by ${pub} as an AI or technology growth stock idea.`;
+
+  const qualStr = qualifiers.length ? ` ${qualifiers.slice(0, 2).join(" ")}` : "";
+  if (themes.length) {
+    const themeStr = themes.length === 1 ? themes[0] : `${themes.slice(0, 2).join(" & ")}`;
+    if (themes[0] === '"Magnificent Seven"') {
+      return `Ranked among ${themeStr} stocks${qualStr}.`;
+    }
+    const lead = region === "CA" ? `Canadian ${themeStr}` : `${themeStr.charAt(0).toUpperCase()}${themeStr.slice(1)}`;
+    return `${lead} stock idea${qualStr}.`;
   }
-  if (hasUtilEnergy) {
-    return `Featured by ${pub} as an energy or utility stock idea.`;
+  if (/\bshopping list\b/.test(low)) {
+    return `${prefix} shopping-list stock idea${qualStr}.`;
   }
-  if (hasGrowth) {
-    return `Featured by ${pub} as a long-term growth stock idea.`;
+  if (qualStr) {
+    return `${prefix} stock idea${qualStr}.`;
   }
-  return `Featured in a publicly published ${pub} stock-idea article.`;
+  return `General ${prefix} stock-ideas article — see linked title.`;
 }
 
 function normalizeUsTicker(rawExchange: string, rawTicker: string): { exchange: string; display: string; yahoo: string; dedupeKey: string } | null {
@@ -9472,7 +9527,6 @@ async function fetchFoolCaPublicPicks(): Promise<{
       const pubDateRaw = (it.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || "";
       const creatorRaw = (it.match(/<dc:creator>([\s\S]*?)<\/dc:creator>/) || [])[1] || "";
       const contentRaw = (it.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/) || [])[1] || "";
-      const cats = [...it.matchAll(/<category>([\s\S]*?)<\/category>/g)].map((m) => decodeXmlEntities(m[1]));
 
       const title = decodeXmlEntities(titleRaw);
       const url = decodeXmlEntities(linkRaw);
@@ -9480,9 +9534,9 @@ async function fetchFoolCaPublicPicks(): Promise<{
       if (!isMotleyFoolPickTitle(title)) continue;
 
       const parsedMs = Date.parse(decodeXmlEntities(pubDateRaw));
-      if (!Number.isFinite(parsedMs)) continue;
-      const publishedIso = new Date(parsedMs).toISOString();
-      const publishedDate = publishedIso.slice(0, 10);
+      const dates = resolveMotleyFoolDates(parsedMs, url);
+      const publishedIso = Number.isFinite(parsedMs) ? new Date(parsedMs).toISOString() : null;
+      const sortMs = Number.isFinite(parsedMs) ? parsedMs : (dates.published_date ? Date.parse(`${dates.published_date}T12:00:00Z`) : 0);
       const author = decodeXmlEntities(creatorRaw) || null;
 
       // Extract only exchange:ticker tags from RSS content; never copy or store article body text.
@@ -9505,9 +9559,11 @@ async function fetchFoolCaPublicPicks(): Promise<{
           region: "CA",
           dedupe_key: yahoo,
           published_at: publishedIso,
-          published_date: publishedDate,
-          published_ms: parsedMs,
-          reason: buildFoolPlainReason(title, cats, "CA"),
+          published_date: dates.published_date,
+          updated_date: dates.updated_date,
+          date_source: dates.date_source,
+          published_ms: sortMs,
+          reason: buildFoolPlainReason(title, "CA"),
           article_title: title,
           article_url: url,
           author,
@@ -9561,9 +9617,9 @@ async function fetchFoolUsPublicPicks(): Promise<{
       if (!tickersRaw || !isMotleyFoolPickTitle(title)) continue;
 
       const parsedMs = Date.parse(dtRaw);
-      if (!Number.isFinite(parsedMs)) continue;
-      const publishedIso = new Date(parsedMs).toISOString();
-      const publishedDate = publishedIso.slice(0, 10);
+      const dates = resolveMotleyFoolDates(parsedMs, loc);
+      const publishedIso = Number.isFinite(parsedMs) ? new Date(parsedMs).toISOString() : null;
+      const sortMs = Number.isFinite(parsedMs) ? parsedMs : (dates.published_date ? Date.parse(`${dates.published_date}T12:00:00Z`) : 0);
 
       // Prefer GOOGL over GOOG and BRK-B over BRK-A when both appear in the same article.
       const entries = tickersRaw
@@ -9595,9 +9651,11 @@ async function fetchFoolUsPublicPicks(): Promise<{
           region: "US",
           dedupe_key: norm.dedupeKey,
           published_at: publishedIso,
-          published_date: publishedDate,
-          published_ms: parsedMs,
-          reason: buildFoolPlainReason(title, [], "US"),
+          published_date: dates.published_date,
+          updated_date: dates.updated_date,
+          date_source: dates.date_source,
+          published_ms: sortMs,
+          reason: buildFoolPlainReason(title, "US"),
           article_title: title,
           article_url: loc,
           author: null, // Sitemap XML does not publish author; never scrape per-article pages.
@@ -9624,7 +9682,7 @@ async function fetchFoolUsPublicPicks(): Promise<{
 }
 
 async function handleMotleyFool(bypass = false) {
-  const ck = "motley_fool_public_picks_v1";
+  const ck = "motley_fool_public_picks_v2";
   // Respect rate limits: even when bypass=true, never hit Fool's feeds more than once every 5 minutes.
   const effectiveBypass = bypass && Date.now() - lastMotleyFoolUpstreamTs >= MOTLEY_FOOL_MIN_COOLDOWN_MS;
   return withSWR(ck, MOTLEY_FOOL_TTL_MS, effectiveBypass, async () => {
@@ -9662,6 +9720,8 @@ async function handleMotleyFool(bypass = false) {
           region: p.region,
           published_at: p.published_at,
           published_date: p.published_date,
+          updated_date: p.updated_date || null,
+          date_source: p.date_source || (p.published_date ? "published" : "fetched"),
           reason: p.reason,
           article_title: p.article_title,
           article_url: p.article_url,
@@ -9681,6 +9741,7 @@ async function handleMotleyFool(bypass = false) {
     return {
       ok: caRes.ok || usRes.ok,
       fetched_at: nowIso,
+      fetched_date_et: torontoDateYmd(),
       data_as_of: nowIso,
       updated_et: getMarketHoursET().updated_et,
       cache_ttl_min: 30,
@@ -9712,5 +9773,57 @@ async function handleMotleyFool(bypass = false) {
   });
 }
 
-export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers, handleMotleyFool };
-export { resolveAnalystConsensus, insiderPeriodCounts, dedupeForm4Txns, resolveInsiderCounts, parseForm4Xml, fetchCboeOptions, classifyHeadline, summarizeArticles, macroTone, monthChangeFromBars, torontoDateYmd, parse13fInfoTable, priceDecimals };
+async function handleQuickQuotes(symbolsParam: string, bypass = false) {
+  const syms = Array.from(
+    new Set(
+      String(symbolsParam || "")
+        .split(",")
+        .map((s) => normSymInput(s))
+        .filter((s) => Boolean(s) && /^[A-Z0-9.\-^=]{1,16}$/.test(s))
+    )
+  ).slice(0, 30);
+
+  const quotes: Record<string, any> = {};
+  await mapLimit(syms, 4, async (sym) => {
+    try {
+      const q = await fetchRealtimeTick(sym, bypass);
+      const price = q && (q.livePrice != null || q.regPrice != null) ? Number(q.livePrice ?? q.regPrice) : null;
+      const chgPct = q && q.regChgPct != null && Number.isFinite(Number(q.regChgPct)) ? Number(q.regChgPct) : null;
+      const avail = price != null && Number.isFinite(price);
+      quotes[sym] = {
+        symbol: sym,
+        company_name: q?.longName ? String(q.longName).trim() : null,
+        price_available: avail,
+        price: avail ? price : null,
+        change_pct: avail ? chgPct : null,
+        quote_currency: q?.currency || null,
+        quote_session: q?.session || null,
+        quote_date_et: q?.quote_date_et || null,
+        change_basis: q?.change_basis || null,
+      };
+    } catch {
+      quotes[sym] = {
+        symbol: sym,
+        company_name: null,
+        price_available: false,
+        price: null,
+        change_pct: null,
+        quote_currency: null,
+        quote_session: null,
+        quote_date_et: null,
+        change_basis: null,
+      };
+    }
+  });
+
+  const nowIso = new Date().toISOString();
+  return {
+    ok: true,
+    fetched_at: nowIso,
+    updated_et: getMarketHoursET().updated_et,
+    quotes,
+  };
+}
+
+export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers, handleMotleyFool, handleQuickQuotes };
+export { resolveAnalystConsensus, insiderPeriodCounts, dedupeForm4Txns, resolveInsiderCounts, parseForm4Xml, fetchCboeOptions, classifyHeadline, summarizeArticles, macroTone, monthChangeFromBars, torontoDateYmd, parse13fInfoTable, priceDecimals, resolveMotleyFoolDates, buildFoolPlainReason };
