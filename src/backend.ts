@@ -9773,57 +9773,5 @@ async function handleMotleyFool(bypass = false) {
   });
 }
 
-async function handleQuickQuotes(symbolsParam: string, bypass = false) {
-  const syms = Array.from(
-    new Set(
-      String(symbolsParam || "")
-        .split(",")
-        .map((s) => normSymInput(s))
-        .filter((s) => Boolean(s) && /^[A-Z0-9.\-^=]{1,16}$/.test(s))
-    )
-  ).slice(0, 30);
-
-  const quotes: Record<string, any> = {};
-  await mapLimit(syms, 4, async (sym) => {
-    try {
-      const q = await fetchRealtimeTick(sym, bypass);
-      const price = q && (q.livePrice != null || q.regPrice != null) ? Number(q.livePrice ?? q.regPrice) : null;
-      const chgPct = q && q.regChgPct != null && Number.isFinite(Number(q.regChgPct)) ? Number(q.regChgPct) : null;
-      const avail = price != null && Number.isFinite(price);
-      quotes[sym] = {
-        symbol: sym,
-        company_name: q?.longName ? String(q.longName).trim() : null,
-        price_available: avail,
-        price: avail ? price : null,
-        change_pct: avail ? chgPct : null,
-        quote_currency: q?.currency || null,
-        quote_session: q?.session || null,
-        quote_date_et: q?.quote_date_et || null,
-        change_basis: q?.change_basis || null,
-      };
-    } catch {
-      quotes[sym] = {
-        symbol: sym,
-        company_name: null,
-        price_available: false,
-        price: null,
-        change_pct: null,
-        quote_currency: null,
-        quote_session: null,
-        quote_date_et: null,
-        change_basis: null,
-      };
-    }
-  });
-
-  const nowIso = new Date().toISOString();
-  return {
-    ok: true,
-    fetched_at: nowIso,
-    updated_et: getMarketHoursET().updated_et,
-    quotes,
-  };
-}
-
-export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers, handleMotleyFool, handleQuickQuotes };
+export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers, handleMotleyFool };
 export { resolveAnalystConsensus, insiderPeriodCounts, dedupeForm4Txns, resolveInsiderCounts, parseForm4Xml, fetchCboeOptions, classifyHeadline, summarizeArticles, macroTone, monthChangeFromBars, torontoDateYmd, parse13fInfoTable, priceDecimals, resolveMotleyFoolDates, buildFoolPlainReason };
