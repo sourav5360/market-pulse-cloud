@@ -1,17 +1,21 @@
 {
   "version": "1.0.0",
-  "updated_at": "2026-12-31",
+  "updated_at": "2027-01-01",
   "disclaimer": "Education only, not financial advice. All company relationships are compiled from public filings (SEC EDGAR, SEDAR+), official annual reports, and company disclosures. Supply-chain relationships can change over time.",
   "companies": [
     {
       "symbol": "TSLA",
-      "aliases": ["Tesla", "Tesla Inc", "Tesla Motors"],
+      "aliases": [
+        "Tesla",
+        "Tesla Inc",
+        "Tesla Motors"
+      ],
       "name": "Tesla, Inc.",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "Automotive & Energy",
       "summary": "Designs and manufactures electric vehicles, battery energy storage systems (Megapack & Powerwall), and solar energy products.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Panasonic Holdings Corporation",
@@ -153,17 +157,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000110465926116700/tm267596-1_def14a.htm",
           "source_date": "2026-10-19"
         }
-      ]
+      ],
+      "short_name": "Tesla"
     },
     {
       "symbol": "AAPL",
-      "aliases": ["Apple", "Apple Inc"],
+      "aliases": [
+        "Apple",
+        "Apple Inc"
+      ],
       "name": "Apple Inc.",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "Consumer Technology",
       "summary": "Designs and sells iPhone, Mac, iPad, wearables, and digital services backed by a global hardware supply chain.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Taiwan Semiconductor Manufacturing (TSMC)",
@@ -285,17 +293,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000130817926000008/aapl014016-def14a.htm",
           "source_date": "2026-01-08"
         }
-      ]
+      ],
+      "short_name": "Apple"
     },
     {
       "symbol": "NVDA",
-      "aliases": ["Nvidia", "NVIDIA Corp"],
+      "aliases": [
+        "Nvidia",
+        "NVIDIA Corp"
+      ],
       "name": "NVIDIA Corporation",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "Semiconductors & AI",
       "summary": "Designs graphics processing units (GPUs), AI accelerators, and networking systems powering cloud data centers worldwide.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Taiwan Semiconductor Manufacturing (TSMC)",
@@ -407,17 +419,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000036/nvda-20260512.htm",
           "source_date": "2026-05-12"
         }
-      ]
+      ],
+      "short_name": "NVIDIA"
     },
     {
       "symbol": "MSFT",
-      "aliases": ["Microsoft", "Microsoft Corp"],
+      "aliases": [
+        "Microsoft",
+        "Microsoft Corp"
+      ],
       "name": "Microsoft Corporation",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "Software & Cloud",
       "summary": "Develops enterprise software (Microsoft 365, Windows), Azure cloud computing, LinkedIn, and Xbox gaming.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "NVIDIA Corporation",
@@ -519,17 +535,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526427849/d61756ddef14a.htm",
           "source_date": "2026-10-21"
         }
-      ]
+      ],
+      "short_name": "Microsoft"
     },
     {
       "symbol": "AMZN",
-      "aliases": ["Amazon", "Amazon.com"],
+      "aliases": [
+        "Amazon",
+        "Amazon.com"
+      ],
       "name": "Amazon.com, Inc.",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "E-Commerce & Cloud",
       "summary": "Operates global e-commerce marketplaces, Prime subscriptions, digital advertising, and Amazon Web Services (AWS) cloud.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "NVIDIA Corporation",
@@ -631,17 +651,22 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926041026/tm261382-1_def14a.htm",
           "source_date": "2026-04-09"
         }
-      ]
+      ],
+      "short_name": "Amazon"
     },
     {
       "symbol": "GOOGL",
-      "aliases": ["GOOG", "Alphabet", "Google"],
+      "aliases": [
+        "GOOG",
+        "Alphabet",
+        "Google"
+      ],
       "name": "Alphabet Inc.",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "Internet & Cloud",
       "summary": "Parent company of Google Search, YouTube, Android, Google Cloud, and autonomous-driving subsidiary Waymo.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Broadcom Inc.",
@@ -733,17 +758,22 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000130817926000342/goog-20260424.htm",
           "source_date": "2026-04-24"
         }
-      ]
+      ],
+      "short_name": "Alphabet"
     },
     {
       "symbol": "META",
-      "aliases": ["Meta", "Meta Platforms", "Facebook"],
+      "aliases": [
+        "Meta",
+        "Meta Platforms",
+        "Facebook"
+      ],
       "name": "Meta Platforms, Inc.",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "Social Media & AI",
       "summary": "Operates Facebook, Instagram, WhatsApp, Threads, and Reality Labs virtual/augmented reality hardware.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "NVIDIA Corporation",
@@ -835,17 +865,20 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026025532/meta-20260416.htm",
           "source_date": "2026-04-16"
         }
-      ]
+      ],
+      "short_name": "Meta"
     },
     {
       "symbol": "AMD",
-      "aliases": ["Advanced Micro Devices"],
+      "aliases": [
+        "Advanced Micro Devices"
+      ],
       "name": "Advanced Micro Devices, Inc.",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "Semiconductors",
       "summary": "Designs EPYC data-center CPUs, Instinct AI accelerators, Ryzen PC processors, and semi-custom gaming chips.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Taiwan Semiconductor Manufacturing (TSMC)",
@@ -927,17 +960,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000119312526129057/d85856ddef14a.htm",
           "source_date": "2026-03-27"
         }
-      ]
+      ],
+      "short_name": "AMD"
     },
     {
       "symbol": "AVGO",
-      "aliases": ["Broadcom", "Broadcom Inc"],
+      "aliases": [
+        "Broadcom",
+        "Broadcom Inc"
+      ],
       "name": "Broadcom Inc.",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "Semiconductors & Infrastructure Software",
       "summary": "Designs networking silicon, custom AI accelerators (ASICs), wireless RF chips, and enterprise cloud software (VMware).",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Taiwan Semiconductor Manufacturing (TSMC)",
@@ -1019,17 +1056,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000119312526085691/d49254ddef14a.htm",
           "source_date": "2026-03-02"
         }
-      ]
+      ],
+      "short_name": "Broadcom"
     },
     {
       "symbol": "WMT",
-      "aliases": ["Walmart", "Walmart Inc"],
+      "aliases": [
+        "Walmart",
+        "Walmart Inc"
+      ],
       "name": "Walmart Inc.",
       "exchange": "NYSE",
       "country": "US",
       "sector": "Consumer Defensive & Retail",
       "summary": "World's largest brick-and-mortar and omnichannel retailer operating Walmart Supercenters, Sam's Club, and international stores.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "The Procter & Gamble Company",
@@ -1111,17 +1152,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/104169/000119312526173673/wmt-20260423.htm",
           "source_date": "2026-04-23"
         }
-      ]
+      ],
+      "short_name": "Walmart"
     },
     {
       "symbol": "COST",
-      "aliases": ["Costco", "Costco Wholesale"],
+      "aliases": [
+        "Costco",
+        "Costco Wholesale"
+      ],
       "name": "Costco Wholesale Corporation",
       "exchange": "NASDAQ",
       "country": "US",
       "sector": "Consumer Defensive & Retail",
       "summary": "Operates membership-only wholesale warehouse clubs across the US, Canada, and international markets, plus Kirkland Signature private label.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "The Procter & Gamble Company",
@@ -1203,17 +1248,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000176/cost-20261209.htm",
           "source_date": "2026-12-09"
         }
-      ]
+      ],
+      "short_name": "Costco"
     },
     {
       "symbol": "BA",
-      "aliases": ["Boeing", "The Boeing Company"],
+      "aliases": [
+        "Boeing",
+        "The Boeing Company"
+      ],
       "name": "The Boeing Company",
       "exchange": "NYSE",
       "country": "US",
       "sector": "Aerospace & Defense",
       "summary": "Manufactures commercial jetliners (737, 787, 777), defense aircraft, satellites, and space systems.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "GE Aerospace",
@@ -1295,17 +1344,22 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/12927/000119312526096787/d39411ddef14a.htm",
           "source_date": "2026-03-06"
         }
-      ]
+      ],
+      "short_name": "Boeing"
     },
     {
       "symbol": "F",
-      "aliases": ["Ford", "Ford Motor", "Ford Motor Company"],
+      "aliases": [
+        "Ford",
+        "Ford Motor",
+        "Ford Motor Company"
+      ],
       "name": "Ford Motor Company",
       "exchange": "NYSE",
       "country": "US",
       "sector": "Automotive",
       "summary": "Manufactures F-Series trucks, SUVs, commercial vans (Ford Pro), and electric vehicles (Model e).",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Magna International Inc.",
@@ -1387,17 +1441,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000155278126000164/e26003_f-def14a.htm",
           "source_date": "2026-03-27"
         }
-      ]
+      ],
+      "short_name": "Ford"
     },
     {
       "symbol": "LLY",
-      "aliases": ["Eli Lilly", "Lilly"],
+      "aliases": [
+        "Eli Lilly",
+        "Lilly"
+      ],
       "name": "Eli Lilly and Company",
       "exchange": "NYSE",
       "country": "US",
       "sector": "Healthcare & Pharmaceuticals",
       "summary": "Global pharmaceutical leader developing diabetes/obesity GLP-1 medicines (Mounjaro, Zepbound), oncology, and neuroscience therapies.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "McKesson Corporation",
@@ -1469,17 +1527,22 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000029/lly-20260317.htm",
           "source_date": "2026-03-20"
         }
-      ]
+      ],
+      "short_name": "Eli Lilly"
     },
     {
       "symbol": "SHOP.TO",
-      "aliases": ["SHOP", "Shopify", "Shopify Inc"],
+      "aliases": [
+        "SHOP",
+        "Shopify",
+        "Shopify Inc"
+      ],
       "name": "Shopify Inc.",
       "exchange": "TSX",
       "country": "CA",
       "sector": "E-Commerce Software",
       "summary": "Canadian e-commerce platform enabling millions of merchants worldwide to run online storefronts, point-of-sale, and payments.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Stripe, Inc.",
@@ -1561,17 +1624,23 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
           "source_date": "2026-02-11"
         }
-      ]
+      ],
+      "short_name": "Shopify"
     },
     {
       "symbol": "RY.TO",
-      "aliases": ["RY", "RBC", "Royal Bank", "Royal Bank of Canada"],
+      "aliases": [
+        "RY",
+        "RBC",
+        "Royal Bank",
+        "Royal Bank of Canada"
+      ],
       "name": "Royal Bank of Canada",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Banking & Financial Services",
       "summary": "Canada's largest bank by market value, offering personal/commercial banking, wealth management, insurance, and global capital markets.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Visa Inc.",
@@ -1643,17 +1712,23 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1000275/000119312526485878/d103274d40f.htm",
           "source_date": "2026-12-03"
         }
-      ]
+      ],
+      "short_name": "Royal Bank"
     },
     {
       "symbol": "TD.TO",
-      "aliases": ["TD", "TD Bank", "Toronto-Dominion Bank", "Toronto Dominion"],
+      "aliases": [
+        "TD",
+        "TD Bank",
+        "Toronto-Dominion Bank",
+        "Toronto Dominion"
+      ],
       "name": "The Toronto-Dominion Bank",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Banking & Financial Services",
       "summary": "Major North American bank with top-tier Canadian retail banking, US East Coast branches, and TD Securities.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Visa Inc.",
@@ -1715,17 +1790,22 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/947263/000094726326000100/40f20261031.htm",
           "source_date": "2026-12-03"
         }
-      ]
+      ],
+      "short_name": "TD Bank"
     },
     {
       "symbol": "ENB.TO",
-      "aliases": ["ENB", "Enbridge", "Enbridge Inc"],
+      "aliases": [
+        "ENB",
+        "Enbridge",
+        "Enbridge Inc"
+      ],
       "name": "Enbridge Inc.",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Energy Infrastructure",
       "summary": "North America's largest energy infrastructure company operating crude oil pipelines (Mainline), natural gas transmission, and regulated gas utilities.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Canadian Natural Resources Limited",
@@ -1787,17 +1867,23 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/895728/000119312526049810/enb-20251231.htm",
           "source_date": "2026-02-13"
         }
-      ]
+      ],
+      "short_name": "Enbridge"
     },
     {
       "symbol": "CNR.TO",
-      "aliases": ["CNI", "CN Rail", "Canadian National", "Canadian National Railway"],
+      "aliases": [
+        "CNI",
+        "CN Rail",
+        "Canadian National",
+        "Canadian National Railway"
+      ],
       "name": "Canadian National Railway Company",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Transportation & Railroads",
       "summary": "Transcontinental freight railroad connecting Canada's Atlantic and Pacific coasts with the US Midwest and Gulf Coast.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Wabtec Corporation",
@@ -1849,17 +1935,23 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/16868/000110465926010352/tm261145d1_40f.htm",
           "source_date": "2026-02-04"
         }
-      ]
+      ],
+      "short_name": "CN Rail"
     },
     {
       "symbol": "BN.TO",
-      "aliases": ["BN", "Brookfield", "Brookfield Corp", "Brookfield Corporation"],
+      "aliases": [
+        "BN",
+        "Brookfield",
+        "Brookfield Corp",
+        "Brookfield Corporation"
+      ],
       "name": "Brookfield Corporation",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Alternative Asset Management",
       "summary": "Canadian global investment firm owning controlling stakes in asset management, renewable power, infrastructure, private equity, and wealth solutions.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Brookfield Asset Management Ltd.",
@@ -1921,17 +2013,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1001085/000100108526000006/bn-20251231.htm",
           "source_date": "2026-03-18"
         }
-      ]
+      ],
+      "short_name": "Brookfield"
     },
     {
       "symbol": "BMO.TO",
-      "aliases": ["BMO", "Bank of Montreal"],
+      "aliases": [
+        "BMO",
+        "Bank of Montreal"
+      ],
       "name": "Bank of Montreal",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Banking & Financial Services",
       "summary": "Canada's oldest chartered bank with major Canadian retail/wealth franchises and a large US banking footprint via BMO Bank N.A.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Mastercard Incorporated",
@@ -1983,17 +2079,21 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/927971/000119312526485117/d12340d40f.htm",
           "source_date": "2026-12-02"
         }
-      ]
+      ],
+      "short_name": "BMO"
     },
     {
       "symbol": "CSU.TO",
-      "aliases": ["CSU", "Constellation Software"],
+      "aliases": [
+        "CSU",
+        "Constellation Software"
+      ],
       "name": "Constellation Software Inc.",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Vertical Market Software",
       "summary": "Toronto-based serial acquirer that buys, builds, and permanently holds hundreds of mission-critical vertical market software businesses.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Lumine Group Inc.",
@@ -2045,17 +2145,22 @@
           "source_url": "https://www.csisoftware.com/investor-relations/",
           "source_date": "2026-03-09"
         }
-      ]
+      ],
+      "short_name": "Constellation Software"
     },
     {
       "symbol": "JPM",
-      "aliases": ["JPMorgan", "JP Morgan", "JPMorgan Chase"],
+      "aliases": [
+        "JPMorgan",
+        "JP Morgan",
+        "JPMorgan Chase"
+      ],
       "name": "JPMorgan Chase & Co.",
       "exchange": "NYSE",
       "country": "US",
       "sector": "Banking & Financial Services",
       "summary": "Largest US bank by assets across consumer banking (Chase), corporate/investment banking, commercial banking, and asset management.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Visa Inc.",
@@ -2117,17 +2222,22 @@
           "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000019617",
           "source_date": "2026-04-01"
         }
-      ]
+      ],
+      "short_name": "JPMorgan Chase"
     },
     {
       "symbol": "BNS.TO",
-      "aliases": ["BNS", "Scotiabank", "Bank of Nova Scotia"],
+      "aliases": [
+        "BNS",
+        "Scotiabank",
+        "Bank of Nova Scotia"
+      ],
       "name": "The Bank of Nova Scotia",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Banking & Financial Services",
       "summary": "Canadian Big Six bank with domestic retail/wealth operations, global banking, and international focus across the Americas.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "KeyCorp",
@@ -2179,17 +2289,22 @@
           "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000009631",
           "source_date": "2025-12-02"
         }
-      ]
+      ],
+      "short_name": "Scotiabank"
     },
     {
       "symbol": "TRP.TO",
-      "aliases": ["TRP", "TC Energy", "TransCanada"],
+      "aliases": [
+        "TRP",
+        "TC Energy",
+        "TransCanada"
+      ],
       "name": "TC Energy Corporation",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Energy Infrastructure",
       "summary": "Operates one of North America's largest natural gas pipeline networks and holds interests in Canadian nuclear/power generation.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Enbridge Inc.",
@@ -2235,23 +2350,29 @@
           "name": "Coastal GasLink Pipeline",
           "ticker": null,
           "exchange": "Private",
-          "type": "subsidiary",
-          "role": "Natural gas pipeline delivering Western Canadian gas to the LNG Canada export terminal in British Columbia.",
+          "type": "partner",
+          "role": "Natural gas pipeline joint venture operated by TC Energy (35% ownership alongside KKR & AIMCo) supplying LNG Canada in British Columbia.",
           "source_name": "TC Energy SEC EDGAR Filings",
           "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001232384",
           "source_date": "2026-02-14"
         }
-      ]
+      ],
+      "short_name": "TC Energy"
     },
     {
       "symbol": "CP.TO",
-      "aliases": ["CP", "CPKC", "Canadian Pacific", "Canadian Pacific Kansas City"],
+      "aliases": [
+        "CP",
+        "CPKC",
+        "Canadian Pacific",
+        "Canadian Pacific Kansas City"
+      ],
       "name": "Canadian Pacific Kansas City Limited",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Transportation & Railroads",
       "summary": "Only single-line transnational Class I freight railroad directly connecting Canada, the United States, and Mexico.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Wabtec Corporation",
@@ -2303,17 +2424,22 @@
           "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000016875",
           "source_date": "2026-02-20"
         }
-      ]
+      ],
+      "short_name": "CPKC"
     },
     {
       "symbol": "CNQ.TO",
-      "aliases": ["CNQ", "Canadian Natural", "Canadian Natural Resources"],
+      "aliases": [
+        "CNQ",
+        "Canadian Natural",
+        "Canadian Natural Resources"
+      ],
       "name": "Canadian Natural Resources Limited",
       "exchange": "TSX",
       "country": "CA",
       "sector": "Energy & Oil Sands",
       "summary": "Canada's largest crude oil and natural gas producer with long-life oil sands mining, thermal, and conventional assets.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "Enbridge Inc.",
@@ -2365,17 +2491,22 @@
           "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001017413",
           "source_date": "2026-03-15"
         }
-      ]
+      ],
+      "short_name": "Canadian Natural"
     },
     {
       "symbol": "XOM",
-      "aliases": ["Exxon", "ExxonMobil", "Exxon Mobil"],
+      "aliases": [
+        "Exxon",
+        "ExxonMobil",
+        "Exxon Mobil"
+      ],
       "name": "Exxon Mobil Corporation",
       "exchange": "NYSE",
       "country": "US",
       "sector": "Energy",
       "summary": "Integrated global oil, natural gas, refining, and petrochemicals producer with major assets in the Permian Basin, Guyana, and LNG.",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "SLB (Schlumberger N.V.)",
@@ -2437,17 +2568,21 @@
           "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000034088",
           "source_date": "2026-04-10"
         }
-      ]
+      ],
+      "short_name": "ExxonMobil"
     },
     {
       "symbol": "JNJ",
-      "aliases": ["Johnson & Johnson", "Johnson and Johnson"],
+      "aliases": [
+        "Johnson & Johnson",
+        "Johnson and Johnson"
+      ],
       "name": "Johnson & Johnson",
       "exchange": "NYSE",
       "country": "US",
       "sector": "Healthcare",
       "summary": "Global healthcare company focused on innovative pharmaceuticals (immunology, oncology) and medical technology devices (MedTech).",
-      "last_verified": "2026-12-31",
+      "last_verified": "2027-01-01",
       "connections": [
         {
           "name": "McKesson Corporation",
@@ -2519,7 +2654,8 @@
           "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000200406",
           "source_date": "2026-03-15"
         }
-      ]
+      ],
+      "short_name": "Johnson & Johnson"
     }
   ]
 }

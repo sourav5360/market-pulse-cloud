@@ -9781,6 +9781,7 @@ function handleCompanyConnections(symbol = "", q = "") {
   const directory = companies.map((c) => ({
     symbol: c.symbol,
     name: c.name,
+    short_name: c.short_name || c.name,
     exchange: c.exchange,
     country: c.country,
     sector: c.sector,

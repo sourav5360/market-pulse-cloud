@@ -121,4 +121,20 @@ describe("handleCompanyConnections backend handler", () => {
     expect(search.found).toBe(true);
     expect(search.matches.some((m: any) => m.symbol === "TSLA")).toBe(true);
   });
+
+  test("every company has a clean short_name with no dangling words and private subsidiaries have clear ownership", () => {
+    const raw = JSON.parse(readFileSync(DATA_PATH, "utf8"));
+    for (const co of raw.companies) {
+      expect(typeof co.short_name).toBe("string");
+      expect(co.short_name.trim().length).toBeGreaterThan(1);
+      expect(co.short_name).not.toMatch(/\band$/i);
+      expect(co.short_name).not.toMatch(/^The\s+/i);
+
+      for (const c of co.connections) {
+        if (c.ticker === null && c.type === "subsidiary") {
+          expect(c.role.toLowerCase()).toMatch(/wholly-owned|majority-owned|controlling/);
+        }
+      }
+    }
+  });
 });
