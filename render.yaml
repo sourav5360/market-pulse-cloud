@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v56-motley-fool-public-only
+        value: v57-company-connections
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

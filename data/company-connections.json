@@ -1,0 +1,2525 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-31",
+  "disclaimer": "Education only, not financial advice. All company relationships are compiled from public filings (SEC EDGAR, SEDAR+), official annual reports, and company disclosures. Supply-chain relationships can change over time.",
+  "companies": [
+    {
+      "symbol": "TSLA",
+      "aliases": ["Tesla", "Tesla Inc", "Tesla Motors"],
+      "name": "Tesla, Inc.",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "Automotive & Energy",
+      "summary": "Designs and manufactures electric vehicles, battery energy storage systems (Megapack & Powerwall), and solar energy products.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Panasonic Holdings Corporation",
+          "ticker": "6752.T",
+          "exchange": "TSE",
+          "type": "supplier",
+          "role": "Supplies lithium-ion battery cells and co-operates cell manufacturing inside Gigafactory Nevada.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Contemporary Amperex Technology (CATL)",
+          "ticker": "300750.SZ",
+          "exchange": "SZSE",
+          "type": "supplier",
+          "role": "Supplies lithium iron phosphate (LFP) battery cells used in standard-range EVs and Megapack energy storage.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "LG Energy Solution",
+          "ticker": "373220.KS",
+          "exchange": "KRX",
+          "type": "supplier",
+          "role": "Supplies cylindrical and LFP lithium-ion battery cells for Tesla vehicles and energy storage.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Taiwan Semiconductor Manufacturing (TSMC)",
+          "ticker": "TSM",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Manufactures custom Full Self-Driving (FSD) and AI training silicon chips designed by Tesla.",
+          "source_name": "TSMC Form 20-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1046179/000162828026025362/tsm-20251231.htm",
+          "source_date": "2026-04-16"
+        },
+        {
+          "name": "NVIDIA Corporation",
+          "ticker": "NVDA",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies data-center AI GPUs used by Tesla to train autonomous driving and robotics neural networks.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "STMicroelectronics N.V.",
+          "ticker": "STM",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies silicon carbide (SiC) power semiconductors used in EV traction inverters.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Michelin (Compagnie Generale des Etablissements Michelin)",
+          "ticker": "ML.PA",
+          "exchange": "EPA",
+          "type": "supplier",
+          "role": "Supplies original-equipment EV-rated tires fitted on Model 3, Model Y, Model S, and Model X vehicles.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Ford Motor Company",
+          "ticker": "F",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "North American Charging Standard (NACS) partner giving Ford EV drivers access to Tesla Superchargers.",
+          "source_name": "Ford Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "General Motors Company",
+          "ticker": "GM",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "Charging network partner integrating Tesla's NACS connector and Supercharger network access.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "BYD Company Limited",
+          "ticker": "1211.HK",
+          "exchange": "HKEX",
+          "type": "competitor",
+          "role": "Major global electric vehicle and battery storage competitor across China, Europe, and emerging markets.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Rivian Automotive, Inc.",
+          "ticker": "RIVN",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "US electric truck, SUV, and commercial delivery van competitor.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Tesla Energy (formerly SolarCity)",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned solar generation and residential/utility battery storage division acquired in 2016.",
+          "source_name": "Tesla Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "One of Tesla's largest institutional shareholders (5%+ beneficial owner per proxy filing).",
+          "source_name": "Tesla Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000110465926116700/tm267596-1_def14a.htm",
+          "source_date": "2026-10-19"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional asset manager holding a 5%+ beneficial ownership stake in Tesla.",
+          "source_name": "Tesla Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000110465926116700/tm267596-1_def14a.htm",
+          "source_date": "2026-10-19"
+        }
+      ]
+    },
+    {
+      "symbol": "AAPL",
+      "aliases": ["Apple", "Apple Inc"],
+      "name": "Apple Inc.",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "Consumer Technology",
+      "summary": "Designs and sells iPhone, Mac, iPad, wearables, and digital services backed by a global hardware supply chain.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Taiwan Semiconductor Manufacturing (TSMC)",
+          "ticker": "TSM",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Sole foundry manufacturing Apple's custom A-series iPhone chips and M-series Mac/iPad processors.",
+          "source_name": "Apple Supply Chain & Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.apple.com/supply-chain/",
+          "source_date": "2026-11-03"
+        },
+        {
+          "name": "Hon Hai Precision Industry (Foxconn)",
+          "ticker": "2317.TW",
+          "exchange": "TWSE",
+          "type": "supplier",
+          "role": "Primary contract manufacturer assembling iPhones and other Apple hardware.",
+          "source_name": "Apple Supply Chain Disclosures",
+          "source_url": "https://www.apple.com/supply-chain/",
+          "source_date": "2026-11-03"
+        },
+        {
+          "name": "Samsung Electronics Co., Ltd.",
+          "ticker": "005930.KS",
+          "exchange": "KRX",
+          "type": "supplier",
+          "role": "Supplies OLED display panels and memory chips for iPhones and iPads (while also competing in smartphones).",
+          "source_name": "Apple Supply Chain Disclosures",
+          "source_url": "https://www.apple.com/supply-chain/",
+          "source_date": "2026-11-03"
+        },
+        {
+          "name": "Qualcomm Incorporated",
+          "ticker": "QCOM",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies 5G cellular modem chips and wireless RF components for iPhone models.",
+          "source_name": "Apple Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "source_date": "2026-11-03"
+        },
+        {
+          "name": "Sony Group Corporation",
+          "ticker": "SONY",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies CMOS camera image sensors used in iPhone camera systems.",
+          "source_name": "Apple Supply Chain Disclosures",
+          "source_url": "https://www.apple.com/supply-chain/",
+          "source_date": "2026-11-03"
+        },
+        {
+          "name": "Corning Incorporated",
+          "ticker": "GLW",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies Ceramic Shield cover glass used on iPhone and Apple Watch displays.",
+          "source_name": "Apple Supply Chain Disclosures",
+          "source_url": "https://www.apple.com/supply-chain/",
+          "source_date": "2026-11-03"
+        },
+        {
+          "name": "Broadcom Inc.",
+          "ticker": "AVGO",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies Wi-Fi, Bluetooth, and wireless radio-frequency chips under a multi-year supply agreement.",
+          "source_name": "Broadcom Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+          "source_date": "2026-12-16"
+        },
+        {
+          "name": "Alphabet Inc. (Google)",
+          "ticker": "GOOGL",
+          "exchange": "NASDAQ",
+          "type": "partner",
+          "role": "Search licensing partner for Safari (while competing with Apple iOS via Android).",
+          "source_name": "Apple Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "source_date": "2026-11-03"
+        },
+        {
+          "name": "Microsoft Corporation",
+          "ticker": "MSFT",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Competes with Mac and Apple services via Windows PCs, Surface hardware, and productivity cloud software.",
+          "source_name": "Apple Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "source_date": "2026-11-03"
+        },
+        {
+          "name": "Beats Electronics",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned consumer headphones, speakers, and audio brand acquired by Apple in 2014.",
+          "source_name": "Apple Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "source_date": "2026-11-03"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 8% of Apple common stock.",
+          "source_name": "Apple Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000130817926000008/aapl014016-def14a.htm",
+          "source_date": "2026-01-08"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 6% of Apple common stock.",
+          "source_name": "Apple Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000130817926000008/aapl014016-def14a.htm",
+          "source_date": "2026-01-08"
+        }
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "aliases": ["Nvidia", "NVIDIA Corp"],
+      "name": "NVIDIA Corporation",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "Semiconductors & AI",
+      "summary": "Designs graphics processing units (GPUs), AI accelerators, and networking systems powering cloud data centers worldwide.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Taiwan Semiconductor Manufacturing (TSMC)",
+          "ticker": "TSM",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Primary semiconductor foundry fabricating NVIDIA's data-center AI GPUs and CoWoS advanced packaging.",
+          "source_name": "NVIDIA Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+          "source_date": "2026-02-25"
+        },
+        {
+          "name": "SK Hynix Inc.",
+          "ticker": "000660.KS",
+          "exchange": "KRX",
+          "type": "supplier",
+          "role": "Leading supplier of High Bandwidth Memory (HBM) stacked next to NVIDIA AI GPUs.",
+          "source_name": "NVIDIA Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+          "source_date": "2026-02-25"
+        },
+        {
+          "name": "Micron Technology, Inc.",
+          "ticker": "MU",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies HBM3E high-bandwidth memory and GDDR graphics memory for NVIDIA GPUs.",
+          "source_name": "NVIDIA Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+          "source_date": "2026-02-25"
+        },
+        {
+          "name": "Microsoft Corporation",
+          "ticker": "MSFT",
+          "exchange": "NASDAQ",
+          "type": "customer",
+          "role": "Major hyperscale cloud customer deploying NVIDIA GPUs across Azure AI supercomputers.",
+          "source_name": "NVIDIA Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+          "source_date": "2026-02-25"
+        },
+        {
+          "name": "Meta Platforms, Inc.",
+          "ticker": "META",
+          "exchange": "NASDAQ",
+          "type": "customer",
+          "role": "Large data-center customer purchasing NVIDIA GPUs to train Llama AI models and ad ranking systems.",
+          "source_name": "Meta Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Amazon.com, Inc.",
+          "ticker": "AMZN",
+          "exchange": "NASDAQ",
+          "type": "customer",
+          "role": "Major cloud customer offering NVIDIA GPU compute clusters on Amazon Web Services (AWS).",
+          "source_name": "Amazon Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+          "source_date": "2026-02-06"
+        },
+        {
+          "name": "Advanced Micro Devices, Inc. (AMD)",
+          "ticker": "AMD",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Direct competitor in data-center AI accelerators (Instinct MI series) and gaming GPUs.",
+          "source_name": "NVIDIA Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+          "source_date": "2026-02-25"
+        },
+        {
+          "name": "Broadcom Inc.",
+          "ticker": "AVGO",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Competes in custom AI accelerators (ASICs) and high-speed Ethernet data-center networking.",
+          "source_name": "NVIDIA Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+          "source_date": "2026-02-25"
+        },
+        {
+          "name": "Mellanox Technologies",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned InfiniBand and Ethernet networking subsidiary acquired by NVIDIA in 2020.",
+          "source_name": "NVIDIA Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+          "source_date": "2026-02-25"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 8% of NVIDIA common stock.",
+          "source_name": "NVIDIA Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000036/nvda-20260512.htm",
+          "source_date": "2026-05-12"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 7% of NVIDIA common stock.",
+          "source_name": "NVIDIA Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000036/nvda-20260512.htm",
+          "source_date": "2026-05-12"
+        }
+      ]
+    },
+    {
+      "symbol": "MSFT",
+      "aliases": ["Microsoft", "Microsoft Corp"],
+      "name": "Microsoft Corporation",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "Software & Cloud",
+      "summary": "Develops enterprise software (Microsoft 365, Windows), Azure cloud computing, LinkedIn, and Xbox gaming.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "NVIDIA Corporation",
+          "ticker": "NVDA",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies AI accelerators and networking gear powering Microsoft Azure AI data centers.",
+          "source_name": "Microsoft Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+          "source_date": "2026-07-29"
+        },
+        {
+          "name": "Advanced Micro Devices, Inc. (AMD)",
+          "ticker": "AMD",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies EPYC server processors, Instinct AI chips for Azure, and custom chips for Xbox consoles.",
+          "source_name": "AMD Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/amd-20251227.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "OpenAI",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "partner",
+          "role": "Strategic AI partner and Azure cloud customer powering Microsoft Copilot products.",
+          "source_name": "Microsoft Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+          "source_date": "2026-07-29"
+        },
+        {
+          "name": "Amazon.com, Inc. (AWS)",
+          "ticker": "AMZN",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Primary cloud infrastructure competitor against Microsoft Azure.",
+          "source_name": "Microsoft Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+          "source_date": "2026-07-29"
+        },
+        {
+          "name": "Alphabet Inc. (Google Cloud)",
+          "ticker": "GOOGL",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Competes with Azure in cloud computing, Microsoft 365 via Google Workspace, and Bing in search.",
+          "source_name": "Microsoft Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+          "source_date": "2026-07-29"
+        },
+        {
+          "name": "LinkedIn Corporation",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned professional networking platform acquired by Microsoft in 2016.",
+          "source_name": "Microsoft Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+          "source_date": "2026-07-29"
+        },
+        {
+          "name": "GitHub, Inc.",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned software developer platform acquired by Microsoft in 2018.",
+          "source_name": "Microsoft Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+          "source_date": "2026-07-29"
+        },
+        {
+          "name": "Activision Blizzard",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned video game publisher (Call of Duty, World of Warcraft, Candy Crush) acquired in 2023.",
+          "source_name": "Microsoft Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+          "source_date": "2026-07-29"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 9% of Microsoft common stock.",
+          "source_name": "Microsoft Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526427849/d61756ddef14a.htm",
+          "source_date": "2026-10-21"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 7% of Microsoft common stock.",
+          "source_name": "Microsoft Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526427849/d61756ddef14a.htm",
+          "source_date": "2026-10-21"
+        }
+      ]
+    },
+    {
+      "symbol": "AMZN",
+      "aliases": ["Amazon", "Amazon.com"],
+      "name": "Amazon.com, Inc.",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "E-Commerce & Cloud",
+      "summary": "Operates global e-commerce marketplaces, Prime subscriptions, digital advertising, and Amazon Web Services (AWS) cloud.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "NVIDIA Corporation",
+          "ticker": "NVDA",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies AI GPUs used inside Amazon Web Services (AWS) cloud data centers.",
+          "source_name": "Amazon Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+          "source_date": "2026-02-06"
+        },
+        {
+          "name": "Rivian Automotive, Inc.",
+          "ticker": "RIVN",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies electric delivery vans for Amazon's logistics fleet (Amazon is also a major equity investor).",
+          "source_name": "Amazon Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+          "source_date": "2026-02-06"
+        },
+        {
+          "name": "United Parcel Service, Inc. (UPS)",
+          "ticker": "UPS",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Provides third-party parcel delivery and shipping capacity alongside Amazon's internal logistics network.",
+          "source_name": "Amazon Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+          "source_date": "2026-02-06"
+        },
+        {
+          "name": "Anthropic",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "partner",
+          "role": "Strategic AI partner and AWS cloud/Trainium chip customer backed by Amazon's multi-billion-dollar investment.",
+          "source_name": "Amazon Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+          "source_date": "2026-02-06"
+        },
+        {
+          "name": "Walmart Inc.",
+          "ticker": "WMT",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Major US retail, grocery, and e-commerce competitor.",
+          "source_name": "Amazon Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+          "source_date": "2026-02-06"
+        },
+        {
+          "name": "Microsoft Corporation",
+          "ticker": "MSFT",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Primary cloud infrastructure competitor (Azure vs. AWS).",
+          "source_name": "Amazon Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+          "source_date": "2026-02-06"
+        },
+        {
+          "name": "Shopify Inc.",
+          "ticker": "SHOP.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Competes in powering online retail merchants (while partnering on Buy with Prime).",
+          "source_name": "Shopify Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Whole Foods Market",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned natural and organic grocery chain acquired by Amazon in 2017.",
+          "source_name": "Amazon Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+          "source_date": "2026-02-06"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 7% of Amazon common stock.",
+          "source_name": "Amazon Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926041026/tm261382-1_def14a.htm",
+          "source_date": "2026-04-09"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 6% of Amazon common stock.",
+          "source_name": "Amazon Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926041026/tm261382-1_def14a.htm",
+          "source_date": "2026-04-09"
+        }
+      ]
+    },
+    {
+      "symbol": "GOOGL",
+      "aliases": ["GOOG", "Alphabet", "Google"],
+      "name": "Alphabet Inc.",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "Internet & Cloud",
+      "summary": "Parent company of Google Search, YouTube, Android, Google Cloud, and autonomous-driving subsidiary Waymo.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Broadcom Inc.",
+          "ticker": "AVGO",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Co-designs and supplies custom Tensor Processing Units (TPUs) used across Google AI data centers.",
+          "source_name": "Broadcom Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+          "source_date": "2026-12-16"
+        },
+        {
+          "name": "NVIDIA Corporation",
+          "ticker": "NVDA",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies data-center GPUs offered to customers on Google Cloud Platform.",
+          "source_name": "Alphabet Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm",
+          "source_date": "2026-02-05"
+        },
+        {
+          "name": "Apple Inc.",
+          "ticker": "AAPL",
+          "exchange": "NASDAQ",
+          "type": "partner",
+          "role": "Distribution partner where Google Search is licensed on Safari browsers across Apple devices.",
+          "source_name": "Alphabet Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm",
+          "source_date": "2026-02-05"
+        },
+        {
+          "name": "Meta Platforms, Inc.",
+          "ticker": "META",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Primary competitor in global digital advertising budgets.",
+          "source_name": "Alphabet Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm",
+          "source_date": "2026-02-05"
+        },
+        {
+          "name": "Microsoft Corporation",
+          "ticker": "MSFT",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Competes with Google Cloud (Azure), Search (Bing/AI), and Workspace (Microsoft 365).",
+          "source_name": "Alphabet Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm",
+          "source_date": "2026-02-05"
+        },
+        {
+          "name": "YouTube LLC",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned global video streaming and digital advertising platform.",
+          "source_name": "Alphabet Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm",
+          "source_date": "2026-02-05"
+        },
+        {
+          "name": "Waymo LLC",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Majority-owned autonomous ride-hailing (robotaxi) company within Alphabet's Other Bets.",
+          "source_name": "Alphabet Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm",
+          "source_date": "2026-02-05"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional holder of Alphabet Class A and Class C shares.",
+          "source_name": "Alphabet Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000130817926000342/goog-20260424.htm",
+          "source_date": "2026-04-24"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 6% of Alphabet Class A common stock.",
+          "source_name": "Alphabet Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000130817926000342/goog-20260424.htm",
+          "source_date": "2026-04-24"
+        }
+      ]
+    },
+    {
+      "symbol": "META",
+      "aliases": ["Meta", "Meta Platforms", "Facebook"],
+      "name": "Meta Platforms, Inc.",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "Social Media & AI",
+      "summary": "Operates Facebook, Instagram, WhatsApp, Threads, and Reality Labs virtual/augmented reality hardware.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "NVIDIA Corporation",
+          "ticker": "NVDA",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies AI GPUs powering Meta's Llama AI training clusters and content recommendation engines.",
+          "source_name": "Meta Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Arista Networks, Inc.",
+          "ticker": "ANET",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Major supplier of high-speed Ethernet data-center switches for Meta's cloud infrastructure.",
+          "source_name": "Meta Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Qualcomm Incorporated",
+          "ticker": "QCOM",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies Snapdragon XR chips powering Meta Quest headsets and smart glasses.",
+          "source_name": "Meta Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Alphabet Inc. (Google & YouTube)",
+          "ticker": "GOOGL",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Direct competitor for global digital ad spend and short-form video engagement.",
+          "source_name": "Meta Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Snap Inc.",
+          "ticker": "SNAP",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Competes with Instagram and Messenger in social messaging and mobile advertising.",
+          "source_name": "Meta Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "Instagram, Inc.",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned photo, video, and shopping social network acquired in 2012.",
+          "source_name": "Meta Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "WhatsApp LLC",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned global encrypted messaging platform acquired in 2014.",
+          "source_name": "Meta Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm",
+          "source_date": "2026-01-29"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional holder of Meta Class A common stock.",
+          "source_name": "Meta Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026025532/meta-20260416.htm",
+          "source_date": "2026-04-16"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 7% of Meta Class A common stock.",
+          "source_name": "Meta Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026025532/meta-20260416.htm",
+          "source_date": "2026-04-16"
+        }
+      ]
+    },
+    {
+      "symbol": "AMD",
+      "aliases": ["Advanced Micro Devices"],
+      "name": "Advanced Micro Devices, Inc.",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "Semiconductors",
+      "summary": "Designs EPYC data-center CPUs, Instinct AI accelerators, Ryzen PC processors, and semi-custom gaming chips.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Taiwan Semiconductor Manufacturing (TSMC)",
+          "ticker": "TSM",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Primary foundry manufacturing AMD's leading-edge EPYC, Ryzen, and Instinct silicon wafers.",
+          "source_name": "AMD Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/amd-20251227.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "Microsoft Corporation",
+          "ticker": "MSFT",
+          "exchange": "NASDAQ",
+          "type": "customer",
+          "role": "Major customer buying AMD EPYC/Instinct chips for Azure and semi-custom processors for Xbox.",
+          "source_name": "AMD Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/amd-20251227.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "Sony Group Corporation",
+          "ticker": "SONY",
+          "exchange": "NYSE",
+          "type": "customer",
+          "role": "Major semi-custom chip customer using AMD processors in PlayStation consoles.",
+          "source_name": "AMD Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/amd-20251227.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "NVIDIA Corporation",
+          "ticker": "NVDA",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Primary competitor in AI data-center GPUs and discrete gaming graphics cards.",
+          "source_name": "AMD Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/amd-20251227.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "Intel Corporation",
+          "ticker": "INTC",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Direct competitor in x86 server CPUs (Xeon vs. EPYC) and PC processors (Core vs. Ryzen).",
+          "source_name": "AMD Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/amd-20251227.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "Xilinx, Inc.",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned adaptive computing and FPGA chip subsidiary acquired by AMD in 2022.",
+          "source_name": "AMD Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/amd-20251227.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 9% of AMD common stock.",
+          "source_name": "AMD Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000119312526129057/d85856ddef14a.htm",
+          "source_date": "2026-03-27"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 7% of AMD common stock.",
+          "source_name": "AMD Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000119312526129057/d85856ddef14a.htm",
+          "source_date": "2026-03-27"
+        }
+      ]
+    },
+    {
+      "symbol": "AVGO",
+      "aliases": ["Broadcom", "Broadcom Inc"],
+      "name": "Broadcom Inc.",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "Semiconductors & Infrastructure Software",
+      "summary": "Designs networking silicon, custom AI accelerators (ASICs), wireless RF chips, and enterprise cloud software (VMware).",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Taiwan Semiconductor Manufacturing (TSMC)",
+          "ticker": "TSM",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Primary foundry manufacturing Broadcom's custom AI silicon and Ethernet switching chips.",
+          "source_name": "Broadcom Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+          "source_date": "2026-12-16"
+        },
+        {
+          "name": "Apple Inc.",
+          "ticker": "AAPL",
+          "exchange": "NASDAQ",
+          "type": "customer",
+          "role": "Major customer accounting for a significant share of wireless RF and connectivity chip revenue.",
+          "source_name": "Broadcom Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+          "source_date": "2026-12-16"
+        },
+        {
+          "name": "Alphabet Inc. (Google)",
+          "ticker": "GOOGL",
+          "exchange": "NASDAQ",
+          "type": "customer",
+          "role": "Key hyperscale customer for custom AI accelerator (TPU) silicon and data-center networking.",
+          "source_name": "Broadcom Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+          "source_date": "2026-12-16"
+        },
+        {
+          "name": "NVIDIA Corporation",
+          "ticker": "NVDA",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Competes in data-center AI compute accelerators and high-speed cluster interconnects.",
+          "source_name": "Broadcom Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+          "source_date": "2026-12-16"
+        },
+        {
+          "name": "Marvell Technology, Inc.",
+          "ticker": "MRVL",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Competes directly in custom cloud ASICs, optical interconnects, and networking silicon.",
+          "source_name": "Broadcom Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+          "source_date": "2026-12-16"
+        },
+        {
+          "name": "VMware LLC",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned enterprise virtualization and private-cloud software subsidiary acquired in 2023.",
+          "source_name": "Broadcom Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+          "source_date": "2026-12-16"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 9% of Broadcom common stock.",
+          "source_name": "Broadcom Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000119312526085691/d49254ddef14a.htm",
+          "source_date": "2026-03-02"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 7% of Broadcom common stock.",
+          "source_name": "Broadcom Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000119312526085691/d49254ddef14a.htm",
+          "source_date": "2026-03-02"
+        }
+      ]
+    },
+    {
+      "symbol": "WMT",
+      "aliases": ["Walmart", "Walmart Inc"],
+      "name": "Walmart Inc.",
+      "exchange": "NYSE",
+      "country": "US",
+      "sector": "Consumer Defensive & Retail",
+      "summary": "World's largest brick-and-mortar and omnichannel retailer operating Walmart Supercenters, Sam's Club, and international stores.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "The Procter & Gamble Company",
+          "ticker": "PG",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Major consumer-goods supplier (household, baby, and personal care brands stocked in Walmart stores).",
+          "source_name": "Walmart Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+          "source_date": "2026-03-13"
+        },
+        {
+          "name": "PepsiCo, Inc.",
+          "ticker": "PEP",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies beverages and snacks (Frito-Lay, Pepsi, Quaker) across Walmart and Sam's Club.",
+          "source_name": "Walmart Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+          "source_date": "2026-03-13"
+        },
+        {
+          "name": "Microsoft Corporation",
+          "ticker": "MSFT",
+          "exchange": "NASDAQ",
+          "type": "partner",
+          "role": "Strategic cloud and AI technology partner supporting Walmart's retail IT and store operations.",
+          "source_name": "Walmart Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+          "source_date": "2026-03-13"
+        },
+        {
+          "name": "Amazon.com, Inc.",
+          "ticker": "AMZN",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Primary e-commerce, delivery, and retail advertising competitor.",
+          "source_name": "Walmart Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+          "source_date": "2026-03-13"
+        },
+        {
+          "name": "Costco Wholesale Corporation",
+          "ticker": "COST",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Direct warehouse-club competitor against Walmart's Sam's Club division.",
+          "source_name": "Walmart Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+          "source_date": "2026-03-13"
+        },
+        {
+          "name": "Target Corporation",
+          "ticker": "TGT",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Direct US general merchandise and grocery retail competitor.",
+          "source_name": "Walmart Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+          "source_date": "2026-03-13"
+        },
+        {
+          "name": "Sam's Club",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned membership warehouse club chain operating across the United States.",
+          "source_name": "Walmart Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+          "source_date": "2026-03-13"
+        },
+        {
+          "name": "Walton Enterprises LLC (Walton Family)",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Founding family holding entity owning roughly 45% of Walmart's outstanding shares.",
+          "source_name": "Walmart Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/104169/000119312526173673/wmt-20260423.htm",
+          "source_date": "2026-04-23"
+        }
+      ]
+    },
+    {
+      "symbol": "COST",
+      "aliases": ["Costco", "Costco Wholesale"],
+      "name": "Costco Wholesale Corporation",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "sector": "Consumer Defensive & Retail",
+      "summary": "Operates membership-only wholesale warehouse clubs across the US, Canada, and international markets, plus Kirkland Signature private label.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "The Procter & Gamble Company",
+          "ticker": "PG",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies bulk household and personal care staples sold in Costco warehouses.",
+          "source_name": "Costco Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/cost-20260830.htm",
+          "source_date": "2026-10-07"
+        },
+        {
+          "name": "Citigroup Inc.",
+          "ticker": "C",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "Exclusive issuer of the Costco Anywhere Visa credit card in the United States.",
+          "source_name": "Costco Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/cost-20260830.htm",
+          "source_date": "2026-10-07"
+        },
+        {
+          "name": "Visa Inc.",
+          "ticker": "V",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "Exclusive credit-card payment network accepted at Costco US warehouses.",
+          "source_name": "Costco Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/cost-20260830.htm",
+          "source_date": "2026-10-07"
+        },
+        {
+          "name": "Canadian Imperial Bank of Commerce (CIBC)",
+          "ticker": "CM.TO",
+          "exchange": "TSX",
+          "type": "partner",
+          "role": "Exclusive issuer of the CIBC Costco Mastercard in Canada.",
+          "source_name": "Costco Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/cost-20260830.htm",
+          "source_date": "2026-10-07"
+        },
+        {
+          "name": "Walmart Inc. (Sam's Club)",
+          "ticker": "WMT",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Primary warehouse-club and discount grocery competitor.",
+          "source_name": "Costco Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/cost-20260830.htm",
+          "source_date": "2026-10-07"
+        },
+        {
+          "name": "Amazon.com, Inc.",
+          "ticker": "AMZN",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Competes in membership-driven retail (Amazon Prime) and online bulk goods.",
+          "source_name": "Costco Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/cost-20260830.htm",
+          "source_date": "2026-10-07"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 9% of Costco common stock.",
+          "source_name": "Costco Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000176/cost-20261209.htm",
+          "source_date": "2026-12-09"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 7% of Costco common stock.",
+          "source_name": "Costco Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000176/cost-20261209.htm",
+          "source_date": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "symbol": "BA",
+      "aliases": ["Boeing", "The Boeing Company"],
+      "name": "The Boeing Company",
+      "exchange": "NYSE",
+      "country": "US",
+      "sector": "Aerospace & Defense",
+      "summary": "Manufactures commercial jetliners (737, 787, 777), defense aircraft, satellites, and space systems.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "GE Aerospace",
+          "ticker": "GE",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies jet engines (including CFM International LEAP engines for the 737 MAX and GEnx/GE9X for widebodies).",
+          "source_name": "Boeing Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026004357/ba-20251231.htm",
+          "source_date": "2026-01-30"
+        },
+        {
+          "name": "Honeywell International Inc.",
+          "ticker": "HON",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Supplies cockpit avionics, auxiliary power units (APUs), and flight control systems.",
+          "source_name": "Boeing Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026004357/ba-20251231.htm",
+          "source_date": "2026-01-30"
+        },
+        {
+          "name": "RTX Corporation (Collins Aerospace)",
+          "ticker": "RTX",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies aerostructures, landing gear, cabin systems, and avionics for Boeing jets.",
+          "source_name": "Boeing Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026004357/ba-20251231.htm",
+          "source_date": "2026-01-30"
+        },
+        {
+          "name": "Rolls-Royce Holdings plc",
+          "ticker": "RR.L",
+          "exchange": "LSE",
+          "type": "supplier",
+          "role": "Supplies Trent 1000 turbofan engines as an engine option on the Boeing 787 Dreamliner.",
+          "source_name": "Boeing Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026004357/ba-20251231.htm",
+          "source_date": "2026-01-30"
+        },
+        {
+          "name": "United Airlines Holdings, Inc.",
+          "ticker": "UAL",
+          "exchange": "NASDAQ",
+          "type": "customer",
+          "role": "Major commercial airline customer with large multi-year orders for 737 MAX and 787 Dreamliner aircraft.",
+          "source_name": "Boeing Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026004357/ba-20251231.htm",
+          "source_date": "2026-01-30"
+        },
+        {
+          "name": "Southwest Airlines Co.",
+          "ticker": "LUV",
+          "exchange": "NYSE",
+          "type": "customer",
+          "role": "Operates an all-Boeing 737 fleet and is one of Boeing's largest single-aisle customers.",
+          "source_name": "Boeing Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026004357/ba-20251231.htm",
+          "source_date": "2026-01-30"
+        },
+        {
+          "name": "Airbus SE",
+          "ticker": "AIR.PA",
+          "exchange": "EPA",
+          "type": "competitor",
+          "role": "Primary global commercial aircraft duopoly competitor (A320neo vs. 737 MAX; A350 vs. 787/777X).",
+          "source_name": "Boeing Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026004357/ba-20251231.htm",
+          "source_date": "2026-01-30"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 8% of Boeing common stock.",
+          "source_name": "Boeing Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/12927/000119312526096787/d39411ddef14a.htm",
+          "source_date": "2026-03-06"
+        }
+      ]
+    },
+    {
+      "symbol": "F",
+      "aliases": ["Ford", "Ford Motor", "Ford Motor Company"],
+      "name": "Ford Motor Company",
+      "exchange": "NYSE",
+      "country": "US",
+      "sector": "Automotive",
+      "summary": "Manufactures F-Series trucks, SUVs, commercial vans (Ford Pro), and electric vehicles (Model e).",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Magna International Inc.",
+          "ticker": "MG.TO",
+          "exchange": "TSX",
+          "type": "supplier",
+          "role": "Major Canadian Tier-1 auto parts supplier providing body structures, seating, and e-drive systems.",
+          "source_name": "Ford Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Aptiv PLC",
+          "ticker": "APTV",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies electrical vehicle architecture, wiring harnesses, and driver-assistance electronics.",
+          "source_name": "Ford Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Contemporary Amperex Technology (CATL)",
+          "ticker": "300750.SZ",
+          "exchange": "SZSE",
+          "type": "partner",
+          "role": "Battery technology licensing partner for Ford's Michigan LFP battery plant (BlueOval Battery Park).",
+          "source_name": "Ford Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Tesla, Inc.",
+          "ticker": "TSLA",
+          "exchange": "NASDAQ",
+          "type": "partner",
+          "role": "Charging network partner giving Ford EV owners access to Tesla Superchargers via NACS.",
+          "source_name": "Ford Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "General Motors Company",
+          "ticker": "GM",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Primary North American competitor in full-size pickup trucks, SUVs, and electric vehicles.",
+          "source_name": "Ford Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Toyota Motor Corporation",
+          "ticker": "TM",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Major global competitor in hybrid vehicles, mid-size trucks, and family SUVs.",
+          "source_name": "Ford Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Ford Motor Credit Company LLC",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned auto financing subsidiary providing retail car loans and dealer floorplan financing.",
+          "source_name": "Ford Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional holder of Ford common stock (while the Ford family holds Class B voting shares).",
+          "source_name": "Ford Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/37996/000155278126000164/e26003_f-def14a.htm",
+          "source_date": "2026-03-27"
+        }
+      ]
+    },
+    {
+      "symbol": "LLY",
+      "aliases": ["Eli Lilly", "Lilly"],
+      "name": "Eli Lilly and Company",
+      "exchange": "NYSE",
+      "country": "US",
+      "sector": "Healthcare & Pharmaceuticals",
+      "summary": "Global pharmaceutical leader developing diabetes/obesity GLP-1 medicines (Mounjaro, Zepbound), oncology, and neuroscience therapies.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "McKesson Corporation",
+          "ticker": "MCK",
+          "exchange": "NYSE",
+          "type": "customer",
+          "role": "One of Eli Lilly's three largest US wholesale pharmaceutical distributors (10%+ of revenue).",
+          "source_name": "Eli Lilly Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000013/lly-20251231.htm",
+          "source_date": "2026-02-12"
+        },
+        {
+          "name": "Cencora, Inc.",
+          "ticker": "COR",
+          "exchange": "NYSE",
+          "type": "customer",
+          "role": "Major US pharmaceutical wholesaler distributing Lilly medicines to pharmacies and hospitals.",
+          "source_name": "Eli Lilly Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000013/lly-20251231.htm",
+          "source_date": "2026-02-12"
+        },
+        {
+          "name": "Cardinal Health, Inc.",
+          "ticker": "CAH",
+          "exchange": "NYSE",
+          "type": "customer",
+          "role": "Major US wholesale distributor accounting for over 10% of Eli Lilly's consolidated revenue.",
+          "source_name": "Eli Lilly Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000013/lly-20251231.htm",
+          "source_date": "2026-02-12"
+        },
+        {
+          "name": "Novo Nordisk A/S",
+          "ticker": "NVO",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Primary global competitor in diabetes and obesity GLP-1 treatments (Ozempic/Wegovy vs. Mounjaro/Zepbound).",
+          "source_name": "Eli Lilly Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000013/lly-20251231.htm",
+          "source_date": "2026-02-12"
+        },
+        {
+          "name": "Merck & Co., Inc.",
+          "ticker": "MRK",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Major pharmaceutical competitor in oncology and cardiometabolic therapies.",
+          "source_name": "Eli Lilly Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000013/lly-20251231.htm",
+          "source_date": "2026-02-12"
+        },
+        {
+          "name": "Lilly Endowment Inc.",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest single shareholder (philanthropic foundation holding roughly 10% of Lilly common stock).",
+          "source_name": "Eli Lilly Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000029/lly-20260317.htm",
+          "source_date": "2026-03-20"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Major institutional asset manager holding over 7% of Eli Lilly common stock.",
+          "source_name": "Eli Lilly Proxy Statement DEF 14A (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000029/lly-20260317.htm",
+          "source_date": "2026-03-20"
+        }
+      ]
+    },
+    {
+      "symbol": "SHOP.TO",
+      "aliases": ["SHOP", "Shopify", "Shopify Inc"],
+      "name": "Shopify Inc.",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "E-Commerce Software",
+      "summary": "Canadian e-commerce platform enabling millions of merchants worldwide to run online storefronts, point-of-sale, and payments.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Stripe, Inc.",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "supplier",
+          "role": "Core payment processing infrastructure partner powering Shopify Payments checkout.",
+          "source_name": "Shopify Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Alphabet Inc. (Google Cloud)",
+          "ticker": "GOOGL",
+          "exchange": "NASDAQ",
+          "type": "supplier",
+          "role": "Primary cloud infrastructure provider hosting Shopify's merchant storefronts and checkout traffic.",
+          "source_name": "Shopify Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Affirm Holdings, Inc.",
+          "ticker": "AFRM",
+          "exchange": "NASDAQ",
+          "type": "partner",
+          "role": "Exclusive Buy-Now-Pay-Later (BNPL) partner powering Shop Pay Installments (Shopify also holds equity warrants).",
+          "source_name": "Shopify Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "PayPal Holdings, Inc.",
+          "ticker": "PYPL",
+          "exchange": "NASDAQ",
+          "type": "partner",
+          "role": "Integrated wallet and payment processing partner for Shopify merchants.",
+          "source_name": "Shopify Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Amazon.com, Inc.",
+          "ticker": "AMZN",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Major e-commerce competitor (while also integrating Buy with Prime for Shopify merchants).",
+          "source_name": "Shopify Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Wix.com Ltd.",
+          "ticker": "WIX",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "Competes in website building and small-business online storefront software.",
+          "source_name": "Shopify Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "Lightspeed Commerce Inc.",
+          "ticker": "LSPD.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Canadian competitor in retail point-of-sale (POS) and omnichannel commerce software.",
+          "source_name": "Shopify Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
+          "source_date": "2026-02-11"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder in Shopify Class A subordinate voting shares.",
+          "source_name": "Shopify Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/shop-20251231.htm",
+          "source_date": "2026-02-11"
+        }
+      ]
+    },
+    {
+      "symbol": "RY.TO",
+      "aliases": ["RY", "RBC", "Royal Bank", "Royal Bank of Canada"],
+      "name": "Royal Bank of Canada",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Banking & Financial Services",
+      "summary": "Canada's largest bank by market value, offering personal/commercial banking, wealth management, insurance, and global capital markets.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Visa Inc.",
+          "ticker": "V",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "Primary payment card network partner for RBC Avion and Canadian Visa credit/debit cards.",
+          "source_name": "Royal Bank of Canada Annual Report 2026 (SEC Form 40-F)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1000275/000119312526485878/d103274d40f.htm",
+          "source_date": "2026-12-03"
+        },
+        {
+          "name": "Toronto-Dominion Bank (TD)",
+          "ticker": "TD.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Primary Big Six Canadian banking competitor across retail deposits, mortgages, and wealth management.",
+          "source_name": "Royal Bank of Canada Annual Report 2026",
+          "source_url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/ar_2026_e.pdf",
+          "source_date": "2026-10-31"
+        },
+        {
+          "name": "Bank of Montreal (BMO)",
+          "ticker": "BMO.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Major Canadian and US commercial banking and capital markets competitor.",
+          "source_name": "Royal Bank of Canada Annual Report 2026",
+          "source_url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/ar_2026_e.pdf",
+          "source_date": "2026-10-31"
+        },
+        {
+          "name": "Bank of Nova Scotia (Scotiabank)",
+          "ticker": "BNS.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Big Six Canadian banking rival in domestic retail, commercial banking, and wealth management.",
+          "source_name": "Royal Bank of Canada Annual Report 2026",
+          "source_url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/ar_2026_e.pdf",
+          "source_date": "2026-10-31"
+        },
+        {
+          "name": "City National Bank",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned US private and commercial banking subsidiary headquartered in Los Angeles.",
+          "source_name": "Royal Bank of Canada Annual Report 2026",
+          "source_url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/ar_2026_e.pdf",
+          "source_date": "2026-10-31"
+        },
+        {
+          "name": "RBC Brewin Dolphin",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned UK and Ireland wealth management subsidiary acquired in 2022.",
+          "source_name": "Royal Bank of Canada Annual Report 2026",
+          "source_url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/ar_2026_e.pdf",
+          "source_date": "2026-10-31"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding a significant passive index stake in RBC.",
+          "source_name": "Royal Bank of Canada Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1000275/000119312526485878/d103274d40f.htm",
+          "source_date": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "symbol": "TD.TO",
+      "aliases": ["TD", "TD Bank", "Toronto-Dominion Bank", "Toronto Dominion"],
+      "name": "The Toronto-Dominion Bank",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Banking & Financial Services",
+      "summary": "Major North American bank with top-tier Canadian retail banking, US East Coast branches, and TD Securities.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Visa Inc.",
+          "ticker": "V",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "Credit-card network partner for TD Aeroplan and TD Cash Back Visa cards.",
+          "source_name": "TD Bank Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/947263/000094726326000100/40f20261031.htm",
+          "source_date": "2026-12-03"
+        },
+        {
+          "name": "Air Canada",
+          "ticker": "AC.TO",
+          "exchange": "TSX",
+          "type": "partner",
+          "role": "Primary credit-card loyalty partner issuing TD Aeroplan Visa cards in Canada.",
+          "source_name": "TD Bank Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/947263/000094726326000100/40f20261031.htm",
+          "source_date": "2026-12-03"
+        },
+        {
+          "name": "Royal Bank of Canada (RBC)",
+          "ticker": "RY.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Primary Big Six Canadian banking competitor across retail, mortgages, and wealth.",
+          "source_name": "TD Bank Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/947263/000094726326000100/40f20261031.htm",
+          "source_date": "2026-12-03"
+        },
+        {
+          "name": "Bank of Montreal (BMO)",
+          "ticker": "BMO.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Major cross-border Canadian and US banking competitor.",
+          "source_name": "TD Bank Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/947263/000094726326000100/40f20261031.htm",
+          "source_date": "2026-12-03"
+        },
+        {
+          "name": "TD Bank, N.A. (US Retail)",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned US retail banking subsidiary operating along the US East Coast.",
+          "source_name": "TD Bank Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/947263/000094726326000100/40f20261031.htm",
+          "source_date": "2026-12-03"
+        },
+        {
+          "name": "TD Cowen (TD Securities)",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned investment banking and equity research arm expanded via the Cowen acquisition in 2023.",
+          "source_name": "TD Bank Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/947263/000094726326000100/40f20261031.htm",
+          "source_date": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "symbol": "ENB.TO",
+      "aliases": ["ENB", "Enbridge", "Enbridge Inc"],
+      "name": "Enbridge Inc.",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Energy Infrastructure",
+      "summary": "North America's largest energy infrastructure company operating crude oil pipelines (Mainline), natural gas transmission, and regulated gas utilities.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Canadian Natural Resources Limited",
+          "ticker": "CNQ.TO",
+          "exchange": "TSX",
+          "type": "customer",
+          "role": "Major Western Canadian oil-sands producer shipping crude oil on Enbridge's Mainline pipeline system.",
+          "source_name": "Enbridge Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/895728/000119312526049810/enb-20251231.htm",
+          "source_date": "2026-02-13"
+        },
+        {
+          "name": "Suncor Energy Inc.",
+          "ticker": "SU.TO",
+          "exchange": "TSX",
+          "type": "customer",
+          "role": "Major Canadian integrated oil producer and refiner transporting crude via Enbridge pipelines.",
+          "source_name": "Enbridge Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/895728/000119312526049810/enb-20251231.htm",
+          "source_date": "2026-02-13"
+        },
+        {
+          "name": "Cenovus Energy Inc.",
+          "ticker": "CVE.TO",
+          "exchange": "TSX",
+          "type": "customer",
+          "role": "Oil producer and refiner shipping heavy crude across Enbridge's North American pipeline network.",
+          "source_name": "Enbridge Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/895728/000119312526049810/enb-20251231.htm",
+          "source_date": "2026-02-13"
+        },
+        {
+          "name": "TC Energy Corporation",
+          "ticker": "TRP.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Major Canadian natural gas pipeline competitor across Canada, the US, and Mexico.",
+          "source_name": "Enbridge Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/895728/000119312526049810/enb-20251231.htm",
+          "source_date": "2026-02-13"
+        },
+        {
+          "name": "Kinder Morgan, Inc.",
+          "ticker": "KMI",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Major US natural gas and refined-products pipeline competitor.",
+          "source_name": "Enbridge Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/895728/000119312526049810/enb-20251231.htm",
+          "source_date": "2026-02-13"
+        },
+        {
+          "name": "Enbridge Gas Inc.",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned regulated natural gas distribution utility serving millions of Ontario homes and businesses.",
+          "source_name": "Enbridge Form 10-K (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/895728/000119312526049810/enb-20251231.htm",
+          "source_date": "2026-02-13"
+        }
+      ]
+    },
+    {
+      "symbol": "CNR.TO",
+      "aliases": ["CNI", "CN Rail", "Canadian National", "Canadian National Railway"],
+      "name": "Canadian National Railway Company",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Transportation & Railroads",
+      "summary": "Transcontinental freight railroad connecting Canada's Atlantic and Pacific coasts with the US Midwest and Gulf Coast.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Wabtec Corporation",
+          "ticker": "WAB",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies freight locomotives, locomotive modernization kits, and Positive Train Control (PTC) safety systems.",
+          "source_name": "CN Rail Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/16868/000110465926010352/tm261145d1_40f.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "Nutrien Ltd.",
+          "ticker": "NTR.TO",
+          "exchange": "TSX",
+          "type": "customer",
+          "role": "Major fertilizer and potash shipper transporting bulk agricultural commodities via CN Rail.",
+          "source_name": "CN Rail Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/16868/000110465926010352/tm261145d1_40f.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "Canadian Pacific Kansas City Limited (CPKC)",
+          "ticker": "CP.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Primary Canadian Class I freight railroad competitor across Canada and cross-border corridors.",
+          "source_name": "CN Rail Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/16868/000110465926010352/tm261145d1_40f.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "Union Pacific Corporation",
+          "ticker": "UNP",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Major US Class I railroad competing on North American intermodal and industrial freight routes.",
+          "source_name": "CN Rail Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/16868/000110465926010352/tm261145d1_40f.htm",
+          "source_date": "2026-02-04"
+        },
+        {
+          "name": "Cascade Investment, L.L.C.",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Bill Gates' investment entity and CN Rail's largest individual/family shareholder.",
+          "source_name": "CN Rail Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/16868/000110465926010352/tm261145d1_40f.htm",
+          "source_date": "2026-02-04"
+        }
+      ]
+    },
+    {
+      "symbol": "BN.TO",
+      "aliases": ["BN", "Brookfield", "Brookfield Corp", "Brookfield Corporation"],
+      "name": "Brookfield Corporation",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Alternative Asset Management",
+      "summary": "Canadian global investment firm owning controlling stakes in asset management, renewable power, infrastructure, private equity, and wealth solutions.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Brookfield Asset Management Ltd.",
+          "ticker": "BAM.TO",
+          "exchange": "TSX",
+          "type": "subsidiary",
+          "role": "Majority-owned global alternative asset manager overseeing infrastructure, credit, and private equity funds.",
+          "source_name": "Brookfield Corp Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1001085/000100108526000006/bn-20251231.htm",
+          "source_date": "2026-03-18"
+        },
+        {
+          "name": "Brookfield Infrastructure Partners L.P.",
+          "ticker": "BIP-UN.TO",
+          "exchange": "TSX",
+          "type": "subsidiary",
+          "role": "Publicly traded infrastructure affiliate owning utilities, pipelines, rail, ports, and data centers.",
+          "source_name": "Brookfield Corp Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1001085/000100108526000006/bn-20251231.htm",
+          "source_date": "2026-03-18"
+        },
+        {
+          "name": "Brookfield Renewable Partners L.P.",
+          "ticker": "BEP-UN.TO",
+          "exchange": "TSX",
+          "type": "subsidiary",
+          "role": "Publicly traded clean-energy affiliate operating hydroelectric, wind, solar, and nuclear services.",
+          "source_name": "Brookfield Corp Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1001085/000100108526000006/bn-20251231.htm",
+          "source_date": "2026-03-18"
+        },
+        {
+          "name": "Microsoft Corporation",
+          "ticker": "MSFT",
+          "exchange": "NASDAQ",
+          "type": "partner",
+          "role": "Clean-energy partner under a global framework agreement to develop over 10.5 GW of renewable power for data centers.",
+          "source_name": "Brookfield Corp Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1001085/000100108526000006/bn-20251231.htm",
+          "source_date": "2026-03-18"
+        },
+        {
+          "name": "Blackstone Inc.",
+          "ticker": "BX",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Global alternative asset management competitor across real estate, credit, and private equity.",
+          "source_name": "Brookfield Corp Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1001085/000100108526000006/bn-20251231.htm",
+          "source_date": "2026-03-18"
+        },
+        {
+          "name": "KKR & Co. Inc.",
+          "ticker": "KKR",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Global alternative investment firm competing in infrastructure, insurance, and private equity.",
+          "source_name": "Brookfield Corp Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1001085/000100108526000006/bn-20251231.htm",
+          "source_date": "2026-03-18"
+        }
+      ]
+    },
+    {
+      "symbol": "BMO.TO",
+      "aliases": ["BMO", "Bank of Montreal"],
+      "name": "Bank of Montreal",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Banking & Financial Services",
+      "summary": "Canada's oldest chartered bank with major Canadian retail/wealth franchises and a large US banking footprint via BMO Bank N.A.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Mastercard Incorporated",
+          "ticker": "MA",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "Primary credit-card payment network partner for BMO CashBack and BMO Ascend World Elite cards.",
+          "source_name": "Bank of Montreal Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/927971/000119312526485117/d12340d40f.htm",
+          "source_date": "2026-12-02"
+        },
+        {
+          "name": "Royal Bank of Canada (RBC)",
+          "ticker": "RY.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Primary Canadian Big Six banking and wealth management competitor.",
+          "source_name": "Bank of Montreal Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/927971/000119312526485117/d12340d40f.htm",
+          "source_date": "2026-12-02"
+        },
+        {
+          "name": "Toronto-Dominion Bank (TD)",
+          "ticker": "TD.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Major Canadian and US cross-border banking competitor.",
+          "source_name": "Bank of Montreal Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/927971/000119312526485117/d12340d40f.htm",
+          "source_date": "2026-12-02"
+        },
+        {
+          "name": "BMO Bank N.A. (incorporating Bank of the West)",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned US commercial and retail banking subsidiary significantly expanded by acquiring Bank of the West in 2023.",
+          "source_name": "Bank of Montreal Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/927971/000119312526485117/d12340d40f.htm",
+          "source_date": "2026-12-02"
+        },
+        {
+          "name": "AIR MILES Reward Program",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned Canadian consumer loyalty program acquired by BMO in 2023.",
+          "source_name": "Bank of Montreal Form 40-F (SEC EDGAR)",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/927971/000119312526485117/d12340d40f.htm",
+          "source_date": "2026-12-02"
+        }
+      ]
+    },
+    {
+      "symbol": "CSU.TO",
+      "aliases": ["CSU", "Constellation Software"],
+      "name": "Constellation Software Inc.",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Vertical Market Software",
+      "summary": "Toronto-based serial acquirer that buys, builds, and permanently holds hundreds of mission-critical vertical market software businesses.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Lumine Group Inc.",
+          "ticker": "LMN.V",
+          "exchange": "TSXV",
+          "type": "subsidiary",
+          "role": "Majority-controlled communications and media software spin-out (Constellation holds 100% of Super Voting Shares and 61.4% of Subordinate Voting Shares).",
+          "source_name": "Constellation Software Annual Information Form",
+          "source_url": "https://www.csisoftware.com/wp-content/uploads/2026/04/2024-Annual-Information-Form-Final.pdf",
+          "source_date": "2025-03-31"
+        },
+        {
+          "name": "Topicus.com Inc.",
+          "ticker": "TOI.V",
+          "exchange": "TSXV",
+          "type": "subsidiary",
+          "role": "European vertical market software spin-out controlled by Constellation Software via super-voting shares.",
+          "source_name": "Constellation Software Investor Relations",
+          "source_url": "https://www.csisoftware.com/investor-relations/",
+          "source_date": "2026-03-09"
+        },
+        {
+          "name": "N. Harris Computer Corporation",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned operating group providing public-sector, utility, education, and healthcare software.",
+          "source_name": "Constellation Software Annual Information Form",
+          "source_url": "https://www.csisoftware.com/wp-content/uploads/2026/04/2024-Annual-Information-Form-Final.pdf",
+          "source_date": "2025-03-31"
+        },
+        {
+          "name": "Roper Technologies, Inc.",
+          "ticker": "ROP",
+          "exchange": "NASDAQ",
+          "type": "competitor",
+          "role": "US vertical software acquirer competing for mission-critical niche software acquisitions.",
+          "source_name": "Constellation Software Shareholder Report",
+          "source_url": "https://www.csisoftware.com/wp-content/uploads/2026/04/Q4-2025-Shareholder-Report.pdf",
+          "source_date": "2026-03-09"
+        },
+        {
+          "name": "Open Text Corporation",
+          "ticker": "OTEX.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Canadian enterprise software acquirer operating across information management verticals.",
+          "source_name": "Constellation Software Investor Relations",
+          "source_url": "https://www.csisoftware.com/investor-relations/",
+          "source_date": "2026-03-09"
+        }
+      ]
+    },
+    {
+      "symbol": "JPM",
+      "aliases": ["JPMorgan", "JP Morgan", "JPMorgan Chase"],
+      "name": "JPMorgan Chase & Co.",
+      "exchange": "NYSE",
+      "country": "US",
+      "sector": "Banking & Financial Services",
+      "summary": "Largest US bank by assets across consumer banking (Chase), corporate/investment banking, commercial banking, and asset management.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Visa Inc.",
+          "ticker": "V",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "Major payment-network partner issuing Chase Sapphire, Freedom, and co-branded Visa cards.",
+          "source_name": "JPMorgan Chase SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000019617",
+          "source_date": "2026-02-20"
+        },
+        {
+          "name": "United Airlines Holdings, Inc.",
+          "ticker": "UAL",
+          "exchange": "NASDAQ",
+          "type": "partner",
+          "role": "Long-term co-branded airline credit card partner (United MileagePlus Chase cards).",
+          "source_name": "JPMorgan Chase SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000019617",
+          "source_date": "2026-02-20"
+        },
+        {
+          "name": "Bank of America Corporation",
+          "ticker": "BAC",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Primary US money-center banking and wealth management competitor.",
+          "source_name": "JPMorgan Chase SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000019617",
+          "source_date": "2026-02-20"
+        },
+        {
+          "name": "Goldman Sachs Group, Inc.",
+          "ticker": "GS",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Primary global investment banking, M&A advisory, and markets trading competitor.",
+          "source_name": "JPMorgan Chase SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000019617",
+          "source_date": "2026-02-20"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 9% of JPMorgan Chase common stock.",
+          "source_name": "JPMorgan Chase SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000019617",
+          "source_date": "2026-04-01"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 6% of JPMorgan Chase common stock.",
+          "source_name": "JPMorgan Chase SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000019617",
+          "source_date": "2026-04-01"
+        }
+      ]
+    },
+    {
+      "symbol": "BNS.TO",
+      "aliases": ["BNS", "Scotiabank", "Bank of Nova Scotia"],
+      "name": "The Bank of Nova Scotia",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Banking & Financial Services",
+      "summary": "Canadian Big Six bank with domestic retail/wealth operations, global banking, and international focus across the Americas.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "KeyCorp",
+          "ticker": "KEY",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "Strategic US regional banking investment (Scotiabank acquired a ~14.9% equity stake in KeyCorp in 2024).",
+          "source_name": "Scotiabank SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000009631",
+          "source_date": "2025-12-02"
+        },
+        {
+          "name": "Visa Inc.",
+          "ticker": "V",
+          "exchange": "NYSE",
+          "type": "partner",
+          "role": "Credit-card network partner for Scotiabank Passport and Scene+ Visa cards.",
+          "source_name": "Scotiabank SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000009631",
+          "source_date": "2025-12-02"
+        },
+        {
+          "name": "Royal Bank of Canada (RBC)",
+          "ticker": "RY.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Major Big Six Canadian banking competitor across mortgages, deposits, and wealth.",
+          "source_name": "Scotiabank SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000009631",
+          "source_date": "2025-12-02"
+        },
+        {
+          "name": "Toronto-Dominion Bank (TD)",
+          "ticker": "TD.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Big Six Canadian retail and commercial banking competitor.",
+          "source_name": "Scotiabank SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000009631",
+          "source_date": "2025-12-02"
+        },
+        {
+          "name": "Tangerine Bank",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned Canadian digital direct bank acquired by Scotiabank in 2012.",
+          "source_name": "Scotiabank SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000009631",
+          "source_date": "2025-12-02"
+        }
+      ]
+    },
+    {
+      "symbol": "TRP.TO",
+      "aliases": ["TRP", "TC Energy", "TransCanada"],
+      "name": "TC Energy Corporation",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Energy Infrastructure",
+      "summary": "Operates one of North America's largest natural gas pipeline networks and holds interests in Canadian nuclear/power generation.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Enbridge Inc.",
+          "ticker": "ENB.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Primary Canadian energy infrastructure and natural gas pipeline competitor.",
+          "source_name": "TC Energy SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001232384",
+          "source_date": "2026-02-14"
+        },
+        {
+          "name": "The Williams Companies, Inc.",
+          "ticker": "WMB",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Major US interstate natural gas transmission pipeline competitor.",
+          "source_name": "TC Energy SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001232384",
+          "source_date": "2026-02-14"
+        },
+        {
+          "name": "Bruce Power L.P.",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "partner",
+          "role": "Nuclear power joint venture in Ontario in which TC Energy holds a ~48.3% ownership interest.",
+          "source_name": "TC Energy SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001232384",
+          "source_date": "2026-02-14"
+        },
+        {
+          "name": "South Bow Corporation",
+          "ticker": "SOBO.TO",
+          "exchange": "TSX",
+          "type": "partner",
+          "role": "Former liquids-pipeline division (including Keystone) spun off as an independent public company in October 2024.",
+          "source_name": "TC Energy SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001232384",
+          "source_date": "2026-02-14"
+        },
+        {
+          "name": "Coastal GasLink Pipeline",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Natural gas pipeline delivering Western Canadian gas to the LNG Canada export terminal in British Columbia.",
+          "source_name": "TC Energy SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001232384",
+          "source_date": "2026-02-14"
+        }
+      ]
+    },
+    {
+      "symbol": "CP.TO",
+      "aliases": ["CP", "CPKC", "Canadian Pacific", "Canadian Pacific Kansas City"],
+      "name": "Canadian Pacific Kansas City Limited",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Transportation & Railroads",
+      "summary": "Only single-line transnational Class I freight railroad directly connecting Canada, the United States, and Mexico.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Wabtec Corporation",
+          "ticker": "WAB",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies freight locomotives, modernization packages, and rail signaling technology.",
+          "source_name": "CPKC SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000016875",
+          "source_date": "2026-02-20"
+        },
+        {
+          "name": "Nutrien Ltd.",
+          "ticker": "NTR.TO",
+          "exchange": "TSX",
+          "type": "customer",
+          "role": "Major potash and fertilizer shipper moving Canadian agricultural products to export ports and US farms.",
+          "source_name": "CPKC SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000016875",
+          "source_date": "2026-02-20"
+        },
+        {
+          "name": "Canadian National Railway Company (CN)",
+          "ticker": "CNR.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Primary Canadian freight railroad competitor across grain, intermodal, and energy shipments.",
+          "source_name": "CPKC SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000016875",
+          "source_date": "2026-02-20"
+        },
+        {
+          "name": "Union Pacific Corporation",
+          "ticker": "UNP",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Competes on US-Mexico cross-border automotive and intermodal freight corridors.",
+          "source_name": "CPKC SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000016875",
+          "source_date": "2026-02-20"
+        },
+        {
+          "name": "Kansas City Southern Railway",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned US and Mexican rail network combined with Canadian Pacific in April 2023.",
+          "source_name": "CPKC SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000016875",
+          "source_date": "2026-02-20"
+        }
+      ]
+    },
+    {
+      "symbol": "CNQ.TO",
+      "aliases": ["CNQ", "Canadian Natural", "Canadian Natural Resources"],
+      "name": "Canadian Natural Resources Limited",
+      "exchange": "TSX",
+      "country": "CA",
+      "sector": "Energy & Oil Sands",
+      "summary": "Canada's largest crude oil and natural gas producer with long-life oil sands mining, thermal, and conventional assets.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "Enbridge Inc.",
+          "ticker": "ENB.TO",
+          "exchange": "TSX",
+          "type": "supplier",
+          "role": "Provides critical crude oil pipeline takeaway capacity (Mainline system) to US Midwest and Gulf refineries.",
+          "source_name": "Canadian Natural Resources SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001017413",
+          "source_date": "2026-03-15"
+        },
+        {
+          "name": "Finning International Inc.",
+          "ticker": "FTT.TO",
+          "exchange": "TSX",
+          "type": "supplier",
+          "role": "Supplies and services Caterpillar heavy haul trucks and mining equipment used in Alberta oil sands.",
+          "source_name": "Canadian Natural Resources SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001017413",
+          "source_date": "2026-03-15"
+        },
+        {
+          "name": "Suncor Energy Inc.",
+          "ticker": "SU.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Major Canadian oil sands mining and upgrading competitor.",
+          "source_name": "Canadian Natural Resources SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001017413",
+          "source_date": "2026-03-15"
+        },
+        {
+          "name": "Cenovus Energy Inc.",
+          "ticker": "CVE.TO",
+          "exchange": "TSX",
+          "type": "competitor",
+          "role": "Major Western Canadian thermal oil sands and heavy crude competitor.",
+          "source_name": "Canadian Natural Resources SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001017413",
+          "source_date": "2026-03-15"
+        },
+        {
+          "name": "Athabasca Oil Sands Project (AOSP)",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Major oil sands mining and upgrading operation in which CNQ holds a controlling 90% working interest.",
+          "source_name": "Canadian Natural Resources SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0001017413",
+          "source_date": "2026-03-15"
+        }
+      ]
+    },
+    {
+      "symbol": "XOM",
+      "aliases": ["Exxon", "ExxonMobil", "Exxon Mobil"],
+      "name": "Exxon Mobil Corporation",
+      "exchange": "NYSE",
+      "country": "US",
+      "sector": "Energy",
+      "summary": "Integrated global oil, natural gas, refining, and petrochemicals producer with major assets in the Permian Basin, Guyana, and LNG.",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "SLB (Schlumberger N.V.)",
+          "ticker": "SLB",
+          "exchange": "NYSE",
+          "type": "supplier",
+          "role": "Supplies oilfield drilling services, subsurface reservoir tech, and offshore production equipment.",
+          "source_name": "ExxonMobil SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000034088",
+          "source_date": "2026-02-19"
+        },
+        {
+          "name": "Imperial Oil Limited",
+          "ticker": "IMO.TO",
+          "exchange": "TSX",
+          "type": "subsidiary",
+          "role": "Majority-owned (~69.6%) Canadian integrated oil producer, refiner, and Esso/Mobil fuel retailer.",
+          "source_name": "ExxonMobil SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000034088",
+          "source_date": "2026-02-19"
+        },
+        {
+          "name": "Pioneer Natural Resources",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned Permian Basin shale oil producer acquired by ExxonMobil in May 2024.",
+          "source_name": "ExxonMobil SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000034088",
+          "source_date": "2026-02-19"
+        },
+        {
+          "name": "Chevron Corporation",
+          "ticker": "CVX",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Primary US integrated oil, gas, and LNG competitor (and Guyana Stabroek block partner via Hess).",
+          "source_name": "ExxonMobil SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000034088",
+          "source_date": "2026-02-19"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 9% of ExxonMobil common stock.",
+          "source_name": "ExxonMobil SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000034088",
+          "source_date": "2026-04-10"
+        },
+        {
+          "name": "BlackRock, Inc.",
+          "ticker": "BLK",
+          "exchange": "NYSE",
+          "type": "shareholder",
+          "role": "Major institutional shareholder holding over 6% of ExxonMobil common stock.",
+          "source_name": "ExxonMobil SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000034088",
+          "source_date": "2026-04-10"
+        }
+      ]
+    },
+    {
+      "symbol": "JNJ",
+      "aliases": ["Johnson & Johnson", "Johnson and Johnson"],
+      "name": "Johnson & Johnson",
+      "exchange": "NYSE",
+      "country": "US",
+      "sector": "Healthcare",
+      "summary": "Global healthcare company focused on innovative pharmaceuticals (immunology, oncology) and medical technology devices (MedTech).",
+      "last_verified": "2026-12-31",
+      "connections": [
+        {
+          "name": "McKesson Corporation",
+          "ticker": "MCK",
+          "exchange": "NYSE",
+          "type": "customer",
+          "role": "Major US pharmaceutical wholesaler distributing J&J medicines (10%+ of total sales).",
+          "source_name": "Johnson & Johnson SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000200406",
+          "source_date": "2026-02-18"
+        },
+        {
+          "name": "Cencora, Inc.",
+          "ticker": "COR",
+          "exchange": "NYSE",
+          "type": "customer",
+          "role": "Major wholesale healthcare distributor accounting for over 10% of J&J revenue.",
+          "source_name": "Johnson & Johnson SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000200406",
+          "source_date": "2026-02-18"
+        },
+        {
+          "name": "Cardinal Health, Inc.",
+          "ticker": "CAH",
+          "exchange": "NYSE",
+          "type": "customer",
+          "role": "Large US healthcare distributor delivering J&J pharmaceuticals and medical supplies to hospitals.",
+          "source_name": "Johnson & Johnson SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000200406",
+          "source_date": "2026-02-18"
+        },
+        {
+          "name": "AbbVie Inc.",
+          "ticker": "ABBV",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Direct pharmaceutical competitor in immunology and oncology biologics.",
+          "source_name": "Johnson & Johnson SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000200406",
+          "source_date": "2026-02-18"
+        },
+        {
+          "name": "Medtronic plc",
+          "ticker": "MDT",
+          "exchange": "NYSE",
+          "type": "competitor",
+          "role": "Direct global competitor in cardiovascular, surgical, and orthopedic medical devices.",
+          "source_name": "Johnson & Johnson SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000200406",
+          "source_date": "2026-02-18"
+        },
+        {
+          "name": "Abiomed / Shockwave Medical",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "subsidiary",
+          "role": "Wholly-owned cardiovascular MedTech subsidiaries (Impella heart pumps and intravascular lithotripsy).",
+          "source_name": "Johnson & Johnson SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000200406",
+          "source_date": "2026-02-18"
+        },
+        {
+          "name": "The Vanguard Group",
+          "ticker": null,
+          "exchange": "Private",
+          "type": "shareholder",
+          "role": "Largest institutional shareholder holding over 9% of Johnson & Johnson common stock.",
+          "source_name": "Johnson & Johnson SEC EDGAR Filings",
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=0000200406",
+          "source_date": "2026-03-15"
+        }
+      ]
+    }
+  ]
+}
