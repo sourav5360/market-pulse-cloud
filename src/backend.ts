@@ -1,3 +1,5 @@
+import companyConnectionsData from "../data/company-connections.json";
+
 function pruneMap(m: Map<any, any>, max = 1500) {
   while (m.size > max) {
     const firstKey = m.keys().next().value;
@@ -9773,5 +9775,84 @@ async function handleMotleyFool(bypass = false) {
   });
 }
 
-export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers, handleMotleyFool };
+function handleCompanyConnections(symbol = "", q = "") {
+  const dataset = companyConnectionsData as any;
+  const companies: any[] = Array.isArray(dataset?.companies) ? dataset.companies : [];
+  const directory = companies.map((c) => ({
+    symbol: c.symbol,
+    name: c.name,
+    exchange: c.exchange,
+    country: c.country,
+    sector: c.sector,
+    aliases: Array.isArray(c.aliases) ? c.aliases : [],
+    connection_count: Array.isArray(c.connections) ? c.connections.length : 0,
+  }));
+
+  const norm = (s: string) => String(s || "").trim().toLowerCase().replace(/[^a-z0-9.]+/g, " ").trim();
+  const symQuery = String(symbol || "").trim();
+  const searchQuery = String(q || "").trim();
+
+  if (symQuery) {
+    const qUpper = symQuery.toUpperCase();
+    const qNorm = norm(symQuery);
+    const exact = companies.find((c) => {
+      if (String(c.symbol).toUpperCase() === qUpper) return true;
+      if (String(c.symbol).toUpperCase().replace(/\.TO$|\.V$/i, "") === qUpper.replace(/\.TO$|\.V$/i, "")) return true;
+      if (Array.isArray(c.aliases) && c.aliases.some((a: string) => norm(a) === qNorm || String(a).toUpperCase() === qUpper)) return true;
+      if (norm(c.name) === qNorm) return true;
+      return false;
+    });
+
+    const partial = exact || companies.find((c) => {
+      const nName = norm(c.name);
+      return (qNorm.length >= 2 && nName.includes(qNorm)) ||
+        (Array.isArray(c.aliases) && c.aliases.some((a: string) => qNorm.length >= 2 && norm(a).includes(qNorm)));
+    });
+
+    if (partial) {
+      return {
+        found: true,
+        company: partial,
+        directory,
+        disclaimer: dataset.disclaimer,
+        updated_at: dataset.updated_at,
+      };
+    }
+
+    return {
+      found: false,
+      symbol: symQuery.toUpperCase(),
+      message: "No verified data yet.",
+      directory,
+      disclaimer: dataset.disclaimer,
+      updated_at: dataset.updated_at,
+    };
+  }
+
+  if (searchQuery) {
+    const qNorm = norm(searchQuery);
+    const matches = directory.filter((d) =>
+      norm(d.symbol).includes(qNorm) ||
+      norm(d.name).includes(qNorm) ||
+      d.aliases.some((a: string) => norm(a).includes(qNorm))
+    );
+    return {
+      found: matches.length > 0,
+      matches,
+      directory,
+      disclaimer: dataset.disclaimer,
+      updated_at: dataset.updated_at,
+    };
+  }
+
+  return {
+    found: true,
+    directory,
+    matches: directory,
+    disclaimer: dataset.disclaimer,
+    updated_at: dataset.updated_at,
+  };
+}
+
+export { getMarketHoursET, nyseHolidayEt, computePaidSoftwareAnalytics, flagStalePayload, handleDailyBriefing, handleMacro, handleAnalyze, handleNews, handleFutures, handleOptions, handleFx, handleFxHistory, handleWatchlistScan, handleSync, handleSectorTop, handleSearch, handleEmergingMarkets, handleMultiBagger, handlePennyStocks, handleAlerts, handlePortfolioBench, handleDigest, handleAllocate, handleGurus, handleInsider, handleHolders, handlePeers, handleHistory, handleSignalLog, handleCronRunAlerts, getStorageStatus, setExternalKvAdapter, handlePortfolioXray, handleMoneyFlow, handleIntraday, handleWorldAffairs, handleRuleBreakers, handleMotleyFool, handleCompanyConnections };
 export { resolveAnalystConsensus, insiderPeriodCounts, dedupeForm4Txns, resolveInsiderCounts, parseForm4Xml, fetchCboeOptions, classifyHeadline, summarizeArticles, macroTone, monthChangeFromBars, torontoDateYmd, parse13fInfoTable, priceDecimals, resolveMotleyFoolDates, buildFoolPlainReason };

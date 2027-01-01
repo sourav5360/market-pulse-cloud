@@ -169,6 +169,7 @@ export default async (req: Request, context: any) => {
       "/api/world-affairs": () => a.handleWorldAffairs(f),
       "/api/rule-breakers": () => a.handleRuleBreakers(f),
       "/api/motley-fool": () => a.handleMotleyFool(f),
+      "/api/connections": () => a.handleCompanyConnections(g("symbol"), g("q")),
     };
 
     if (routes[p]) return j(await routes[p]());

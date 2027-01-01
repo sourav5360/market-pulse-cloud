@@ -89,3 +89,36 @@ describe("company-connections.json dataset integrity", () => {
     }
   });
 });
+
+describe("handleCompanyConnections backend handler", () => {
+  test("resolves TSLA, dual-listed aliases (RY, SHOP), company names, and honest empty state", async () => {
+    const backend = await import("../src/backend.ts");
+    expect(typeof (backend as any).handleCompanyConnections).toBe("function");
+    const fn = (backend as any).handleCompanyConnections;
+
+    const tsla = fn("TSLA");
+    expect(tsla.found).toBe(true);
+    expect(tsla.company.symbol).toBe("TSLA");
+    expect(tsla.company.connections.some((c: any) => c.type === "supplier")).toBe(true);
+
+    const ryAlias = fn("RY");
+    expect(ryAlias.found).toBe(true);
+    expect(ryAlias.company.symbol).toBe("RY.TO");
+
+    const ryName = fn("Royal Bank");
+    expect(ryName.found).toBe(true);
+    expect(ryName.company.symbol).toBe("RY.TO");
+
+    const shopAlias = fn("SHOP");
+    expect(shopAlias.found).toBe(true);
+    expect(shopAlias.company.symbol).toBe("SHOP.TO");
+
+    const missing = fn("ZZZZZ");
+    expect(missing.found).toBe(false);
+    expect(missing.message).toBe("No verified data yet.");
+
+    const search = fn("", "tesla");
+    expect(search.found).toBe(true);
+    expect(search.matches.some((m: any) => m.symbol === "TSLA")).toBe(true);
+  });
+});

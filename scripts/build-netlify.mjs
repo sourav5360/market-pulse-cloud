@@ -9,7 +9,7 @@ mkdirSync(pubData, { recursive: true });
 
 copyFileSync(join(root, "src", "index.html"), join(pub, "index.html"));
 
-for (const fname of ["gov-signals-us.json", "gov-signals-ca.json", "ticker-map.json"]) {
+for (const fname of ["gov-signals-us.json", "gov-signals-ca.json", "ticker-map.json", "company-connections.json"]) {
   const srcFile = join(root, "data", fname);
   if (existsSync(srcFile)) {
     copyFileSync(srcFile, join(pubData, fname));

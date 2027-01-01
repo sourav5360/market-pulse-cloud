@@ -22,7 +22,7 @@ const MANIFEST = JSON.stringify({
 const SW_JS =
   'self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{if(e.request.method==="GET"&&!e.request.url.includes("/api/"))e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});';
 
-const BUILD_TAG = "v56-motley-fool-public-only";
+const BUILD_TAG = "v57-company-connections";
 
 function verifyCronSecret(req: Request): { ok: boolean; status: number; error?: string } {
   const expected = String(Bun.env.CRON_SECRET || "").trim();
@@ -97,7 +97,7 @@ const srv = Bun.serve({
           headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" },
         });
       }
-      if (p === "/data/gov-signals-us.json" || p === "/data/gov-signals-ca.json" || p === "/data/ticker-map.json") {
+      if (p === "/data/gov-signals-us.json" || p === "/data/gov-signals-ca.json" || p === "/data/ticker-map.json" || p === "/data/company-connections.json") {
         const fname = p.slice(6);
         try {
           const jsonStr = readFileSync(join(import.meta.dir, "..", "data", fname), "utf8");
@@ -194,6 +194,7 @@ const srv = Bun.serve({
         "/api/world-affairs": () => a.handleWorldAffairs(f),
         "/api/rule-breakers": () => a.handleRuleBreakers(f),
         "/api/motley-fool": () => a.handleMotleyFool(f),
+        "/api/connections": () => a.handleCompanyConnections(g("symbol"), g("q")),
       };
 
       if (routes[p]) return j(await routes[p]());
