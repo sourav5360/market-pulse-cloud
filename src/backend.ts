@@ -2445,6 +2445,108 @@ async function fetchNasdaqTargetConsensus(symbol: string, bypass = false) {
   }
 }
 
+const CA_TO_US_FINVIZ: Record<string, string> = {
+  "RY.TO": "RY", "TD.TO": "TD", "SHOP.TO": "SHOP", "BMO.TO": "BMO", "BNS.TO": "BNS",
+  "CM.TO": "CM", "ENB.TO": "ENB", "CNQ.TO": "CNQ", "SU.TO": "SU", "CVE.TO": "CVE",
+  "TRP.TO": "TRP", "CP.TO": "CP", "CNR.TO": "CNI", "BN.TO": "BN", "BAM.TO": "BAM",
+  "NTR.TO": "NTR", "MFC.TO": "MFC", "SLF.TO": "SLF", "BCE.TO": "BCE", "T.TO": "TU",
+  "RCI-B.TO": "RCI", "QSR.TO": "QSR", "LSPD.TO": "LSPD", "OTEX.TO": "OTEX", "MG.TO": "MGA",
+  "IMO.TO": "IMO", "WPM.TO": "WPM", "AEM.TO": "AEM", "ABX.TO": "GOLD", "FNV.TO": "FNV",
+  "TRI.TO": "TRI", "GIB-A.TO": "GIB", "CCJ.TO": "CCJ", "CCO.TO": "CCJ", "PBA.TO": "PBA",
+  "PPL.TO": "PBA", "FTS.TO": "FTS", "BIP-UN.TO": "BIP", "BEP-UN.TO": "BEP",
+};
+
+function parseFinvizCompactVol(s: string | undefined): number | null {
+  if (!s || s === "-") return null;
+  const m = String(s).trim().match(/^([\d.,]+)\s*([KMB])?$/i);
+  if (!m) return null;
+  const n = Number(m[1].replace(/,/g, ""));
+  if (!Number.isFinite(n)) return null;
+  const unit = (m[2] || "").toUpperCase();
+  if (unit === "B") return Math.round(n * 1e9);
+  if (unit === "M") return Math.round(n * 1e6);
+  if (unit === "K") return Math.round(n * 1e3);
+  return Math.round(n);
+}
+
+function finvizRecomToKey(rec: number | null): string | null {
+  if (rec == null || !Number.isFinite(rec) || rec <= 0) return null;
+  if (rec <= 1.5) return "STRONG BUY";
+  if (rec <= 2.3) return "BUY";
+  if (rec <= 3.3) return "HOLD";
+  if (rec <= 4.0) return "UNDERPERFORM";
+  return "SELL";
+}
+
+/** Fetch real verified public market snapshot from Finviz when Yahoo QuoteSummary & Nasdaq API are blocked/unavailable. */
+async function fetchFinvizSnapshot(symbol: string, bypass = false) {
+  const normSym = normSymInput(symbol);
+  if (!normSym || normSym.endsWith("-USD") || normSym.endsWith("=F") || normSym.startsWith("^") || normSym.endsWith("=X")) return null;
+  let fvSym = normSym;
+  let isDualCa = false;
+  if (/\.(TO|V|NE|CN)$/.test(normSym)) {
+    const mapped = CA_TO_US_FINVIZ[normSym];
+    if (!mapped) return null;
+    fvSym = mapped;
+    isDualCa = true;
+  } else {
+    fvSym = normSym.replace(".", "-");
+  }
+  const ck = `fv_snap:${fvSym}`;
+  const hit = getCached(ck, 21_600_000, bypass);
+  if (hit !== null) return hit;
+  try {
+    const res = await fetch(`https://finviz.com/quote.ashx?t=${encodeURIComponent(fvSym)}`, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml",
+      },
+      signal: AbortSignal.timeout(5500),
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const map: Record<string, string> = {};
+    const re = /class="snapshot-td-label"[^>]*>([\s\S]*?)<\/div><\/td>\s*<td[^>]*><div class="snapshot-td-content"[^>]*>([\s\S]*?)<\/div>/g;
+    const strip = (s: string) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(html))) {
+      map[strip(m[1])] = strip(m[2]);
+    }
+    if (!Object.keys(map).length) return null;
+    const num = (k: string): number | null => {
+      const v = map[k];
+      if (!v || v === "-") return null;
+      const n = Number(v.replace(/[$,%]/g, "").trim());
+      return Number.isFinite(n) ? n : null;
+    };
+    const target_mean = num("Target Price");
+    const recom = num("Recom");
+    const debtEqRatio = num("Debt/Eq");
+    const out = {
+      source: isDualCa ? `Finviz Public Market Snapshot (${fvSym} US listing)` : "Finviz Public Market Snapshot",
+      currency: "USD" as const,
+      is_dual_ca: isDualCa,
+      us_symbol: fvSym,
+      fetched_at: new Date().toISOString(),
+      target_mean: target_mean != null && target_mean > 0 ? Number(target_mean.toFixed(2)) : null,
+      recommendation_mean: recom != null && recom > 0 ? Number(recom.toFixed(2)) : null,
+      recommendation_key: finvizRecomToKey(recom),
+      trailing_eps: num("EPS (ttm)"),
+      trailing_pe: num("P/E"),
+      forward_pe: num("Forward P/E"),
+      avg_volume: parseFinvizCompactVol(map["Avg Volume"]),
+      earnings_date: map["Earnings"] && map["Earnings"] !== "-" ? map["Earnings"] : null,
+      roe_pct: num("ROE"),
+      profit_margin_pct: num("Profit Margin"),
+      debt_to_equity: debtEqRatio != null ? Number((debtEqRatio * 100).toFixed(2)) : null,
+      beta: num("Beta"),
+    };
+    return setCached(ck, out);
+  } catch {
+    return null;
+  }
+}
+
 /** Parse dollar/ratio strings from Nasdaq SEC-derived financial tables (values are in $000s). */
 function parseNasdaqNum(v: any): number | null {
   if (v == null || v === "--" || v === "N/A" || v === "") return null;
@@ -4039,7 +4141,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   symbol = normSymInput(symbol);
   const isCryptoSym = symbol.endsWith("-USD");
   const ttl = isCryptoSym ? 15_000 : 40_000;
-  const ck = `analyze_v10:${symbol}:${period}:${withOptions ? "o" : "s"}:${withInsider ? "i" : "n"}`;
+  const ck = `analyze_v11:${symbol}:${period}:${withOptions ? "o" : "s"}:${withInsider ? "i" : "n"}`;
   return withSWR(ck, ttl, bypass, async () => {
     const pMap: Record<string, number> = { "1d": 2, "5d": 5, "1mo": 22, "3mo": 66, "6mo": 126, ytd: 180, "1y": 252, "2y": 504, "5y": 1260, max: 3000 };
     const histRange = period === "max" ? "10y" : (period === "5y" || period === "2y" ? "5y" : "2y");
@@ -4063,9 +4165,11 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   const needNqFin = !yq || yq.market_cap == null || yq.trailing_pe == null || yq.revenue_growth_pct == null || yq.profit_margin_pct == null;
   const isEqOrEtf = !symbol.endsWith("-USD") && !symbol.endsWith("=F") && !symbol.startsWith("^") && symbol !== "CAD=X";
   const needYfts = isEqOrEtf && !yfts && (!yq || yq.trailing_pe == null || yq.revenue_growth_pct == null || yq.profit_margin_pct == null);
-  const [nqFin, yftsFallback] = await Promise.all([
+  const needFv = isEqOrEtf && (!yq || yq.target_mean_price == null || yq.quote_summary?.trailing_eps == null);
+  const [nqFin, yftsFallback, fvSnap] = await Promise.all([
     needNqFin ? fetchNasdaqFundamentals(symbol, bypass).catch(logP("nasdaq_fundamentals")) : Promise.resolve(null),
     needYfts ? fetchYahooFinancialsTimeseries(symbol, bypass).catch(logP("timeseries_fallback")) : Promise.resolve(null),
+    needFv ? fetchFinvizSnapshot(symbol, bypass).catch(logP("finviz_snapshot")) : Promise.resolve(null),
   ]);
   const yftsEff = yfts || yftsFallback;
 
@@ -4121,10 +4225,25 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   // fair value below all read from this one resolver result, in one
   // currency verified against the listing. No duplicate Nasdaq-first vs
   // Yahoo-first pipelines, no USD target assumed to be CAD for .TO.
-  const analyst = resolveAnalystConsensus({
+  const analystBase = resolveAnalystConsensus({
     symbol, nativeCurrency, yq, nqTgt, nqFin,
     newsPt: newsSummary?.latest_street_pt ?? null, price,
   });
+  const liveUsdCad = macroRegime?.fx?.usd_cad != null && Number.isFinite(Number(macroRegime.fx.usd_cad)) && Number(macroRegime.fx.usd_cad) > 0 ? Number(macroRegime.fx.usd_cad) : null;
+  const fvTargetConverted = fvSnap?.target_mean != null
+    ? (nativeCurrency === "CAD" ? (liveUsdCad != null ? Number((fvSnap.target_mean * liveUsdCad).toFixed(dec)) : null) : Number(fvSnap.target_mean.toFixed(dec)))
+    : null;
+  const analyst = {
+    ...analystBase,
+    target_mean: analystBase.target_mean ?? fvTargetConverted,
+    currency: analystBase.target_mean != null ? analystBase.currency : (fvTargetConverted != null ? nativeCurrency : analystBase.currency),
+    source: analystBase.target_mean != null
+      ? analystBase.source
+      : (fvTargetConverted != null ? (nativeCurrency === "CAD" ? `${fvSnap.source} (FX-converted)` : fvSnap.source) : analystBase.source),
+    recommendation_key: analystBase.recommendation_key ?? fvSnap?.recommendation_key ?? null,
+    recommendation_mean: analystBase.recommendation_mean ?? fvSnap?.recommendation_mean ?? null,
+    consensus_label: analystBase.consensus_label ?? fvSnap?.recommendation_key ?? null,
+  };
   const targetSource = analyst.source;
   const effTarget: number | null = analyst.target_mean != null ? Number(analyst.target_mean.toFixed(dec)) : null;
 
@@ -4133,8 +4252,8 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     ? (divInfo?.annual_div > 0 && price > 0 ? Number(((divInfo.annual_div / price) * 100).toFixed(2)) : (yq?.dividend_yield_pct ?? nqFin?.dividend_yield_pct ?? null))
     : null; // crypto/futures: no dividend yield (staking yield is not a dividend)
 
-  let effBeta: number | null = yq?.beta != null && Number.isFinite(Number(yq.beta)) ? Number(yq.beta) : null;
-  let betaSource: string | null = effBeta != null ? "Yahoo Finance" : null;
+  let effBeta: number | null = yq?.beta != null && Number.isFinite(Number(yq.beta)) ? Number(yq.beta) : (fvSnap?.beta != null && Number.isFinite(Number(fvSnap.beta)) ? Number(fvSnap.beta) : null);
+  let betaSource: string | null = yq?.beta != null ? "Yahoo Finance" : (fvSnap?.beta != null ? fvSnap.source : null);
   if (effBeta == null && symbol !== "CAD=X" && all.length >= 65) {
     const spyRef = symbol === "SPY" ? all : (Array.isArray(spyRaw) && spyRaw.length >= 65 ? spyRaw : await fetchYahooHistory("SPY", "2y", false).catch(() => []));
     const rb = computeRealizedBetaVsSpy(all.slice(-504), (spyRef || []).slice(-504));
@@ -4144,15 +4263,19 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     }
   }
 
-  const tsFin = yftsEff ? deriveFundamentalsFromTimeseries(yftsEff, price, nativeCurrency, macroRegime?.fx?.usd_cad ?? null) : null;
+  const tsFin = yftsEff ? deriveFundamentalsFromTimeseries(yftsEff, price, nativeCurrency, liveUsdCad) : null;
+  const fvEpsConverted = fvSnap?.trailing_eps != null
+    ? (nativeCurrency === "CAD" ? (liveUsdCad != null ? Number((fvSnap.trailing_eps * liveUsdCad).toFixed(2)) : null) : Number(fvSnap.trailing_eps.toFixed(2)))
+    : null;
 
   const fundamentals = {
     name: displayName, symbol,
     quote_type: isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : symbol === "CAD=X" ? "FX" : "EQUITY",
     sector: yq?.sector || nqFin?.sector || dbF.sector || (isCrypto ? "Cryptocurrency" : isFuture ? "Global Futures / Index" : nativeCurrency === "CAD" ? "Canadian Stocks (TSX)" : "US Stocks"),
     industry: yq?.industry || nqFin?.industry || dbF.industry || (nativeCurrency === "CAD" ? "TSX Blue-Chip" : "Global Markets"),
-    trailing_pe: yq?.trailing_pe ?? nqFin?.trailing_pe ?? tsFin?.trailing_pe ?? null,
-    forward_pe: yq?.forward_pe ?? null,
+    trailing_pe: yq?.trailing_pe ?? nqFin?.trailing_pe ?? tsFin?.trailing_pe ?? fvSnap?.trailing_pe ?? null,
+    forward_pe: yq?.forward_pe ?? fvSnap?.forward_pe ?? null,
+    trailing_eps: yq?.quote_summary?.trailing_eps ?? fvEpsConverted ?? null,
     beta: effBeta,
     beta_source: betaSource,
     market_cap: yq?.market_cap ?? nqFin?.market_cap ?? tsFin?.market_cap ?? null,
@@ -4171,10 +4294,10 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     realized_cagr_label: realizedCagr != null ? `${realizedCagr}%/yr realized over ~${yrsSpan.toFixed(1)}y chart history` : "Growth data unavailable",
     moat_rating: dbF.moat_rating ?? ((yq?.industry || nqFin?.industry) ? `${yq?.sector || nqFin?.sector || "Sector"} • ${yq?.industry || nqFin?.industry}` : (isCrypto ? "Digital Network" : isFuture ? "Futures Contract" : "Public Equity")),
     when_to_sell_rule: dbF.when_to_sell_rule ?? "Hold 3–5+ years and buy slowly on dips when RSI drops under 35.",
-    profit_margin_pct: yq?.profit_margin_pct ?? nqFin?.profit_margin_pct ?? tsFin?.profit_margin_pct ?? null,
+    profit_margin_pct: yq?.profit_margin_pct ?? nqFin?.profit_margin_pct ?? tsFin?.profit_margin_pct ?? fvSnap?.profit_margin_pct ?? null,
     revenue_growth_pct: yq?.revenue_growth_pct ?? nqFin?.revenue_growth_pct ?? tsFin?.revenue_growth_pct ?? null,
-    roe_pct: yq?.roe_pct ?? nqFin?.roe_pct ?? tsFin?.roe_pct ?? null,
-    debt_to_equity: yq?.debt_to_equity ?? nqFin?.debt_to_equity ?? tsFin?.debt_to_equity ?? null,
+    roe_pct: yq?.roe_pct ?? nqFin?.roe_pct ?? tsFin?.roe_pct ?? fvSnap?.roe_pct ?? null,
+    debt_to_equity: yq?.debt_to_equity ?? nqFin?.debt_to_equity ?? tsFin?.debt_to_equity ?? fvSnap?.debt_to_equity ?? null,
     target_mean_price: effTarget,
     target_median_price: analyst.target_median,
     target_low_price: analyst.target_low,
@@ -4183,30 +4306,41 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     analyst_count: analyst.analyst_count,
     analyst_consensus: analyst.consensus_label,
     target_source: targetSource,
-    fundamentals_source: yq ? `Yahoo Finance QuoteSummary (key stats as of ${yq.as_of || "unknown"}, cached up to 6h — not live)` : nqFin ? "Nasdaq SEC Financials & Summary" : tsFin ? "Yahoo Finance Fundamentals Timeseries" : "Chart Technicals & Dividend Events",
-    quote_summary_as_of: yq?.as_of || null,
-    recommendation: yq?.recommendation_key ?? null,
+    fundamentals_source: yq ? `Yahoo Finance QuoteSummary (key stats as of ${yq.as_of || "unknown"}, cached up to 6h — not live)` : nqFin ? "Nasdaq SEC Financials & Summary" : (tsFin && fvSnap) ? "Yahoo Finance Fundamentals Timeseries & Finviz Snapshot" : tsFin ? "Yahoo Finance Fundamentals Timeseries" : fvSnap ? fvSnap.source : "Chart Technicals & Dividend Events",
+    quote_summary_as_of: yq?.as_of || fvSnap?.fetched_at || null,
+    recommendation: yq?.recommendation_key ?? analyst.recommendation_key ?? null,
   };
 
-  // Checklist score: fixed applicable denominator. Missing inputs earn 0 and
-  // lower coverage; below 70% coverage the score is null (insufficient data),
-  // so less data can never raise the score. No free passes, no catalyst/macro
-  // adjustments double-counting news.
+  // Compute DCF & quant analytics before checklist so valuation (DCF margin of safety) genuinely affects the score.
+  const paid_analytics = computePaidSoftwareAnalytics(symbol, price, yq, yftsEff, nqFin, fundamentals, nativeCurrency);
+  const dcfMarginPct: number | null = paid_analytics?.dcf?.available && Number.isFinite(Number(paid_analytics.dcf.margin_of_safety_pct))
+    ? Number(paid_analytics.dcf.margin_of_safety_pct)
+    : null;
+  const dcfVerdict: string | null = paid_analytics?.dcf?.available ? (paid_analytics.dcf.verdict || null) : null;
+
+  // Checklist score: granular 0-100 weighted scoring (no free points; missing earns 0;
+  // below 70% coverage score is null). Valuation includes both P/E and DCF margin of safety
+  // so overvalued stocks cannot saturate at 100/100.
   const checks: any[] = [];
   let passed = 0, available = 0, applicable = 0;
+  let earnedPts = 0, maxPts = 0;
+  const scoreStrengths: string[] = [];
+  const scoreDrags: string[] = [];
   const rsiVal = latest.rsi ?? null;
-  const cSym = nativeCurrency === "CAD" ? "CA$" : nativeCurrency === "PTS" ? "" : "$";
+  const cSym = nativeCurrency === "CAD" ? "CA$" : nativeCurrency === "PTS" ? "" : "US$";
   const newsShock = Boolean(newsSummary?.has_leadership_event || (newsSummary?.has_downgrade && ((newsSummary?.recent_bear_pct ?? newsSummary?.bearish_pct ?? 0) >= 20)));
   const newsBull48 = newsSummary?.bullish_pct ?? newsSummary?.recent_bull_pct ?? null;
   const newsBear48 = newsSummary?.bearish_pct ?? newsSummary?.recent_bear_pct ?? null;
   const newsAvail = newsBull48 != null && newsBear48 != null;
   const pillar = (name: string, ok: boolean | null, passStatus: string, failStatus: string, detail: string) => {
     applicable++;
-    if (ok == null) { checks.push({ pillar: name, status: "NO DATA", detail: `${detail} (unavailable — earns no points)` }); return; }
+    if (ok == null) { checks.push({ pillar: name, status: "NO DATA", detail: `${detail} (unavailable — earns 0 points)` }); return; }
     available++;
     if (ok) passed++;
     checks.push({ pillar: name, status: ok ? passStatus : failStatus, detail });
   };
+  let score: number | null = null;
+  let scoreExplanation: string | null = null;
   if (isCrypto || isFuture || symbol === "CAD=X") {
     checks.push({ pillar: "What Makes It Strong", status: "INFO", detail: fundamentals.moat_rating });
     pillar("1. 50-Day Avg Trend", latest.sma50 != null ? price >= latest.sma50 * 0.96 : null, "PASS", "PULLBACK", `${cSym}${price} vs 50D avg ${latest.sma50 != null ? cSym + latest.sma50 : "unavailable"}`);
@@ -4216,36 +4350,155 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     pillar("5. 20-Day Avg Trend", latest.sma20 != null ? price >= latest.sma20 : null, "PASS", "PULLBACK", `${cSym}${price} vs 20D avg ${latest.sma20 != null ? cSym + latest.sma20 : "unavailable"}`);
     pillar("6. Momentum (MACD)", latest.macd_hist != null ? latest.macd_hist >= 0 : null, "PASS", "COOLING", latest.macd_hist != null ? `MACD histogram ${latest.macd_hist >= 0 ? "+" : ""}${latest.macd_hist} (pass >= 0)` : "MACD unavailable");
     pillar("7. Options / Fear Check (crypto/futures only)", optionsSummary?.available ? optionsSummary.tone === "bullish" : null, "MORE BETS UP", "MIXED / PROTECTION", optionsSummary?.available ? `${optionsSummary.call_vol_pct}% Bets Up (Calls) • Ratio ${optionsSummary.put_call_vol_ratio}` : "Options data unavailable");
+    const cov = applicable ? Math.round((available / applicable) * 100) : 0;
+    score = cov >= 70 ? Math.round((passed / applicable) * 100) : null;
+    scoreExplanation = score != null ? `${passed}/${applicable} trend, momentum, and sentiment checks passed.` : `Insufficient data (${available}/${applicable} inputs).`;
   } else {
     const fpe = fundamentals.forward_pe ?? fundamentals.trailing_pe;
-    pillar("1. Fair Price vs Profit (P/E)", fpe != null ? (fpe > 0 && fpe <= 28) : null, "GOOD VALUE", "PRICEY", fpe != null ? `P/E ${fpe}x (0-28x = reasonably priced; negative = loss-making)` : "P/E unavailable");
-    pillar("2. Sales Growth (Yearly)", fundamentals.revenue_growth_pct != null ? fundamentals.revenue_growth_pct >= 8 : null, "PASS", "STEADY", fundamentals.revenue_growth_pct != null ? `${fundamentals.revenue_growth_pct}% yearly sales growth` : "Revenue growth unavailable");
-    pillar("3. Profit Kept Per Dollar", fundamentals.profit_margin_pct != null ? fundamentals.profit_margin_pct >= 12 : null, "STRONG", "MODERATE", fundamentals.profit_margin_pct != null ? `Keeps ${fundamentals.profit_margin_pct}% net profit` : "Profit margin unavailable");
-    pillar("4. Money Efficiency (ROE)", fundamentals.roe_pct != null ? fundamentals.roe_pct >= 12 : null, "STRONG", "WATCH", fundamentals.roe_pct != null ? `${fundamentals.roe_pct}% return on capital` : "ROE unavailable");
+    // 1. Valuation (25 pts max): P/E (15 pts) + DCF Margin of Safety (10 pts, with overvaluation penalty)
+    maxPts += 25;
+    let valPts = 0;
+    const valHasInput = fpe != null || dcfMarginPct != null;
+    if (fpe != null) {
+      if (fpe > 0 && fpe <= 15) valPts += 15;
+      else if (fpe > 0 && fpe <= 22) valPts += 12;
+      else if (fpe > 0 && fpe <= 28) valPts += 9;
+      else if (fpe > 0 && fpe <= 38) valPts += 5;
+      else if (fpe > 0 && fpe <= 55) valPts += 2;
+    }
+    if (dcfMarginPct != null) {
+      if (dcfMarginPct >= 20) valPts += 10;
+      else if (dcfMarginPct >= 0) valPts += 7;
+      else if (dcfMarginPct >= -20) valPts += 4;
+      else if (dcfMarginPct >= -50) valPts += 1;
+      else valPts = Math.max(0, valPts - 8);
+    }
+    earnedPts += valPts;
+    const valOk = !valHasInput ? null : (valPts >= 14 && (dcfMarginPct == null || dcfMarginPct > -30));
+    const valDetail = `${fpe != null ? `P/E ${fpe}x` : "P/E unavailable"}${dcfMarginPct != null ? ` • DCF ${dcfVerdict || "model"} (${dcfMarginPct > 0 ? "+" : ""}${dcfMarginPct}% margin)` : " • DCF unavailable"} (${valPts}/25 pts)`;
+    pillar("1. Fair Price & Valuation (P/E + DCF)", valOk, "GOOD VALUE", dcfMarginPct != null && dcfMarginPct < -30 ? "OVERVALUED" : "PRICEY", valDetail);
+    if (valPts >= 18) scoreStrengths.push(`reasonable valuation (${fpe != null ? `P/E ${fpe}x` : "DCF fair"})`);
+    else if (dcfMarginPct != null && dcfMarginPct < -30) scoreDrags.push(dcfMarginPct < -200 ? `DCF shows deeply Overvalued` : `DCF shows ${dcfVerdict || "Overvalued"} (${dcfMarginPct}% margin)`);
+    else if (fpe != null && fpe > 30) scoreDrags.push(`pricey P/E (${fpe}x)`);
+    else if (!valHasInput) scoreDrags.push("valuation data missing (0 pts)");
+
+    // 2. Sales Growth YoY (15 pts max)
+    maxPts += 15;
+    const rg = fundamentals.revenue_growth_pct;
+    let rgPts = 0;
+    if (rg != null) {
+      if (rg >= 20) rgPts = 15;
+      else if (rg >= 12) rgPts = 12;
+      else if (rg >= 8) rgPts = 9;
+      else if (rg >= 3) rgPts = 5;
+      else if (rg > 0) rgPts = 2;
+    }
+    earnedPts += rgPts;
+    pillar("2. Sales Growth (Yearly)", rg != null ? rg >= 8 : null, "PASS", "STEADY", rg != null ? `${rg}% yearly sales growth (${rgPts}/15 pts)` : "Revenue growth unavailable");
+    if (rgPts >= 12) scoreStrengths.push(`strong sales growth (${rg}%)`);
+    else if (rg != null && rg < 5) scoreDrags.push(`slower sales growth (${rg}%)`);
+    else if (rg == null) scoreDrags.push("sales growth missing (0 pts)");
+
+    // 3. Profit Margin (15 pts max)
+    maxPts += 15;
+    const pm = fundamentals.profit_margin_pct;
+    let pmPts = 0;
+    if (pm != null) {
+      if (pm >= 25) pmPts = 15;
+      else if (pm >= 15) pmPts = 12;
+      else if (pm >= 10) pmPts = 8;
+      else if (pm >= 5) pmPts = 4;
+      else if (pm > 0) pmPts = 1;
+    }
+    earnedPts += pmPts;
+    pillar("3. Profit Kept Per Dollar", pm != null ? pm >= 12 : null, "STRONG", "MODERATE", pm != null ? `Keeps ${pm}% net profit (${pmPts}/15 pts)` : "Profit margin unavailable");
+    if (pmPts >= 12) scoreStrengths.push(`high profit margin (${pm}%)`);
+    else if (pm != null && pm < 8) scoreDrags.push(`thin profit margin (${pm}%)`);
+
+    // 4. ROE (15 pts max)
+    maxPts += 15;
+    const roe = fundamentals.roe_pct;
+    let roePts = 0;
+    if (roe != null) {
+      if (roe >= 25) roePts = 15;
+      else if (roe >= 15) roePts = 12;
+      else if (roe >= 10) roePts = 8;
+      else if (roe >= 5) roePts = 4;
+    }
+    earnedPts += roePts;
+    pillar("4. Money Efficiency (ROE)", roe != null ? roe >= 12 : null, "STRONG", "WATCH", roe != null ? `${roe}% return on equity (${roePts}/15 pts)` : "ROE unavailable");
+    if (roePts >= 12) scoreStrengths.push(`strong ROE (${roe}%)`);
+    else if (roe != null && roe < 10) scoreDrags.push(`modest ROE (${roe}%)`);
+
+    // 5. Debt Safety (10 pts max; excluded for banks/insurers)
     const isFinancialSector = /financial|bank|insurance/i.test(String(fundamentals.sector || ""));
     if (isFinancialSector) {
-      checks.push({ pillar: "Debt Safety Check (not scored)", status: "N/A", detail: "Debt/equity not applicable to banks/insurers — excluded from denominator, so scored pillars renumber without a gap" });
+      checks.push({ pillar: "Debt Safety Check (not scored)", status: "N/A", detail: "Debt/equity not applicable to banks/insurers — excluded from denominator" });
     } else {
-      pillar("5. Debt Safety Check", fundamentals.debt_to_equity != null ? fundamentals.debt_to_equity < 80 : null, "SAFE", "WATCH", fundamentals.debt_to_equity != null ? `Debt ratio ${fundamentals.debt_to_equity}% (under 80% = healthy)` : "Debt/equity unavailable");
+      maxPts += 10;
+      const de = fundamentals.debt_to_equity;
+      let dePts = 0;
+      if (de != null) {
+        if (de < 30) dePts = 10;
+        else if (de < 60) dePts = 8;
+        else if (de < 100) dePts = 5;
+        else if (de < 150) dePts = 2;
+      }
+      earnedPts += dePts;
+      pillar("5. Debt Safety Check", de != null ? de < 80 : null, "SAFE", "WATCH", de != null ? `Debt ratio ${de}% (under 80% = healthy; ${dePts}/10 pts)` : "Debt/equity unavailable");
+      if (de != null && de >= 100) scoreDrags.push(`elevated debt (${de}%)`);
     }
+
     if ((liveDivYield || 0) >= 2.5) {
       checks.push({ pillar: "Cash Dividend Payout", status: `${liveDivYield}%/YR`, detail: `${divInfo?.annual_div ? `${cSym}${divInfo.annual_div}/sh yr` : `${liveDivYield}% yield`} • ${divInfo?.freq_label || "Cash payer"} (info only, not scored)` });
     }
-    // Scored-pillar numbering only: info/N/A rows above (dividend, bank
-    // debt) must not inflate the numbers (TD.TO showed 1-8 for 6 pillars).
+
+    // 6. Price Timing / RSI (10 pts max)
     const rsiPillarNo = isFinancialSector ? 5 : 6;
-    pillar(`${rsiPillarNo}. Is It On Sale? (RSI)`, rsiVal != null ? rsiVal <= 65 : null, rsiVal != null && rsiVal < 35 ? "ON SALE NOW" : "GOOD PRICE", "RAN UP FAST", rsiVal != null ? `RSI ${rsiVal} (Wilder 14; pass <= 65, on-sale < 35)${latest.vwap != null ? ` • 20D rolling VWAP ${cSym}${latest.vwap}` : " • 20D rolling VWAP unavailable"}` : "RSI unavailable (needs 15+ daily bars)");
-    pillar(`${rsiPillarNo + 1}. Live News Mood (last 48h)`, newsAvail ? (!newsShock && newsBull48 >= newsBear48) : null, "POSITIVE", newsShock ? "BIG NEWS WATCH" : "CAUTIOUS", newsAvail ? `${newsSummary.overall_mood} — bull ${newsBull48}% vs bear ${newsBear48}% of classified stories in last 48h (tie passes; leadership/downgrade shock fails) (${newsSummary.top_headline?.age || "live"})` : "No classified news in last 48h");
+    maxPts += 10;
+    let rsiPts = 0;
+    if (rsiVal != null) {
+      if (rsiVal <= 35) rsiPts = 10;
+      else if (rsiVal <= 50) rsiPts = 8;
+      else if (rsiVal <= 60) rsiPts = 6;
+      else if (rsiVal <= 68) rsiPts = 3;
+    }
+    earnedPts += rsiPts;
+    pillar(`${rsiPillarNo}. Is It On Sale? (RSI)`, rsiVal != null ? rsiVal <= 65 : null, rsiVal != null && rsiVal < 35 ? "ON SALE NOW" : "GOOD PRICE", "RAN UP FAST", rsiVal != null ? `RSI ${rsiVal} (Wilder 14; ${rsiPts}/10 pts)${latest.vwap != null ? ` • 20D rolling VWAP ${cSym}${latest.vwap}` : ""}` : "RSI unavailable (needs 15+ daily bars)");
+    if (rsiVal != null && rsiVal > 65) scoreDrags.push(`hot RSI (${rsiVal})`);
+    else if (rsiVal != null && rsiVal <= 38) scoreStrengths.push(`oversold RSI (${rsiVal})`);
+
+    // 7. Live News Mood 48h (10 pts max)
+    maxPts += 10;
+    let newsPts = 0;
+    if (newsAvail) {
+      if (newsShock) newsPts = 0;
+      else if (newsBull48 - newsBear48 >= 20) newsPts = 10;
+      else if (newsBull48 >= newsBear48) newsPts = 7;
+      else newsPts = 3;
+    }
+    earnedPts += newsPts;
+    pillar(`${rsiPillarNo + 1}. Live News Mood (last 48h)`, newsAvail ? (!newsShock && newsBull48 >= newsBear48) : null, "POSITIVE", newsShock ? "BIG NEWS WATCH" : "CAUTIOUS", newsAvail ? `${newsSummary.overall_mood} — bull ${newsBull48}% vs bear ${newsBear48}% (${newsPts}/10 pts)` : "No classified news in last 48h");
+    if (newsShock) scoreDrags.push("recent negative news shock");
+
+    const cov = applicable ? Math.round((available / applicable) * 100) : 0;
+    score = cov >= 70 && maxPts > 0 ? Math.min(100, Math.max(0, Math.round((earnedPts / maxPts) * 100))) : null;
+    if (score == null) {
+      scoreExplanation = `Insufficient verified data (${available}/${applicable} inputs, ${cov}% coverage) — no score shown.`;
+    } else {
+      const posTxt = scoreStrengths.length ? `Helped by ${scoreStrengths.slice(0, 2).join(" & ")}` : "Mixed fundamentals";
+      const negTxt = scoreDrags.length ? `; trimmed by ${scoreDrags.slice(0, 2).join(" & ")}` : "";
+      scoreExplanation = `${posTxt}${negTxt}.`;
+    }
   }
   const coveragePct = applicable ? Math.round((available / applicable) * 100) : 0;
-  const score: number | null = coveragePct >= 70 ? Math.round((passed / applicable) * 100) : null;
   const verdict = score == null
     ? `Insufficient data (${available}/${applicable} inputs, ${coveragePct}% coverage) — no score`
     : newsShock
       ? "Big News Moving Price — Wait for Calm & Watch Floor"
       : score >= 75 && rsiVal != null && rsiVal <= 36
         ? "Strong Company Currently On Sale"
-        : score >= 75 ? "Strong Business + Healthy Live Signals" : "Steady Watch — Check News, Options & Price Floor";
+        : score >= 75 ? "Strong Business + Healthy Live Signals" : "Steady Watch — Check Valuation, News & Price Floor";
   const trade_plan = buildTradePlan(symbol, price, latest, prev, support_20d, resistance_20d, score, effTarget, newsSummary, optionsSummary, macroRegime, tick, nativeCurrency, realizedCagr);
   if (earningsInfo?.is_imminent) {
     const whenTxt = earningsInfo.days_away === 0 ? "TODAY" : `in ${earningsInfo.days_away} day${earningsInfo.days_away === 1 ? "" : "s"}`;
@@ -4258,8 +4511,10 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   if (yq) verified_sources.push({ name: "Yahoo Finance QuoteSummary", detail: `P/E, margins, ROE, Beta, analyst target & ownership as of ${yq.as_of || "unknown"} (cached up to 6h)` });
   if (nqFin) verified_sources.push({ name: "Nasdaq SEC Financials & Summary", detail: "Live Market Cap, P/E, Revenue YoY, Margins, ROE & Debt/Equity" });
   if (tsFin && !yq && !nqFin) verified_sources.push({ name: "Yahoo Finance Fundamentals Timeseries", detail: `Reported financial statements (${tsFin.reporting_currency || nativeCurrency}) for P/E, Revenue Growth, Margins, ROE & Debt/Equity` });
+  if (fvSnap) verified_sources.push({ name: fvSnap.source, detail: `Analyst 1Y target, consensus rating, trailing EPS, avg volume & earnings date (fetched ${fvSnap.fetched_at.slice(0, 10)})` });
   if (analyst.target_mean != null) verified_sources.push({ name: analyst.source, detail: `${analyst.currency} ${analyst.target_mean} avg target${analyst.analyst_count != null ? ` (${analyst.analyst_count} analysts)` : ""}` });
   if (earningsInfo) verified_sources.push({ name: earningsInfo.source || "Nasdaq Earnings Calendar", detail: `${earningsInfo.date_label}${earningsInfo.proxy_label ? ` — ${earningsInfo.proxy_label}` : ""}` });
+  else if (fvSnap?.earnings_date) verified_sources.push({ name: fvSnap.source, detail: `Earnings: ${fvSnap.earnings_date}` });
   if (optionsSummary?.available) verified_sources.push({ name: optionsSummary.source || "Delayed Options Chain", detail: `${optionsSummary.contracts_count || 0} unexpired contracts${optionsSummary.is_proxy ? ` (${optionsSummary.options_symbol} US proxy, strikes in USD)` : ""} · ${optionsSummary.delay_notice || "delayed"}` });
   if (secIns) verified_sources.push({ name: "SEC EDGAR Form 4", detail: `${secIns.transactions.length} insider transactions (amendments deduped, ${secIns.filings_checked} filings checked)`, url: secIns.sec_submissions_url });
   else if (nqIns) verified_sources.push({ name: "Nasdaq Insider Trades", detail: `${nqIns.buys_12m ?? "N/A"} buys / ${nqIns.sells_12m ?? "N/A"} sells (12M)` });
@@ -4390,7 +4645,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         recent: txList,
       };
     })(),
-    paid_analytics: computePaidSoftwareAnalytics(symbol, price, yq, yftsEff, nqFin, fundamentals, nativeCurrency),
+    paid_analytics,
     is_etf: Boolean(yq?.is_etf || ETF_STRUCTURAL_META[symbol] || /^(SPY|QQQ|VOO|VTI|SCHD|VGT|XLK|GLD|SLV|IBIT|ETHA|DIA|IWM|TLT|HYG|ARKK|SMH|SOXX|XLF|XLE|XLV|XEQT\.TO|VEQT\.TO|VFV\.TO|XIU\.TO|XIC\.TO|ZSP\.TO|VDY\.TO|XEI\.TO|ZEB\.TO|CASH\.TO)$/i.test(symbol)),
     etf_xray: (() => {
       const meta = ETF_STRUCTURAL_META[symbol];
@@ -4412,27 +4667,38 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       };
     })(),
     verified_sources,
-    yahoo_plus: (yq || yftsEff || nqFin || nqTgt || analyst.target_mean != null) ? {
+    yahoo_plus: (yq || yftsEff || nqFin || nqTgt || fvSnap || analyst.target_mean != null) ? {
       profile: yq?.profile || (fundamentals?.sector ? {
         summary: null, website: null, phone: null, address: null, hq: null,
         employees: null, sector: fundamentals.sector, industry: null, officers: [], governance: null,
       } : null),
-      quote_summary: yq?.quote_summary || {
-        prev_close: basePrev ? Number(basePrev.toFixed(dec)) : null,
-        open: latest?.open ? Number(latest.open.toFixed(dec)) : null,
-        bid: null, bid_size: null, ask: null, ask_size: null,
-        day_low: latest?.low ? Number(latest.low.toFixed(dec)) : null,
-        day_high: latest?.high ? Number(latest.high.toFixed(dec)) : null,
-        fifty_two_week_low: Number(low_52w.toFixed(dec)),
-        fifty_two_week_high: Number(high_52w.toFixed(dec)),
-        volume: latest?.volume ?? null,
-        avg_volume: null, avg_volume_10d: null,
-        market_cap: fundamentals?.market_cap ?? null,
-        beta: fundamentals?.beta ?? null,
-        trailing_pe: fundamentals?.trailing_pe ?? null,
-        trailing_eps: null, forward_eps: null, book_value: null,
-        exchange: null, quote_type: null, currency: nativeCurrency,
-      },
+      quote_summary: (() => {
+        const calcVol = (bars: any[]) => {
+          const vs = bars.map((b) => Number(b?.volume)).filter((v) => Number.isFinite(v) && v > 0);
+          return vs.length >= 5 ? Math.round(vs.reduce((a, b) => a + b, 0) / vs.length) : null;
+        };
+        const chartAvgVol3m = calcVol(all.slice(-63));
+        const chartAvgVol10d = calcVol(all.slice(-10));
+        const qs = yq?.quote_summary;
+        return {
+          prev_close: qs?.prev_close ?? (basePrev ? Number(basePrev.toFixed(dec)) : null),
+          open: qs?.open ?? (latest?.open ? Number(latest.open.toFixed(dec)) : null),
+          bid: qs?.bid ?? null, bid_size: qs?.bid_size ?? null, ask: qs?.ask ?? null, ask_size: qs?.ask_size ?? null,
+          day_low: qs?.day_low ?? (latest?.low ? Number(latest.low.toFixed(dec)) : null),
+          day_high: qs?.day_high ?? (latest?.high ? Number(latest.high.toFixed(dec)) : null),
+          fifty_two_week_low: qs?.fifty_two_week_low ?? Number(low_52w.toFixed(dec)),
+          fifty_two_week_high: qs?.fifty_two_week_high ?? Number(high_52w.toFixed(dec)),
+          volume: qs?.volume ?? latest?.volume ?? null,
+          avg_volume: qs?.avg_volume ?? fvSnap?.avg_volume ?? chartAvgVol3m ?? null,
+          avg_volume_10d: qs?.avg_volume_10d ?? chartAvgVol10d ?? null,
+          market_cap: qs?.market_cap ?? fundamentals?.market_cap ?? null,
+          beta: qs?.beta ?? fundamentals?.beta ?? null,
+          trailing_pe: qs?.trailing_pe ?? fundamentals?.trailing_pe ?? null,
+          trailing_eps: qs?.trailing_eps ?? fundamentals?.trailing_eps ?? null,
+          forward_eps: qs?.forward_eps ?? null, book_value: qs?.book_value ?? null,
+          exchange: qs?.exchange ?? null, quote_type: qs?.quote_type ?? null, currency: qs?.currency ?? nativeCurrency,
+        };
+      })(),
       valuation: yq?.valuation || {
         trailing_pe: fundamentals?.trailing_pe ?? null,
         forward_pe: fundamentals?.forward_pe ?? null,
@@ -4473,6 +4739,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         dividend_rate: fundamentals?.dividend_annual ?? null,
         dividend_rate_currency: fundamentals?.dividend_currency ?? null,
         dividend_rate_source: fundamentals?.dividend_source ?? null,
+        next_earnings_date: yq.short_and_div.next_earnings_date ?? earningsInfo?.iso_date ?? fvSnap?.earnings_date ?? null,
       } : {
         shares_outstanding: tsFin?.shares_outstanding ?? null, float_shares: null, shares_short: null,
         short_ratio: null, short_pct_float: null,
@@ -4480,11 +4747,11 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         payout_ratio_pct: null, five_yr_avg_yield_pct: null,
         ex_dividend_date: fundamentals?.dividend_last_date ?? null,
         dividend_date: null,
-        next_earnings_date: earningsInfo?.iso_date ?? null,
+        next_earnings_date: earningsInfo?.iso_date ?? fvSnap?.earnings_date ?? null,
       },
       // Same single-source resolver as fundamentals (audit P0-6): median
       // and strong buy/sell are published values or null, never fabricated.
-      analyst_plus: analyst.target_mean != null || analyst.trend.length ? {
+      analyst_plus: analyst.target_mean != null || analyst.trend.length || analyst.recommendation_key != null ? {
         target_low: analyst.target_low,
         target_mean: analyst.target_mean,
         target_median: analyst.target_median,
@@ -4507,7 +4774,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
         return { target_price: tgt, target_currency: analyst.currency, target_source: analyst.source, upside_pct: upside, status };
       })(),
     } : null,
-    earnings_info: earningsInfo || null,
+    earnings_info: earningsInfo || (fvSnap?.earnings_date ? { date_label: fvSnap.earnings_date, source: fvSnap.source, is_imminent: false } : null),
     ex_div_info: exDivInfo || null,
     drawdown_5y: drawdown5y || { available: false },
     return_1y_pct: s1y[0]?.close > 0 ? Number((((price - s1y[0].close) / s1y[0].close) * 100).toFixed(2)) : period_return_pct,
@@ -4519,18 +4786,18 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
       fetched_at: new Date().toISOString(),
       as_of: tick?.quoteTimeIso || null,
       quote_as_of: tick?.quoteTimeIso || null,
-      quote_summary_as_of: yq?.as_of || null,
-      quote_summary_note: yq ? "Key stats (P/E, beta, yield, targets) are a QuoteSummary snapshot cached up to 6h; see quote_summary_as_of." : null,
+      quote_summary_as_of: yq?.as_of || fvSnap?.fetched_at || null,
+      quote_summary_note: yq ? "Key stats (P/E, beta, yield, targets) are a QuoteSummary snapshot cached up to 6h; see quote_summary_as_of." : fvSnap ? "Analyst target, consensus, EPS & avg volume supplemented by Finviz public market snapshot (cached up to 6h)." : null,
       updated_et: mh.updated_et,
       delay_notice: isCrypto ? "24/7 Real-Time Feed" : isFuture ? "Delayed Futures Feed (~10-15m)" : (nativeCurrency === "CAD" ? "15-min delayed (TSX)" : "Real-time / 15-min delayed (Yahoo Finance)"),
-      source: yq ? "Yahoo Finance Quote & QuoteSummary" : "Yahoo Finance Chart Feed",
+      source: yq ? "Yahoo Finance Quote & QuoteSummary" : fvSnap ? "Yahoo Finance Chart & Finviz Snapshot" : "Yahoo Finance Chart Feed",
       fx_source: macroRegime.fx?.source || "Yahoo Finance CAD=X",
       options_source: optionsSummary?.available ? (optionsSummary.source || "Delayed Options Chain") : null,
       options_delay_notice: optionsSummary?.available ? (optionsSummary.delay_notice || "Delayed options chain") : null,
     },
     macro_regime: { riskTone: macroRegime.riskTone, esChg: macroRegime.esChg, vix: macroRegime.vix },
     trade_plan, fundamentals,
-    checklist: { score, passed, total: applicable, available, coverage_pct: coveragePct, insufficient_data: score == null, verdict, items: checks }, history: records,
+    checklist: { score, passed, total: applicable, available, coverage_pct: coveragePct, insufficient_data: score == null, verdict, score_explanation: scoreExplanation, items: checks }, history: records,
   };
   });
 }
@@ -4554,7 +4821,7 @@ async function scanSymbols(syms: string[], bypass = false) {
       // null checklist (insufficient data) means null conviction.
       let conv: number | null = score;
       let setup_tag = f.moat_rating || "—", why_buy_today = "";
-      const pSym = d.native_currency === "CAD" ? "CA$" : "$";
+      const pSym = d.native_currency === "CAD" ? "CA$" : "US$";
       if (score == null) {
         setup_tag = "Insufficient Data";
         why_buy_today = `Not enough verified fundamentals to score (${d.checklist?.available ?? 0}/${d.checklist?.total ?? 0} inputs). No conviction score shown.`;
@@ -4594,6 +4861,7 @@ async function scanSymbols(syms: string[], bypass = false) {
         price: d.price, reg_price: d.reg_price, ext_price: d.ext_price, ext_diff_pct: d.ext_diff_pct,
         market_session: d.market_session, change: d.change, change_pct: d.change_pct,
         conviction_score, checklist_score: score,
+        score_explanation: d.checklist?.score_explanation || null,
         rsi: d.latest_rsi ?? null,
         sale_meter: d.sale_meter || { label: rsi != null && rsi <= 38 ? "On Sale" : rsi != null && rsi >= 68 ? "Pricey" : "Fair Price", tone: rsi != null && rsi <= 38 ? "up" : rsi != null && rsi >= 68 ? "dn" : "bl", rsi },
         bottom_line: d.bottom_line || why_buy_today,

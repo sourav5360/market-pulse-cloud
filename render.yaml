@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v58-company-connections-polish
+        value: v59-currency-data-scoring-mobile
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL
