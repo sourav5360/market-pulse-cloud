@@ -134,9 +134,9 @@
     }
     .nav-inner::-webkit-scrollbar { display: none; }
     .nav-tab {
-      position: relative; display: inline-flex; align-items: center; gap: 6px;
-      padding: 11px 11px; border: 0; background: transparent; color: var(--muted);
-      font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      position: relative; display: inline-flex; align-items: center; gap: 5px;
+      padding: 11px 9px; border: 0; background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
       scroll-snap-align: start; flex-shrink: 0;
     }
     .nav-tab:hover { color: var(--text); }
@@ -11863,15 +11863,66 @@
     ];
     const connState = {
       initialized: false,
+      dataset: null,
       directory: [],
       selected: "TSLA",
       filterType: "all",
       cache: new Map(),
     };
 
+    function resolveConnectionsLocally(dataset, sym) {
+      const companies = Array.isArray(dataset?.companies) ? dataset.companies : [];
+      const directory = companies.map((c) => ({
+        symbol: c.symbol,
+        name: c.name,
+        exchange: c.exchange,
+        country: c.country,
+        sector: c.sector,
+        aliases: Array.isArray(c.aliases) ? c.aliases : [],
+        connection_count: Array.isArray(c.connections) ? c.connections.length : 0,
+      }));
+      const norm = (s) => String(s || "").trim().toLowerCase().replace(/[^a-z0-9.]+/g, " ").trim();
+      const symQuery = String(sym || "").trim();
+      if (!symQuery) {
+        return { found: true, directory, matches: directory, disclaimer: dataset.disclaimer, updated_at: dataset.updated_at };
+      }
+      const qUpper = symQuery.toUpperCase();
+      const qNorm = norm(symQuery);
+      const exact = companies.find((c) => {
+        if (String(c.symbol).toUpperCase() === qUpper) return true;
+        if (String(c.symbol).toUpperCase().replace(/\.TO$|\.V$/i, "") === qUpper.replace(/\.TO$|\.V$/i, "")) return true;
+        if (Array.isArray(c.aliases) && c.aliases.some((a) => norm(a) === qNorm || String(a).toUpperCase() === qUpper)) return true;
+        if (norm(c.name) === qNorm) return true;
+        return false;
+      });
+      const partial = exact || companies.find((c) => {
+        const nName = norm(c.name);
+        return (qNorm.length >= 2 && nName.includes(qNorm)) ||
+          (Array.isArray(c.aliases) && c.aliases.some((a) => qNorm.length >= 2 && norm(a).includes(qNorm)));
+      });
+      if (partial) {
+        return { found: true, company: partial, directory, disclaimer: dataset.disclaimer, updated_at: dataset.updated_at };
+      }
+      return { found: false, symbol: qUpper, message: "No verified data yet.", directory, disclaimer: dataset.disclaimer, updated_at: dataset.updated_at };
+    }
+
     async function fetchConnectionsApi(sym) {
       const key = String(sym || "").trim().toUpperCase();
       if (connState.cache.has(key)) return connState.cache.get(key);
+      if (!connState.dataset) {
+        try {
+          const snap = await apiFetch("/data/company-connections.json");
+          if (Array.isArray(snap?.companies)) {
+            connState.dataset = snap;
+          }
+        } catch {}
+      }
+      if (connState.dataset) {
+        const res = resolveConnectionsLocally(connState.dataset, sym);
+        if (Array.isArray(res?.directory) && res.directory.length) connState.directory = res.directory;
+        connState.cache.set(key, res);
+        return res;
+      }
       const url = key ? `/api/connections?symbol=${encodeURIComponent(key)}` : `/api/connections`;
       const res = await apiFetch(url);
       if (Array.isArray(res?.directory) && res.directory.length) {
