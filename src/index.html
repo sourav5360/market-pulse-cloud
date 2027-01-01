@@ -394,6 +394,7 @@
     .mf-src-link { color: var(--blue); text-decoration: none; font-weight: 500; }
     .mf-src-link:hover { text-decoration: underline; }
     .mf-reason { font-size: 12px; color: var(--text); line-height: 1.4; white-space: normal; min-width: 180px; }
+    .mf-date-cell { font-size: 12px; line-height: 1.35; white-space: normal; min-width: 118px; }
     .mf-src-cell { font-size: 12px; line-height: 1.4; white-space: normal; min-width: 210px; max-width: 340px; }
     .mf-price-meta { font-size: 10.5px; color: var(--muted); line-height: 1.3; white-space: normal; margin-top: 2px; }
     .mf-empty {
@@ -709,10 +710,12 @@
             </div>
             <button class="book-hint-close" type="button" data-dismiss-hint="top5-fisher" aria-label="Hide hint">Hide</button>
           </div>
+          <div class="mobile-scroll-cue">Swipe sideways to see Price, 1D Chg, RSI &amp; Score &rarr;</div>
           <div id="tbl-us" class="tbl-wrap"><span class="skel" style="height:180px"></span></div>
         </div>
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Top 5 Canadian TSX Leaders</h3><span class="pill pill-gray" data-eli5="tfsa">TSX · CAD</span></div>
+          <div class="mobile-scroll-cue">Swipe sideways to see Price, 1D Chg, RSI &amp; Score &rarr;</div>
           <div id="tbl-tsx" class="tbl-wrap"><span class="skel" style="height:180px"></span></div>
         </div>
         <div class="card">
@@ -725,10 +728,12 @@
             </div>
             <button class="book-hint-close" type="button" data-dismiss-hint="top5div-fisher" aria-label="Hide hint">Hide</button>
           </div>
+          <div class="mobile-scroll-cue">Swipe sideways to see Price, 1D Chg, RSI &amp; Score &rarr;</div>
           <div id="tbl-div" class="tbl-wrap"><span class="skel" style="height:180px"></span></div>
         </div>
         <div class="card">
           <div class="card-hd"><h3 class="card-title">Top 5 Crypto Coins</h3><span class="pill pill-indigo">24/7 Live</span></div>
+          <div class="mobile-scroll-cue">Swipe sideways to see Price, 1D Chg, RSI &amp; Score &rarr;</div>
           <div id="tbl-crypto" class="tbl-wrap"><span class="skel" style="height:180px"></span></div>
         </div>
       </div>
@@ -792,6 +797,7 @@
           </div>
           <span id="scr-preset-count" class="muted mono" style="font-size:11px;"></span>
         </div>
+        <div class="mobile-scroll-cue">Swipe sideways to see Price, 1D Chg, RSI &amp; Score &rarr;</div>
         <div id="tbl-screener" class="tbl-wrap"><span class="skel" style="height:220px"></span></div>
       </div>
 
@@ -2970,7 +2976,7 @@
     }
     function curPrefix(fromCur) {
       if (fromCur === "PTS") return "";
-      return st.currency === "CAD" ? "CA$" : "$";
+      return st.currency === "CAD" ? "CA$" : "US$";
     }
     function formatCurrency(val, fromCur = "USD", dec = null) {
       if (!isFin(val)) return "N/A";
@@ -2980,17 +2986,29 @@
         // FX unavailable: show the real native-currency amount, labelled by
         // its own prefix, instead of converting at an invented rate.
         c = Number(val);
-        pre = fromCur === "CAD" ? "CA$" : fromCur === "PTS" ? "" : "$";
+        pre = fromCur === "CAD" ? "CA$" : fromCur === "PTS" ? "" : "US$";
       }
       const d = dec != null ? dec : (Math.abs(c) < 2 ? 4 : 2);
       const sign = c < 0 ? "-" : "";
       return `${sign}${pre}${Math.abs(c).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
     }
+    function localizeCurrencyText(text, nativeCur = "USD") {
+      if (text == null || text === "") return "";
+      const s = String(text);
+      if (nativeCur === "PTS") return s;
+      return s.replace(/(CA\$|C\$|US\$|\$)(\d{1,3}(?:,\d{3})*(?:\.\d{1,4})?)(?![TBMK%])/g, (m, pfx, numStr) => {
+        const raw = Number(numStr.replace(/,/g, ""));
+        if (!Number.isFinite(raw)) return m;
+        const srcCur = (pfx === "CA$" || pfx === "C$") ? "CAD" : (pfx === "US$" ? "USD" : nativeCur);
+        const dec = numStr.includes(".") ? Math.min(4, numStr.split(".")[1].length) : 2;
+        return formatCurrency(raw, srcCur, dec);
+      });
+    }
     function formatCompact(val, fromCur = null) {
       if (!isFin(val)) return "N/A";
       let n = fromCur ? convertAmt(val, fromCur) : Number(val);
       let pre = fromCur ? curPrefix(fromCur) : "";
-      if (!isFin(n) && fromCur) { n = Number(val); pre = fromCur === "CAD" ? "CA$" : fromCur === "PTS" ? "" : "$"; }
+      if (!isFin(n) && fromCur) { n = Number(val); pre = fromCur === "CAD" ? "CA$" : fromCur === "PTS" ? "" : "US$"; }
       if (!isFin(n)) return "N/A";
       const sign = n < 0 ? "-" : "";
       const a = Math.abs(n);
@@ -3202,7 +3220,7 @@
             <td class="num mono" style="font-weight:600;">${formatCurrency(it.price, nc)}</td>
             <td class="num">${formatChangeBadge(it.change_pct)}</td>
             <td class="num"><span class="pill ${rsiCls} mono" data-eli5="rsi" data-value="${rsiVal}">${rsiVal}</span></td>
-            <td class="num mono" style="font-weight:600;" title="${esc(it.rank_basis || "")}">${it.rank ? `<span class="muted">#${it.rank}</span> ` : ""}${isFin(sc) ? (containerId === "tbl-div" ? `${sc}` : `${sc}/100`) : "N/A"}</td>
+            <td class="num mono" style="font-weight:600;" title="${esc(it.score_explanation || it.rank_basis || "")}">${it.rank ? `<span class="muted">#${it.rank}</span> ` : ""}${isFin(sc) ? (containerId === "tbl-div" ? `${sc}` : `${sc}/100`) : "N/A"}</td>
             <td>${(it.spark || it.sparkline) ? miniSparkSvg(it.spark || it.sparkline, (it.change_pct ?? 0) >= 0) : `<span class="pill ${smCls}">${esc(smLbl)}</span>`}</td>
           </tr>`;
         }).join("")}</tbody>
@@ -3221,6 +3239,7 @@
     function renderOverview() {
       const b = st.briefing;
       if (!b) return;
+      const prevFx = st.fx;
       if (b.fx && isFin(b.fx.usd_cad)) {
         st.fx = Number(b.fx.usd_cad);
         const fxb = document.getElementById("fx-badge");
@@ -3232,6 +3251,11 @@
         st.fx = null;
         const fxb = document.getElementById("fx-badge");
         if (fxb) { fxb.textContent = "USD/CAD unavailable"; fxb.removeAttribute("data-value"); }
+      }
+      if (prevFx !== st.fx) {
+        if (Array.isArray(st.screenerItems) && st.screenerItems.length) applyScreenerPreset();
+        if (st.motleyFoolData) renderMotleyFool();
+        if (st.mfData) renderOverviewHeatmap();
       }
       if (b.market_hours) {
         const ms = document.getElementById("mkt-status-badge");
@@ -3310,7 +3334,8 @@
                 <span class="mono" style="font-size:18px;font-weight:700;">${formatCurrency(p.price, nc)}</span>
                 ${formatChangeBadge(p.change_pct)}
               </div>
-              <div style="font-size:12px;color:var(--text);line-height:1.4;">${esc(p.why_buy_today || p.bottom_line || p.setup_tag || "")}</div>
+              <div style="font-size:12px;color:var(--text);line-height:1.4;">${esc(localizeCurrencyText(p.why_buy_today || p.bottom_line || p.setup_tag || "", nc))}</div>
+              ${p.score_explanation ? `<div class="muted" style="font-size:11px;margin-top:4px;line-height:1.35;"><strong>Score ${isFin(p.conviction_score) ? `${p.conviction_score}/100` : "N/A"}:</strong> ${esc(localizeCurrencyText(p.score_explanation, nc))}</div>` : ""}
             </div>
             <div style="border-top:1px solid var(--border);padding-top:6px;display:flex;justify-content:space-between;font-size:11.5px;" class="mono">
               <span class="muted">1Y Target: <strong style="color:var(--text);">${formatCurrency(p.analyst_target, nc)}</strong>${p.analyst_target_note ? `<div style="font-size:10px;">${esc(p.analyst_target_note)}</div>` : ""}</span>
@@ -3493,7 +3518,19 @@
       const box = document.getElementById("tbl-screener");
       box.innerHTML = `<span class="skel" style="height:220px"></span>`;
       try {
-        const res = await apiFetch(`/api/sector-top?exchange=${encodeURIComponent(ex)}&sector=${encodeURIComponent(sec)}&limit=10`);
+        const fxPromise = (!isFin(st.fx) && st.currency === "CAD") ? apiFetch("/api/fx").catch(() => null) : Promise.resolve(null);
+        const [res, fxRes] = await Promise.all([
+          apiFetch(`/api/sector-top?exchange=${encodeURIComponent(ex)}&sector=${encodeURIComponent(sec)}&limit=10`),
+          fxPromise,
+        ]);
+        if (!isFin(st.fx) && fxRes && isFin(fxRes.usd_cad)) {
+          st.fx = Number(fxRes.usd_cad);
+          const fxb = document.getElementById("fx-badge");
+          if (fxb) {
+            const fxSrc = fxRes.source || "Yahoo Finance CAD=X";
+            fxb.textContent = `USD/CAD ${st.fx.toFixed(4)} (${fxSrc.replace("Yahoo Finance ", "")})`;
+          }
+        }
         st.screenerItems = res.items || [];
         applyScreenerPreset();
       } catch (e) {
@@ -7278,10 +7315,11 @@
             <div class="card-soft">
               <div class="muted" style="font-size:11.5px;"><span data-eli5="safety_score">Safety Score</span></div>
               <div class="mono" style="font-size:20px;font-weight:700;margin-top:4px;">${isFin(score) ? `${score}/100` : "N/A"}</div>
+              ${d.checklist?.score_explanation ? `<div class="muted" style="font-size:11px;margin-top:4px;line-height:1.35;">${esc(localizeCurrencyText(d.checklist.score_explanation, nc))}</div>` : ""}
             </div>
           </div>
           <div class="card-soft" style="border-left:3px solid var(--indigo);font-size:13.5px;">
-            <strong>Bottom Line:</strong> ${esc(d.bottom_line || "Review valuation, trend, and risk before investing.")}
+            <strong>Bottom Line:</strong> ${esc(localizeCurrencyText(d.bottom_line || "Review valuation, trend, and risk before investing.", nc))}
           </div>
         </div>
 
@@ -7362,11 +7400,11 @@
         <div class="grid-2">
           <div class="card">
             <div class="card-hd"><h3 class="card-title">Technical Reference Levels</h3><span class="pill pill-indigo">${esc(d.trade_plan?.action || "SCREEN")}</span></div>
-            <div style="font-size:13px;margin-bottom:10px;">${esc(d.trade_plan?.plain_summary || d.bottom_line || "")}</div>
+            <div style="font-size:13px;margin-bottom:10px;">${esc(localizeCurrencyText(d.trade_plan?.plain_summary || d.bottom_line || "", nc))}</div>
             <div class="ks-row"><span>Technical Support Range</span><span>${isFin(d.trade_plan?.buy_low) ? `${formatCurrency(d.trade_plan.buy_low, nc)} - ${formatCurrency(d.trade_plan?.buy_high ?? d.price, nc)}` : esc(d.trade_plan?.buy_zone || "Unavailable")}</span></div>
             <div class="ks-row"><span>Stop Level${d.trade_plan?.stop_loss_label ? ` (${esc(d.trade_plan.stop_loss_label)})` : ""}</span><span class="dn">${formatCurrency(d.trade_plan?.stop_loss, nc)}${isFin(d.trade_plan?.stop_loss_pct) ? ` (${Number(d.trade_plan.stop_loss_pct).toFixed(1)}%)` : ""}</span></div>
             <div class="ks-row"><span>Take-Profit (analyst target above price)</span><span class="up">${isFin(d.trade_plan?.take_profit_1) ? `${formatCurrency(d.trade_plan.take_profit_1, nc)}${isFin(d.trade_plan?.take_profit_1_pct) ? ` (+${Number(d.trade_plan.take_profit_1_pct).toFixed(1)}%)` : ""}` : "N/A"}</span></div>
-            ${d.trade_plan?.take_profit_note ? `<div class="muted" style="font-size:11px;">${esc(d.trade_plan.take_profit_note)}</div>` : ""}
+            ${d.trade_plan?.take_profit_note ? `<div class="muted" style="font-size:11px;">${esc(localizeCurrencyText(d.trade_plan.take_profit_note, nc))}</div>` : ""}
             <div class="ks-row"><span>Risk / Reward</span><span>${isFin(d.trade_plan?.risk_reward_ratio) ? `${Number(d.trade_plan.risk_reward_ratio).toFixed(2)}x` : "N/A"}</span></div>
             <div class="ks-row"><span>Confidence</span><span>${isFin(d.trade_plan?.confidence) ? `${d.trade_plan.confidence}/100 (checklist score)` : "N/A — insufficient data"}</span></div>
             <div class="ks-row"><span>Risk Management Note</span><span style="font-family:var(--font-sans);font-weight:500;max-width:65%;">${esc(d.fundamentals?.when_to_sell_rule || "Review position size and risk tolerance regularly.")}</span></div>
@@ -7374,7 +7412,8 @@
 
           <div class="card">
             <div class="card-hd"><h3 class="card-title" data-eli5="safety_score">Fundamental &amp; Technical Checklist</h3><span class="mono" style="font-weight:700;">${d.checklist?.passed ?? 0}/${d.checklist?.total ?? 0} Passed</span></div>
-            ${(d.checklist?.items || []).map((c) => `<div class="ks-row"><span><strong>${esc(c.pillar)}</strong><div class="muted" style="font-size:11px;">${esc(c.detail)}</div></span><span class="pill ${/PASS|GOOD|STRONG|SAFE|ON SALE|UP/i.test(c.status) ? "pill-green" : /WATCH|MODERATE|STEADY|MIXED/i.test(c.status) ? "pill-amber" : "pill-red"}">${esc(c.status)}</span></div>`).join("")}
+            ${d.checklist?.score_explanation ? `<div class="card-soft" style="font-size:12px;margin-bottom:10px;line-height:1.45;"><strong>Why this score (${isFin(score) ? `${score}/100` : "N/A"}):</strong> ${esc(localizeCurrencyText(d.checklist.score_explanation, nc))}</div>` : ""}
+            ${(d.checklist?.items || []).map((c) => `<div class="ks-row"><span><strong>${esc(c.pillar)}</strong><div class="muted" style="font-size:11px;">${esc(localizeCurrencyText(c.detail, nc))}</div></span><span class="pill ${/PASS|GOOD|STRONG|SAFE|ON SALE|UP/i.test(c.status) ? "pill-green" : /WATCH|MODERATE|STEADY|MIXED/i.test(c.status) ? "pill-amber" : "pill-red"}">${esc(c.status)}</span></div>`).join("")}
           </div>
         </div>
 
@@ -11720,7 +11759,7 @@
                 <div class="muted" style="font-size:11.5px;margin-top:3px;white-space:normal;min-width:130px;">${esc(p.company_name || p.ticker)}</div>
               </td>
               <td><span class="pill pill-gray">${esc(p.exchange)} &middot; ${esc(p.currency)}</span></td>
-              <td class="mono" style="white-space:nowrap;">${dateCell}</td>
+              <td class="mono mf-date-cell">${dateCell}</td>
               <td class="mf-reason">${esc(p.reason || "")}</td>
               <td>${priceCell}</td>
               <td class="mf-src-cell">
@@ -11734,12 +11773,12 @@
         bodyHtml = `
           <div class="mobile-scroll-cue">Swipe sideways to see all columns &rarr;</div>
           <div class="tbl-wrap">
-            <table class="mp-tbl" aria-label="Motley Fool Suggested Stocks — ${esc(regionLabel)}">
+            <table class="mp-tbl" style="min-width:740px;" aria-label="Motley Fool Suggested Stocks — ${esc(regionLabel)}">
               <thead>
                 <tr>
                   <th>Stock</th>
                   <th>Exchange / Currency</th>
-                  <th>Date Suggested</th>
+                  <th style="min-width:118px;">Date Suggested</th>
                   <th>Why Mentioned (Simple Words)</th>
                   <th>Price &amp; Change</th>
                   <th>Original Article</th>
