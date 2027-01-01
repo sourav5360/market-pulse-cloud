@@ -440,6 +440,99 @@
       .search-kbd { display: none; }
       .mobile-scroll-cue { display: block; }
     }
+    /* Company Connections Workspace & Sub-Tab (uses existing site palette tokens only) */
+    .conn-search-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .conn-search-input {
+      flex: 1 1 240px; min-width: 0; height: 38px; padding: 0 12px;
+      border: 1px solid var(--border-strong); border-radius: 8px;
+      background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 13.5px;
+    }
+    .conn-search-input:focus { outline: 2px solid var(--indigo-soft); border-color: var(--indigo); }
+    .conn-chip-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .conn-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+      max-width: 100%;
+    }
+    .conn-chip:hover { background: var(--hover); border-color: var(--border-strong); }
+    .conn-chip.active { background: var(--indigo-soft); border-color: var(--indigo); color: var(--indigo); }
+    .conn-glossary {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .conn-gloss-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; color: var(--text); line-height: 1.4;
+      min-width: 0; overflow-wrap: anywhere;
+    }
+    .conn-gloss-item strong { color: var(--indigo); }
+    .conn-map-wrap {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 16px;
+    }
+    .conn-map-hub {
+      text-align: center; background: var(--bg); border: 2px solid var(--indigo);
+      border-radius: 10px; padding: 10px 14px; max-width: 360px; margin: 0 auto 12px;
+    }
+    .conn-map-spokes {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    }
+    .conn-spoke {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; min-width: 0; cursor: pointer; text-align: left;
+      transition: border-color .15s, background .15s;
+    }
+    .conn-spoke:hover { border-color: var(--indigo); background: var(--hover); }
+    .conn-spoke.active { border-color: var(--indigo); background: var(--indigo-soft); }
+    .conn-spoke-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
+    .conn-spoke-tickers { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .conn-filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .conn-group-sec { margin-bottom: 18px; }
+    .conn-group-hd {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 8px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .conn-group-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    }
+    .conn-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 12px; display: flex; flex-direction: column; gap: 6px;
+      min-width: 0; overflow-wrap: anywhere;
+    }
+    .conn-card-top {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .conn-ticker-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 6px; border: 1px solid var(--indigo);
+      background: var(--indigo-soft); color: var(--indigo);
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      cursor: pointer; text-decoration: none; white-space: nowrap;
+    }
+    .conn-ticker-btn:hover { background: var(--indigo); color: #FFFFFF; }
+    .conn-role { font-size: 12.5px; color: var(--text); line-height: 1.45; }
+    .conn-src-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted);
+      margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--border);
+    }
+    .conn-src-link { color: var(--blue); text-decoration: none; font-weight: 600; }
+    .conn-src-link:hover { text-decoration: underline; }
+    @media (max-width: 780px) {
+      .conn-map-spokes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .conn-group-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .conn-map-spokes { grid-template-columns: minmax(0, 1fr); }
+      .conn-glossary { grid-template-columns: minmax(0, 1fr); }
+    }
   </style>
 </head>
 <body class="mode-simple">
@@ -513,6 +606,10 @@
       <button class="nav-tab" data-ws="fundamentals" type="button">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         Investing Fundamentals
+      </button>
+      <button class="nav-tab" data-ws="connections" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="18" r="2"/><line x1="6" y1="7" x2="9.5" y2="10"/><line x1="18" y1="7" x2="14.5" y2="10"/><line x1="6" y1="17" x2="9.5" y2="14"/><line x1="18" y1="17" x2="14.5" y2="14"/></svg>
+        Company Connections
       </button>
     </div>
   </nav>
@@ -733,6 +830,7 @@
           <button class="yf-sub-btn active" data-sub="summary" type="button">Summary</button>
           <button class="yf-sub-btn" data-sub="chart" type="button">Advanced Chart</button>
           <button class="yf-sub-btn" data-sub="news" type="button">News</button>
+          <button class="yf-sub-btn" data-sub="connections" type="button">Company Connections</button>
           <button class="yf-sub-btn" id="sub-btn-etf" data-sub="etf" type="button" style="display:none;">ETF X-Ray</button>
           <button class="yf-sub-btn pro-subtab collapsed-pro" data-sub="stats" type="button">Valuation &amp; Stats</button>
           <button class="yf-sub-btn pro-subtab collapsed-pro" data-sub="financials" type="button">Financials</button>
@@ -773,6 +871,8 @@
           <div id="sub-etf" class="sub-panel"></div>
           <!-- Sub-Tab: News -->
           <div id="sub-news" class="sub-panel"></div>
+          <!-- Sub-Tab: Company Connections -->
+          <div id="sub-connections" class="sub-panel"></div>
         </div>
 
         <!-- Compact Right Watchlist & Quick-Quote Rail -->
@@ -2390,6 +2490,55 @@
       </div>
     </section>
 
+    <!-- WORKSPACE 8: COMPANY CONNECTIONS (VERIFIED SUPPLY CHAIN & BUSINESS ECOSYSTEM) -->
+    <section id="ws-connections" class="ws-panel" aria-labelledby="conn-main-heading">
+      <div class="book-hint" data-hint-id="connections-fisher-lynch" role="note">
+        <div class="book-hint-body">
+          <span class="book-hint-who">Fisher &amp; Lynch say:</span>
+          To understand a company, look at its whole ecosystem — who supplies its key parts, who buys from it, and who competes against it. A bottleneck at one key supplier can affect the whole business.
+          <span class="book-hint-meta"><span>Education only, not financial advice.</span><button class="book-hint-link" type="button" data-open-fundamentals>Learn more</button></span>
+        </div>
+        <button class="book-hint-close" type="button" data-dismiss-hint="connections-fisher-lynch" aria-label="Hide hint">Hide</button>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <h2 id="conn-main-heading" class="card-title">Company Connections (Verified Supply Chain &amp; Ecosystem)</h2>
+            <div class="muted" style="font-size:12px;margin-top:2px;">Search or pick a company to see its real, publicly filed suppliers, customers, partners, competitors, subsidiaries, and major shareholders. Click any ticker to open its MarketPulse quote page.</div>
+          </div>
+          <span id="conn-coverage-badge" class="pill pill-indigo mono">25 Verified Companies</span>
+        </div>
+
+        <form id="conn-search-form" class="conn-search-row" autocomplete="off">
+          <input id="conn-search-input" class="conn-search-input" type="search" placeholder="Search company or ticker (e.g. Tesla, TSLA, Apple, Shopify, Royal Bank, RY.TO)..." aria-label="Search company connections" />
+          <button class="btn btn-primary" type="submit">Show Connections</button>
+        </form>
+
+        <div style="margin-top:12px;">
+          <div class="muted" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;">US Companies (Verified)</div>
+          <div id="conn-chips-us" class="conn-chip-group"></div>
+        </div>
+        <div style="margin-top:10px;">
+          <div class="muted" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;">Canadian Companies (Verified)</div>
+          <div id="conn-chips-ca" class="conn-chip-group"></div>
+        </div>
+
+        <div class="conn-glossary" aria-label="Plain-English connection definitions">
+          <div class="conn-gloss-item"><strong>Supplier</strong> = company it buys parts, chips, materials, or services from.</div>
+          <div class="conn-gloss-item"><strong>Customer</strong> = major company that buys its products or services.</div>
+          <div class="conn-gloss-item"><strong>Partner / JV</strong> = strategic alliance, joint venture, or co-branded partner.</div>
+          <div class="conn-gloss-item"><strong>Competitor</strong> = rival selling similar products in the same industry.</div>
+          <div class="conn-gloss-item"><strong>Subsidiary</strong> = company or brand it owns or controls.</div>
+          <div class="conn-gloss-item"><strong>Major Shareholder</strong> = large institutional or founding owner disclosed in filings.</div>
+        </div>
+      </div>
+
+      <div id="conn-workspace-body">
+        <div class="card"><span class="skel" style="height:220px"></span></div>
+      </div>
+    </section>
+
     <!-- Persistent Unobtrusive Institutional Footer Disclaimer -->
     <footer style="margin-top:28px;padding-top:14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);line-height:1.55;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
@@ -2972,6 +3121,7 @@
       if (ws === "govsignals") loadGovSignals();
       if (ws === "portfolio") { renderPortfolio(); renderAcbLedger(); runPortfolioLookthrough(false); }
       if (ws === "fundamentals" && typeof renderFundamentalsLiveLinks === "function") renderFundamentalsLiveLinks();
+      if (ws === "connections" && typeof initConnectionsWorkspace === "function") initConnectionsWorkspace();
       if (typeof tvReconnectSockets === "function") tvReconnectSockets();
     }
 
@@ -2989,6 +3139,7 @@
       if (sub === "historical" && st.analyze) { renderSubHistorical(); if (!st.historyData || st.historyData.symbol !== st.sym || st.historyData.range !== st.histPeriod) loadHistorical(st.sym, st.histPeriod); }
       if (sub === "etf" && st.analyze) renderSubEtf();
       if (sub === "news" && st.analyze) { renderSubNews(); if (!st.newsData || st.newsData.symbol !== st.sym) loadNewsTab(st.sym); }
+      if (sub === "connections" && typeof renderSubConnections === "function") renderSubConnections();
     }
 
     // =========================================================================
@@ -11698,6 +11849,297 @@
       };
     }
     setInterval(() => { silentRefreshActive(false); }, 45000);
+
+    // =========================================================================
+    // 13. WORKSPACE 8: COMPANY CONNECTIONS (VERIFIED SUPPLY CHAIN & ECOSYSTEM)
+    // =========================================================================
+    const CONN_META = [
+      { key: "supplier", label: "Suppliers", singular: "Supplier", pill: "pill-outline-blue", hint: (n) => `Supplier = company ${n} buys parts, chips, materials, or services from.` },
+      { key: "customer", label: "Customers", singular: "Customer", pill: "pill-outline-green", hint: (n) => `Customer = major business that buys ${n}'s products or services.` },
+      { key: "partner", label: "Partners & Joint Ventures", singular: "Partner / JV", pill: "pill-indigo", hint: (n) => `Partner = strategic alliance, joint venture, or co-branded partner working with ${n}.` },
+      { key: "competitor", label: "Competitors", singular: "Competitor", pill: "pill-outline-amber", hint: (n) => `Competitor = rival business competing with ${n} in the same industry.` },
+      { key: "subsidiary", label: "Subsidiaries", singular: "Subsidiary", pill: "pill-gray", hint: (n) => `Subsidiary = company or brand owned or controlled by ${n}.` },
+      { key: "shareholder", label: "Major Shareholders", singular: "Major Shareholder", pill: "pill-gray", hint: (n) => `Major Shareholder = large institutional or founding owner disclosed in public filings.` },
+    ];
+    const connState = {
+      initialized: false,
+      directory: [],
+      selected: "TSLA",
+      filterType: "all",
+      cache: new Map(),
+    };
+
+    async function fetchConnectionsApi(sym) {
+      const key = String(sym || "").trim().toUpperCase();
+      if (connState.cache.has(key)) return connState.cache.get(key);
+      const url = key ? `/api/connections?symbol=${encodeURIComponent(key)}` : `/api/connections`;
+      const res = await apiFetch(url);
+      if (Array.isArray(res?.directory) && res.directory.length) {
+        connState.directory = res.directory;
+      }
+      connState.cache.set(key, res);
+      return res;
+    }
+
+    function renderConnectionChips() {
+      const usEl = document.getElementById("conn-chips-us");
+      const caEl = document.getElementById("conn-chips-ca");
+      const badgeEl = document.getElementById("conn-coverage-badge");
+      if (!usEl || !caEl) return;
+      const dir = connState.directory || [];
+      if (badgeEl && dir.length) badgeEl.textContent = `${dir.length} Verified Companies`;
+      const activeSym = String(connState.selected || "").toUpperCase();
+      const mkChip = (d) => {
+        const isAct = d.symbol.toUpperCase() === activeSym;
+        const shortName = d.name.replace(/,?\s*(Inc\.?|Corporation|Corp\.?|Company|Limited|Ltd\.?|Co\.?|& Co\.?|plc)$/i, "");
+        return `<button class="conn-chip${isAct ? " active" : ""}" type="button" data-conn-pick="${esc(d.symbol)}"><span class="mono">${esc(d.symbol)}</span><span class="muted" style="font-weight:500;">${esc(shortName)}</span></button>`;
+      };
+      usEl.innerHTML = dir.filter((d) => d.country === "US").map(mkChip).join("");
+      caEl.innerHTML = dir.filter((d) => d.country === "CA").map(mkChip).join("");
+      document.querySelectorAll("[data-conn-pick]").forEach((btn) => {
+        btn.onclick = () => selectConnectionsCompany(btn.getAttribute("data-conn-pick"));
+      });
+    }
+
+    function renderConnectionsHtml(res, opts = {}) {
+      const filterType = opts.filterType || "all";
+      const inQuote = !!opts.inQuote;
+      const disclaimer = res?.disclaimer || "Education only, not financial advice. All company relationships are compiled from verified public filings.";
+
+      if (!res || !res.found || !res.company) {
+        const searched = esc(res?.symbol || opts.query || "this company");
+        const sampleBtns = (connState.directory || []).slice(0, 8).map((d) =>
+          `<button class="conn-chip" type="button" data-conn-jump="${esc(d.symbol)}"><span class="mono">${esc(d.symbol)}</span> ${esc(d.name)}</button>`
+        ).join("");
+        return `
+          <div class="card">
+            <div style="font-size:15px;font-weight:700;margin-bottom:6px;">No verified data yet for ${searched}.</div>
+            <div class="muted" style="font-size:13px;line-height:1.5;margin-bottom:12px;">
+              MarketPulse only shows company connections backed by real public filings (SEC EDGAR, SEDAR+, or official annual reports). We never guess or invent suppliers, customers, or tickers.
+            </div>
+            ${sampleBtns ? `<div class="muted" style="font-size:11.5px;font-weight:700;text-transform:uppercase;margin-bottom:6px;">Try a verified company:</div><div class="conn-chip-group">${sampleBtns}</div>` : ""}
+            <div class="muted" style="font-size:11.5px;margin-top:12px;padding-top:8px;border-top:1px solid var(--border);">${esc(disclaimer)}</div>
+          </div>`;
+      }
+
+      const co = res.company;
+      const conns = Array.isArray(co.connections) ? co.connections : [];
+      const shortCo = co.name.replace(/,?\s*(Inc\.?|Corporation|Corp\.?|Company|Limited|Ltd\.?|Co\.?|& Co\.?|plc)$/i, "");
+      const byType = new Map();
+      for (const m of CONN_META) byType.set(m.key, []);
+      for (const c of conns) {
+        if (byType.has(c.type)) byType.get(c.type).push(c);
+      }
+
+      const spokeCards = CONN_META.map((m) => {
+        const list = byType.get(m.key) || [];
+        const isAct = filterType === m.key;
+        const preview = list.slice(0, 3).map((x) =>
+          `<span class="pill pill-gray mono" style="font-size:10.5px;">${esc(x.ticker || x.name.split(" ")[0])}</span>`
+        ).join("");
+        return `
+          <button type="button" class="conn-spoke${isAct ? " active" : ""}" data-conn-filter="${esc(m.key)}">
+            <div class="conn-spoke-hd">
+              <strong style="font-size:12.5px;color:var(--text);">${esc(m.label)}</strong>
+              <span class="pill ${list.length ? m.pill : "pill-gray"} mono">${list.length}</span>
+            </div>
+            <div class="conn-spoke-tickers">${list.length ? preview : '<span class="muted" style="font-size:11px;">No verified data yet</span>'}</div>
+          </button>`;
+      }).join("");
+
+      const filterBtns = [
+        `<button type="button" class="tf-btn${filterType === "all" ? " active" : ""}" data-conn-filter="all">All (${conns.length})</button>`,
+        ...CONN_META.map((m) => {
+          const cnt = (byType.get(m.key) || []).length;
+          return `<button type="button" class="tf-btn${filterType === m.key ? " active" : ""}" data-conn-filter="${esc(m.key)}">${esc(m.label)} (${cnt})</button>`;
+        }),
+      ].join("");
+
+      const groupsToShow = filterType === "all"
+        ? CONN_META.filter((m) => (byType.get(m.key) || []).length > 0)
+        : CONN_META.filter((m) => m.key === filterType);
+
+      const groupHtml = groupsToShow.map((m) => {
+        const list = byType.get(m.key) || [];
+        if (!list.length) {
+          return `
+            <div class="conn-group-sec">
+              <div class="conn-group-hd">
+                <h3 style="margin:0;font-size:14.5px;font-weight:700;">${esc(m.label)}</h3>
+                <span class="muted" style="font-size:12px;">${esc(m.hint(shortCo))}</span>
+              </div>
+              <div class="card-soft muted" style="font-size:12.5px;">No verified data yet for ${esc(shortCo)} in this category.</div>
+            </div>`;
+        }
+        const cards = list.map((c) => {
+          const url = safeUrl(c.source_url);
+          const tickerBadge = c.ticker
+            ? `<button type="button" class="conn-ticker-btn" data-open-sym="${esc(c.ticker)}" title="Open ${esc(c.ticker)} in MarketPulse Quote & Research">${esc(c.ticker)} <span style="font-weight:500;opacity:.85;">&middot; ${esc(c.exchange)}</span></button>`
+            : `<span class="pill pill-gray">Private / Wholly owned</span>`;
+          const srcEl = url
+            ? `<a class="conn-src-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(c.source_name)} &nearr;</a>`
+            : `<span>${esc(c.source_name)}</span>`;
+          return `
+            <article class="conn-card">
+              <div class="conn-card-top">
+                <div style="min-width:0;flex:1 1 160px;">
+                  <div style="font-size:13.5px;font-weight:700;color:var(--text);">${esc(c.name)}</div>
+                  <div style="margin-top:3px;"><span class="pill ${m.pill}">${esc(m.singular)}</span></div>
+                </div>
+                <div>${tickerBadge}</div>
+              </div>
+              <div class="conn-role">${esc(c.role)}</div>
+              <div class="conn-src-row">
+                <span>Source: ${srcEl}</span>
+                <span class="mono">Filed/Verified: ${esc(c.source_date)}</span>
+              </div>
+            </article>`;
+        }).join("");
+        return `
+          <div class="conn-group-sec">
+            <div class="conn-group-hd">
+              <h3 style="margin:0;font-size:14.5px;font-weight:700;">${esc(m.label)} <span class="muted mono" style="font-size:12px;">(${list.length})</span></h3>
+              <span class="muted" style="font-size:12px;">${esc(m.hint(shortCo))}</span>
+            </div>
+            <div class="conn-group-grid">${cards}</div>
+          </div>`;
+      }).join("");
+
+      return `
+        <div class="card">
+          <div class="card-hd" style="flex-wrap:wrap;gap:10px;">
+            <div style="min-width:0;flex:1 1 260px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-size:17px;font-weight:700;">${esc(co.name)}</h3>
+                <button type="button" class="conn-ticker-btn" data-open-sym="${esc(co.symbol)}">${esc(co.symbol)} &middot; ${esc(co.exchange)}</button>
+                <span class="pill pill-gray">${esc(co.country === "CA" ? "Canada" : "United States")}</span>
+                <span class="pill pill-gray">${esc(co.sector)}</span>
+              </div>
+              <div class="muted" style="font-size:12.5px;margin-top:6px;line-height:1.45;">${esc(co.summary)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${inQuote ? `<button type="button" class="btn btn-sm" data-open-conn-ws="${esc(co.symbol)}">Browse All Companies</button>` : `<button type="button" class="btn btn-sm btn-primary" data-open-sym="${esc(co.symbol)}">Open ${esc(co.symbol)} Quote</button>`}
+              <span class="pill pill-gray mono">Verified ${esc(co.last_verified)}</span>
+            </div>
+          </div>
+
+          <div class="conn-map-wrap" aria-label="Visual connection map">
+            <div class="conn-map-hub">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--indigo);letter-spacing:.04em;">Selected Company Hub</div>
+              <div style="font-size:15px;font-weight:700;margin-top:2px;">${esc(co.name)} <span class="mono" style="color:var(--indigo);">(${esc(co.symbol)})</span></div>
+              <div class="muted" style="font-size:11.5px;margin-top:2px;">${conns.length} verified connections &middot; Tap any group below to filter</div>
+            </div>
+            <div class="conn-map-spokes">${spokeCards}</div>
+          </div>
+
+          <div class="conn-filter-bar">${filterBtns}</div>
+          ${groupHtml}
+
+          <div class="muted" style="font-size:11.5px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border);line-height:1.5;">
+            <strong>Disclaimer:</strong> ${esc(disclaimer)}
+          </div>
+        </div>`;
+    }
+
+    function bindConnectionsContainerEvents(containerEl, res, opts = {}) {
+      if (!containerEl) return;
+      containerEl.querySelectorAll("[data-conn-filter]").forEach((btn) => {
+        btn.onclick = () => {
+          const next = btn.getAttribute("data-conn-filter") || "all";
+          if (opts.inQuote) {
+            containerEl.innerHTML = renderConnectionsHtml(res, { ...opts, filterType: next });
+            bindConnectionsContainerEvents(containerEl, res, { ...opts, filterType: next });
+          } else {
+            connState.filterType = next;
+            containerEl.innerHTML = renderConnectionsHtml(res, { ...opts, filterType: next });
+            bindConnectionsContainerEvents(containerEl, res, { ...opts, filterType: next });
+          }
+        };
+      });
+      containerEl.querySelectorAll("[data-conn-jump]").forEach((btn) => {
+        btn.onclick = () => {
+          const sym = btn.getAttribute("data-conn-jump");
+          if (opts.inQuote) {
+            connState.selected = sym;
+            switchWorkspace("connections");
+            selectConnectionsCompany(sym);
+          } else {
+            selectConnectionsCompany(sym);
+          }
+        };
+      });
+      containerEl.querySelectorAll("[data-open-conn-ws]").forEach((btn) => {
+        btn.onclick = () => {
+          const sym = btn.getAttribute("data-open-conn-ws");
+          if (sym) connState.selected = sym;
+          switchWorkspace("connections");
+        };
+      });
+    }
+
+    async function selectConnectionsCompany(query) {
+      const q = String(query || "").trim();
+      if (!q) return;
+      connState.filterType = "all";
+      const bodyEl = document.getElementById("conn-workspace-body");
+      const inp = document.getElementById("conn-search-input");
+      if (inp) inp.value = q;
+      if (bodyEl) bodyEl.innerHTML = `<div class="card"><span class="skel" style="height:220px"></span></div>`;
+      try {
+        const res = await fetchConnectionsApi(q);
+        if (res?.found && res?.company?.symbol) {
+          connState.selected = res.company.symbol;
+        } else {
+          connState.selected = q.toUpperCase();
+        }
+        renderConnectionChips();
+        if (bodyEl) {
+          bodyEl.innerHTML = renderConnectionsHtml(res, { filterType: connState.filterType, query: q });
+          bindConnectionsContainerEvents(bodyEl, res, { filterType: connState.filterType, query: q });
+        }
+      } catch (e) {
+        if (bodyEl) {
+          bodyEl.innerHTML = `<div class="card"><div class="muted">Unable to load company connections (${esc(e.message)}).</div></div>`;
+        }
+      }
+    }
+
+    async function initConnectionsWorkspace() {
+      const form = document.getElementById("conn-search-form");
+      const inp = document.getElementById("conn-search-input");
+      if (form && !form.dataset.bound) {
+        form.dataset.bound = "1";
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          const val = (inp?.value || "").trim();
+          if (val) selectConnectionsCompany(val);
+        };
+      }
+      if (!connState.initialized) {
+        connState.initialized = true;
+        await selectConnectionsCompany(connState.selected || "TSLA");
+      } else {
+        renderConnectionChips();
+        const bodyEl = document.getElementById("conn-workspace-body");
+        if (bodyEl && (!bodyEl.textContent || bodyEl.querySelector(".skel"))) {
+          await selectConnectionsCompany(connState.selected || "TSLA");
+        }
+      }
+    }
+
+    async function renderSubConnections() {
+      const el = document.getElementById("sub-connections");
+      if (!el) return;
+      const sym = String(st.sym || "NVDA").trim().toUpperCase();
+      el.innerHTML = `<div class="card"><span class="skel" style="height:200px"></span></div>`;
+      try {
+        const res = await fetchConnectionsApi(sym);
+        el.innerHTML = renderConnectionsHtml(res, { filterType: "all", inQuote: true, query: sym });
+        bindConnectionsContainerEvents(el, res, { filterType: "all", inQuote: true, query: sym });
+      } catch (e) {
+        el.innerHTML = `<div class="card"><div class="muted">Unable to load connections for ${esc(sym)} (${esc(e.message)}).</div></div>`;
+      }
+    }
 
     // Boot
     const dictBtnBoot = document.getElementById("guide-tab-dict");
