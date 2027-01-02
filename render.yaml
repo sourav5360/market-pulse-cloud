@@ -6,7 +6,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: BUILD_TAG
-        value: v59-currency-data-scoring-mobile
+        value: v60-pe-labels-mobile-540
       - key: CRON_SECRET
         sync: false
       - key: UPSTASH_REDIS_REST_URL

@@ -4141,7 +4141,7 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
   symbol = normSymInput(symbol);
   const isCryptoSym = symbol.endsWith("-USD");
   const ttl = isCryptoSym ? 15_000 : 40_000;
-  const ck = `analyze_v11:${symbol}:${period}:${withOptions ? "o" : "s"}:${withInsider ? "i" : "n"}`;
+  const ck = `analyze_v12:${symbol}:${period}:${withOptions ? "o" : "s"}:${withInsider ? "i" : "n"}`;
   return withSWR(ck, ttl, bypass, async () => {
     const pMap: Record<string, number> = { "1d": 2, "5d": 5, "1mo": 22, "3mo": 66, "6mo": 126, ytd: 180, "1y": 252, "2y": 504, "5y": 1260, max: 3000 };
     const histRange = period === "max" ? "10y" : (period === "5y" || period === "2y" ? "5y" : "2y");
@@ -4268,13 +4268,22 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     ? (nativeCurrency === "CAD" ? (liveUsdCad != null ? Number((fvSnap.trailing_eps * liveUsdCad).toFixed(2)) : null) : Number(fvSnap.trailing_eps.toFixed(2)))
     : null;
 
+  const trailingPeSource = yq?.trailing_pe != null ? "Yahoo Finance QuoteSummary" : nqFin?.trailing_pe != null ? "Nasdaq SEC Financials" : tsFin?.trailing_pe != null ? "Yahoo Finance Financials" : fvSnap?.trailing_pe != null ? fvSnap.source : null;
+  const trailingPeDate = yq?.trailing_pe != null ? (yq.as_of?.slice(0, 10) || etDateYmd()) : nqFin?.trailing_pe != null ? etDateYmd() : tsFin?.trailing_pe != null ? etDateYmd() : fvSnap?.trailing_pe != null ? (fvSnap.fetched_at?.slice(0, 10) || etDateYmd()) : null;
+  const forwardPeSource = yq?.forward_pe != null ? "Yahoo Finance QuoteSummary" : fvSnap?.forward_pe != null ? fvSnap.source : null;
+  const forwardPeDate = yq?.forward_pe != null ? (yq.as_of?.slice(0, 10) || etDateYmd()) : fvSnap?.forward_pe != null ? (fvSnap.fetched_at?.slice(0, 10) || etDateYmd()) : null;
+
   const fundamentals = {
     name: displayName, symbol,
     quote_type: isCrypto ? "CRYPTO" : isFuture ? "FUTURES" : symbol === "CAD=X" ? "FX" : "EQUITY",
     sector: yq?.sector || nqFin?.sector || dbF.sector || (isCrypto ? "Cryptocurrency" : isFuture ? "Global Futures / Index" : nativeCurrency === "CAD" ? "Canadian Stocks (TSX)" : "US Stocks"),
     industry: yq?.industry || nqFin?.industry || dbF.industry || (nativeCurrency === "CAD" ? "TSX Blue-Chip" : "Global Markets"),
     trailing_pe: yq?.trailing_pe ?? nqFin?.trailing_pe ?? tsFin?.trailing_pe ?? fvSnap?.trailing_pe ?? null,
+    trailing_pe_source: trailingPeSource,
+    trailing_pe_date: trailingPeDate,
     forward_pe: yq?.forward_pe ?? fvSnap?.forward_pe ?? null,
+    forward_pe_source: forwardPeSource,
+    forward_pe_date: forwardPeDate,
     trailing_eps: yq?.quote_summary?.trailing_eps ?? fvEpsConverted ?? null,
     beta: effBeta,
     beta_source: betaSource,
@@ -4355,6 +4364,14 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     scoreExplanation = score != null ? `${passed}/${applicable} trend, momentum, and sentiment checks passed.` : `Insufficient data (${available}/${applicable} inputs).`;
   } else {
     const fpe = fundamentals.forward_pe ?? fundamentals.trailing_pe;
+    const usesFwdPe = fundamentals.forward_pe != null;
+    const peParts: string[] = [];
+    if (fundamentals.forward_pe != null) {
+      peParts.push(`Forward P/E (Next 12M Est.) ${fundamentals.forward_pe}x (${forwardPeSource || "Market estimate"}${forwardPeDate ? `, ${forwardPeDate}` : ""})`);
+    }
+    if (fundamentals.trailing_pe != null) {
+      peParts.push(`Trailing P/E (Past 12M) ${fundamentals.trailing_pe}x (${trailingPeSource || "Reported financials"}${trailingPeDate ? `, ${trailingPeDate}` : ""})`);
+    }
     // 1. Valuation (25 pts max): P/E (15 pts) + DCF Margin of Safety (10 pts, with overvaluation penalty)
     maxPts += 25;
     let valPts = 0;
@@ -4375,11 +4392,11 @@ async function handleAnalyze(symbol: string, period: string, bypass = false, wit
     }
     earnedPts += valPts;
     const valOk = !valHasInput ? null : (valPts >= 14 && (dcfMarginPct == null || dcfMarginPct > -30));
-    const valDetail = `${fpe != null ? `P/E ${fpe}x` : "P/E unavailable"}${dcfMarginPct != null ? ` • DCF ${dcfVerdict || "model"} (${dcfMarginPct > 0 ? "+" : ""}${dcfMarginPct}% margin)` : " • DCF unavailable"} (${valPts}/25 pts)`;
+    const valDetail = `${peParts.length ? peParts.join(" · ") : "P/E unavailable"}${dcfMarginPct != null ? ` • DCF ${dcfVerdict || "model"} (${dcfMarginPct > 0 ? "+" : ""}${dcfMarginPct}% margin)` : " • DCF unavailable"} (${valPts}/25 pts)`;
     pillar("1. Fair Price & Valuation (P/E + DCF)", valOk, "GOOD VALUE", dcfMarginPct != null && dcfMarginPct < -30 ? "OVERVALUED" : "PRICEY", valDetail);
-    if (valPts >= 18) scoreStrengths.push(`reasonable valuation (${fpe != null ? `P/E ${fpe}x` : "DCF fair"})`);
+    if (valPts >= 18) scoreStrengths.push(`reasonable valuation (${fpe != null ? `${usesFwdPe ? "Forward" : "Trailing"} P/E ${fpe}x` : "DCF fair"})`);
     else if (dcfMarginPct != null && dcfMarginPct < -30) scoreDrags.push(dcfMarginPct < -200 ? `DCF shows deeply Overvalued` : `DCF shows ${dcfVerdict || "Overvalued"} (${dcfMarginPct}% margin)`);
-    else if (fpe != null && fpe > 30) scoreDrags.push(`pricey P/E (${fpe}x)`);
+    else if (fpe != null && fpe > 30) scoreDrags.push(`pricey ${usesFwdPe ? "Forward" : "Trailing"} P/E (${fpe}x)`);
     else if (!valHasInput) scoreDrags.push("valuation data missing (0 pts)");
 
     // 2. Sales Growth YoY (15 pts max)

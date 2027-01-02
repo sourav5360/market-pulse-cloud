@@ -394,7 +394,9 @@
     .mf-src-link { color: var(--blue); text-decoration: none; font-weight: 500; }
     .mf-src-link:hover { text-decoration: underline; }
     .mf-reason { font-size: 12px; color: var(--text); line-height: 1.4; white-space: normal; min-width: 180px; }
-    .mf-date-cell { font-size: 12px; line-height: 1.35; white-space: normal; min-width: 118px; }
+    .mf-date-cell { font-size: 12px; line-height: 1.35; white-space: normal; min-width: 98px; }
+    .mf-co-name { font-size: 11.5px; margin-top: 3px; white-space: normal; min-width: 120px; }
+    .tk-sub { font-size: 11.5px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mf-src-cell { font-size: 12px; line-height: 1.4; white-space: normal; min-width: 210px; max-width: 340px; }
     .mf-price-meta { font-size: 10.5px; color: var(--muted); line-height: 1.3; white-space: normal; margin-top: 2px; }
     .mf-empty {
@@ -440,6 +442,11 @@
       .search-input { padding: 0 12px 0 34px; }
       .search-kbd { display: none; }
       .mobile-scroll-cue { display: block; }
+      table.mp-tbl { font-size: 11.5px; }
+      table.mp-tbl th, table.mp-tbl td { padding: 6px 5px; }
+      .tk-sub { max-width: 108px; font-size: 11px; }
+      .mf-co-name { min-width: 82px; max-width: 108px; font-size: 11px; }
+      .mf-date-cell { min-width: 96px; font-size: 11.5px; }
     }
     /* Company Connections Workspace & Sub-Tab (uses existing site palette tokens only) */
     .conn-search-row {
@@ -3209,19 +3216,19 @@
           const smCls = smLbl === "On Sale" ? "pill-green" : smLbl === "Pricey" ? "pill-red" : "pill-gray";
           return `<tr>
             <td>
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <a class="tk-link" data-open-sym="${esc(it.symbol)}">${esc(it.symbol)}</a>
                 ${tax ? `<span class="pill ${tax.cls}" data-eli5="${tax.tipKey}">${esc(tax.short)}</span>` : ""}
                 ${isCryptoTbl ? `<span class="pill pill-indigo">24/7</span>` : ""}
               </div>
-              <div class="muted" style="font-size:11.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.name || it.symbol)}</div>
+              <div class="muted tk-sub">${esc(it.name || it.symbol)}</div>
               ${badges ? `<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap;">${badges}</div>` : ""}
             </td>
-            <td class="num mono" style="font-weight:600;">${formatCurrency(it.price, nc)}</td>
-            <td class="num">${formatChangeBadge(it.change_pct)}</td>
+            <td class="num mono" style="font-weight:600;white-space:nowrap;">${formatCurrency(it.price, nc)}</td>
+            <td class="num" style="white-space:nowrap;">${formatChangeBadge(it.change_pct)}</td>
             <td class="num"><span class="pill ${rsiCls} mono" data-eli5="rsi" data-value="${rsiVal}">${rsiVal}</span></td>
             <td class="num mono" style="font-weight:600;" title="${esc(it.score_explanation || it.rank_basis || "")}">${it.rank ? `<span class="muted">#${it.rank}</span> ` : ""}${isFin(sc) ? (containerId === "tbl-div" ? `${sc}` : `${sc}/100`) : "N/A"}</td>
-            <td>${(it.spark || it.sparkline) ? miniSparkSvg(it.spark || it.sparkline, (it.change_pct ?? 0) >= 0) : `<span class="pill ${smCls}">${esc(smLbl)}</span>`}</td>
+            <td>${(it.spark || it.sparkline) ? miniSparkSvg(it.spark || it.sparkline, (it.change_pct ?? 0) >= 0) : `<span class="pill ${smCls}" title="Short-term RSI price momentum, not intrinsic DCF valuation">Momentum: ${esc(smLbl)}</span>`}</td>
           </tr>`;
         }).join("")}</tbody>
       </table>`;
@@ -7255,7 +7262,8 @@
         ["Avg Volume", formatCompact(qs.avg_volume), "vwap"],
         ["Market Cap", formatCompact(d.fundamentals?.market_cap, nc), "market_cap"],
         [d.fundamentals?.beta_source === "2Y Realized vs SPY" ? "Beta (2Y vs SPY)" : "Beta (5Y)", formatNumber(d.fundamentals?.beta, 2), "beta"],
-        ["PE Ratio (TTM)", formatNumber(d.fundamentals?.trailing_pe, 2, "x"), "pe_ratio"],
+        ["Trailing P/E (Past 12M)", isFin(d.fundamentals?.trailing_pe) ? `${formatNumber(d.fundamentals.trailing_pe, 2, "x")}${d.fundamentals?.trailing_pe_source ? ` <span class="muted" style="font-size:10px;font-weight:400;">(${esc(d.fundamentals.trailing_pe_source.replace(" Public Market Snapshot", "").replace("Yahoo Finance ", "Yahoo "))}${d.fundamentals?.trailing_pe_date ? `, ${esc(d.fundamentals.trailing_pe_date)}` : ""})</span>` : ""}` : "N/A", "pe_ratio"],
+        ["Forward P/E (Next 12M Est.)", isFin(d.fundamentals?.forward_pe) ? `${formatNumber(d.fundamentals.forward_pe, 2, "x")}${d.fundamentals?.forward_pe_source ? ` <span class="muted" style="font-size:10px;font-weight:400;">(${esc(d.fundamentals.forward_pe_source.replace(" Public Market Snapshot", "").replace("Yahoo Finance ", "Yahoo "))}${d.fundamentals?.forward_pe_date ? `, ${esc(d.fundamentals.forward_pe_date)}` : ""})</span>` : ""}` : "N/A", "forward_pe"],
         ["EPS (TTM)", formatCurrency(qs.trailing_eps, nc), "pe_ratio"],
         ["Earnings Date", (() => { const torontoToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); const ei = d.earnings_info; if (ei?.date_label && ei.days_away >= 0) return esc(ei.date_label) + (ei.is_us_proxy ? " (US listing proxy)" : ""); const nd = sd.next_earnings_date; if (nd && String(nd).slice(0, 10) >= torontoToday) return esc(nd); return nd ? "N/A (last known date is past)" : "N/A"; })(), "earnings_date"],
         ["Forward Div & Yield", isFin(d.fundamentals?.dividend_yield_pct) ? `${isFin(d.fundamentals?.dividend_annual) ? formatCurrency(d.fundamentals.dividend_annual, d.fundamentals?.dividend_currency || nc) : "Amount N/A"} (${formatPercent(d.fundamentals.dividend_yield_pct)})` : "N/A", "dividend_yield"], // unified dividend-events amount in listing currency (Yahoo dividendRate is USD ADR rate for TD.TO)
@@ -7305,12 +7313,14 @@
               <div class="mono" style="font-size:20px;font-weight:700;margin-top:4px;">${formatCurrency(d.price, nc)}</div>
             </div>
             <div class="card-soft">
-              <div class="muted" style="font-size:11.5px;"><span data-eli5="rsi" data-value="${isFin(sm.rsi) ? Number(sm.rsi).toFixed(0) : ""}">Sale Meter (RSI)</span></div>
-              <div style="margin-top:6px;"><span class="pill ${smCls}">${esc(sm.label)}</span> <span class="mono muted" style="font-size:12px;">${isFin(sm.rsi) ? Number(sm.rsi).toFixed(0) : "N/A"}</span></div>
+              <div class="muted" style="font-size:11.5px;"><span data-eli5="rsi" data-value="${isFin(sm.rsi) ? Number(sm.rsi).toFixed(0) : ""}">Momentum (20D RSI)</span></div>
+              <div style="margin-top:6px;"><span class="pill ${smCls}">Momentum: ${esc(sm.label)}</span> <span class="mono muted" style="font-size:12px;">RSI ${isFin(sm.rsi) ? Number(sm.rsi).toFixed(0) : "N/A"}</span></div>
+              <div class="muted" style="font-size:11px;margin-top:4px;line-height:1.35;">Short-term price speed (RSI), not company intrinsic value.</div>
             </div>
             <div class="card-soft">
-              <div class="muted" style="font-size:11.5px;"><span data-eli5="dcf_value">Fair Value Tag</span></div>
-              <div style="margin-top:6px;"><span class="pill ${fvCls}">${esc(fvTag)}</span></div>
+              <div class="muted" style="font-size:11.5px;"><span data-eli5="dcf_value">Valuation (DCF Model)</span></div>
+              <div style="margin-top:6px;"><span class="pill ${fvCls}">Valuation: ${esc(fvTag)}</span></div>
+              <div class="muted" style="font-size:11px;margin-top:4px;line-height:1.35;">Compares stock price to estimated future cash flows.</div>
             </div>
             <div class="card-soft">
               <div class="muted" style="font-size:11.5px;"><span data-eli5="safety_score">Safety Score</span></div>
@@ -11756,9 +11766,9 @@
             <tr>
               <td>
                 <button type="button" class="btn btn-sm mf-open-sym" data-mf-sym="${symClick}" style="padding:2px 7px;font-weight:700;" title="Open ${symClick} in Quote & Research">${esc(p.ticker)}</button>
-                <div class="muted" style="font-size:11.5px;margin-top:3px;white-space:normal;min-width:130px;">${esc(p.company_name || p.ticker)}</div>
+                <div class="muted mf-co-name">${esc(p.company_name || p.ticker)}</div>
               </td>
-              <td><span class="pill pill-gray">${esc(p.exchange)} &middot; ${esc(p.currency)}</span></td>
+              <td><span class="pill pill-gray" style="font-size:10.5px;">${esc(p.exchange)} &middot; ${esc(p.currency)}</span></td>
               <td class="mono mf-date-cell">${dateCell}</td>
               <td class="mf-reason">${esc(p.reason || "")}</td>
               <td>${priceCell}</td>
@@ -11771,14 +11781,14 @@
 
         const regionLabel = region === "CA" ? "Canadian (TSX · CAD)" : "US (NYSE / NASDAQ · USD)";
         bodyHtml = `
-          <div class="mobile-scroll-cue">Swipe sideways to see all columns &rarr;</div>
+          <div class="mobile-scroll-cue">Swipe sideways to see Why Mentioned, Price &amp; Article &rarr;</div>
           <div class="tbl-wrap">
-            <table class="mp-tbl" style="min-width:740px;" aria-label="Motley Fool Suggested Stocks — ${esc(regionLabel)}">
+            <table class="mp-tbl" style="min-width:680px;" aria-label="Motley Fool Suggested Stocks — ${esc(regionLabel)}">
               <thead>
                 <tr>
                   <th>Stock</th>
-                  <th>Exchange / Currency</th>
-                  <th style="min-width:118px;">Date Suggested</th>
+                  <th>Market</th>
+                  <th style="min-width:96px;white-space:nowrap;">Date Suggested</th>
                   <th>Why Mentioned (Simple Words)</th>
                   <th>Price &amp; Change</th>
                   <th>Original Article</th>
